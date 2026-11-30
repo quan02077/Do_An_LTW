@@ -20,6 +20,11 @@ namespace DoAnLTW.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddLoaiTui(TypeViewModel loaiTui, CancellationToken cancellationToken)
         {
+            if (ModelState.IsValid && await categoryService.LoaiTuiNameExistsAsync(loaiTui.TenLoai, null, cancellationToken))
+            {
+                ModelState.AddModelError(nameof(loaiTui.TenLoai), "Tên loại túi này đã tồn tại.");
+            }
+
             if (!ModelState.IsValid) return View(loaiTui);
             await categoryService.AddLoaiTuiAsync(loaiTui, cancellationToken);
             return RedirectToAction("Index");
@@ -32,6 +37,11 @@ namespace DoAnLTW.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddThuongHieu(BrandViewModel thuongHieu, CancellationToken cancellationToken)
         {
+            if (ModelState.IsValid && await categoryService.ThuongHieuNameExistsAsync(thuongHieu.TenThuongHieu, null, cancellationToken))
+            {
+                ModelState.AddModelError(nameof(thuongHieu.TenThuongHieu), "Tên thương hiệu này đã tồn tại.");
+            }
+
             if (!ModelState.IsValid) return View(thuongHieu);
             await categoryService.AddThuongHieuAsync(thuongHieu, cancellationToken);
             return RedirectToAction("Index");
@@ -49,6 +59,11 @@ namespace DoAnLTW.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditLoaiTui(int maLoai, TypeViewModel loaiTui, CancellationToken cancellationToken)
         {
+            if (ModelState.IsValid && await categoryService.LoaiTuiNameExistsAsync(loaiTui.TenLoai, maLoai, cancellationToken))
+            {
+                ModelState.AddModelError(nameof(loaiTui.TenLoai), "Tên loại túi này đã tồn tại.");
+            }
+
             if (!ModelState.IsValid) return View(loaiTui);
             await categoryService.UpdateLoaiTuiAsync(maLoai, loaiTui, cancellationToken);
             return RedirectToAction("Index");
@@ -66,6 +81,11 @@ namespace DoAnLTW.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditThuongHieu(int maThuongHieu, BrandViewModel thuongHieu, CancellationToken cancellationToken)
         {
+            if (ModelState.IsValid && await categoryService.ThuongHieuNameExistsAsync(thuongHieu.TenThuongHieu, maThuongHieu, cancellationToken))
+            {
+                ModelState.AddModelError(nameof(thuongHieu.TenThuongHieu), "Tên thương hiệu này đã tồn tại.");
+            }
+
             if (!ModelState.IsValid) return View(thuongHieu);
             await categoryService.UpdateThuongHieuAsync(maThuongHieu, thuongHieu, cancellationToken);
             return RedirectToAction("Index");

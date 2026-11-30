@@ -31,6 +31,7 @@ namespace DoAnLTW.Areas.Admin.Services
         // 1. danh sách sản phẩm (có tìm theo tên)
         public async Task<ProductIndexViewModel> GetAllAsync(string? keyword, CancellationToken cancellationToken = default)
         {
+            keyword = DoAnLTW.Services.SearchText.Clean(keyword);   // từ khóa quá dài từng làm trang trả lỗi 500
             var query = db.TuiXachs.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(keyword))
             {
@@ -87,6 +88,9 @@ namespace DoAnLTW.Areas.Admin.Services
             var imageError = ValidateImage(model.FileHinhAnh);
             if (imageError != null) return ServiceResult.Fail(imageError, nameof(model.FileHinhAnh));
 
+            var refError = await ValidateReferencesAsync(model, cancellationToken);
+            if (refError != null) return refError;
+
             var p = new TuiXach
             {
                 tenTui = model.TenTui.Trim(),
@@ -125,6 +129,9 @@ namespace DoAnLTW.Areas.Admin.Services
         {
             var imageError = ValidateImage(model.FileHinhAnh);
             if (imageError != null) return ServiceResult.Fail(imageError, nameof(model.FileHinhAnh));
+
+            var refError = await ValidateReferencesAsync(model, cancellationToken);
+            if (refError != null) return refError;
 
             var p = await db.TuiXachs.Include(x => x.HinhAnhTuis).FirstOrDefaultAsync(x => x.maTui == maTui, cancellationToken);
             if (p == null) return ServiceResult.Fail("Không tìm thấy sản phẩm.");
@@ -231,6 +238,23 @@ namespace DoAnLTW.Areas.Admin.Services
         private static bool HasFile(IFormFile? file) => file != null && file.Length > 0;
 
         // trả về thông báo lỗi, hoặc null nếu ảnh hợp lệ (không chọn ảnh cũng là hợp lệ).
+        // loại túi và thương hiệu phải có thật: form chỉ kiểm tra "đã chọn", không kiểm tra mã có tồn tại,
+        // nên mã giả (0, âm, 9999) từng làm vỡ khóa ngoại và trả lỗi 500.
+        private async Task<ServiceResult?> ValidateReferencesAsync(ProductFormViewModel model, CancellationToken cancellationToken)
+        {
+            if (!await db.LoaiTuis.AnyAsync(x => x.maLoai == model.MaLoai, cancellationToken))
+            {
+                return ServiceResult.Fail("Loại túi không tồn tại. Vui lòng chọn lại.", nameof(model.MaLoai));
+            }
+
+            if (!await db.ThuongHieus.AnyAsync(x => x.maThuongHieu == model.MaThuongHieu, cancellationToken))
+            {
+                return ServiceResult.Fail("Thương hiệu không tồn tại. Vui lòng chọn lại.", nameof(model.MaThuongHieu));
+            }
+
+            return null;
+        }
+
         private static string? ValidateImage(IFormFile? file)
         {
             if (!HasFile(file)) return null;

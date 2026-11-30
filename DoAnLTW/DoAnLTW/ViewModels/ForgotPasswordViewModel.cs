@@ -5,7 +5,7 @@ namespace DoAnLTW.ViewModels;
 public class ForgotPasswordViewModel
 {
     [Required(ErrorMessage = "Vui lòng nhập địa chỉ email đã đăng ký.")]
-    [EmailAddress(ErrorMessage = "Địa chỉ email không đúng định dạng (VD: example@gmail.com).")]
+    [RegularExpression(EmailRules.Pattern, ErrorMessage = "Địa chỉ email không đúng định dạng (VD: example@gmail.com).")]
     [Display(Name = "Địa chỉ Email")]
     public string Email { get; set; } = string.Empty;
 }

@@ -18,7 +18,7 @@ public class ProfileViewModel
     public string HoTen { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "vui lòng nhập địa chỉ email.")]
-    [EmailAddress(ErrorMessage = "địa chỉ email không đúng định dạng (vd: example@gmail.com).")]
+    [RegularExpression(EmailRules.Pattern, ErrorMessage = "địa chỉ email không đúng định dạng (vd: example@gmail.com).")]
     [StringLength(100, ErrorMessage = "email không được vượt quá 100 ký tự.")]
     [Display(Name = "địa chỉ email")]
     public string Email { get; set; } = string.Empty;
