@@ -1,3 +1,4 @@
+using DoAnLTW.Filters;
 using DoAnLTW.Services;
 using DoAnLTW.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -8,6 +9,7 @@ namespace DoAnLTW.Controllers;
 [ApiController]
 [Route("api/cart")]
 [Authorize]
+[KhachHangOnly]
 public class CartApiController(ICartService cartService, ICurrentCustomerService currentCustomer) : ControllerBase
 {
     [HttpGet]

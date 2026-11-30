@@ -1,3 +1,4 @@
+using DoAnLTW.Filters;
 using DoAnLTW.Services;
 using DoAnLTW.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace DoAnLTW.Controllers;
 
 [Authorize]
+[KhachHangOnly]
 public class OrdersController(
     ICartService cartService,
     IOrderService orderService,
