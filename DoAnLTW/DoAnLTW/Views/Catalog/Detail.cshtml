@@ -28,10 +28,7 @@
         <!-- hình ảnh sản phẩm và thumbnail gallery -->
         <div class="col-lg-6 text-center">
             <div class="main-img-container bg-light rounded-4 p-4 shadow-sm position-relative d-flex align-items-center justify-content-center" style="min-height: 460px;">
-                @if (Model.PhanTramGiam > 0)
-                {
-                    <span class="badge bg-danger position-absolute top-0 start-0 m-3 px-3 py-2 fs-6">-@Model.PhanTramGiam.ToString("0")%</span>
-                }
+                <partial name="_ProductTags" model="new DoAnLTW.ViewModels.ProductTagsModel(Model.PhanTramGiam, Model.Product.soLuong, Model.Product.badge, true)" />
                 <img src="@ResolveImage(Model.HinhAnhs.FirstOrDefault())" id="mainProductImg" class="img-fluid" style="max-height: 400px; object-fit: contain; transition: transform 0.3s ease;" alt="@Model.Product.tenTui">
             </div>
 
@@ -66,7 +63,7 @@
                         @if (Model.PhanTramGiam > 0)
                         {
                             <span class="text-muted text-decoration-line-through fs-5">@Model.DonGiaGoc.ToString("N0") ₫</span>
-                            <span class="badge bg-danger fs-6">-@Model.PhanTramGiam.ToString("0")%</span>
+                            <span class="pt pt-sale pt-lg">-@Model.PhanTramGiam.ToString("0")%</span>
                         }
                     </div>
                     @if (!string.IsNullOrEmpty(Model.TenKhuyenMai))

@@ -1,0 +1,52 @@
+@model DoAnLTW.ViewModels.ProductTagsModel
+@{
+    // Nhãn phẳng, góc vuông, chữ in hoa giãn chữ. Giảm giá (đỏ đặc) luôn đứng đầu vì quan trọng nhất; các nhãn xếp dọc ở góc trên trái.
+    var badge = Model.Badge ?? string.Empty;
+    bool Has(params string[] words) => words.Any(w => badge.Contains(w, StringComparison.OrdinalIgnoreCase));
+
+    var tags = new List<(string Css, string Text, string? Title)>();
+
+    if (Model.ShowStock && Model.SoLuongTonKho <= 0)
+    {
+        tags.Add(("pt-out", "Hết hàng", null));
+    }
+    else
+    {
+        var isSaleBadge = Has("sale", "giảm giá");
+        if (Model.PhanTramGiam > 0)
+        {
+            tags.Add(("pt-sale", $"-{Model.PhanTramGiam:0}%", isSaleBadge ? badge : "Đang giảm giá"));
+        }
+        else if (isSaleBadge)
+        {
+            tags.Add(("pt-sale", "SALE", badge));
+        }
+
+        if (Has("best seller", "bán chạy"))
+        {
+            tags.Add(("pt-best", "Best Seller", badge));
+        }
+        else if (Has("new arrival", "mới"))
+        {
+            tags.Add(("pt-new", "New", badge));
+        }
+        else if (!string.IsNullOrWhiteSpace(badge) && !isSaleBadge)
+        {
+            tags.Add(("pt-hot", badge, badge));
+        }
+
+        if (tags.Count == 0 && Model.ShowStock && Model.SoLuongTonKho <= 5)
+        {
+            tags.Add(("pt-low", "Sắp hết", null));
+        }
+    }
+}
+@if (tags.Count > 0)
+{
+    <div class="pt-stack">
+        @foreach (var t in tags)
+        {
+            <span class="pt @t.Css" title="@t.Title">@t.Text</span>
+        }
+    </div>
+}
