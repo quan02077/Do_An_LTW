@@ -178,7 +178,7 @@
                     type: 'donut',
                     height: 320
                 },
-                colors: ['#ffb800', '#2275fc', '#20c997', '#dc3545'],
+                colors: ['#ffb800', '#18181b', '#20c997', '#dc3545'],
                 noData: {
                     text: 'Chưa có dữ liệu đơn hàng',
                     align: 'center',
@@ -244,6 +244,7 @@
             var revenueChart = new ApexCharts(document.querySelector("#monthly-revenue-chart"), {
                 chart: { type: 'bar', height: 320 },
                 series: [{ name: 'Doanh thu', data: @Json.Serialize(Model.DoanhThuTheoThang) }],
+                colors: ['#18181b'],
                 xaxis: { categories: @Json.Serialize(Enumerable.Range(1, 12).Select(month => $"Tháng {month}")) },
                 yaxis: { labels: { formatter: function (value) { return value.toLocaleString('vi-VN'); } } },
                 tooltip: { y: { formatter: function (value) { return value.toLocaleString('vi-VN') + ' ₫'; } } }
