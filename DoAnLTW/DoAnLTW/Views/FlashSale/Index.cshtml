@@ -80,10 +80,7 @@
                                 </div>
                             </a>
 
-                            @if (p.PhanTramGiam > 0)
-                            {
-                                <span class="badge bg-danger position-absolute top-0 start-0 m-3 px-2 py-1">-@p.PhanTramGiam.ToString("0")%</span>
-                            }
+                            <partial name="_ProductTags" model="new DoAnLTW.ViewModels.ProductTagsModel(p.PhanTramGiam, p.SoLuongTonKho)" />
 
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <span class="text-secondary small fw-bold text-uppercase">@p.TenThuongHieu</span>

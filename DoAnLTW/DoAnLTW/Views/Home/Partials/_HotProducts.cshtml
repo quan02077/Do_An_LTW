@@ -32,39 +32,8 @@
                 var imgUrl = ResolveImage(product.HinhAnh);
                 <div class="hp-item">
                     <div class="product-card border p-3 rounded shadow-sm text-center position-relative h-100 d-flex flex-column bg-white">
-                        <!-- nhãn badge từ csdl (3 loại: đang giảm giá, bán chạy, hàng mới về) -->
-                        @if (product.SoLuongTonKho <= 0)
-                        {
-                            <span class="badge bg-secondary position-absolute top-0 end-0 m-2 shadow-sm">Hết hàng</span>
-                        }
-                        else if (!string.IsNullOrEmpty(product.Badge))
-                        {
-                            if (product.Badge.Contains("Sale") || product.Badge.Contains("giảm giá", StringComparison.OrdinalIgnoreCase))
-                            {
-                                var saleText = product.PhanTramGiam > 0 ? $"-{(int)product.PhanTramGiam}%" : "SALE";
-                                <span class="badge bg-danger position-absolute top-0 end-0 m-2 shadow-sm" title="@product.Badge">@saleText</span>
-                            }
-                            else if (product.Badge.Contains("Best Seller", StringComparison.OrdinalIgnoreCase) || product.Badge.Contains("Bán chạy", StringComparison.OrdinalIgnoreCase))
-                            {
-                                <span class="badge bg-dark position-absolute top-0 end-0 m-2 shadow-sm" title="@product.Badge">BEST SELLER</span>
-                            }
-                            else if (product.Badge.Contains("New Arrival", StringComparison.OrdinalIgnoreCase) || product.Badge.Contains("mới", StringComparison.OrdinalIgnoreCase))
-                            {
-                                <span class="badge bg-primary position-absolute top-0 end-0 m-2 shadow-sm" title="@product.Badge">NEW ARRIVAL</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-dark position-absolute top-0 end-0 m-2 shadow-sm">@product.Badge</span>
-                            }
-                        }
-                        else if (product.PhanTramGiam > 0)
-                        {
-                            <span class="badge bg-danger position-absolute top-0 end-0 m-2 shadow-sm">-@((int)product.PhanTramGiam)%</span>
-                        }
-                        else if (product.SoLuongTonKho <= 5)
-                        {
-                            <span class="badge bg-warning text-dark position-absolute top-0 end-0 m-2 shadow-sm">Sắp hết</span>
-                        }
+                        <!-- nhãn sản phẩm (giảm giá, bán chạy, hàng mới, hết hàng, sắp hết) -->
+                        <partial name="_ProductTags" model="new DoAnLTW.ViewModels.ProductTagsModel(product.PhanTramGiam, product.SoLuongTonKho, product.Badge, true)" />
 
                         <!-- ảnh sản phẩm có link chi tiết -->
                         <a href="/Catalog/Detail?id=@product.MaTui" class="text-decoration-none text-dark d-block">

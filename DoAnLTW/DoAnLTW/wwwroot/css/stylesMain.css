@@ -680,3 +680,79 @@ h1, h2, h3, h4, h5, h6,
 .profile-page h3 {
     font-weight: 600 !important;
 }
+
+/* ===== nhãn sản phẩm (giảm giá, bán chạy, hàng mới, hết hàng, sắp hết): nhãn phẳng, góc vuông, chữ in hoa giãn chữ =====
+   Dùng chung ở trang chủ, danh mục, flash sale, chi tiết qua partial Views/Shared/_ProductTags.cshtml.
+   Nhãn xếp dọc ở góc trên trái của thẻ/ảnh sản phẩm; phần tử cha cần position: relative. */
+.pt-stack {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    pointer-events: none;
+}
+
+.pt {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* giảm giá: đỏ đặc, nổi bật nhất, số phần trăm hơi lớn hơn */
+.pt-sale {
+    background: var(--color-sale, #b91c1c);
+    border-color: var(--color-sale, #b91c1c);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    font-variant-numeric: tabular-nums;
+}
+
+.pt-best {
+    background: #121214;
+    border-color: #121214;
+    color: #ffffff;
+}
+
+.pt-new {
+    background: #ffffff;
+    border-color: #121214;
+    color: #121214;
+}
+
+/* nhãn tùy ý do admin đặt (Hot...): chỉ viền, không tranh với giảm giá */
+.pt-hot {
+    background: #ffffff;
+    border-color: var(--color-sale, #b91c1c);
+    color: var(--color-sale, #b91c1c);
+}
+
+.pt-low {
+    background: #ffffff;
+    border-color: #b45309;
+    color: #b45309;
+}
+
+.pt-out {
+    background: #71717a;
+    border-color: #71717a;
+    color: #ffffff;
+}
+
+/* nhãn nằm trong dòng chữ (cạnh giá ở trang chi tiết) */
+.pt-lg {
+    padding: 6px 12px;
+    font-size: 14px;
+}
