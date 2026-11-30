@@ -45,6 +45,15 @@ public class ChatbotService(
     {
         var o = options.Value;
 
+        // kiểm tra phạm vi trước (không tốn lượt gọi AI, không truy vấn CSDL): ngoài chủ đề, tiêm lệnh, chửi thề, hỏi chính sách
+        // cửa hàng, chào hỏi... trả lời cố định. Câu hỏi về mua túi (hoặc mơ hồ) trả null và chạy luồng tư vấn bên dưới.
+        var scope = ChatScopeGuard.Evaluate(message);
+        if (scope is not null)
+        {
+            logger.LogInformation("Chatbot chặn theo phạm vi: {Intent}.", scope.Intent);
+            return new ChatResponse(scope.Reply, "guard", [], scope.OfferStaff);
+        }
+
         // câu hỏi trước của khách (nếu có) giúp hiểu câu hỏi nối tiếp như "cái nào rẻ nhất?"
         var previousUserMessage = history.LastOrDefault(t => t.Role == "user")?.Content;
 
@@ -138,6 +147,14 @@ public class ChatbotService(
 
     private static ChatResponse Fallback(ChatSearchResult search, List<ChatProductDto> cards)
     {
+        // AI không dùng được mà câu hỏi cũng không liên quan tới mua túi: nói rõ phạm vi, đừng chèn thẻ sản phẩm lạc đề
+        if (!search.ShowCards)
+        {
+            return new ChatResponse(
+                "Mình chỉ hỗ trợ tư vấn túi xách của Basau Bags. Bạn cho mình biết loại túi, thương hiệu hoặc mức giá mong muốn nhé.",
+                "fallback", [], true);
+        }
+
         var reply = cards.Count == 0
             ? "Mình chưa tìm thấy sản phẩm phù hợp lúc này. Bạn thử đổi mức giá, loại túi hoặc thương hiệu nhé."
             : search.Exact

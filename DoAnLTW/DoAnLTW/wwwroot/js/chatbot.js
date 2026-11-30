@@ -752,7 +752,7 @@
                         : 'Xin lỗi, mình chưa nhận được nội dung trả lời phù hợp. Bạn vui lòng thử lại nhé.';
                 }
 
-                appendAssistantMessage(replyText, source, products, source === 'fallback' || WANTS_HUMAN.test(text));
+                appendAssistantMessage(replyText, source, products, source === 'fallback' || WANTS_HUMAN.test(text) || (data && data.offerStaff === true));
 
                 // Cập nhật và lưu tối đa 6 tin gần nhất vào sessionStorage
                 history.push({ role: 'user', content: text });

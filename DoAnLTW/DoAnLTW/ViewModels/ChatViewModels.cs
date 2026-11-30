@@ -26,4 +26,6 @@ public record ChatProductDto(
     string LinkChiTiet,
     bool ConHang);
 
-public record ChatResponse(string Reply, string Source, IReadOnlyList<ChatProductDto> Products);
+/// <param name="Source">"llm" = AI trả lời, "fallback" = gợi ý trực tiếp từ CSDL, "guard" = lời đáp cố định của bộ kiểm tra phạm vi</param>
+/// <param name="OfferStaff">true = giao diện nên mời khách bấm "Chat với nhân viên" (câu hỏi bot không có dữ liệu để trả lời)</param>
+public record ChatResponse(string Reply, string Source, IReadOnlyList<ChatProductDto> Products, bool OfferStaff = false);
