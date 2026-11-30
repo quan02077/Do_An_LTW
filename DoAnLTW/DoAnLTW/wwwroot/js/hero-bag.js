@@ -1,5 +1,5 @@
 // Hero trang chủ: túi lớn tách nền trượt qua lại. CSS lo chuyển động (theo thuộc tính data-pos của từng túi);
-// file này chỉ tính data-pos, tự chuyển, nút trước/sau, phím mũi tên, bấm túi bên cạnh và đổi chữ giới thiệu.
+// file này chỉ tính data-pos, tự chuyển, phím mũi tên, bấm túi bên cạnh và đổi chữ giới thiệu.
 (function () {
     'use strict';
 
@@ -12,9 +12,6 @@
     var title = root.querySelector('.hb-title');
     var desc = root.querySelector('.hb-desc');
     var btn = root.querySelector('.hb-btn');
-    var counter = root.querySelector('.hb-counter');
-    var prev = root.querySelector('[data-hb="prev"]');
-    var next = root.querySelector('[data-hb="next"]');
     if (!stage || items.length === 0) return;
 
     var n = items.length;
@@ -24,10 +21,6 @@
     var index = 0;                      // túi đang ở giữa
     var timer = null;
     var hovering = false;
-
-    function pad(v) {
-        return v < 10 ? '0' + v : String(v);
-    }
 
     // vị trí tương đối so với túi ở giữa, quy về khoảng (-n/2, n/2]: 0 giữa, -1 trái, 1 phải, xa hơn thì ẩn ở hai phía
     function posOf(i) {
@@ -50,7 +43,6 @@
         if (title) title.textContent = d.title || '';
         if (desc) desc.textContent = d.desc || '';
         if (btn && d.href) btn.setAttribute('href', d.href);
-        if (counter) counter.textContent = pad(index + 1) + ' / ' + pad(n);
 
         // chạy lại hiệu ứng chữ trượt vào (bỏ rồi gắn lại lớp, ép trình duyệt tính lại bố cục giữa hai lần)
         if (text && !reduceMotion) {
@@ -86,9 +78,7 @@
         timer = setInterval(function () { go(1); }, AUTO_MS);
     }
 
-    // nút trước/sau và phím mũi tên
-    if (prev) prev.addEventListener('click', function () { go(-1); startAuto(); });
-    if (next) next.addEventListener('click', function () { go(1); startAuto(); });
+    // phím mũi tên vẫn cho phép đổi sản phẩm khi sân khấu được focus
     stage.addEventListener('keydown', function (e) {
         if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); startAuto(); }
         else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); startAuto(); }
