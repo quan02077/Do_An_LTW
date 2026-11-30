@@ -1,52 +1,48 @@
-<!-- hero: vòng 3D xoay 6 sản phẩm (hero-ring.js). Chữ bên trái đổi theo sản phẩm ở giữa; nút "Khám phá" dẫn tới trang danh mục lọc theo thương hiệu đó -->
+<!-- hero: túi lớn tách nền trượt qua lại, chữ thương hiệu khổng lồ phía sau di chuyển lệch nhịp (hero-bag.js).
+     Chữ bên trái đổi theo túi đang ở giữa; nút "Khám phá" dẫn tới trang danh mục lọc theo thương hiệu đó -->
 @{
-    // mỗi tấm: thương hiệu (tên đúng như trong CSDL để lọc), tên sản phẩm, ảnh, mô tả giới thiệu thương hiệu
-    var tam = new[]
+    // mỗi mục: thương hiệu (đúng tên trong CSDL để lọc), tên sản phẩm, ảnh, mô tả giới thiệu thương hiệu
+    var tui = new[]
     {
         (Brand: "CHARLES & KEITH", Ten: "Túi đeo vai nữ", Anh: "tui2_1.png", Mota: "Đẳng cấp, tinh tế và thanh lịch với các thiết kế túi xách cao cấp hàng đầu."),
         (Brand: "Natoli", Ten: "Balo nam", Anh: "tui6_1.png", Mota: "Balo và túi đeo chéo cá tính, gọn nhẹ, đồng hành cùng bạn trên mọi hành trình."),
         (Brand: "Jamlos", Ten: "Túi tote nam nữ", Anh: "tui15_1.png", Mota: "Tote, balo và túi đeo chéo năng động cho nhịp sống mỗi ngày."),
         (Brand: "Pedro", Ten: "Clutch dự tiệc nữ", Anh: "tui9_1.png", Mota: "Phom dáng chuẩn mực, chất liệu cao cấp cho công sở và dạ tiệc."),
-        (Brand: "ELLY", Ten: "Balo nam nữ", Anh: "tui12_1.png", Mota: "Túi đeo vai, đeo chéo và balo thanh lịch cho nhịp sống hiện đại."),
-        (Brand: "CHARLES & KEITH", Ten: "Clutch dự tiệc nữ", Anh: "tui3_1.png", Mota: "Đẳng cấp, tinh tế và thanh lịch với các thiết kế túi xách cao cấp hàng đầu.")
+        (Brand: "ELLY", Ten: "Balo nam nữ", Anh: "tui12_1.png", Mota: "Túi đeo vai, đeo chéo và balo thanh lịch cho nhịp sống hiện đại.")
     };
 }
 
 <link rel="stylesheet" href="~/css/hero-slider.css" asp-append-version="true" />
 
-<section class="rg" aria-roledescription="carousel" aria-label="Bộ sưu tập nổi bật">
-    <div class="rg-inner">
-        <div class="rg-text" aria-live="polite">
-            <span class="rg-eyebrow">Bộ sưu tập nổi bật</span>
-            <h1 class="rg-title oswald-font">@tam[0].Brand</h1>
-            <p class="rg-desc">@tam[0].Mota</p>
-            <a class="rg-btn" href="/Catalog?brand=@Uri.EscapeDataString(tam[0].Brand)">Khám phá ngay <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+<section class="hb" aria-roledescription="carousel" aria-label="Bộ sưu tập nổi bật">
+    <div class="hb-inner">
+        <div class="hb-text" aria-live="polite">
+            <span class="hb-eyebrow">Bộ sưu tập nổi bật</span>
+            <h1 class="hb-title oswald-font">@tui[0].Brand</h1>
+            <p class="hb-desc">@tui[0].Mota</p>
+            <a class="hb-btn" href="/Catalog?brand=@Uri.EscapeDataString(tui[0].Brand)">Khám phá ngay <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
 
-            <div class="rg-controls">
-                <button type="button" data-rg="prev" aria-label="Sản phẩm trước"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
-                <button type="button" data-rg="next" aria-label="Sản phẩm sau"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-                <span class="rg-counter" aria-hidden="true">01 / @tam.Length.ToString("00")</span>
+            <div class="hb-controls">
+                <button type="button" data-hb="prev" aria-label="Sản phẩm trước"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+                <button type="button" data-hb="next" aria-label="Sản phẩm sau"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                <span class="hb-counter" aria-hidden="true">01 / @tui.Length.ToString("00")</span>
             </div>
         </div>
 
-        <!-- --n phải bằng số tấm; mỗi tấm xoay quanh trục i * (360 / n) độ -->
-        <div class="rg-stage" style="--n: @tam.Length;" tabindex="0" aria-label="Kéo sang hai bên hoặc dùng phím mũi tên để xoay sản phẩm">
-            <div class="rg-ring">
-                @for (var i = 0; i < tam.Length; i++)
-                {
-                    var t = tam[i];
-                    <div class="rg-panel@(i == 0 ? " is-front" : "")" style="--i: @i;" role="group" aria-roledescription="slide" aria-label="@(i + 1) trên @tam.Length"
-                         data-title="@t.Brand" data-desc="@t.Mota" data-href="/Catalog?brand=@Uri.EscapeDataString(t.Brand)">
-                        <img src="~/HinhAnh/@t.Anh" alt="@t.Ten @t.Brand" draggable="false" />
-                        <div class="rg-cap">
-                            <span class="rg-brand">@t.Brand</span>
-                            <span class="rg-name">@t.Ten</span>
-                        </div>
-                    </div>
-                }
-            </div>
+        <div class="hb-stage" tabindex="0" aria-label="Kéo sang hai bên hoặc dùng phím mũi tên để đổi sản phẩm">
+            <div class="hb-shadow" aria-hidden="true"></div>
+            @for (var i = 0; i < tui.Length; i++)
+            {
+                var t = tui[i];
+                <div class="hb-item" data-pos="@(i == 0 ? "0" : (i == 1 ? "1" : (i == tui.Length - 1 ? "-1" : "far")))"
+                     role="group" aria-roledescription="slide" aria-label="@(i + 1) trên @tui.Length"
+                     data-title="@t.Brand" data-desc="@t.Mota" data-href="/Catalog?brand=@Uri.EscapeDataString(t.Brand)">
+                    <span class="hb-word" aria-hidden="true">@t.Brand</span>
+                    <img class="hb-bag" src="~/HinhAnh/@t.Anh" alt="@t.Ten @t.Brand" draggable="false" />
+                </div>
+            }
         </div>
     </div>
 </section>
 
-<script src="~/js/hero-ring.js" asp-append-version="true" defer></script>
+<script src="~/js/hero-bag.js" asp-append-version="true" defer></script>
