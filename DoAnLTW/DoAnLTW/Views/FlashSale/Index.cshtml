@@ -37,12 +37,31 @@
             @foreach (var km in Model.Campaigns)
             {
                 var isSelected = Model.SelectedKmId == km.maKM;
-                <div class="col-md-3 col-6">
-                    <a asp-controller="FlashSale" asp-action="Index" asp-route-kmId="@(isSelected ? null : km.maKM)" class="text-decoration-none text-dark d-block h-100">
-                        <div class="promo-campaign-card p-3 bg-white border @(isSelected ? "border-danger border-2 shadow" : "shadow-sm") rounded-3 text-center h-100" style="transition: all 0.25s;">
-                            <span class="badge bg-danger mb-1">-@km.phanTramGiam.ToString("0")%</span>
-                            <div class="fw-bold mb-1 text-truncate" title="@km.tenKM">@km.tenKM</div>
-                            <small class="text-muted">@km.ngayBatDau.ToString("dd/MM") - @km.ngayKetThuc.ToString("dd/MM/yyyy")</small>
+
+                // trạng thái chiến dịch theo ngày (ngày kết thúc tính hết ngày đó)
+                var homNay = DateTime.Today;
+                var conLai = (km.ngayKetThuc.Date - homNay).Days;
+                var trangThai = homNay < km.ngayBatDau.Date ? "sap" : (homNay > km.ngayKetThuc.Date ? "het" : "live");
+                var nhanTrangThai = trangThai switch { "sap" => "Sắp diễn ra", "het" => "Đã kết thúc", _ => "Đang diễn ra" };
+                var conLaiText = trangThai == "live" ? (conLai == 0 ? "Kết thúc hôm nay" : $"Còn {conLai} ngày") : null;
+
+                <div class="col-xl-4 col-md-6">
+                    <a asp-controller="FlashSale" asp-action="Index" asp-route-kmId="@(isSelected ? null : km.maKM)" class="promo-ticket promo-@trangThai@(isSelected ? " is-selected" : "")" aria-pressed="@(isSelected ? "true" : "false")">
+                        <div class="pk-left">
+                            <span class="pk-pct">-@km.phanTramGiam.ToString("0")%</span>
+                            <span class="pk-sub">Giảm</span>
+                        </div>
+                        <div class="pk-body">
+                            <span class="pk-status"><i class="pk-dot" aria-hidden="true"></i>@nhanTrangThai</span>
+                            <div class="pk-title" title="@km.tenKM">@km.tenKM</div>
+                            <div class="pk-date">@km.ngayBatDau.ToString("dd/MM") – @km.ngayKetThuc.ToString("dd/MM/yyyy")</div>
+                            <div class="pk-foot">
+                                @if (conLaiText is not null)
+                                {
+                                    <span class="pk-left-days">@conLaiText</span>
+                                }
+                                <span class="pk-cta">@(isSelected ? "Đang lọc" : "Xem sản phẩm") <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+                            </div>
                         </div>
                     </a>
                 </div>
