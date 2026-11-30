@@ -1,5 +1,5 @@
 // Hero trang chủ: túi lớn tách nền trượt qua lại. CSS lo chuyển động (theo thuộc tính data-pos của từng túi);
-// file này chỉ tính data-pos, tự chuyển, kéo chuột/vuốt ngang, nút trước/sau, phím mũi tên và đổi chữ giới thiệu.
+// file này chỉ tính data-pos, tự chuyển, nút trước/sau, phím mũi tên, bấm túi bên cạnh và đổi chữ giới thiệu.
 (function () {
     'use strict';
 
@@ -18,16 +18,12 @@
     if (!stage || items.length === 0) return;
 
     var n = items.length;
-    var AUTO_MS = 5000;
-    var SWIPE_PX = 60;                  // kéo quá ngưỡng này thì đổi sang túi kế bên
+    var AUTO_MS = 7000;                 // chuyển động dài 1,6 giây nên để nghỉ đủ lâu giữa hai lần
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     var index = 0;                      // túi đang ở giữa
     var timer = null;
     var hovering = false;
-    var dragging = false;
-    var startX = 0;
-    var moved = 0;
 
     function pad(v) {
         return v < 10 ? '0' + v : String(v);
@@ -86,7 +82,7 @@
 
     function startAuto() {
         stopAuto();
-        if (reduceMotion || hovering || dragging || document.hidden) return;
+        if (reduceMotion || hovering || document.hidden) return;
         timer = setInterval(function () { go(1); }, AUTO_MS);
     }
 
@@ -107,45 +103,14 @@
         if (document.hidden) stopAuto(); else startAuto();
     });
 
-    // kéo chuột hoặc vuốt ngang: túi chạy theo tay; thả ra quá ngưỡng thì sang túi kế bên, chưa quá thì trượt về chỗ cũ;
-    // bấm (gần như không kéo) vào túi nhỏ ở hai bên thì chuyển tới túi đó
-    stage.addEventListener('pointerdown', function (e) {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        dragging = true;
-        moved = 0;
-        startX = e.clientX;
-        stage.classList.add('is-dragging');
-        if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
-        stopAuto();
-    });
-
-    stage.addEventListener('pointermove', function (e) {
-        if (!dragging) return;
-        var dx = e.clientX - startX;
-        moved = Math.max(moved, Math.abs(dx));
-        stage.style.setProperty('--drag', dx + 'px');
-    });
-
-    function endDrag(e) {
-        if (!dragging) return;
-        dragging = false;
-        stage.classList.remove('is-dragging');
-        stage.style.setProperty('--drag', '0px');
-        var dx = e.clientX - startX;
-
-        if (moved < 6) {
-            var item = e.target && e.target.closest ? e.target.closest('.hb-item') : null;
-            if (item) toItem(items.indexOf(item));
-        } else if (dx <= -SWIPE_PX) {
-            go(1);
-        } else if (dx >= SWIPE_PX) {
-            go(-1);
+    // bấm vào túi nhỏ ở hai bên thì chuyển tới túi đó (không có kéo/vuốt)
+    stage.addEventListener('click', function (e) {
+        var item = e.target && e.target.closest ? e.target.closest('.hb-item') : null;
+        if (item && item.getAttribute('data-pos') !== '0') {
+            toItem(items.indexOf(item));
+            startAuto();
         }
-        startAuto();
-    }
-
-    stage.addEventListener('pointerup', endDrag);
-    stage.addEventListener('pointercancel', endDrag);
+    });
 
     render();
     startAuto();
