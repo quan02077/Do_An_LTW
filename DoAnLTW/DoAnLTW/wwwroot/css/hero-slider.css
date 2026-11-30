@@ -1,0 +1,262 @@
+/* hero trang chủ: vòng 3D xoay các sản phẩm (kiểu "carousel 3D" thuần CSS: các tấm xếp quanh một trục, tấm giữa quay thẳng ra,
+   hai bên nghiêng theo phối cảnh). JS (hero-ring.js) chỉ đặt góc xoay --ry, tự xoay, kéo chuột và đổi chữ giới thiệu.
+   Màu và phông theo trang khách: nền đen #121214, tấm xám nhạt #f4f4f5, Oswald + Josefin Sans. */
+
+.rg {
+    --rg-pad: clamp(24px, 6vw, 96px);
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    background: #121214;
+    color: #ffffff;
+}
+
+.rg-inner {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: center;
+    min-height: clamp(520px, 78vh, 680px);
+}
+
+/* ---------- chữ giới thiệu (đổi theo sản phẩm đang ở giữa) ---------- */
+.rg-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 24px var(--rg-pad) 40px;
+}
+
+.rg-eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.rg-title {
+    margin: 0;
+    font-size: clamp(2rem, 4.2vw, 3.5rem);
+    font-weight: 600;
+    letter-spacing: 2px;
+    line-height: 1.2;
+    color: #ffffff;
+}
+
+.rg-desc {
+    max-width: 40ch;
+    min-height: 3.2em;
+    margin: 0 0 8px;
+    font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.85);
+    text-wrap: pretty;
+}
+
+.rg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 28px;
+    background: #ffffff;
+    color: #121214 !important;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-decoration: none;
+    border: 1px solid #ffffff;
+    transition: background-color 0.2s ease, color 0.2s ease, gap 0.2s ease;
+}
+
+.rg-btn:hover,
+.rg-btn:focus-visible {
+    background: transparent;
+    color: #ffffff !important;
+    gap: 16px;
+}
+
+/* mỗi lần đổi sản phẩm, chữ trượt vào lại */
+.rg-text.is-swap > * {
+    animation: rg-rise 0.6s ease-out both;
+}
+
+.rg-text.is-swap > :nth-child(2) { animation-delay: 0.05s; }
+.rg-text.is-swap > :nth-child(3) { animation-delay: 0.1s; }
+.rg-text.is-swap > :nth-child(4) { animation-delay: 0.15s; }
+
+/* ---------- điều khiển ---------- */
+.rg-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.rg-controls button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    background: transparent;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    font-size: 18px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.rg-controls button:hover,
+.rg-controls button:focus-visible {
+    background: #ffffff;
+    color: #121214;
+    border-color: #ffffff;
+}
+
+.rg-counter {
+    min-width: 64px;
+    font-size: 14px;
+    letter-spacing: 2px;
+    color: rgba(255, 255, 255, 0.7);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- sân khấu 3D ---------- */
+.rg-stage {
+    --pw: 260px;               /* chiều rộng một tấm */
+    --ph: 340px;               /* chiều cao một tấm */
+    --n: 6;                    /* số tấm (khớp số tấm trong HTML) */
+    --r: calc(var(--pw) * 1.1);/* bán kính vòng: lớn hơn mức vừa khít một chút để các tấm có khe hở */
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 460px;
+    perspective: 1300px;
+    perspective-origin: 50% 45%;
+    cursor: grab;
+    touch-action: pan-y;       /* vuốt dọc vẫn cuộn trang, vuốt ngang để xoay */
+    user-select: none;
+    -webkit-user-select: none;
+    outline-offset: -4px;
+}
+
+.rg-stage:active {
+    cursor: grabbing;
+}
+
+.rg-ring {
+    position: relative;
+    width: var(--pw);
+    height: var(--ph);
+    transform-style: preserve-3d;
+    /* lùi cả vòng ra sau một bán kính để tấm ở giữa nằm đúng mặt phẳng màn hình, rồi xoay quanh tâm vòng */
+    transform: translateZ(calc(var(--r) * -1)) rotateY(var(--ry, 0deg));
+    transition: transform 0.9s cubic-bezier(0.22, 0.8, 0.22, 1);
+}
+
+.rg-ring.is-dragging {
+    transition: none;
+}
+
+.rg-panel {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 16px 16px;
+    background: #f4f4f5;
+    color: #121214;
+    transform: rotateY(calc(var(--i) * (360deg / var(--n)))) translateZ(var(--r));
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    opacity: 0.45;
+    transition: opacity 0.6s ease;
+}
+
+.rg-panel.is-front {
+    opacity: 1;
+}
+
+.rg-panel img {
+    flex: 1;
+    min-height: 0;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply;   /* nền trắng của ảnh sản phẩm hòa vào nền xám của tấm */
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+.rg-cap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding-top: 10px;
+    text-align: center;
+}
+
+.rg-brand {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.rg-name {
+    font-size: 13px;
+    color: #52525b;
+}
+
+/* ---------- máy tính: chữ bên trái, vòng 3D bên phải ---------- */
+@media (min-width: 992px) {
+    .rg-inner {
+        grid-template-columns: minmax(340px, 5fr) 7fr;
+    }
+
+    .rg-text {
+        padding: 56px 0 56px var(--rg-pad);
+    }
+}
+
+/* ---------- điện thoại và máy tính bảng: vòng 3D ở trên, chữ ở dưới ---------- */
+@media (max-width: 991.98px) {
+    .rg-stage {
+        --pw: 200px;
+        --ph: 270px;
+        order: -1;
+        height: 350px;
+        margin-top: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .rg-stage {
+        --pw: 170px;
+        --ph: 235px;
+        height: 310px;
+    }
+}
+
+@keyframes rg-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* người dùng bật "giảm chuyển động": không tự xoay (JS), quay tức thì, chữ không trượt */
+@media (prefers-reduced-motion: reduce) {
+    .rg-ring {
+        transition: none;
+    }
+
+    .rg-text.is-swap > * {
+        animation: none;
+    }
+}
