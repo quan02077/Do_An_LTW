@@ -61,8 +61,10 @@
                     <p class="text-muted small mb-2">&#64;@Model.TenDangNhap</p>
                     <div>
                         <span class="badge @(Model.VaiTro == DoAnLTW.Models.Roles.Admin ? "bg-danger" : "bg-dark") px-3 py-2 rounded-pill fw-medium">
-                            <i class="bi @(Model.VaiTro == DoAnLTW.Models.Roles.Admin ? "bi-shield-lock" : "bi-person-check") me-1"></i>@Model.VaiTro
+                            <i class="bi @(Model.VaiTro == DoAnLTW.Models.Roles.Admin ? "bi-shield-lock" : "bi-person-check") me-1"></i>@(Model.IsVip ? "Khách VIP" : Model.VaiTro)
                         </span>
+                        @if (Model.VaiTro == DoAnLTW.Models.Roles.Customer)
+                        {
                         <div class="mt-2 mb-3">
                             @if (Model.IsVip)
                             {
@@ -70,7 +72,7 @@
                                     <i class="bi bi-star-fill text-danger me-1"></i> KHÁCH HÀNG VIP
                                 </span>
                                 <small class="d-block text-success mt-1 small">
-                                    Đã đạt mốc chi tiêu từ 5.000.000 ₫ trở lên
+                                    Đặc quyền VIP do quản trị viên cấp
                                 </small>
                             }
                             else
@@ -80,6 +82,7 @@
                                 </span>
                             }
                         </div>
+                        }
                     </div>
 
                     <hr class="my-4 text-muted" />
@@ -116,7 +119,7 @@
                         </div>
                     </div>
 
-                    @if (User.IsInRole(DoAnLTW.Models.Roles.Admin))
+                    @if (User.IsInRole(DoAnLTW.Models.Roles.Admin) || User.IsInRole(DoAnLTW.Models.Roles.Staff))
                     {
                         <hr class="my-3 text-muted" />
                         <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="btn w-100 rounded-0 fw-semibold small py-2 text-decoration-none" style="background-color: #f3f4f6; color: #374151; border: 1px solid #d1d5db;">

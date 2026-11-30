@@ -17,7 +17,7 @@ public class NotificationHub(DbContext_TuiXach db) : Hub
 
     public override async Task OnConnectedAsync()
     {
-        if (Context.User?.IsInRole(Roles.Admin) == true)
+        if (Context.User?.IsInRole(Roles.Admin) == true || Context.User?.IsInRole(Roles.Staff) == true)
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, AdminGroup, Context.ConnectionAborted);
         }

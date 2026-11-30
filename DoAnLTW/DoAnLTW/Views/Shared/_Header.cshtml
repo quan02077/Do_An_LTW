@@ -2,7 +2,7 @@
     <div class="rowHeader bg-light py-1 px-3 border-bottom">
         <div class="container-fluid px-4 d-flex justify-content-end align-items-center gap-4">
             @* tài khoản quản trị không có hồ sơ khách nên không có giỏ hàng/đơn hàng *@
-            @if (!User.IsInRole(DoAnLTW.Models.Roles.Admin))
+            @if (!User.IsInRole(DoAnLTW.Models.Roles.Admin) && !User.IsInRole(DoAnLTW.Models.Roles.Staff))
             {
                 <div class="tienich">
                     <vc:cart-summary></vc:cart-summary>
@@ -15,7 +15,7 @@
             }
             @if (User.Identity?.IsAuthenticated == true)
             {
-                var notiScope = $"{User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? User.Identity?.Name ?? "user"}_{(User.IsInRole(DoAnLTW.Models.Roles.Admin) ? "admin" : "customer")}";
+                var notiScope = $"{User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? User.Identity?.Name ?? "user"}_{(User.IsInRole(DoAnLTW.Models.Roles.Admin) || User.IsInRole(DoAnLTW.Models.Roles.Staff) ? "admin" : "customer")}";
                 <div class="tienich noti-bell-wrapper" data-noti-bell data-noti-scope="@notiScope">
                     <button type="button" class="noti-bell-btn" data-noti-toggle aria-expanded="false" aria-label="Thông báo đơn hàng" title="Thông báo đơn hàng">
                         <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">

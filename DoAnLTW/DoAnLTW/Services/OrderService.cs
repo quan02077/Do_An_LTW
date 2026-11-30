@@ -145,24 +145,6 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             db.ChiTietGioHangs.RemoveRange(selectedItems);
             await db.SaveChangesAsync(ct);
 
-            // Tự động thăng hạng VIP nếu đơn này đưa tổng chi tiêu >= 5.000.000đ
-            if (!isVip)
-            {
-                var tongChiTieu = await db.DonHangs
-                    .Where(d => d.maKH == maKh && d.trangThai != OrderStatus.DaHuy)
-                    .SumAsync(d => d.tongTien, ct);
-
-                if (tongChiTieu >= 5_000_000)
-                {
-                    var khach = await db.KhachHangs.FirstOrDefaultAsync(k => k.maKH == maKh, ct);
-                    if (khach != null)
-                    {
-                        khach.isVip = true;
-                        await db.SaveChangesAsync(ct);
-                    }
-                }
-            }
-
             await transaction.CommitAsync(ct);
         }
         catch

@@ -145,4 +145,22 @@ public class CartOrderServiceTests
             Assert.Equal(4, (await db.TuiXachs.FindAsync(1))!.soLuong);
         }
     }
+
+    [Fact]
+    public async Task Checkout_HighSpendingCustomer_DoesNotOverrideRevokedVip()
+    {
+        var (db, cart, orders) = Create(); using (db)
+        {
+            db.KhachHangs.Add(new KhachHang { maKH = 1, maTK = 1, hoTen = "Buyer", isVip = false });
+            var product = await db.TuiXachs.FindAsync(1);
+            product!.donGia = 6_000_000;
+            await db.SaveChangesAsync();
+            await cart.AddAsync(1, new() { MaTui = 1, SoLuong = 1 });
+
+            var order = await orders.CheckoutAsync(1, Request(1));
+
+            Assert.Equal(6_000_000, order.TongTien);
+            Assert.False((await db.KhachHangs.SingleAsync()).isVip);
+        }
+    }
 }
