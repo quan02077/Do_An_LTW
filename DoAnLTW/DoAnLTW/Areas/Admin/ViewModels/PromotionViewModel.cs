@@ -15,6 +15,7 @@ namespace DoAnLTW.Areas.Admin.ViewModels
 
         [Display(Name = "Tên khuyến mãi")]
         public string TenKM { get; set; } = string.Empty;
+        public string? MaGiamGia { get; set; }
 
         [Display(Name = "Phần trăm giảm")]
         public int PhanTramGiam { get; set; }
@@ -41,6 +42,11 @@ namespace DoAnLTW.Areas.Admin.ViewModels
         [StringLength(100, ErrorMessage = "Tên khuyến mãi không được vượt quá 100 ký tự.")]
         [Display(Name = "Tên khuyến mãi")]
         public string TenKM { get; set; } = string.Empty;
+
+        [StringLength(30, ErrorMessage = "Mã giảm giá không quá 30 ký tự.")]
+        [RegularExpression(@"^[A-Za-z0-9-]+$", ErrorMessage = "Mã chỉ gồm chữ không dấu, số và dấu gạch ngang.")]
+        [Display(Name = "Mã giảm giá toàn đơn")]
+        public string? MaGiamGia { get; set; }
         [Required(ErrorMessage = "Vui lòng nhập phần trăm giảm.")]
         [Range(1, 100, ErrorMessage = "Phần trăm giảm phải từ 1 đến 100.")]
         [Display(Name = "Phần trăm giảm")]
@@ -67,6 +73,8 @@ namespace DoAnLTW.Areas.Admin.ViewModels
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
+            if (!string.IsNullOrWhiteSpace(MaGiamGia) && SelectedMaTui.Count > 0)
+                yield return new ValidationResult("Chiến dịch dùng mã toàn đơn không chọn sản phẩm riêng.", new[] { nameof(MaGiamGia), nameof(SelectedMaTui) });
             if (NgayBatDau < NgayNhoNhat || NgayBatDau > NgayLonNhat)
             {
                 yield return new ValidationResult("Ngày bắt đầu phải nằm trong khoảng năm 2000 đến 2100.", new[] { nameof(NgayBatDau) });

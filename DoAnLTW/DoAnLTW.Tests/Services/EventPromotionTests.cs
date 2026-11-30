@@ -1,0 +1,99 @@
+using DoAnLTW.Models;
+using DoAnLTW.Services;
+using DoAnLTW.ViewModels;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+
+namespace DoAnLTW.Tests.Services;
+
+public class EventPromotionTests
+{
+    private static readonly DateTime Today = new(2026, 11, 30, 12, 0, 0);
+
+    [Fact]
+    public void Banner_SelectsActiveCampaignAndSwitchesAtDateBoundary()
+    {
+        var campaign = new KhuyenMai { maKM = 3, tenKM = "Black Friday", maGiamGia = "BLACKFRIDAY",
+            trangThai = true, phanTramGiam = 20, ngayBatDau = Today.Date, ngayKetThuc = Today.Date.AddDays(1) };
+        var upcoming = PromotionBannerService.Select([campaign], Today.Date.AddDays(-1));
+        Assert.False(upcoming.IsActive);
+        Assert.Equal("Black Friday", upcoming.Title);
+        Assert.Equal(Today.Date, upcoming.CountdownUntil!.Value.Date);
+        var live = PromotionBannerService.Select([campaign], Today);
+        Assert.True(live.IsActive);
+        Assert.Contains("BLACKFRIDAY", live.Description);
+        Assert.Equal("/Catalog", live.Url);
+        Assert.Null(PromotionBannerService.Select([campaign], Today.Date.AddDays(2)).CampaignId);
+    }
+
+    [Fact]
+    public void Pricing_AppliesThroughLastDayOfCampaign()
+    {
+        var campaign = new KhuyenMai { trangThai = true, phanTramGiam = 20,
+            ngayBatDau = Today.Date.AddDays(-1), ngayKetThuc = Today.Date };
+        var bag = new TuiXach { donGia = 1000, KhuyenMai = campaign };
+        Assert.Equal(800, new ProductPricingService().GetPrice(bag, Today).DonGiaApDung);
+    }
+
+    private static (Data.DbContext_TuiXach Db, CartService Cart, OrderService Orders) Create()
+    {
+        var db = LegacyTestHelpers.CreateInMemoryDbContext();
+        db.KhachHangs.Add(new KhachHang { maKH = 1, maTK = 1, hoTen = "Buyer", ngaySinh = new DateTime(2000, 11, 3) });
+        db.TuiXachs.Add(new TuiXach { maTui = 1, tenTui = "Bag", maThuongHieu = 1, maLoai = 1, donGia = 1000, soLuong = 5 });
+        db.SaveChanges();
+        var pricing = new ProductPricingService();
+        var clock = new FixedTimeProvider(new DateTimeOffset(2026, 11, 30, 5, 0, 0, TimeSpan.Zero));
+        return (db, new CartService(db, pricing), new OrderService(db, pricing, Mock.Of<INotificationService>(),
+            Mock.Of<IOrderEmailQueue>(), NullLogger<OrderService>.Instance, clock));
+    }
+
+    private static CheckoutViewModel Request(string code) => new()
+    {
+        SelectedMaTui = [1], TenNguoiNhan = "Buyer", SdtNguoiNhan = "0901234567",
+        DiaChiNhan = "HCM", PhuongThucThanhToan = PaymentMethod.COD, MaGiamGia = code
+    };
+
+    [Fact]
+    public async Task BirthdayCode_DiscountsOnceAndPreservesStockOnReuse()
+    {
+        var (db, cart, orders) = Create(); using (db)
+        {
+            await cart.AddAsync(1, new() { MaTui = 1, SoLuong = 1 });
+            var first = await orders.CheckoutAsync(1, Request("sinhnhat"));
+            Assert.Equal(900, first.TongTien);
+            Assert.Equal(100, Assert.Single(db.DonHangs).soTienGiamGia);
+            await cart.AddAsync(1, new() { MaTui = 1, SoLuong = 1 });
+            await Assert.ThrowsAsync<InvalidOperationException>(() => orders.CheckoutAsync(1, Request("SINHNHAT")));
+            Assert.Single(db.DonHangs);
+            Assert.Equal(4, db.TuiXachs.Single().soLuong);
+        }
+    }
+
+    [Fact]
+    public async Task EventCode_RejectsExpiredAndAppliesOnceWhenActive()
+    {
+        var (db, cart, orders) = Create(); using (db)
+        {
+            var campaign = new KhuyenMai { tenKM = "Sale", maGiamGia = "BLACKFRIDAY", trangThai = true,
+                phanTramGiam = 25, ngayBatDau = Today.Date.AddDays(1), ngayKetThuc = Today.Date.AddDays(2) };
+            db.KhuyenMais.Add(campaign);
+            await db.SaveChangesAsync();
+            await cart.AddAsync(1, new() { MaTui = 1, SoLuong = 1 });
+            await Assert.ThrowsAsync<InvalidOperationException>(() => orders.CheckoutAsync(1, Request("BLACKFRIDAY")));
+            Assert.Empty(db.DonHangs);
+            Assert.Equal(5, db.TuiXachs.Single().soLuong);
+            campaign.ngayBatDau = Today.Date;
+            await db.SaveChangesAsync();
+            Assert.Equal(750, (await orders.CheckoutAsync(1, Request("blackfriday"))).TongTien);
+            await cart.AddAsync(1, new() { MaTui = 1, SoLuong = 1 });
+            await Assert.ThrowsAsync<InvalidOperationException>(() => orders.CheckoutAsync(1, Request("BLACKFRIDAY")));
+            Assert.Single(db.DonHangs);
+            Assert.Equal(4, db.TuiXachs.Single().soLuong);
+        }
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+}

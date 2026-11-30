@@ -20,7 +20,7 @@ public class ProductPricingService : IProductPricingService
         var time = now ?? DateTime.Now;
         var promotion = product.KhuyenMai;
         var active = promotion is not null && promotion.trangThai
-            && promotion.ngayBatDau <= time && time <= promotion.ngayKetThuc;
+            && promotion.ngayBatDau.Date <= time.Date && time.Date <= promotion.ngayKetThuc.Date;
 
         if (!active)
         {

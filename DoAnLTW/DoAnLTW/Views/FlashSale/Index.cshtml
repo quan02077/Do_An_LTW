@@ -1,5 +1,7 @@
 @model DoAnLTW.ViewModels.FlashSaleIndexViewModel
+@inject DoAnLTW.Services.IPromotionBannerService BannerService
 @{
+    var banner = await BannerService.GetAsync();
     ViewData["Title"] = "Chương Trình Khuyến Mãi Túi Xách & Balo";
     string ResolveImage(string? path)
     {
@@ -17,9 +19,10 @@
 
 <main class="site-main">
     <!-- banner đầu trang khuyến mãi -->
-    <section class="container-fluid bg-black text-white py-5 px-4 px-md-5 text-center">
-        <h1 class="oswald-font display-5 fw-bold mb-2 text-white">CHƯƠNG TRÌNH KHUYẾN MÃI TÚI XÁCH</h1>
-        <p class="fs-5 mb-0 text-white-50">Áp dụng cho các dòng túi xách, balo chính hãng với ưu đãi đặc biệt</p>
+    <section class="container-fluid bg-black text-white py-5 px-4 px-md-5 text-center" data-promotion-banner>
+        <span class="text-warning fw-bold small text-uppercase" data-banner-label>@banner.Label</span>
+        <h1 class="oswald-font display-5 fw-bold mb-2 text-white" data-banner-title>@banner.Title</h1>
+        <p class="fs-5 mb-0 text-white-50" data-banner-description>@banner.Description</p>
     </section>
 
     <!-- danh sách các chiến dịch khuyến mãi đang chạy -->
@@ -54,13 +57,17 @@
                         <div class="pk-body">
                             <span class="pk-status"><i class="pk-dot" aria-hidden="true"></i>@nhanTrangThai</span>
                             <div class="pk-title" title="@km.tenKM">@km.tenKM</div>
+                            @if (!string.IsNullOrEmpty(km.maGiamGia))
+                            {
+                                <div class="pk-date">Mã toàn đơn: <strong>@km.maGiamGia</strong></div>
+                            }
                             <div class="pk-date">@km.ngayBatDau.ToString("dd/MM") – @km.ngayKetThuc.ToString("dd/MM/yyyy")</div>
                             <div class="pk-foot">
                                 @if (conLaiText is not null)
                                 {
                                     <span class="pk-left-days">@conLaiText</span>
                                 }
-                                <span class="pk-cta">@(isSelected ? "Đang lọc" : "Xem sản phẩm") <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+                                <span class="pk-cta">@(isSelected ? "Đang lọc" : string.IsNullOrEmpty(km.maGiamGia) ? "Xem sản phẩm" : "Xem mã ưu đãi") <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
                             </div>
                         </div>
                     </a>
@@ -138,3 +145,4 @@
         }
     </section>
 </main>
+<script src="~/js/promotion-banner.js" asp-append-version="true" defer></script>

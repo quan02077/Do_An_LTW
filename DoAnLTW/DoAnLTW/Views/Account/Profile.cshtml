@@ -180,6 +180,15 @@
                         </div>
 
                         <!-- email & số điện thoại -->
+                        @if (Model.VaiTro == DoAnLTW.Models.Roles.Customer)
+                        {
+                            <div class="mb-3">
+                                <label asp-for="NgaySinh" class="form-label text-uppercase fw-bold small text-secondary">Ngày sinh</label>
+                                <input asp-for="NgaySinh" type="date" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" readonly="@(Model.NgaySinh.HasValue)" />
+                                <span asp-validation-for="NgaySinh" class="text-danger small"></span>
+                                <small class="text-muted d-block">Nhập một lần để dùng mã SINHNHAT giảm 10% trong tháng sinh nhật.</small>
+                            </div>
+                        }
                         <div class="row g-3 mb-3">
                             <div class="col-md-7">
                                 <label asp-for="Email" class="form-label text-uppercase fw-bold small text-secondary">Địa chỉ Email *</label>

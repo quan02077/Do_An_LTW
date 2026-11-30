@@ -31,6 +31,10 @@ public class CheckoutViewModel
     [StringLength(500, ErrorMessage = "Ghi chú không quá 500 ký tự.")]
     [Display(Name = "Ghi chú cho người bán")]
     public string? GhiChu { get; set; }
+
+    [StringLength(30, ErrorMessage = "Mã giảm giá không quá 30 ký tự.")]
+    [Display(Name = "Mã giảm giá")]
+    public string? MaGiamGia { get; set; }
 }
 
 public record OrderItemViewModel(

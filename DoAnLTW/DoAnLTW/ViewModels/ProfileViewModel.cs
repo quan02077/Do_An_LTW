@@ -35,6 +35,10 @@ public class ProfileViewModel
     public int SoDonHang { get; set; }
     public decimal TongChiTieu { get; set; }
     public bool IsVip { get; set; }
+
+    [DataType(DataType.Date)]
+    [Display(Name = "Ngày sinh")]
+    public DateTime? NgaySinh { get; set; }
 }
 
 public class ChangePasswordViewModel

@@ -27,6 +27,7 @@ namespace DoAnLTW.Areas.Admin.Services
                 {
                     MaKM = km.maKM,
                     TenKM = km.tenKM,
+                    MaGiamGia = km.maGiamGia,
                     PhanTramGiam = (int)km.phanTramGiam,
                     NgayBatDau = km.ngayBatDau,
                     NgayKetThuc = km.ngayKetThuc,
@@ -44,6 +45,7 @@ namespace DoAnLTW.Areas.Admin.Services
                 {
                     MaKM = km.maKM,
                     TenKM = km.tenKM,
+                    MaGiamGia = km.maGiamGia,
                     PhanTramGiam = (int)km.phanTramGiam,
                     NgayBatDau = km.ngayBatDau,
                     NgayKetThuc = km.ngayKetThuc,
@@ -62,9 +64,11 @@ namespace DoAnLTW.Areas.Admin.Services
 
         public async Task<int> AddAsync(PromotionFormViewModel model, CancellationToken cancellationToken = default)
         {
+            var code = await ValidateCodeAsync(model.MaGiamGia, null, cancellationToken);
             var promotion = new KhuyenMai
             {
                 tenKM = model.TenKM,
+                maGiamGia = code,
                 phanTramGiam = model.PhanTramGiam,
                 ngayBatDau = model.NgayBatDau,
                 ngayKetThuc = model.NgayKetThuc,
@@ -92,7 +96,10 @@ namespace DoAnLTW.Areas.Admin.Services
                 return null;
             }
 
+            var code = await ValidateCodeAsync(model.MaGiamGia, maKM, cancellationToken);
+
             promotion.tenKM = model.TenKM;
+            promotion.maGiamGia = code;
             promotion.phanTramGiam = model.PhanTramGiam;
             promotion.ngayBatDau = model.NgayBatDau;
             promotion.ngayKetThuc = model.NgayKetThuc;
@@ -166,6 +173,16 @@ namespace DoAnLTW.Areas.Admin.Services
             if (ids.Count == 0) return new List<TuiXach>();
 
             return await db.TuiXachs.Where(t => ids.Contains(t.maTui)).ToListAsync(cancellationToken);
+        }
+
+        private async Task<string?> ValidateCodeAsync(string? value, int? currentId, CancellationToken ct)
+        {
+            var code = value?.Trim().ToUpperInvariant();
+            if (string.IsNullOrEmpty(code)) return null;
+            if (code == "SINHNHAT") throw new InvalidOperationException("SINHNHAT là mã dành riêng cho sinh nhật khách hàng.");
+            if (await db.KhuyenMais.AnyAsync(x => x.maGiamGia == code && x.maKM != currentId, ct))
+                throw new InvalidOperationException("Mã giảm giá đã tồn tại.");
+            return code;
         }
     }
 }

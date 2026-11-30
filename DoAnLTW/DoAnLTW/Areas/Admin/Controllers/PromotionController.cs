@@ -42,7 +42,14 @@ namespace DoAnLTW.Areas.Admin.Controllers
                 return View(model);
             }
 
-            var soSanPham = await promotionService.AddAsync(model, cancellationToken);
+            int soSanPham;
+            try { soSanPham = await promotionService.AddAsync(model, cancellationToken); }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(nameof(model.MaGiamGia), ex.Message);
+                await promotionService.PopulateProductOptionsAsync(model, cancellationToken);
+                return View(model);
+            }
             TempData["Success"] = $"Đã thêm khuyến mãi '{model.TenKM}' cho {soSanPham} sản phẩm.";
             return RedirectToAction(nameof(Index));
         }
@@ -71,7 +78,14 @@ namespace DoAnLTW.Areas.Admin.Controllers
                 return View(model);
             }
 
-            var soSanPham = await promotionService.UpdateAsync(id, model, cancellationToken);
+            int? soSanPham;
+            try { soSanPham = await promotionService.UpdateAsync(id, model, cancellationToken); }
+            catch (InvalidOperationException ex)
+            {
+                ModelState.AddModelError(nameof(model.MaGiamGia), ex.Message);
+                await promotionService.PopulateProductOptionsAsync(model, cancellationToken);
+                return View(model);
+            }
             if (soSanPham == null) return NotFound();
 
             TempData["Success"] = $"Đã cập nhật khuyến mãi '{model.TenKM}' ({soSanPham} sản phẩm áp dụng).";

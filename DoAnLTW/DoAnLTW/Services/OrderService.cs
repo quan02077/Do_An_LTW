@@ -55,7 +55,7 @@ public interface IOrderService
     Task<bool> IsVipAsync(int maKh, CancellationToken ct = default);
 }
 
-public class OrderService(DbContext_TuiXach db, IProductPricingService pricingService, INotificationService notificationService, IOrderEmailQueue emailQueue, ILogger<OrderService> logger) : IOrderService
+public class OrderService(DbContext_TuiXach db, IProductPricingService pricingService, INotificationService notificationService, IOrderEmailQueue emailQueue, ILogger<OrderService> logger, TimeProvider? timeProvider = null) : IOrderService
 {
     public async Task<OrderViewModel> CheckoutAsync(int maKh, CheckoutViewModel request, CancellationToken ct = default)
     {
@@ -102,10 +102,42 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 }
             }
 
+            var orderTime = (timeProvider ?? TimeProvider.System).GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime;
+            var code = request.MaGiamGia?.Trim().ToUpperInvariant();
+            var isVip = await IsVipAsync(maKh, ct);
+            decimal codePercent = 0;
+            if (!string.IsNullOrEmpty(code))
+            {
+                if (isVip || selectedItems.Any(x => pricingService.GetPrice(x.TuiXach!, orderTime).SoTienGiam > 0))
+                    throw new InvalidOperationException("Mã giảm giá không cộng dồn với ưu đãi VIP hoặc khuyến mãi sản phẩm.");
+                if (code == BirthdayOffer.Code)
+                {
+                    var birthday = await db.KhachHangs.AsNoTracking().Where(x => x.maKH == maKh)
+                        .Select(x => x.ngaySinh).SingleOrDefaultAsync(ct);
+                    if (!BirthdayOffer.IsBirthdayMonth(birthday, orderTime))
+                        throw new InvalidOperationException("Mã SINHNHAT chỉ dùng trong tháng sinh nhật đã lưu trong hồ sơ.");
+                    var usedBirthday = await db.DonHangs.AnyAsync(x => x.maKH == maKh && x.maGiamGia == code
+                        && x.ngayDat.Year == orderTime.Year && x.trangThai != OrderStatus.DaHuy, ct);
+                    if (usedBirthday) throw new InvalidOperationException("Mã SINHNHAT đã được dùng trong năm nay.");
+                    codePercent = BirthdayOffer.Percent;
+                }
+                else
+                {
+                    var campaign = await db.KhuyenMais.AsNoTracking().SingleOrDefaultAsync(x => x.maGiamGia == code, ct);
+                    if (campaign == null || !campaign.trangThai || orderTime.Date < campaign.ngayBatDau.Date
+                        || orderTime.Date > campaign.ngayKetThuc.Date || await db.TuiXachs.AnyAsync(x => x.maKM == campaign.maKM, ct))
+                        throw new InvalidOperationException("Mã giảm giá không hợp lệ hoặc chưa đến thời gian sử dụng.");
+                    if (await db.DonHangs.AnyAsync(x => x.maKH == maKh && x.maGiamGia == code && x.trangThai != OrderStatus.DaHuy, ct))
+                        throw new InvalidOperationException("Mã giảm giá này đã được sử dụng.");
+                    codePercent = campaign.phanTramGiam;
+                }
+            }
+
             order = new DonHang
             {
                 maKH = maKh,
-                ngayDat = DateTime.Now,
+                ngayDat = orderTime,
+                maGiamGia = code,
                 trangThai = OrderStatus.ChoDuyet,
                 diaChiNhan = request.DiaChiNhan.Trim(),
                 tenNguoiNhan = request.TenNguoiNhan.Trim(),
@@ -129,8 +161,12 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             }
 
             var subTotal = order.ChiTietDonHangs.Sum(x => x.thanhTien);
-            var isVip = await IsVipAsync(maKh, ct);
-            if (isVip)
+            if (!string.IsNullOrEmpty(code))
+            {
+                order.soTienGiamGia = Math.Round(subTotal * codePercent / 100m, 0, MidpointRounding.AwayFromZero);
+                order.tongTien = subTotal - order.soTienGiamGia;
+            }
+            else if (isVip)
             {
                 // Ưu đãi thành viên VIP: giảm giá 5%
                 order.tongTien = Math.Round(subTotal * 0.95m);

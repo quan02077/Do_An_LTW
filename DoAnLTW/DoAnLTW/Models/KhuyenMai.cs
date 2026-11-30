@@ -28,6 +28,9 @@ namespace DoAnLTW.Models
         [Required]
         public bool trangThai { get; set; } = true;
 
+        [StringLength(30)]
+        public string? maGiamGia { get; set; }
+
         public ICollection<TuiXach> TuiXachs { get; set; } = new List<TuiXach>();
     }
 }

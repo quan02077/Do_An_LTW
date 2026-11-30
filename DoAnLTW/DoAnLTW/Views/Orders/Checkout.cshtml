@@ -75,6 +75,13 @@
                 <span asp-validation-for="Checkout.GhiChu" class="text-danger"></span>
             </div>
 
+            <div class="mb-3">
+                <label asp-for="Checkout.MaGiamGia" class="form-label"></label>
+                <input asp-for="Checkout.MaGiamGia" class="form-control" placeholder="Ví dụ: SINHNHAT" autocomplete="off" />
+                <span asp-validation-for="Checkout.MaGiamGia" class="text-danger"></span>
+                <small class="text-secondary">SINHNHAT giảm 10% trong tháng sinh nhật, dùng một lần mỗi năm và không cộng dồn ưu đãi khác. Thêm ngày sinh trong hồ sơ trước khi dùng.</small>
+            </div>
+
             <p class="checkout-note">Bạn có thể hủy đơn khi đơn còn ở trạng thái <strong>@OrderStatus.ChoDuyet</strong>.</p>
             <button type="submit" class="btn btn-dark">Đặt hàng</button>
         </div>
@@ -85,6 +92,7 @@
                 <div class="summary-line"><span>@item.TenTui × @item.SoLuong</span><strong>@item.ThanhTien.ToString("N0") đ</strong></div>
             }
             <hr />
+            <p class="small text-secondary">Tổng tạm tính; mã giảm giá được kiểm tra và trừ khi đặt hàng.</p>
             @if (Model.IsVip)
             {
                 var giamGiaVip = Math.Round(Model.Cart.TongTien * 0.05m);
