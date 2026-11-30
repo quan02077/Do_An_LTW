@@ -781,8 +781,3 @@ h1, h2, h3, h4, h5, h6,
 .profile-page h3 {
     font-weight: 600 !important;
 }
-
-/* trang hồ sơ: nút bo góc cùng mức với ô nhập và ô thống kê (7px) thay vì nút viên thuốc; nhãn vai trò/hạng khách giữ dạng viên thuốc */
-.profile-page .btn {
-    border-radius: 7px !important;
-}

@@ -23,6 +23,8 @@
         <link rel="stylesheet" type="text/css" href="~/css/support-chat.css" asp-append-version="true">
     }
     @await RenderSectionAsync("Styles", required: false)
+    @* nạp cuối cùng để mọi góc vuông 90 độ, ghi đè mọi bo góc phía trên *@
+    <link rel="stylesheet" href="~/css/vuong-goc.css" asp-append-version="true" />
 </head>
 <body class="body">
     <div id="wrapper">
