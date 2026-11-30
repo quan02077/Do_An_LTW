@@ -32,16 +32,17 @@ namespace DoAnLTW.Areas.Admin.ViewModels
         public int SoSanPham { get; set; }
     }
 
-    public class PromotionFormViewModel
+    public class PromotionFormViewModel : IValidatableObject
     {
         public int MaKM { get; set; }
         [Display(Name = "Mã khuyến mãi")]
         public string MaHienThi => $"KM{MaKM:D2}";
         [Required(ErrorMessage = "Vui lòng nhập tên khuyến mãi.")]
+        [StringLength(100, ErrorMessage = "Tên khuyến mãi không được vượt quá 100 ký tự.")]
         [Display(Name = "Tên khuyến mãi")]
         public string TenKM { get; set; } = string.Empty;
         [Required(ErrorMessage = "Vui lòng nhập phần trăm giảm.")]
-        [Range(0, 100, ErrorMessage = "Phần trăm giảm phải từ 0 đến 100.")]
+        [Range(1, 100, ErrorMessage = "Phần trăm giảm phải từ 1 đến 100.")]
         [Display(Name = "Phần trăm giảm")]
         public int PhanTramGiam { get; set; }
         [Required(ErrorMessage = "Vui lòng chọn ngày bắt đầu.")]
@@ -59,6 +60,23 @@ namespace DoAnLTW.Areas.Admin.ViewModels
 
         // danh sách hiển thị checkbox (không gửi từ form, service nạp lại mỗi lần hiển thị)
         public List<PromotionProductOption> SanPhamOptions { get; set; } = new();
+
+        // ngày hợp lý: chặn năm 0001 (cũng là giá trị mặc định khi bỏ trống) hoặc 9999: hợp lệ với kiểu DateTime nhưng vô nghĩa với một đợt khuyến mãi
+        private static readonly DateTime NgayNhoNhat = new(2000, 1, 1);
+        private static readonly DateTime NgayLonNhat = new(2100, 12, 31);
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (NgayBatDau < NgayNhoNhat || NgayBatDau > NgayLonNhat)
+            {
+                yield return new ValidationResult("Ngày bắt đầu phải nằm trong khoảng năm 2000 đến 2100.", new[] { nameof(NgayBatDau) });
+            }
+
+            if (NgayKetThuc < NgayNhoNhat || NgayKetThuc > NgayLonNhat)
+            {
+                yield return new ValidationResult("Ngày kết thúc phải nằm trong khoảng năm 2000 đến 2100.", new[] { nameof(NgayKetThuc) });
+            }
+        }
     }
 
     // một dòng trong danh sách checkbox chọn sản phẩm

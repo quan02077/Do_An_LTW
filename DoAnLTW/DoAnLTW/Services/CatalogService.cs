@@ -43,6 +43,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         string? sort,
         CancellationToken ct = default)
     {
+        q = SearchText.Clean(q);   // từ khóa quá dài (vài nghìn ký tự) từng làm trang trả lỗi 500
         var now = DateTime.Now;
 
         var brands = await db.ThuongHieus

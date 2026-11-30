@@ -16,7 +16,7 @@ public class RegisterViewModel
     public string HoTen { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Vui lòng nhập địa chỉ email.")]
-    [EmailAddress(ErrorMessage = "Địa chỉ email không đúng định dạng (VD: example@gmail.com).")]
+    [RegularExpression(EmailRules.Pattern, ErrorMessage = "Địa chỉ email không đúng định dạng (VD: example@gmail.com).")]
     [StringLength(100, ErrorMessage = "Email không được vượt quá 100 ký tự.")]
     [Display(Name = "Địa chỉ Email")]
     public string Email { get; set; } = string.Empty;
