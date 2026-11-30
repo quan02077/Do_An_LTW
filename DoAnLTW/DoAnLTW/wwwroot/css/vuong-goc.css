@@ -1,0 +1,29 @@
+/* Toàn bộ website (trang khách và quản trị): mọi góc vuông 90 độ.
+   Nạp CUỐI CÙNG trong <head> của cả hai layout để ghi đè mọi bo góc của Bootstrap, template admin và các file CSS riêng. */
+
+*,
+*::before,
+*::after {
+    border-radius: 0 !important;
+}
+
+/* các lớp bo góc của Bootstrap (.rounded, .rounded-3, .rounded-pill, .rounded-circle, .rounded-end-3...) đều dùng !important
+   với độ ưu tiên cao hơn selector * nên phải ghi đè riêng */
+[class*="rounded"] {
+    border-radius: 0 !important;
+}
+
+/* thanh cuộn của trình duyệt */
+::-webkit-scrollbar,
+::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-track {
+    border-radius: 0 !important;
+}
+
+/* ngoại lệ có chủ đích để người dùng còn phân biệt được chức năng:
+   nút chọn một (radio) vẫn tròn để khác ô chọn nhiều (checkbox), vòng quay chờ tải vẫn tròn */
+input[type="radio"],
+.spinner-border,
+.spinner-grow {
+    border-radius: 50% !important;
+}
