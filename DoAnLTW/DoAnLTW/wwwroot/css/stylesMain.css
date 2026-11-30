@@ -528,54 +528,146 @@ h1, h2, h3, h4, h5, h6,
     color: var(--color-text);
 }
 
-/* editorial brand showcase (giống ảnh mẫu - kích thước lớn nổi bật) */
-.brand-highlight-card {
-    cursor: pointer;
-    transition: transform 0.3s ease;
-    max-width: 440px;
-    margin: 0 auto;
+/* Thương hiệu: sắc màu ấm như chất liệu da, ảnh vẫn là tâm điểm. */
+.featured-brands {
+    background: #f7f0e9;
+    border-block: 1px solid #eadfd3;
 }
 
-.brand-highlight-card:hover {
-    transform: translateY(-8px);
+.featured-brands-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.featured-brands-heading h2 {
+    margin: 0;
+    color: #211718;
+    font-size: clamp(1.9rem, 3vw, 2.6rem);
+    line-height: 1.2;
+    letter-spacing: 0.035em;
+}
+
+.featured-brands-heading p {
+    max-width: 31ch;
+    margin: 0;
+    color: #604b45;
+    font-size: 0.98rem;
+    line-height: 1.45;
+}
+
+.brand-highlight-card {
+    --brand-panel: #e8d3ca;
+    display: flex;
+    flex-direction: column;
+    max-width: 440px;
+    margin-inline: auto;
+    background: var(--brand-panel);
+    color: #23191a;
+    text-decoration: none;
+    box-shadow: 0 12px 28px -18px rgba(58, 31, 23, 0.4);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.featured-brands .col:nth-child(5n + 2) .brand-highlight-card { --brand-panel: #e9d8bd; }
+.featured-brands .col:nth-child(5n + 3) .brand-highlight-card { --brand-panel: #dbe2d3; }
+.featured-brands .col:nth-child(5n + 4) .brand-highlight-card { --brand-panel: #e5d9df; }
+.featured-brands .col:nth-child(5n + 5) .brand-highlight-card { --brand-panel: #ebc9b8; }
+
+.brand-highlight-card:hover,
+.brand-highlight-card:focus-visible {
+    color: #23191a;
+    transform: translateY(-5px);
+    box-shadow: 0 20px 34px -18px rgba(58, 31, 23, 0.48);
+}
+
+.brand-highlight-card:focus-visible {
+    outline: 3px solid #9f282e;
+    outline-offset: 4px;
 }
 
 .brand-highlight-img-wrap {
-    border-radius: 20px;
-    overflow: hidden;
-    background-color: #f4f5f7;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
-    aspect-ratio: 3 / 4;
-    position: relative;
+    aspect-ratio: 4 / 5;
     width: 100%;
+    overflow: hidden;
+    background: #e9e3dd;
 }
 
 .brand-highlight-img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    display: block;
-    transition: transform 0.45s cubic-bezier(0.165, 0.84, 0.44, 1);
+    transition: transform 0.5s ease;
 }
 
-.brand-highlight-card:hover .brand-highlight-img {
-    transform: scale(1.06);
+.brand-highlight-card:hover .brand-highlight-img,
+.brand-highlight-card:focus-visible .brand-highlight-img {
+    transform: scale(1.035);
+}
+
+.brand-highlight-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 100px;
+    padding: 18px 20px;
 }
 
 .brand-highlight-name {
+    margin: 0 0 3px;
     font-family: 'Oswald', sans-serif;
-    font-weight: 700;
-    font-size: 1.6rem;
-    letter-spacing: 1.5px;
-    color: #111;
-    margin-top: 16px;
-    text-align: center;
+    font-weight: 600;
+    font-size: clamp(1.35rem, 2vw, 1.7rem);
+    line-height: 1.15;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
-    transition: color 0.25s ease;
 }
 
-.brand-highlight-card:hover .brand-highlight-name {
-    color: #b91c1c;
+.brand-highlight-tagline {
+    margin: 0;
+    color: #59443d;
+    font-size: 0.9rem;
+    line-height: 1.35;
+}
+
+.brand-highlight-arrow {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid #6f3b38;
+    color: #6f252b;
+    font-size: 1.15rem;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.brand-highlight-card:hover .brand-highlight-arrow,
+.brand-highlight-card:focus-visible .brand-highlight-arrow {
+    background: #8f232b;
+    color: #fff;
+}
+
+@media (max-width: 575.98px) {
+    .featured-brands-heading {
+        display: block;
+    }
+
+    .featured-brands-heading p {
+        margin-top: 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .brand-highlight-card,
+    .brand-highlight-img,
+    .brand-highlight-arrow {
+        transition: none;
+    }
 }
 
 /* footer hiện đại cao cấp */

@@ -12,33 +12,34 @@
     }
 }
 
-<!-- khối thương hiệu nổi bật (editorial showcase) -->
-<section class="container-fluid my-5 px-4 px-md-5">
-    <div class="text-center mb-4">
-        <h2 class="fw-bold oswald-font text-uppercase" style="font-size: 2.25rem; letter-spacing: 1.5px; color: #111;">
-            THƯƠNG HIỆU NỔI BẬT
-        </h2>
+<section class="featured-brands py-5" aria-labelledby="featured-brands-title">
+    <div class="container-fluid px-4 px-md-5">
+    <div class="featured-brands-heading">
+        <h2 id="featured-brands-title" class="oswald-font text-uppercase">THƯƠNG HIỆU NỔI BẬT</h2>
+        <p>Khám phá những thiết kế túi xách và balo theo phong cách của bạn.</p>
     </div>
 
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 g-lg-5 justify-content-center">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 justify-content-center">
         @if (Model.Brands != null && Model.Brands.Any())
         {
             @foreach (var brand in Model.Brands)
             {
                 var logoImg = ResolveImage(brand.LogoUrl);
                 <div class="col">
-                    <a href="/Catalog?brand=@Uri.EscapeDataString(brand.TenThuongHieu)" class="text-decoration-none text-dark d-block h-100">
-                        <div class="brand-highlight-card text-center h-100">
+                    <a href="/Catalog?brand=@Uri.EscapeDataString(brand.TenThuongHieu)" class="brand-highlight-card h-100" aria-label="Xem sản phẩm @brand.TenThuongHieu">
                             <div class="brand-highlight-img-wrap">
                                 <img src="@logoImg"
                                      alt="@brand.TenThuongHieu"
                                      class="brand-highlight-img"
                                      loading="lazy" />
                             </div>
-                            <h4 class="brand-highlight-name">
-                                @brand.TenThuongHieu
-                            </h4>
-                        </div>
+                            <div class="brand-highlight-info">
+                                <div>
+                                    <h3 class="brand-highlight-name">@brand.TenThuongHieu</h3>
+                                    <p class="brand-highlight-tagline">@brand.MoTa · @brand.SoLuongSanPham sản phẩm</p>
+                                </div>
+                                <span class="brand-highlight-arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+                            </div>
                     </a>
                 </div>
             }
@@ -47,5 +48,6 @@
         {
             <div class="col-12 text-center text-muted">Chưa có thương hiệu nào.</div>
         }
+    </div>
     </div>
 </section>
