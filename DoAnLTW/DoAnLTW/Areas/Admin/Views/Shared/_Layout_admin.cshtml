@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en-US" lang="en-US">
 <head>
-    <title>@(ViewData["Title"] ?? "Admin Dashboard") - SurfsideMedia / Basau Bags</title>
+    <title>@(ViewData["Title"] ?? "Tổng quan") - SurfsideMedia / Basau Bags</title>
     <meta charset="utf-8">
     <meta name="author" content="themesflat.com">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -42,12 +42,12 @@
                     </div>
                     <div class="center">
                         <div class="center-item">
-                            <div class="center-heading">Main Home</div>
+                            <div class="center-heading">Trang chính</div>
                             <ul class="menu-list">
                                 <li class="menu-item @(Context.Request.Path == "/Admin" || Context.Request.Path == "/Admin/Home" || Context.Request.Path == "/Admin/Home/Index" ? "active" : "")">
                                     <a href="/Admin" class="">
                                         <div class="icon"><i class="icon-grid"></i></div>
-                                        <div class="text">Dashboard</div>
+                                        <div class="text">Tổng quan</div>
                                     </a>
                                 </li>
                             </ul>
@@ -58,7 +58,7 @@
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/Product") ? "active" : "")">
                                     <a href="/Admin/Product" class="">
                                         <div class="icon"><i class="icon-shopping-cart"></i></div>
-                                        <div class="text">Products</div>
+                                        <div class="text">Sản phẩm</div>
                                     </a>
                                 </li>
 
@@ -66,7 +66,7 @@
                                 <li class="menu-item">
                                     <a href="/Admin/Category" class="">
                                         <div class="icon"><i class="icon-layers"></i></div>
-                                        <div class="text">Category</div>
+                                        <div class="text">Danh mục</div>
                                     </a>
                                 </li>
 
@@ -74,7 +74,7 @@
                                 <li class="menu-item">
                                     <a href="/Admin/Category#brand-section" class="">
                                         <div class="icon"><i class="icon-tag"></i></div>
-                                        <div class="text">Brand</div>
+                                        <div class="text">Thương hiệu</div>
                                     </a>
                                 </li>
 
@@ -82,7 +82,7 @@
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/AdminOrder") ? "active" : "")">
                                     <a asp-area="Admin" asp-controller="AdminOrder" asp-action="Index" class="">
                                         <div class="icon"><i class="icon-file-plus"></i></div>
-                                        <div class="text">Order</div>
+                                        <div class="text">Đơn hàng</div>
                                     </a>
                                 </li>
 
@@ -90,7 +90,7 @@
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/Promotion") ? "active" : "")">
                                     <a asp-area="Admin" asp-controller="Promotion" asp-action="Index" class="">
                                         <div class="icon"><i class="icon-percent"></i></div>
-                                        <div class="text">Promotion</div>
+                                        <div class="text">Khuyến mãi</div>
                                     </a>
                                 </li>
                                 <!-- Mục Hỗ trợ khách hàng (chat thời gian thực, huy hiệu số tin chưa đọc) -->
@@ -103,13 +103,13 @@
                                 <li class="menu-item">
                                     <a href="/" target="_blank" class="">
                                         <div class="icon"><i class="icon-globe"></i></div>
-                                        <div class="text">View Store</div>
+                                        <div class="text">Xem cửa hàng</div>
                                     </a>
                                 </li>
                                 <li class="menu-item">
                                     <a href="/Account/Profile" class="">
                                         <div class="icon"><i class="icon-user"></i></div>
-                                        <div class="text">Admin Profile</div>
+                                        <div class="text">Hồ sơ quản trị</div>
                                     </a>
                                 </li>
                             </ul>
@@ -132,7 +132,7 @@
                                 </div>
                                 <form class="form-search flex-grow" onsubmit="event.preventDefault();">
                                     <fieldset class="name">
-                                        <input type="text" placeholder="Search here..." class="show-search" name="name"
+                                        <input type="text" placeholder="Tìm kiếm tại đây..." class="show-search" name="name"
                                             tabindex="2" value="">
                                     </fieldset>
                                     <div class="button-submit">
@@ -168,11 +168,11 @@
                                             id="dropdownMenuButton3" data-bs-toggle="dropdown" aria-expanded="false">
                                             <span class="header-user wg-user">
                                                 <span class="image">
-                                                    <img src="~/images/avatar/user-1.png" alt="Avatar">
+                                                    <img src="~/images/avatar/user-1.png" alt="Ảnh đại diện">
                                                 </span>
                                                 <span class="flex flex-column">
-                                                    <span class="body-title mb-2">@(User.Identity?.Name ?? "Admin")</span>
-                                                    <span class="text-tiny">Admin</span>
+                                                    <span class="body-title mb-2">@(User.Identity?.Name ?? "Quản trị viên")</span>
+                                                    <span class="text-tiny">Quản trị viên</span>
                                                 </span>
                                             </span>
                                         </button>
@@ -181,13 +181,13 @@
                                             <li>
                                                 <a href="/Account/Profile" class="user-item">
                                                     <div class="icon"><i class="icon-user"></i></div>
-                                                    <div class="body-title-2">Account</div>
+                                                    <div class="body-title-2">Tài khoản</div>
                                                 </a>
                                             </li>
                                             <li>
                                                 <a href="/" target="_blank" class="user-item">
                                                     <div class="icon"><i class="icon-globe"></i></div>
-                                                    <div class="body-title-2">View Shop</div>
+                                                    <div class="body-title-2">Xem cửa hàng</div>
                                                 </a>
                                             </li>
                                             <li>
@@ -195,7 +195,7 @@
                                                     @Html.AntiForgeryToken()
                                                     <button type="submit" class="user-item border-0 bg-transparent w-100 text-start" style="cursor: pointer;">
                                                         <div class="icon"><i class="icon-log-out"></i></div>
-                                                        <div class="body-title-2 text-danger">Log out</div>
+                                                        <div class="body-title-2 text-danger">Đăng xuất</div>
                                                     </button>
                                                 </form>
                                             </li>
@@ -211,7 +211,7 @@
                             @RenderBody()
                         </div>
                         <div class="bottom-page">
-                            <div class="body-text">Copyright © 2026 Basau Bags - SurfsideMedia Admin</div>
+                            <div class="body-text">Bản quyền © 2026 Basau Bags - Trang quản trị (giao diện SurfsideMedia)</div>
                         </div>
                     </div>
                 </div>

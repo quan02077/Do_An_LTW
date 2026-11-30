@@ -1,6 +1,6 @@
 @model DoAnLTW.Areas.Admin.ViewModels.DashboardViewModel
 @{
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = "Tổng quan";
 }
 
 <div class="main-content-wrap">
@@ -15,7 +15,7 @@
                         <div class="flex items-center gap14">
                             <div class="image ic-bg"><i class="icon-shopping-bag"></i></div>
                             <div>
-                                <div class="body-text mb-2">Total Orders</div>
+                                <div class="body-text mb-2">Tổng đơn hàng</div>
                                 <h4>@Model.TongDonHang</h4>
                             </div>
                         </div>
@@ -28,7 +28,7 @@
                         <div class="flex items-center gap14">
                             <div class="image ic-bg"><i class="icon-clock"></i></div>
                             <div>
-                                <div class="body-text mb-2">Pending Orders</div>
+                                <div class="body-text mb-2">Đơn chờ duyệt</div>
                                 <h4>@Model.DonChoDuyet</h4>
                             </div>
                         </div>
@@ -41,7 +41,7 @@
                         <div class="flex items-center gap14">
                             <div class="image ic-bg"><i class="icon-truck"></i></div>
                             <div>
-                                <div class="body-text mb-2">Delivering Orders</div>
+                                <div class="body-text mb-2">Đơn đang giao</div>
                                 <h4>@Model.DonDangGiao</h4>
                             </div>
                         </div>
@@ -57,7 +57,7 @@
                         <div class="flex items-center gap14">
                             <div class="image ic-bg"><i class="icon-dollar-sign"></i></div>
                             <div>
-                                <div class="body-text mb-2">Total Revenue</div>
+                                <div class="body-text mb-2">Tổng doanh thu</div>
                                 <h4>@Model.TongDoanhThu.ToString("N0") ₫</h4>
                             </div>
                         </div>
@@ -70,7 +70,7 @@
                         <div class="flex items-center gap14">
                             <div class="image ic-bg"><i class="icon-check-circle"></i></div>
                             <div>
-                                <div class="body-text mb-2">Completed Orders</div>
+                                <div class="body-text mb-2">Đơn hoàn tất</div>
                                 <h4>@Model.DonHoanTat</h4>
                             </div>
                         </div>
@@ -83,7 +83,7 @@
                         <div class="flex items-center gap14">
                             <div class="image ic-bg"><i class="icon-x-circle"></i></div>
                             <div>
-                                <div class="body-text mb-2">Canceled Orders</div>
+                                <div class="body-text mb-2">Đơn đã hủy</div>
                                 <h4>@Model.DonDaHuy</h4>
                             </div>
                         </div>
