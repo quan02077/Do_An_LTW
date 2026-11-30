@@ -5,6 +5,10 @@
     ViewData["Title"] = "Lịch sử đơn hàng";
 }
 
+@section Styles {
+    <link rel="stylesheet" href="~/css/order-tracking.css" asp-append-version="true" />
+}
+
 <section class="shop-page">
     <div class="page-heading">
         <div>
@@ -36,154 +40,7 @@
         <div class="order-list">
             @foreach (var order in Model)
             {
-                <article class="order-card">
-                    <header class="order-card-header">
-                        <div>
-                            <span class="eyebrow">ĐƠN #@order.MaHienThi</span>
-                            <p class="mb-0">@order.NgayDat.ToString("dd/MM/yyyy HH:mm")</p>
-                        </div>
-                        <span class="status-badge @(order.TrangThai == OrderStatus.DaHuy ? "status-cancelled" : "")">@order.TrangThai</span>
-                    </header>
-                    @if (order.TrangThai == OrderStatus.DaHuy)
-                    {
-                        <div class="alert alert-danger py-2 px-3 small d-flex align-items-center my-3 rounded-3" role="alert">
-                            <i class="bi bi-x-circle-fill me-2 fs-5"></i>
-                            <span>Đơn hàng này đã bị hủy. Số lượng sản phẩm đã được hoàn trả lại tồn kho.</span>
-                        </div>
-                    }
-                    else
-                    {
-                        int step = order.TrangThai switch
-                        {
-                            OrderStatus.ChoDuyet => 1,
-                            OrderStatus.DangGiao => 2,
-                            OrderStatus.HoanTat => 3,
-                            _ => 1
-                        };
-                        string progressWidth = step switch
-                        {
-                            1 => "calc(66.6667% * 0)",
-                            2 => "calc(66.6667% * 0.5)",
-                            3 => "calc(66.6667% * 1)",
-                            _ => "calc(66.6667% * 0)"
-                        };
-
-                        <div class="stepper-container">
-                            <div class="stepper-progress-bar" style="width: @progressWidth;"></div>
-                            <div class="stepper-step @(step > 1 ? "completed" : "active")">
-                                <div class="stepper-circle">
-                                    <i class="bi @(step > 1 ? "bi-check-lg" : "bi-receipt")"></i>
-                                </div>
-                                <div class="stepper-label">Đã đặt hàng</div>
-                            </div>
-                            <div class="stepper-step @(step > 2 ? "completed" : (step == 2 ? "active" : ""))">
-                                <div class="stepper-circle">
-                                    <i class="bi @(step > 2 ? "bi-check-lg" : "bi-truck")"></i>
-                                </div>
-                                <div class="stepper-label">Đang giao hàng</div>
-                            </div>
-                            <div class="stepper-step @(step == 3 ? "completed" : "")">
-                                <div class="stepper-circle">
-                                    <i class="bi bi-box2-heart"></i>
-                                </div>
-                                <div class="stepper-label">Đã nhận hàng</div>
-                            </div>
-                        </div>
-                    }
-                    <div class="order-card-body">
-                        @foreach (var item in order.Items)
-                        {
-                            <div class="order-line"><span>@item.TenTui × @item.SoLuong</span><strong>@item.ThanhTien.ToString("N0") đ</strong></div>
-                        }
-                    </div>
-                    <div class="order-card-body small text-secondary pt-0">
-                        <div>Người nhận: <strong>@order.TenNguoiNhan</strong> · @order.SdtNguoiNhan</div>
-                        <div>Thanh toán: @PaymentMethod.GetLabel(order.PhuongThucThanhToan)</div>
-                        @if (!string.IsNullOrWhiteSpace(order.GhiChu))
-                        {
-                            <div>Ghi chú: @order.GhiChu</div>
-                        }
-                    </div>
-                    <footer class="order-card-footer">
-                        @if (order.TrangThai == OrderStatus.HoanTat)
-                        {
-                            var ngayHetHan = order.NgayDat.AddMonths(12);
-                            var conHan = DateTime.Now <= ngayHetHan;
-                            var soNgayConLai = (ngayHetHan - DateTime.Now).Days;
-
-                            <!-- Nút bấm đơn giản -->
-                            <button type="button" class="btn btn-sm btn-outline-dark" data-bs-toggle="modal" data-bs-target="#warrantyModal-@order.MaDonHang">
-                                <i class="bi bi-shield-check"></i> Thẻ bảo hành
-                            </button>
-
-                            <!-- Modal Bootstrap cơ bản (đã sửa id không có dấu #) -->
-                            <div class="modal fade" id="warrantyModal-@order.MaDonHang" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered">
-                                    <div class="modal-content">
-
-                                        <div class="modal-header">
-                                            <h5 class="modal-title">Thẻ bảo hành điện tử</h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                        </div>
-
-                                        <div class="modal-body">
-                                            <div class="mb-3">
-                                                <span class="text-muted small d-block">Mã bảo hành:</span>
-                                                <strong class="fs-5 text-primary">BH-@order.MaHienThi</strong>
-                                                <span class="badge @(conHan ? "bg-success" : "bg-secondary") ms-2">
-                                                    @(conHan ? $"Còn hạn ({soNgayConLai} ngày)" : "Hết hạn")
-                                                </span>
-                                            </div>
-
-                                            <div class="mb-2">
-                                                <span class="text-muted small">Khách hàng:</span>
-                                                <strong>@order.TenNguoiNhan</strong>
-                                            </div>
-
-                                            <div class="mb-2">
-                                                <span class="text-muted small">Ngày mua:</span>
-                                                <span>@order.NgayDat.ToString("dd/MM/yyyy")</span>
-                                            </div>
-
-                                            <div class="mb-3">
-                                                <span class="text-muted small">Thời hạn:</span>
-                                                <span>12 tháng (đến ngày @ngayHetHan.ToString("dd/MM/yyyy"))</span>
-                                            </div>
-
-                                            <hr />
-
-                                            <h6 class="fw-bold small mb-2">Sản phẩm bảo hành:</h6>
-                                            <ul class="list-group list-group-flush">
-                                                @foreach (var item in order.Items)
-                                                {
-                                                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                                        <span>@item.TenTui <span class="text-muted">x @item.SoLuong</span></span>
-                                                        <span class="badge bg-light text-dark border">Chính hãng</span>
-                                                    </li>
-                                                }
-                                            </ul>
-                                        </div>
-
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
-                                        </div>
-
-                                    </div>
-                                </div>
-                            </div>
-                        }
-                        <span>Giao đến: @order.DiaChiNhan</span>
-                        <strong>Tổng: @order.TongTien.ToString("N0") đ</strong>
-                        @if (order.TrangThai == OrderStatus.ChoDuyet)
-                        {
-                            <form asp-action="Cancel" method="post" onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này?');">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="maDh" value="@order.MaDonHang" />
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Hủy đơn</button>
-                            </form>
-                        }
-                    </footer>
-                </article>
+                <partial name="_OrderCard" model="order.ToTrackingResult()" view-data='new ViewDataDictionary(ViewData) { { "ShowCancelButton", true } }' />
             }
         </div>
     }

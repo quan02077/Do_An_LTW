@@ -1,0 +1,82 @@
+using System.ComponentModel.DataAnnotations;
+using DoAnLTW.Services;
+
+namespace DoAnLTW.ViewModels;
+
+/// <summary>
+/// Model nhận dữ liệu tìm kiếm từ form tra cứu
+/// </summary>
+public class OrderTrackingSearchViewModel
+{
+    [Required(ErrorMessage = "Vui lòng nhập mã đơn hàng (Ví dụ: DH01 hoặc 1).")]
+    [Display(Name = "Mã đơn hàng")]
+    public string MaDonHang { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Vui lòng nhập số điện thoại đặt hàng.")]
+    [RegularExpression(@"^(0[3|5|7|8|9])[0-9]{8}$", ErrorMessage = "Số điện thoại không đúng định dạng (10 chữ số).")]
+    [Display(Name = "Số điện thoại")]
+    public string SoDienThoai { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Chi tiết từng sản phẩm trong đơn hàng tra cứu
+/// </summary>
+public class OrderTrackingItemViewModel
+{
+    public int MaTui { get; set; }
+    public string MaHienThi => $"TX{MaTui:D2}";
+    public string TenTui { get; set; } = string.Empty;
+    public int SoLuong { get; set; }
+    public decimal DonGia { get; set; }
+    public decimal ThanhTien { get; set; }
+    public string? HinhAnh { get; set; }
+}
+
+/// <summary>
+/// Kết quả thông tin đơn hàng sau khi tra cứu thành công
+/// </summary>
+public class OrderTrackingResultViewModel
+{
+    public int MaDH { get; set; }
+    public string MaHienThi => $"DH{MaDH:D2}";
+    public DateTime NgayDat { get; set; }
+    public string TrangThai { get; set; } = string.Empty;
+    public string TenNguoiNhan { get; set; } = string.Empty;
+    public string SdtNguoiNhan { get; set; } = string.Empty;
+    public string DiaChiNhan { get; set; } = string.Empty;
+    public string PhuongThucThanhToan { get; set; } = string.Empty;
+    public string PhuongThucThanhToanHienThi => PaymentMethod.GetLabel(PhuongThucThanhToan);
+    public decimal TongTien { get; set; }
+    public string? GhiChu { get; set; }
+
+    public List<OrderTrackingItemViewModel> ChiTietDonHangs { get; set; } = [];
+
+    // Thông tin phục vụ Stepper trạng thái đơn hàng
+    public int StepIndex => TrangThai switch
+    {
+        OrderStatus.ChoDuyet => 1,
+        OrderStatus.DangGiao => 2,
+        OrderStatus.HoanTat => 3,
+        _ => 0 // Đã hủy
+    };
+
+    public bool IsCancelled => TrangThai == OrderStatus.DaHuy;
+    public bool IsCompleted => TrangThai == OrderStatus.HoanTat;
+
+    // Thông tin thẻ bảo hành điện tử (cho đơn hàng đã hoàn tất)
+    public bool CoBaoHanh => IsCompleted;
+    public DateTime? NgayHetHanBaoHanh => NgayDat.AddMonths(12);
+    public bool ConHanBaoHanh => CoBaoHanh && DateTime.Now <= NgayHetHanBaoHanh;
+    public int SoNgayConLai => NgayHetHanBaoHanh.HasValue ? Math.Max(0, (NgayHetHanBaoHanh.Value - DateTime.Now).Days) : 0;
+}
+
+/// <summary>
+/// ViewModel tổng hợp cho trang Tra cứu đơn hàng
+/// </summary>
+public class OrderTrackingIndexViewModel
+{
+    public OrderTrackingSearchViewModel Form { get; set; } = new();
+    public OrderTrackingResultViewModel? Result { get; set; }
+    public bool HasSearched { get; set; }
+    public string? ErrorMessage { get; set; }
+}

@@ -1,0 +1,72 @@
+using DoAnLTW.Data;
+using DoAnLTW.ViewModels;
+using Microsoft.EntityFrameworkCore;
+
+namespace DoAnLTW.Services;
+
+public interface IOrderTrackingService
+{
+    Task<OrderTrackingResultViewModel?> TrackOrderAsync(OrderTrackingSearchViewModel request, CancellationToken ct = default);
+}
+
+public class OrderTrackingService(DbContext_TuiXach db) : IOrderTrackingService
+{
+    public async Task<OrderTrackingResultViewModel?> TrackOrderAsync(OrderTrackingSearchViewModel request, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.MaDonHang) || string.IsNullOrWhiteSpace(request.SoDienThoai))
+        {
+            return null;
+        }
+
+        // 1. Chuẩn hóa mã đơn: người dùng có thể nhập "DH01", "dh1", hoặc số "1"
+        var rawCode = request.MaDonHang.Trim().ToLower();
+        int? maDhTim = int.TryParse(rawCode.StartsWith("dh") ? rawCode[2..] : rawCode, out var so) ? so : null;
+        if (!maDhTim.HasValue)
+        {
+            return null;
+        }
+
+        var sdt = request.SoDienThoai.Trim();
+
+        // 2. Tìm đơn hàng khớp cả mã đơn VÀ số điện thoại đặt hàng (đảm bảo bảo mật)
+        var order = await db.DonHangs
+            .AsNoTracking()
+            .Include(d => d.KhachHang)
+            .Include(d => d.ChiTietDonHangs)
+                .ThenInclude(ctdh => ctdh.TuiXach)
+                    .ThenInclude(tx => tx!.HinhAnhTuis)
+            .Where(d => d.maDH == maDhTim.Value && 
+                        (d.sdtNguoiNhan == sdt || (d.KhachHang != null && d.KhachHang.sdt == sdt)))
+            .FirstOrDefaultAsync(ct);
+
+        if (order == null)
+        {
+            return null;
+        }
+
+        // 3. Chuyển đổi dữ liệu sang ViewModel
+        var result = new OrderTrackingResultViewModel
+        {
+            MaDH = order.maDH,
+            NgayDat = order.ngayDat,
+            TrangThai = order.trangThai,
+            TenNguoiNhan = order.tenNguoiNhan,
+            SdtNguoiNhan = order.sdtNguoiNhan,
+            DiaChiNhan = order.diaChiNhan,
+            PhuongThucThanhToan = order.phuongThucThanhToan,
+            TongTien = order.tongTien,
+            GhiChu = order.ghiChu,
+            ChiTietDonHangs = order.ChiTietDonHangs.Select(item => new OrderTrackingItemViewModel
+            {
+                MaTui = item.maTui,
+                TenTui = item.TuiXach?.tenTui ?? "Sản phẩm",
+                SoLuong = item.soLuong,
+                DonGia = item.donGia,
+                ThanhTien = item.thanhTien,
+                HinhAnh = item.TuiXach?.HinhAnhTuis.OrderBy(h => h.thuTu).FirstOrDefault()?.tenHinhAnh
+            }).ToList()
+        };
+
+        return result;
+    }
+}

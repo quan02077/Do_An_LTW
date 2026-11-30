@@ -119,3 +119,102 @@ body {
   color: #10b981;
 }
 
+/* ==========================================================================
+   Footer Nâng Cấp - Đồng bộ phong cách Dark Luxury BASAU.BAGS
+   ========================================================================== */
+.site-footer {
+    background-color: #18181b !important;
+    color: #ffffff;
+    border-top: 1px solid #27272a;
+}
+
+.footer-col-title {
+    font-size: 0.85rem;
+    letter-spacing: 1.5px;
+    position: relative;
+    padding-bottom: 8px;
+    font-weight: 700;
+}
+
+.footer-col-title::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 22px;
+    height: 2px;
+    background: #dc3545;
+    border-radius: 2px;
+}
+
+.footer-link {
+    color: #a1a1aa !important;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.875rem;
+    transition: all 0.25s ease;
+}
+
+.footer-link .bi-chevron-right {
+    font-size: 0.75rem;
+    transition: transform 0.25s ease, color 0.25s ease;
+}
+
+.footer-link:hover {
+    color: #ffffff !important;
+    transform: translateX(4px);
+}
+
+.footer-link:hover .bi-chevron-right {
+    color: #dc3545;
+}
+
+.footer-badge-pill {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #e4e4e7;
+    font-size: 0.75rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 50rem;
+    display: inline-flex;
+    align-items: center;
+    transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.footer-badge-pill:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+}
+
+.footer-contact-item {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 0.85rem;
+    font-size: 0.875rem;
+    color: #a1a1aa;
+}
+
+.footer-contact-item i {
+    flex-shrink: 0;
+}
+
+.footer-contact-link {
+    color: #a1a1aa;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.footer-contact-link:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+.footer-bottom-bar {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hover-white:hover {
+    color: #ffffff !important;
+}

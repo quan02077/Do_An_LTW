@@ -57,6 +57,28 @@ public record OrderViewModel(
     string? GhiChu = null)
 {
     public string MaHienThi => $"DH{MaDonHang:D2}";
+
+    public OrderTrackingResultViewModel ToTrackingResult() => new()
+    {
+        MaDH = MaDonHang,
+        NgayDat = NgayDat,
+        TrangThai = TrangThai,
+        DiaChiNhan = DiaChiNhan,
+        TongTien = TongTien,
+        TenNguoiNhan = TenNguoiNhan,
+        SdtNguoiNhan = SdtNguoiNhan,
+        PhuongThucThanhToan = PhuongThucThanhToan,
+        GhiChu = GhiChu,
+        ChiTietDonHangs = Items.Select(i => new OrderTrackingItemViewModel
+        {
+            MaTui = i.MaTui,
+            TenTui = i.TenTui,
+            HinhAnh = i.Anh,
+            SoLuong = i.SoLuong,
+            DonGia = i.DonGia,
+            ThanhTien = i.ThanhTien
+        }).ToList()
+    };
 }
 
 public record CheckoutPageViewModel(CartViewModel Cart, CheckoutViewModel Checkout, bool IsVip = false);
