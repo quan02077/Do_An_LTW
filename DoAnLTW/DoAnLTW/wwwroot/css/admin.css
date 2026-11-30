@@ -350,3 +350,70 @@ body {
 .layout-wrap .border-primary {
     border-color: #18181b !important;
 }
+
+/* ===== thang cỡ chữ thống nhất cho trang quản trị =====
+   tiêu đề trang (h3) 24px > tiêu đề khối (h5) 18px > nội dung, bảng, nút, ô nhập 14px > chữ phụ, nhãn (badge), chú thích 12px */
+.layout-wrap h3 {
+    font-size: 24px !important;
+}
+
+.layout-wrap h5 {
+    font-size: 18px !important;
+}
+
+.layout-wrap .badge {
+    font-size: 12px !important;
+}
+
+.layout-wrap .small,
+.layout-wrap small,
+.layout-wrap .text-tiny {
+    font-size: 12px !important;
+}
+
+/* nhãn "Năm" ở bộ lọc doanh thu và chữ trong biểu đồ */
+.layout-wrap label {
+    font-size: 14px;
+}
+
+.apexcharts-legend-text,
+.apexcharts-text {
+    font-size: 12px !important;
+}
+
+/* hộp thư hỗ trợ khách (chỉ vùng quản trị, không đụng khung chat của khách) */
+.layout-wrap .sc-admin .sc-item-time {
+    font-size: 12px;
+}
+
+.layout-wrap .sc-admin .sc-item-snippet,
+.layout-wrap .sc-admin .sc-empty strong {
+    font-size: 14px;
+}
+
+/* nội dung kế thừa cỡ chữ từ khối chính (template đặt 1rem = 10px nên chữ không có lớp riêng bị nhỏ 10px) */
+.layout-wrap .main-content {
+    font-size: 14px;
+}
+
+.layout-wrap table th,
+.layout-wrap table td {
+    font-size: 14px;
+}
+
+/* các lớp cỡ chữ của Bootstrap tính theo rem (=10px ở template): quy về thang chung */
+.layout-wrap .fs-6 {
+    font-size: 14px !important;
+}
+
+.layout-wrap .fs-5 {
+    font-size: 16px !important;
+}
+
+.layout-wrap .fs-4 {
+    font-size: 20px !important;
+}
+
+.layout-wrap .sc-chat-head strong {
+    font-size: 16px;
+}
