@@ -767,3 +767,17 @@ h1, h2, h3, h4, h5, h6,
         animation: none;
     }
 }
+
+/* trang hồ sơ khách: giảm độ đậm chữ (700 xuống 600) cho bớt "mập"; phông Josefin Sans và Oswald đều có đủ mức 600 */
+.profile-page .fw-bold,
+.profile-page label,
+.profile-page .btn,
+.profile-page .badge,
+.profile-page [style*="font-weight: bold"] {
+    font-weight: 600 !important;
+}
+
+.profile-page h1,
+.profile-page h3 {
+    font-weight: 600 !important;
+}
