@@ -306,3 +306,47 @@ body {
 .layout-wrap .section-content-right .main-content {
     background-color: #fafafa !important;
 }
+
+/* màu xanh còn sót của Bootstrap và biểu tượng thao tác: liên kết (mã đơn), nút sửa/xem, ô chọn */
+:root {
+    --bs-link-color: #18181b;
+    --bs-link-color-rgb: 24, 24, 27;
+    --bs-link-hover-color: #52525b;
+    --bs-link-hover-color-rgb: 82, 82, 91;
+    --bs-primary: #18181b;
+    --bs-primary-rgb: 24, 24, 27;
+}
+
+.layout-wrap a.body-title-2.fw-bold {
+    color: #18181b !important;
+}
+
+.layout-wrap .list-icon-function .item.eye,
+.layout-wrap .list-icon-function .item.edit,
+.layout-wrap .list-icon-function .item.eye i,
+.layout-wrap .list-icon-function .item.edit i {
+    color: #18181b;
+}
+
+.layout-wrap .form-check-input:checked {
+    background-color: #18181b;
+    border-color: #18181b;
+}
+
+.layout-wrap .form-check-input:focus {
+    border-color: #18181b;
+    box-shadow: 0 0 0 0.2rem rgba(24, 24, 27, 0.15);
+}
+
+/* lớp màu "primary" của Bootstrap (chữ, nền, viền) đổi sang đen; trạng thái "Đang giao" cũng đen như biểu đồ */
+.layout-wrap .text-primary {
+    color: #18181b !important;
+}
+
+.layout-wrap .bg-primary {
+    background-color: #18181b !important;
+}
+
+.layout-wrap .border-primary {
+    border-color: #18181b !important;
+}
