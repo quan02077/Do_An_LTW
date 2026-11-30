@@ -186,36 +186,6 @@ body {
     transform: scale(1.05);
 }
 
-/* favorite button inside card (text tag, zero icons) */
-.fav-card-btn {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    padding: 4px 10px;
-    border-radius: 9999px;
-    border: 1px solid #e4e4e7;
-    background-color: rgba(255, 255, 255, 0.95);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: #52525b;
-    transition: all 0.2s ease;
-    z-index: 20;
-    cursor: pointer;
-}
-
-.fav-card-btn:hover {
-    border-color: #18181b;
-    color: #18181b;
-}
-
-.fav-card-btn.active {
-    background-color: #18181b;
-    color: #ffffff;
-    border-color: #18181b;
-}
-
 /* pagination */
 .page-btn {
     width: 38px;

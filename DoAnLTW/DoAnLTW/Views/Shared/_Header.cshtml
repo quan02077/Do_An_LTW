@@ -13,11 +13,6 @@
                     </a>
                 </div>
             }
-            <div class="tienich">
-                <a href="#" class="text-secondary text-decoration-none" onclick="handleFavLinkClick(event)">
-                    <span>Yêu thích</span>
-                </a>
-            </div>
             @if (User.Identity?.IsAuthenticated == true)
             {
                 var notiScope = $"{User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? User.Identity?.Name ?? "user"}_{(User.IsInRole(DoAnLTW.Models.Roles.Admin) ? "admin" : "customer")}";
