@@ -1,58 +1,48 @@
-<!-- hero slider carousel -->
-<section id="heroSlider" class="carousel slide carousel-fade" data-bs-ride="carousel">
-    <div class="carousel-indicators">
-        <button type="button" data-bs-target="#heroSlider" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
-        <button type="button" data-bs-target="#heroSlider" data-bs-slide-to="1" aria-label="Slide 2"></button>
-        <button type="button" data-bs-target="#heroSlider" data-bs-slide-to="2" aria-label="Slide 3"></button>
-    </div>
+<!-- hero: túi lớn tách nền trượt qua lại, chữ thương hiệu khổng lồ phía sau di chuyển lệch nhịp (hero-bag.js).
+     Chữ bên trái đổi theo túi đang ở giữa; nút "Khám phá" dẫn tới trang danh mục lọc theo thương hiệu đó -->
+@{
+    // mỗi mục: thương hiệu (đúng tên trong CSDL để lọc), tên sản phẩm, ảnh, mô tả giới thiệu thương hiệu
+    var tui = new[]
+    {
+        (Brand: "CHARLES & KEITH", Ten: "Túi đeo vai nữ", Anh: "tui2_1.png", Mota: "Đẳng cấp, tinh tế và thanh lịch với các thiết kế túi xách cao cấp hàng đầu."),
+        (Brand: "Natoli", Ten: "Balo nam", Anh: "tui6_1.png", Mota: "Balo và túi đeo chéo cá tính, gọn nhẹ, đồng hành cùng bạn trên mọi hành trình."),
+        (Brand: "Jamlos", Ten: "Túi tote nam nữ", Anh: "tui15_1.png", Mota: "Tote, balo và túi đeo chéo năng động cho nhịp sống mỗi ngày."),
+        (Brand: "Pedro", Ten: "Clutch dự tiệc nữ", Anh: "tui9_1.png", Mota: "Phom dáng chuẩn mực, chất liệu cao cấp cho công sở và dạ tiệc."),
+        (Brand: "ELLY", Ten: "Balo nam nữ", Anh: "tui12_1.png", Mota: "Túi đeo vai, đeo chéo và balo thanh lịch cho nhịp sống hiện đại.")
+    };
+}
 
-    <div class="carousel-inner">
-        <div class="carousel-item active" data-bs-interval="5000">
-            <div class="container-fluid p-0 hero-slide-content">
-                <img src="~/HinhAnh/banner1.jpg" class="d-block w-100 hero-bg-img" alt="CHARLES & KEITH">
-                <div class="hero-text-overlay text-center">
-                    <div class="container">
-                        <h1 class="hero-main-title text-uppercase oswald-font">CHARLES & KEITH</h1>
-                        <p class="hero-description">Đẳng cấp, tinh tế và thanh lịch với các thiết kế túi xách cao cấp hàng đầu.</p>
-                        <a href="#featured-products" class="btn hero-btn text-uppercase">Khám phá ngay</a>
-                    </div>
-                </div>
+<link rel="stylesheet" href="~/css/hero-slider.css" asp-append-version="true" />
+
+<section class="hb" aria-roledescription="carousel" aria-label="Bộ sưu tập nổi bật">
+    <div class="hb-inner">
+        <div class="hb-text" aria-live="polite">
+            <span class="hb-eyebrow">Bộ sưu tập nổi bật</span>
+            <h1 class="hb-title oswald-font">@tui[0].Brand</h1>
+            <p class="hb-desc">@tui[0].Mota</p>
+            <a class="hb-btn" href="/Catalog?brand=@Uri.EscapeDataString(tui[0].Brand)">Khám phá ngay <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+
+            <div class="hb-controls">
+                <button type="button" data-hb="prev" aria-label="Sản phẩm trước"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+                <button type="button" data-hb="next" aria-label="Sản phẩm sau"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                <span class="hb-counter" aria-hidden="true">01 / @tui.Length.ToString("00")</span>
             </div>
         </div>
 
-        <div class="carousel-item" data-bs-interval="5000">
-            <div class="container-fluid p-0 hero-slide-content">
-                <img src="~/HinhAnh/banner2.jpg" class="d-block w-100 hero-bg-img" alt="NATOLI & JAMLOS">
-                <div class="hero-text-overlay text-center">
-                    <div class="container">
-                        <h1 class="hero-main-title text-uppercase oswald-font">NATOLI & JAMLOS</h1>
-                        <p class="hero-description">Balo và túi đeo chéo cá tính, đồng hành cùng bạn trên mọi hành trình.</p>
-                        <a href="#featured-products" class="btn hero-btn text-uppercase">Xem chi tiết</a>
-                    </div>
+        <div class="hb-stage" tabindex="0" aria-label="Kéo sang hai bên hoặc dùng phím mũi tên để đổi sản phẩm">
+            <div class="hb-shadow" aria-hidden="true"></div>
+            @for (var i = 0; i < tui.Length; i++)
+            {
+                var t = tui[i];
+                <div class="hb-item" data-pos="@(i == 0 ? "0" : (i == 1 ? "1" : (i == tui.Length - 1 ? "-1" : "far")))"
+                     role="group" aria-roledescription="slide" aria-label="@(i + 1) trên @tui.Length"
+                     data-title="@t.Brand" data-desc="@t.Mota" data-href="/Catalog?brand=@Uri.EscapeDataString(t.Brand)">
+                    <span class="hb-word" aria-hidden="true">@t.Brand</span>
+                    <img class="hb-bag" src="~/HinhAnh/@t.Anh" alt="@t.Ten @t.Brand" draggable="false" />
                 </div>
-            </div>
-        </div>
-
-        <div class="carousel-item" data-bs-interval="5000">
-            <div class="container-fluid p-0 hero-slide-content">
-                <img src="~/HinhAnh/banner3.jpg" class="d-block w-100 hero-bg-img" alt="PEDRO & ELLY">
-                <div class="hero-text-overlay text-center">
-                    <div class="container">
-                        <h1 class="hero-main-title text-uppercase oswald-font">PEDRO & ELLY</h1>
-                        <p class="hero-description">Chất liệu cao cấp, phom dáng chuẩn mực cho công sở và dạ tiệc.</p>
-                        <a href="#featured-products" class="btn hero-btn text-uppercase">Mua ngay</a>
-                    </div>
-                </div>
-            </div>
+            }
         </div>
     </div>
-
-    <button class="carousel-control-prev" type="button" data-bs-target="#heroSlider" data-bs-slide="prev">
-        <span class="carousel-control-prev-icon opacity-50" aria-hidden="true"></span>
-        <span class="visually-hidden">Trước</span>
-    </button>
-    <button class="carousel-control-next" type="button" data-bs-target="#heroSlider" data-bs-slide="next">
-        <span class="carousel-control-next-icon opacity-50" aria-hidden="true"></span>
-        <span class="visually-hidden">Sau</span>
-    </button>
 </section>
+
+<script src="~/js/hero-bag.js" asp-append-version="true" defer></script>

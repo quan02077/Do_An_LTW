@@ -88,101 +88,6 @@ h1, h2, h3, h4, h5, h6,
     line-height: 1.5;
 }
 
-/* hero slider */
-
-#heroSlider {
-    width: 100%;
-    position: relative;
-    overflow: hidden;
-}
-
-.hero-slide-content {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    background-color: #121214;
-}
-
-.hero-bg-img {
-    height: 85vh !important;
-    min-height: 520px;
-    object-fit: cover;
-    filter: brightness(0.85);
-    transition: transform 6s ease;
-}
-
-.carousel-item.active .hero-bg-img {
-    transform: scale(1.03);
-}
-
-.hero-text-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    padding: 32px 16px;
-    background: linear-gradient(to top, rgba(18, 18, 20, 0.9) 0%, rgba(18, 18, 20, 0.5) 50%, rgba(18, 18, 20, 0.7) 100%);
-    color: #ffffff;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.hero-main-title {
-    font-size: clamp(2.5rem, 6vw, 5.5rem);
-    font-weight: 700;
-    letter-spacing: 2px;
-    line-height: 1.4;
-    margin-bottom: 1.25rem;
-    color: #ffffff;
-}
-
-.hero-description {
-    font-size: clamp(1rem, 1.6vw, 1.25rem);
-    max-width: 620px;
-    margin: 0 auto 2rem auto;
-    font-weight: 300;
-    line-height: 1.6;
-    color: rgba(255, 255, 255, 0.9);
-}
-
-.hero-btn {
-    padding: 14px 38px;
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: 1.5px;
-    border-radius: 9999px;
-    background-color: #ffffff;
-    color: var(--color-dark) !important;
-    border: 1px solid transparent;
-    transition: all 0.25s ease;
-}
-
-.hero-btn:hover {
-    background-color: var(--color-dark);
-    color: #ffffff !important;
-    border-color: #ffffff;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
-}
-
-.carousel-indicators [data-bs-target] {
-    width: 32px;
-    height: 3px;
-    border-radius: 2px;
-    background-color: rgba(255, 255, 255, 0.4);
-    border: none;
-    margin: 0 4px;
-    transition: all 0.3s ease;
-}
-
-.carousel-indicators .active {
-    background-color: #ffffff;
-    width: 48px;
-}
-
 /* product cards */
 
 .product-card {
@@ -707,12 +612,6 @@ h1, h2, h3, h4, h5, h6,
     }
 }
 
-@media (max-width: 768px) {
-    .hero-bg-img {
-        height: 55vh !important;
-        min-height: 400px;
-    }
-}
 /* dãy sản phẩm nổi bật tự chạy ngang (trang chủ). Không có JS hoặc người dùng tắt hiệu ứng: cuộn ngang bằng tay */
 .hp-marquee {
     --hp-gap: 24px;
