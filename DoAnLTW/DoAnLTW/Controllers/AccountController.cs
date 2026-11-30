@@ -31,8 +31,15 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
 
         await SignInAsync(account);
 
-        // đăng nhập thành công: tất cả người dùng (kể cả admin) đều về trang home.
-        // riêng tài khoản admin sẽ có nút chuyển sang trang quản trị trên header và trang chủ.
+        // tài khoản quản trị (người bán) vào thẳng trang quản trị; chỉ giữ returnUrl khi nó vốn nằm trong khu vực /Admin.
+        // khách hàng vẫn về trang họ đang xem hoặc trang chủ.
+        if (account.vaiTro == Roles.Admin)
+        {
+            return IsAdminAreaUrl(request.ReturnUrl)
+                ? LocalRedirect(request.ReturnUrl!)
+                : RedirectToAction("Index", "Home", new { area = "Admin" });
+        }
+
         return RedirectToLocal(request.ReturnUrl);
     }
 
@@ -215,6 +222,12 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
     }
 
     // chỉ chuyển hướng tới URL nội bộ để chống open redirect.
+    private bool IsAdminAreaUrl(string? returnUrl) =>
+        !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
+        && (returnUrl.Equals("/Admin", StringComparison.OrdinalIgnoreCase)
+            || returnUrl.StartsWith("/Admin/", StringComparison.OrdinalIgnoreCase)
+            || returnUrl.StartsWith("/Admin?", StringComparison.OrdinalIgnoreCase));
+
     private IActionResult RedirectToLocal(string? returnUrl) =>
         !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
             ? LocalRedirect(returnUrl)
