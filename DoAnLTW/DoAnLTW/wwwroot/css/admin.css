@@ -234,26 +234,16 @@ h3 {
     padding: 24px;
     height: 100%;
 }
-/* ảnh đại diện quản trị: chữ cái đầu của tên tài khoản (thay ảnh mẫu của template) */
-.admin-avatar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    min-width: 40px;
-    min-height: 40px;
-    border-radius: 50%;
-    background: #212529;
-    color: #ffffff;
-    font-family: 'Oswald', sans-serif;
-    font-weight: 600;
-    font-size: 18px;
-    line-height: 1;
-}
 
-/* ===== đồng bộ giao diện với trang khách: đen trắng, phông Oswald (tiêu đề) và Josefin Sans (nội dung) ===== */
+/* =====================================================================================================
+   GIAO DIỆN QUẢN TRỊ ĐỒNG BỘ VỚI TRANG KHÁCH
+   Template admin (style.css) gốc màu xanh, phông Inter, 1rem = 10px. Các khối dưới đây ghi đè lên nó (admin.css nạp sau style.css),
+   chia theo thứ tự: biến màu/phông, phông chữ, màu, thang cỡ chữ, ảnh đại diện. Góc vuông do vuong-goc.css lo.
+   ===================================================================================================== */
+
+/* ---------- biến màu và phông ---------- */
 :root {
+    /* biến của template admin: màu chính từ xanh sang đen, các màu xám theo trang khách */
     --Main: #18181b;
     --Heading: #18181b;
     --Body-Text: #52525b;
@@ -263,32 +253,39 @@ h3 {
     --hv-item: #f4f4f5;
     --bg-table: #fafafaCC;
     --bg-table-1: #fafafa;
+
+    /* biến của Bootstrap: liên kết và màu "primary" cũng về đen */
+    --bs-link-color: #18181b;
+    --bs-link-color-rgb: 24, 24, 27;
+    --bs-link-hover-color: #52525b;
+    --bs-link-hover-color-rgb: 82, 82, 91;
+    --bs-primary: #18181b;
+    --bs-primary-rgb: 24, 24, 27;
+
     --font-heading: 'Oswald', sans-serif;
     --font-body: 'Josefin Sans', sans-serif;
 }
 
-body {
+body,
+.layout-wrap .section-content-right .main-content {
     background-color: #fafafa !important;
 }
 
-/* chữ nội dung theo trang khách; không đụng tới phông biểu tượng (thẻ i) */
-.layout-wrap *:where(:not(i):not([class*="icon-"])) {
+/* ---------- phông chữ: nội dung Josefin Sans, tiêu đề Oswald như trang khách (không đụng phông biểu tượng, thẻ i) ---------- */
+.layout-wrap *:where(:not(i):not([class*="icon-"])),
+.apexcharts-text,
+.apexcharts-legend-text,
+.apexcharts-tooltip {
     font-family: var(--font-body) !important;
 }
 
-/* tiêu đề dùng Oswald như trang khách */
 .layout-wrap h1, .layout-wrap h2, .layout-wrap h3, .layout-wrap h4, .layout-wrap h5, .layout-wrap h6,
 .layout-wrap .center-heading, .layout-wrap .wg-box > .title, .layout-wrap .admin-stat-value {
     font-family: var(--font-heading) !important;
     letter-spacing: 0.3px;
 }
 
-/* biểu đồ ApexCharts */
-.apexcharts-text, .apexcharts-legend-text, .apexcharts-tooltip {
-    font-family: var(--font-body) !important;
-}
-
-/* màu xanh mặc định của template (menu đang chọn, chú giải biểu đồ) đổi sang đen/xám như trang khách */
+/* ---------- màu: các chỗ template/Bootstrap còn xanh dương đổi sang đen/xám ---------- */
 .layout-wrap .section-menu-left .menu-list .menu-item.active,
 .layout-wrap .section-menu-left .menu-list .menu-item.active > a {
     background-color: #f4f4f5 !important;
@@ -302,22 +299,8 @@ body {
     background-color: #a1a1aa;
 }
 
-/* nền vùng nội dung theo nền trang khách */
-.layout-wrap .section-content-right .main-content {
-    background-color: #fafafa !important;
-}
-
-/* màu xanh còn sót của Bootstrap và biểu tượng thao tác: liên kết (mã đơn), nút sửa/xem, ô chọn */
-:root {
-    --bs-link-color: #18181b;
-    --bs-link-color-rgb: 24, 24, 27;
-    --bs-link-hover-color: #52525b;
-    --bs-link-hover-color-rgb: 82, 82, 91;
-    --bs-primary: #18181b;
-    --bs-primary-rgb: 24, 24, 27;
-}
-
-.layout-wrap a.body-title-2.fw-bold {
+.layout-wrap a.body-title-2.fw-bold,
+.layout-wrap .text-primary {
     color: #18181b !important;
 }
 
@@ -326,6 +309,15 @@ body {
 .layout-wrap .list-icon-function .item.eye i,
 .layout-wrap .list-icon-function .item.edit i {
     color: #18181b;
+}
+
+/* trạng thái "Đang giao" cũng đen như biểu đồ */
+.layout-wrap .bg-primary {
+    background-color: #18181b !important;
+}
+
+.layout-wrap .border-primary {
+    border-color: #18181b !important;
 }
 
 .layout-wrap .form-check-input:checked {
@@ -338,21 +330,9 @@ body {
     box-shadow: 0 0 0 0.2rem rgba(24, 24, 27, 0.15);
 }
 
-/* lớp màu "primary" của Bootstrap (chữ, nền, viền) đổi sang đen; trạng thái "Đang giao" cũng đen như biểu đồ */
-.layout-wrap .text-primary {
-    color: #18181b !important;
-}
-
-.layout-wrap .bg-primary {
-    background-color: #18181b !important;
-}
-
-.layout-wrap .border-primary {
-    border-color: #18181b !important;
-}
-
-/* ===== thang cỡ chữ thống nhất cho trang quản trị =====
-   tiêu đề trang (h3) 24px > tiêu đề khối (h5) 18px > nội dung, bảng, nút, ô nhập 14px > chữ phụ, nhãn (badge), chú thích 12px */
+/* ---------- thang cỡ chữ thống nhất ----------
+   tiêu đề trang (h3) 24px > tiêu đề khối (h5) 18px > nội dung, bảng, nút, ô nhập 14px > chữ phụ, nhãn (badge), chú thích 12px.
+   Template đặt 1rem = 10px nên chữ kế thừa và các lớp fs-4/5/6 của Bootstrap (tính theo rem) bị lệch: đưa hết về thang này. */
 .layout-wrap h3 {
     font-size: 24px !important;
 }
@@ -361,59 +341,54 @@ body {
     font-size: 18px !important;
 }
 
-.layout-wrap .badge {
-    font-size: 12px !important;
-}
-
-.layout-wrap .small,
-.layout-wrap small,
-.layout-wrap .text-tiny {
-    font-size: 12px !important;
-}
-
-/* nhãn "Năm" ở bộ lọc doanh thu và chữ trong biểu đồ */
-.layout-wrap label {
-    font-size: 14px;
-}
-
-.apexcharts-legend-text,
-.apexcharts-text {
-    font-size: 12px !important;
-}
-
-/* hộp thư hỗ trợ khách (chỉ vùng quản trị, không đụng khung chat của khách) */
-.layout-wrap .sc-admin .sc-item-time {
-    font-size: 12px;
-}
-
+.layout-wrap .main-content,
+.layout-wrap table th,
+.layout-wrap table td,
+.layout-wrap label,
 .layout-wrap .sc-admin .sc-item-snippet,
 .layout-wrap .sc-admin .sc-empty strong {
     font-size: 14px;
 }
 
-/* nội dung kế thừa cỡ chữ từ khối chính (template đặt 1rem = 10px nên chữ không có lớp riêng bị nhỏ 10px) */
-.layout-wrap .main-content {
-    font-size: 14px;
+.layout-wrap .badge,
+.layout-wrap .small,
+.layout-wrap small,
+.layout-wrap .text-tiny,
+.apexcharts-legend-text,
+.apexcharts-text {
+    font-size: 12px !important;
 }
 
-.layout-wrap table th,
-.layout-wrap table td {
-    font-size: 14px;
+.layout-wrap .sc-admin .sc-item-time {
+    font-size: 12px;
 }
 
-/* các lớp cỡ chữ của Bootstrap tính theo rem (=10px ở template): quy về thang chung */
-.layout-wrap .fs-6 {
-    font-size: 14px !important;
-}
-
+.layout-wrap .sc-chat-head strong,
 .layout-wrap .fs-5 {
     font-size: 16px !important;
+}
+
+.layout-wrap .fs-6 {
+    font-size: 14px !important;
 }
 
 .layout-wrap .fs-4 {
     font-size: 20px !important;
 }
 
-.layout-wrap .sc-chat-head strong {
-    font-size: 16px;
+/* ---------- ảnh đại diện quản trị: chữ cái đầu của tên tài khoản, thay ảnh người mẫu của template ---------- */
+.admin-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-width: 40px;
+    min-height: 40px;
+    background: #212529;
+    color: #ffffff;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 1;
 }

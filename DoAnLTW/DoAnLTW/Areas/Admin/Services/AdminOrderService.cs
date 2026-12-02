@@ -19,7 +19,7 @@ namespace DoAnLTW.Areas.Admin.Services
         // 1. lay danh sach tat ca don hang co loc va tim kiem
         public async Task<AdminOrderIndexViewModel> GetAllAsync(string? keyword = null, string? trangThai = null, CancellationToken cancellationToken = default)
         {
-            keyword = DoAnLTW.Services.SearchText.Clean(keyword);   // từ khóa quá dài từng làm trang trả lỗi 500
+            keyword = SearchText.Clean(keyword);   // từ khóa quá dài từng làm trang trả lỗi 500
             var query = db.DonHangs
                 .AsNoTracking()
                 .Include(d => d.KhachHang)
