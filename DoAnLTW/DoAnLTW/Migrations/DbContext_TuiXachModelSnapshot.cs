@@ -113,6 +113,10 @@ namespace DoAnLTW.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("maGiamGia")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<int>("maKH")
                         .HasColumnType("int");
 
@@ -128,6 +132,9 @@ namespace DoAnLTW.Migrations
                         .IsRequired()
                         .HasMaxLength(15)
                         .HasColumnType("nvarchar(15)");
+
+                    b.Property<decimal>("soTienGiamGia")
+                        .HasColumnType("decimal(15,2)");
 
                     b.Property<string>("tenNguoiNhan")
                         .IsRequired()
@@ -145,6 +152,8 @@ namespace DoAnLTW.Migrations
                     b.HasKey("maDH");
 
                     b.HasIndex("maKH");
+
+                    b.HasIndex("maKH", "maGiamGia", "ngayDat");
 
                     b.ToTable("DonHangs", t =>
                         {
@@ -234,6 +243,9 @@ namespace DoAnLTW.Migrations
                     b.Property<int>("maTK")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ngaySinh")
+                        .HasColumnType("date");
+
                     b.Property<string>("sdt")
                         .HasMaxLength(15)
                         .HasColumnType("nvarchar(15)");
@@ -254,6 +266,10 @@ namespace DoAnLTW.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("maKM"));
 
+                    b.Property<string>("maGiamGia")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<DateTime>("ngayBatDau")
                         .HasColumnType("datetime2");
 
@@ -272,6 +288,10 @@ namespace DoAnLTW.Migrations
                         .HasColumnType("bit");
 
                     b.HasKey("maKM");
+
+                    b.HasIndex("maGiamGia")
+                        .IsUnique()
+                        .HasFilter("[maGiamGia] IS NOT NULL");
 
                     b.ToTable("KhuyenMais");
                 });

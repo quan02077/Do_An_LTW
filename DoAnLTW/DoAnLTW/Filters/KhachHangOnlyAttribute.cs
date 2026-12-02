@@ -16,7 +16,7 @@ public sealed class KhachHangOnlyAttribute : ActionFilterAttribute
 
     public override void OnActionExecuting(ActionExecutingContext context)
     {
-        if (!context.HttpContext.User.IsInRole(Roles.Admin))
+        if (!context.HttpContext.User.IsInRole(Roles.Admin) && !context.HttpContext.User.IsInRole(Roles.Staff))
         {
             return;
         }

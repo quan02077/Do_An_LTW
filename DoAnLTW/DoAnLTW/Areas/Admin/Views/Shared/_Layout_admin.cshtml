@@ -95,6 +95,15 @@
                                     </a>
                                 </li>
                                 <!-- Mục Hỗ trợ khách hàng (chat thời gian thực, huy hiệu số tin chưa đọc) -->
+                                @if (User.IsInRole(DoAnLTW.Models.Roles.Admin))
+                                {
+                                    <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/RoleManagement") ? "active" : "")">
+                                        <a asp-area="Admin" asp-controller="RoleManagement" asp-action="Index">
+                                            <div class="icon"><i class="icon-user"></i></div>
+                                            <div class="text">Quản lý quyền</div>
+                                        </a>
+                                    </li>
+                                }
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/SupportChat") ? "active" : "")">
                                     <a asp-area="Admin" asp-controller="SupportChat" asp-action="Index" class="">
                                         <div class="icon"><i class="icon-message-circle"></i></div>
@@ -142,7 +151,7 @@
                             <div class="header-grid">
                                 @if (User.Identity?.IsAuthenticated == true)
                                 {
-                                    var notiScope = $"{User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? User.Identity?.Name ?? "admin"}_{(User.IsInRole(DoAnLTW.Models.Roles.Admin) ? "admin" : "customer")}";
+                                    var notiScope = $"{User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? User.Identity?.Name ?? "admin"}_{(User.IsInRole(DoAnLTW.Models.Roles.Admin) || User.IsInRole(DoAnLTW.Models.Roles.Staff) ? "admin" : "customer")}";
                                     <div class="popup-wrap message type-header noti-bell-wrapper noti-bell-admin" data-noti-bell data-noti-scope="@notiScope">
                                         <button type="button" class="noti-admin-trigger" data-noti-toggle aria-expanded="false" aria-label="Thông báo đơn hàng" title="Thông báo đơn hàng">
                                             <span class="header-item">

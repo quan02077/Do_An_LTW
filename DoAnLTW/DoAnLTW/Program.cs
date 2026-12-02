@@ -5,8 +5,11 @@ using DoAnLTW.Areas.Admin.Services;
 using DoAnLTW.Hubs;
 using DoAnLTW.Services.Chatbot;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.StaticFiles;
+using System.Security.Claims;
+using DoAnLTW.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,12 +31,14 @@ builder.Services.AddSingleton<IProductPricingService, ProductPricingService>();
 builder.Services.AddScoped<ICurrentCustomerService, CurrentCustomerService>();
 builder.Services.AddSingleton<IPasswordService, PasswordService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IRoleManagementService, RoleManagementService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IAdminOrderService, AdminOrderService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<ICatalogService, CatalogService>();
 builder.Services.AddScoped<IFlashSaleService, CatalogService>();
+builder.Services.AddScoped<IPromotionBannerService, PromotionBannerService>();
 builder.Services.AddScoped<IPromotionService, PromotionService>();
 builder.Services.AddScoped<IOrderTrackingService, OrderTrackingService>();
 // email xác nhận đơn: EmailService gửi SMTP; OrderEmailQueue chạy nền để bước đặt hàng không phải chờ SMTP
@@ -94,6 +99,35 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/AccessDenied";
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            if (!int.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var accountId))
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
+
+            var db = context.HttpContext.RequestServices.GetRequiredService<DbContext_TuiXach>();
+            var role = await db.TaiKhoans.AsNoTracking()
+                .Where(x => x.maTK == accountId).Select(x => x.vaiTro)
+                .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+            if (role is null)
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
+
+            if (context.Principal!.FindFirstValue(ClaimTypes.Role) != role)
+            {
+                var identity = (ClaimsIdentity)context.Principal.Identity!;
+                foreach (var claim in identity.FindAll(ClaimTypes.Role).ToList()) identity.RemoveClaim(claim);
+                identity.AddClaim(new Claim(ClaimTypes.Role, role));
+                context.ReplacePrincipal(context.Principal);
+                context.ShouldRenew = true;
+            }
+        };
         options.Events.OnRedirectToLogin = context =>
         {
             // API và hub SignalR là kênh gọi bằng script: trả 401 thay vì chuyển hướng sang trang đăng nhập HTML.

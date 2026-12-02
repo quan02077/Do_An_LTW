@@ -22,6 +22,12 @@ namespace DoAnLTW.Models
         [Column(TypeName = "decimal(15,2)")]
         public decimal tongTien { get; set; }
 
+        [StringLength(30)]
+        public string? maGiamGia { get; set; }
+
+        [Column(TypeName = "decimal(15,2)")]
+        public decimal soTienGiamGia { get; set; }
+
         [Required]
         [StringLength(50)]
         public string trangThai { get; set; } = string.Empty;

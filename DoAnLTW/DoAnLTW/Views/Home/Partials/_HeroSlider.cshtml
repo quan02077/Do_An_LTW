@@ -22,14 +22,9 @@
             <p class="hb-desc">@tui[0].Mota</p>
             <a class="hb-btn" href="/Catalog?brand=@Uri.EscapeDataString(tui[0].Brand)">Khám phá ngay <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
 
-            <div class="hb-controls">
-                <button type="button" data-hb="prev" aria-label="Sản phẩm trước"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
-                <button type="button" data-hb="next" aria-label="Sản phẩm sau"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-                <span class="hb-counter" aria-hidden="true">01 / @tui.Length.ToString("00")</span>
-            </div>
         </div>
 
-        <div class="hb-stage" tabindex="0" aria-label="Dùng nút hoặc phím mũi tên để đổi sản phẩm">
+        <div class="hb-stage" tabindex="0" aria-label="Dùng phím mũi tên để đổi sản phẩm">
             <div class="hb-shadow" aria-hidden="true"></div>
             @for (var i = 0; i < tui.Length; i++)
             {

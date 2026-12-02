@@ -1,6 +1,6 @@
 /**
  * flashsale-banner.js
- * Quản lý tương tác mô hình 3D (Google Model Viewer) và đồng hồ đếm ngược Flash Sale.
+ * Quản lý tương tác mô hình 3D (Google Model Viewer).
  */
 (function () {
     'use strict';
@@ -69,38 +69,4 @@
         });
     }
 
-    // 2. ĐỒNG HỒ ĐẾM NGƯỢC (LIVE COUNTDOWN TIMER)
-    var elDays = document.getElementById('fs-days');
-    var elHours = document.getElementById('fs-hours');
-    var elMinutes = document.getElementById('fs-minutes');
-    var elSeconds = document.getElementById('fs-seconds');
-
-    if (elDays && elHours && elMinutes && elSeconds) {
-        var days = 2, hours = 14, minutes = 45, seconds = 30;
-
-        function updateCountdown() {
-            if (seconds > 0) {
-                seconds--;
-            } else {
-                seconds = 59;
-                if (minutes > 0) {
-                    minutes--;
-                } else {
-                    minutes = 59;
-                    if (hours > 0) {
-                        hours--;
-                    } else {
-                        hours = 23;
-                        if (days > 0) days--;
-                    }
-                }
-            }
-            elDays.textContent = String(days).padStart(2, '0');
-            elHours.textContent = String(hours).padStart(2, '0');
-            elMinutes.textContent = String(minutes).padStart(2, '0');
-            elSeconds.textContent = String(seconds).padStart(2, '0');
-        }
-
-        setInterval(updateCountdown, 1000);
-    }
 })();

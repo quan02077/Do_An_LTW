@@ -43,7 +43,8 @@ public static class AppConstants
     /// <summary>Vai trò người dùng trong hệ thống</summary>
     public static class Roles
     {
-        public const string Admin = "Người bán";
+        public const string Admin = "Quản trị viên";
+        public const string Staff = "Nhân viên bán hàng";
         public const string Customer = "Khách hàng";
     }
 

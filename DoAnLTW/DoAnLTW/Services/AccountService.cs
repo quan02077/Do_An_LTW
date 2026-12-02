@@ -82,12 +82,6 @@ public class AccountService(DbContext_TuiXach db, IPasswordService passwordServi
         var customer = account.KhachHang;
         var tongChiTieu = customer?.DonHangs.Where(d => d.trangThai != OrderStatus.DaHuy).Sum(d => d.tongTien) ?? 0;
 
-        if(customer != null && !customer.isVip && tongChiTieu >= 5000000)
-        {
-            customer.isVip = true;
-            await db.SaveChangesAsync(ct);    
-        }
-
         return new ProfileViewModel
         {
             MaKH = customer?.maKH ?? 0,
@@ -99,7 +93,8 @@ public class AccountService(DbContext_TuiXach db, IPasswordService passwordServi
             DiaChi = customer?.diaChi,
             SoDonHang = customer?.DonHangs.Count ?? 0,
             TongChiTieu = customer?.DonHangs.Where(d => d.trangThai != OrderStatus.DaHuy).Sum(d => d.tongTien) ?? 0,
-            IsVip = customer?.isVip ?? (tongChiTieu >= 5_000_000)   
+            IsVip = customer?.isVip ?? false,
+            NgaySinh = customer?.ngaySinh
         };
     }
 
@@ -118,6 +113,18 @@ public class AccountService(DbContext_TuiXach db, IPasswordService passwordServi
 
         // tạo hồ sơ lần đầu khi người dùng tự gửi form.
         var customer = account.KhachHang;
+        if (request.NgaySinh.HasValue)
+        {
+            var birthday = request.NgaySinh.Value.Date;
+            if (birthday < new DateTime(1900, 1, 1) || birthday > DateTime.Today)
+                return ServiceResult.Fail("Ngày sinh không hợp lệ.", nameof(request.NgaySinh));
+            if (customer?.ngaySinh != null && customer.ngaySinh.Value.Date != birthday)
+                return ServiceResult.Fail("Ngày sinh đã xác nhận không thể tự thay đổi.", nameof(request.NgaySinh));
+        }
+        else if (customer?.ngaySinh != null)
+        {
+            return ServiceResult.Fail("Ngày sinh đã xác nhận không thể xóa.", nameof(request.NgaySinh));
+        }
         if (customer is null)
         {
             customer = new KhachHang { maTK = account.maTK };
@@ -128,6 +135,7 @@ public class AccountService(DbContext_TuiXach db, IPasswordService passwordServi
         customer.email = email;
         customer.sdt = request.SoDienThoai.Trim();
         customer.diaChi = string.IsNullOrWhiteSpace(request.DiaChi) ? null : request.DiaChi.Trim();
+        customer.ngaySinh ??= request.NgaySinh?.Date;
 
         await db.SaveChangesAsync(ct);
         return ServiceResult.Ok();

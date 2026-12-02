@@ -29,6 +29,13 @@
                 </div>
             </fieldset>
 
+            <fieldset class="mb-24">
+                <div class="body-title mb-10">Mã giảm giá toàn đơn (tùy chọn)</div>
+                <input class="w-100" asp-for="MaGiamGia" placeholder="Ví dụ: BLACKFRIDAY, 8-3, NOEL" />
+                <span asp-validation-for="MaGiamGia" class="text-danger small mt-1 d-block"></span>
+                <small>Nếu nhập mã, không chọn sản phẩm bên dưới. Khách nhập mã này ở bước thanh toán; mỗi khách dùng một lần.</small>
+            </fieldset>
+
             <div class="cols gap22 mb-24">
                 <fieldset class="flex-grow">
                     <div class="body-title mb-10">Ngày bắt đầu <span class="tf-color-1">*</span></div>

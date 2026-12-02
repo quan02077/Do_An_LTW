@@ -22,7 +22,7 @@ public class SupportChatHub(ISupportChatService service, SupportChatRateGate gat
 
     private const string MaKhKey = "maKh";
 
-    private bool IsStaff => Context.User?.IsInRole(Roles.Admin) == true;
+    private bool IsStaff => Context.User?.IsInRole(Roles.Admin) == true || Context.User?.IsInRole(Roles.Staff) == true;
 
     private int AccountId =>
         int.TryParse(Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : throw new HubException("Phiên đăng nhập không hợp lệ.");
@@ -76,7 +76,7 @@ public class SupportChatHub(ISupportChatService service, SupportChatRateGate gat
     }
 
     // nhân viên trả lời một khách
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Roles = Roles.BackOffice)]
     public async Task SendToCustomer(int maKh, string text)
     {
         Throttle();
@@ -98,7 +98,7 @@ public class SupportChatHub(ISupportChatService service, SupportChatRateGate gat
     }
 
     // nhân viên đã mở xem cuộc trò chuyện của một khách
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Roles = Roles.BackOffice)]
     public async Task MarkReadByStaff(int maKh)
     {
         await service.MarkReadByStaffAsync(maKh, Context.ConnectionAborted);

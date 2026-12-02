@@ -30,6 +30,11 @@ namespace DoAnLTW.Data
 
             ConfigureCheckConstraints(modelBuilder);
 
+            modelBuilder.Entity<DonHang>()
+                .HasIndex(d => new { d.maKH, d.maGiamGia, d.ngayDat });
+            modelBuilder.Entity<KhuyenMai>()
+                .HasIndex(k => k.maGiamGia).IsUnique().HasFilter("[maGiamGia] IS NOT NULL");
+
             // tài khoản - khách hàng: 1-1
             modelBuilder.Entity<KhachHang>()
                 .HasOne(kh => kh.TaiKhoan)

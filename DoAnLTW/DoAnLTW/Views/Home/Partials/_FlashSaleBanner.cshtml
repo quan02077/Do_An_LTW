@@ -1,7 +1,9 @@
 @using System.IO
 @using System.Text.Json
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@inject DoAnLTW.Services.IPromotionBannerService BannerService
 @{
+    var banner = await BannerService.GetAsync();
     // Chuỗi ảnh xoay 360°: thả các ảnh chụp quanh chiếc túi vào wwwroot/images/bag360 (24-36 ảnh, cùng kích thước, nền trong suốt,
     // đặt tên theo thứ tự frame_001.webp, frame_002.webp...). Từ 8 ảnh trở lên: xoay 360°; 2-7 ảnh: chuyển giữa các góc nhìn
     // (hòa ảnh, nút ghi "NHIỀU GÓC"); chưa có thì chỉ hiện ảnh tĩnh nghiêng nhẹ theo tay kéo (không giả vờ xoay 360°).
@@ -34,15 +36,16 @@
     var posterUrl = posterFile != null ? Url.Content("~/models/" + posterFile) : Url.Content("~/HinhAnh/tui1_1.png");
     var viewerLabel = hasSequence ? "Túi xách xoay 360 độ. Kéo hoặc dùng phím mũi tên trái phải để xoay" : (hasViews ? "Túi xách nhiều góc nhìn. Kéo hoặc dùng phím mũi tên trái phải để đổi góc" : "Ảnh túi xách, kéo để nghiêng");
 }
-<!-- khối banner flash sale mùa thu kèm túi xách xoay 3D 360 độ -->
+<!-- banner chiến dịch đang diễn ra hoặc sắp tới -->
 <section class="container-fluid my-5 px-4 px-md-5">
-    <div class="flash-sale-banner row m-0 align-items-center rounded-4 overflow-hidden p-4 p-md-5 text-white position-relative">
+    <div class="flash-sale-banner row m-0 align-items-center rounded-4 overflow-hidden p-4 p-md-5 text-white position-relative" data-promotion-banner data-countdown-until="@banner.CountdownUntil?.ToString("O")">
         <!-- Cột trái: Thông tin ưu đãi & Countdown -->
         <div class="col-lg-7 col-md-6 pe-md-4 pe-lg-5 mb-4 mb-md-0 position-relative" style="z-index: 2;">
-            <h2 class="display-6 fw-bold text-white mb-2 oswald-font">ƯU ĐÃI ĐẶC QUYỀN MÙA THU</h2>
-            <p class="text-white-50 fs-5 mb-4">Săn túi xách và balo chính hãng từ các thương hiệu hàng đầu với ưu đãi giảm giá lên đến 30%.</p>
+            <span class="text-warning fw-bold small text-uppercase" data-banner-label>@banner.Label</span>
+            <h2 class="display-6 fw-bold text-white mb-2 oswald-font" data-banner-title>@banner.Title</h2>
+            <p class="text-white-50 fs-5 mb-4" data-banner-description>@banner.Description</p>
             
-            <div class="countdown d-flex gap-2 gap-sm-3 mb-4">
+            <div class="countdown d-flex gap-2 gap-sm-3 mb-4" data-banner-countdown hidden="@(!banner.CountdownUntil.HasValue)">
                 <div class="countdown-box">
                     <div class="count-num" id="fs-days">02</div>
                     <span class="count-lbl">Ngày</span>
@@ -62,8 +65,8 @@
             </div>
             
             <div class="d-flex flex-wrap align-items-center gap-3">
-                <a asp-controller="FlashSale" asp-action="Index" class="btn btn-light btn-lg px-5 fw-bold rounded-pill text-dark btn-sale-cta">
-                    SĂN SALE NGAY
+                <a href="@banner.Url" class="btn btn-light btn-lg px-5 fw-bold rounded-pill text-dark btn-sale-cta" data-banner-link>
+                    @banner.CallToAction
                 </a>
                 <span class="text-white-50 small d-none d-sm-inline-flex align-items-center gap-1">
                     <i class="bi bi-shield-check text-warning"></i> Chính hãng 100%
@@ -150,3 +153,4 @@ else
 }
 
 <script src="~/js/flashsale-banner.js" asp-append-version="true" defer></script>
+<script src="~/js/promotion-banner.js" asp-append-version="true" defer></script>

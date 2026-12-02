@@ -21,7 +21,7 @@ public class SupportChatApiController(ISupportChatService service, StaffPresence
     [HttpGet("me")]
     public async Task<IActionResult> Me(CancellationToken ct)
     {
-        if (User.IsInRole(Roles.Admin)) return Forbid();
+        if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Staff)) return Forbid();
 
         var maKh = await CurrentCustomerIdAsync(ct);
         if (maKh == null) return NotFound(new { error = "Không tìm thấy hồ sơ khách hàng." });
@@ -35,7 +35,7 @@ public class SupportChatApiController(ISupportChatService service, StaffPresence
     [HttpGet("unread")]
     public async Task<IActionResult> Unread(CancellationToken ct)
     {
-        if (User.IsInRole(Roles.Admin)) return Ok(new { unread = await service.CountUnreadForStaffAsync(ct) });
+        if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Staff)) return Ok(new { unread = await service.CountUnreadForStaffAsync(ct) });
 
         var maKh = await CurrentCustomerIdAsync(ct);
         return Ok(new { unread = maKh == null ? 0 : await service.CountUnreadForCustomerAsync(maKh.Value, ct) });
@@ -43,13 +43,13 @@ public class SupportChatApiController(ISupportChatService service, StaffPresence
 
     // GET /api/support-chat/conversations: hộp thư của nhân viên
     [HttpGet("conversations")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Roles = Roles.BackOffice)]
     public async Task<IActionResult> Conversations(CancellationToken ct) =>
         Ok(await service.ListConversationsAsync(ct));
 
     // GET /api/support-chat/conversations/{maKh}: nội dung cuộc trò chuyện với một khách
     [HttpGet("conversations/{maKh:int}")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Roles = Roles.BackOffice)]
     public async Task<IActionResult> Conversation(int maKh, CancellationToken ct)
     {
         var messages = await service.GetConversationAsync(maKh, HistoryTake, ct);

@@ -7,7 +7,7 @@
     @* thông tin cho khung chat (chatbot.js): đã đăng nhập chưa, token CSRF (chỉ khi đã đăng nhập), đường dẫn đăng nhập *@
     <meta name="chat-auth" content="@(User.Identity?.IsAuthenticated == true ? "1" : "0")" />
     @* tài khoản nhân viên (Người bán) trả lời khách ở trang Admin, nên không hiện tab "Nhân viên" ở khung chat của khách *@
-    <meta name="chat-staff" content="@(User.IsInRole(Roles.Admin) ? "1" : "0")" />
+    <meta name="chat-staff" content="@(User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Staff) ? "1" : "0")" />
     @if (User.Identity?.IsAuthenticated == true)
     {
         <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />

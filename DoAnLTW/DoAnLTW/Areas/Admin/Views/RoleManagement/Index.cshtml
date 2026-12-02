@@ -1,0 +1,56 @@
+@model List<DoAnLTW.Areas.Admin.Services.ManagedAccount>
+@using DoAnLTW.Models
+@{
+    ViewData["Title"] = "Quản lý quyền tài khoản";
+}
+
+<div class="main-content">
+    <h1 class="mb-3">Quản lý quyền tài khoản</h1>
+    <p>Nhân viên bán hàng quản lý sản phẩm và đơn hàng. Khách VIP được giảm thêm 5% khi thanh toán.</p>
+    @if (TempData["RoleSuccess"] is string success) { <div class="alert alert-success">@success</div> }
+    @if (TempData["RoleError"] is string error) { <div class="alert alert-danger">@error</div> }
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th>Quản lý</th></tr></thead>
+            <tbody>
+            @foreach (var account in Model)
+            {
+                <tr>
+                    <td>@account.Username</td>
+                    <td>@account.CustomerName</td>
+                    <td>@(account.Role == Roles.Admin ? "Quản trị viên" : account.Role == Roles.Customer && account.IsVip ? "Khách VIP" : account.Role)</td>
+                    <td>
+                        @if (account.Role == Roles.Customer)
+                        {
+                            <div class="d-flex flex-wrap gap-2">
+                                <form asp-action="SetVip" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@account.Id" />
+                                    <input type="hidden" name="vip" value="@(!account.IsVip ? "true" : "false")" />
+                                    <button type="submit" class="btn btn-sm btn-outline-dark">@(account.IsVip ? "Thu hồi VIP" : "Cấp VIP")</button>
+                                </form>
+                                <form asp-action="SetStaff" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@account.Id" />
+                                    <input type="hidden" name="staff" value="true" />
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Trao quyền nhân viên</button>
+                                </form>
+                            </div>
+                        }
+                        else if (account.Role == Roles.Staff)
+                        {
+                            <form asp-action="SetStaff" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@account.Id" />
+                                <input type="hidden" name="staff" value="false" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Thu hồi quyền nhân viên</button>
+                            </form>
+                        }
+                        else { <span class="text-muted">Chỉ đọc</span> }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -33,7 +33,7 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
 
         // tài khoản quản trị (người bán) vào thẳng trang quản trị; chỉ giữ returnUrl khi nó vốn nằm trong khu vực /Admin.
         // khách hàng vẫn về trang họ đang xem hoặc trang chủ.
-        if (account.vaiTro == Roles.Admin)
+        if (account.vaiTro is Roles.Admin or Roles.Staff)
         {
             return IsAdminAreaUrl(request.ReturnUrl)
                 ? LocalRedirect(request.ReturnUrl!)

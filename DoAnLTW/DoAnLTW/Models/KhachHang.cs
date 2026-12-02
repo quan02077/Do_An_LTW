@@ -32,6 +32,8 @@ namespace DoAnLTW.Models
         public GioHang? GioHang { get; set; }
 
         public bool isVip { get; set; } = false;
+        [Column(TypeName = "date")]
+        public DateTime? ngaySinh { get; set; }
         public ICollection<DonHang> DonHangs { get; set; } = new List<DonHang>();
     }
 }

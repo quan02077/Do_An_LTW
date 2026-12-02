@@ -21,7 +21,7 @@ namespace DoAnLTW.Models
 
         [Required]
         [StringLength(20)]
-        public string vaiTro { get; set; } = string.Empty;
+        public string vaiTro { get; set; } = Roles.Customer;
 
         public KhachHang? KhachHang { get; set; }
     }
