@@ -20,7 +20,7 @@
     <div class="wg-box mb-30" id="category-section">
         <div class="flex items-center justify-between gap10 flex-wrap">
             <div class="wg-filter flex-grow">
-                <h5>Danh sách Loại túi</h5>
+                <h5>Danh sách Loại túi <span class="tb-count">@Model.LoaiTuis.Count</span></h5>
             </div>
             <a class="tf-button style-1 w208" asp-action="AddLoaiTui">
                 <i class="icon-plus"></i>Thêm Loại túi
@@ -84,7 +84,7 @@
     <div class="wg-box" id="brand-section">
         <div class="flex items-center justify-between gap10 flex-wrap">
             <div class="wg-filter flex-grow">
-                <h5>Danh sách Thương hiệu</h5>
+                <h5>Danh sách Thương hiệu <span class="tb-count">@Model.ThuongHieus.Count</span></h5>
             </div>
             <a class="tf-button style-1 w208" asp-action="AddThuongHieu">
                 <i class="icon-plus"></i>Thêm Thương hiệu

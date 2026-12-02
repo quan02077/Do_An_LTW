@@ -42,15 +42,14 @@
                                        value="@sp.MaTui" id="pick-@sp.MaTui" @(selected.Contains(sp.MaTui) ? "checked" : "") />
                             </td>
                             <td>
-                                <img src="~/HinhAnh/@(sp.HinhAnh ?? "tui1_1.png")" alt="@sp.TenTui"
-                                     style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px;" />
+                                <img src="~/HinhAnh/@(sp.HinhAnh ?? "tui1_1.png")" alt="@sp.TenTui" class="tb-thumb-sm" />
                             </td>
                             <td>
                                 <label for="pick-@sp.MaTui" class="mb-0" style="cursor: pointer;">
-                                    <span class="text-muted small">@sp.MaHienThi</span><br />@sp.TenTui
+                                    <span class="text-muted small">@sp.MaHienThi</span><br /><span class="tb-name">@sp.TenTui</span>
                                 </label>
                             </td>
-                            <td class="text-end">@sp.DonGia.ToString("N0") đ</td>
+                            <td class="text-end"><span class="tb-price">@sp.DonGia.ToString("N0")<small>đ</small></span></td>
                             <td>
                                 @if (sp.MaKMHienTai == null)
                                 {

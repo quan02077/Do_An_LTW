@@ -4,21 +4,29 @@
     ViewData["Title"] = "Quản lý quyền tài khoản";
 }
 
-<div class="main-content">
-    <h1 class="mb-3">Quản lý quyền tài khoản</h1>
+<div class="main-content-wrap">
+    <div class="mb-27">
+        <h3>Quản lý quyền tài khoản</h3>
+    </div>
     <p>Nhân viên bán hàng quản lý sản phẩm và đơn hàng. Khách VIP được giảm thêm 5% khi thanh toán.</p>
     @if (TempData["RoleSuccess"] is string success) { <div class="alert alert-success">@success</div> }
     @if (TempData["RoleError"] is string error) { <div class="alert alert-danger">@error</div> }
     <div class="table-responsive">
-        <table class="table table-striped align-middle">
+        <table class="table align-middle">
             <thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th>Quản lý</th></tr></thead>
             <tbody>
             @foreach (var account in Model)
             {
                 <tr>
-                    <td>@account.Username</td>
+                    <td><span class="tb-name">@account.Username</span></td>
                     <td>@account.CustomerName</td>
-                    <td>@(account.Role == Roles.Admin ? "Quản trị viên" : account.Role == Roles.Customer && account.IsVip ? "Khách VIP" : account.Role)</td>
+                    <td>
+                        @{
+                            var roleText = account.Role == Roles.Admin ? "Quản trị viên" : account.Role == Roles.Customer && account.IsVip ? "Khách VIP" : account.Role;
+                            var roleClass = account.Role == Roles.Admin ? "tb-role-admin" : account.Role == Roles.Staff ? "tb-role-staff" : account.Role == Roles.Customer && account.IsVip ? "tb-role-vip" : string.Empty;
+                        }
+                        <span class="tb-role @roleClass">@roleText</span>
+                    </td>
                     <td>
                         @if (account.Role == Roles.Customer)
                         {
