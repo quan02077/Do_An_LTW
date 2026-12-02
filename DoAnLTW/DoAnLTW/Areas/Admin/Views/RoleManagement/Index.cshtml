@@ -8,12 +8,12 @@
     <div class="mb-27">
         <h3>Quản lý quyền tài khoản</h3>
     </div>
-    <p>Nhân viên bán hàng quản lý sản phẩm và đơn hàng. Khách VIP được giảm thêm 5% khi thanh toán.</p>
+    <p>Nhân viên bán hàng quản lý sản phẩm và đơn hàng. Khách hàng có tổng chi tiêu đơn hoàn tất từ <strong>@DoAnLTW.Areas.Admin.Services.RoleManagementService.VipSpendingThreshold.ToString("N0") đ</strong> trở lên mới đủ điều kiện cấp VIP (giảm thêm 5% khi thanh toán).</p>
     @if (TempData["RoleSuccess"] is string success) { <div class="alert alert-success">@success</div> }
     @if (TempData["RoleError"] is string error) { <div class="alert alert-danger">@error</div> }
     <div class="table-responsive">
         <table class="table align-middle">
-            <thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th>Quản lý</th></tr></thead>
+            <thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th><th>Chi tiêu hoàn tất</th><th>Quản lý</th></tr></thead>
             <tbody>
             @foreach (var account in Model)
             {
@@ -30,13 +30,39 @@
                     <td>
                         @if (account.Role == Roles.Customer)
                         {
+                            <span class="fw-semibold @(account.IsVipEligible ? "text-success" : "text-muted")">
+                                @account.CompletedSpending.ToString("N0") đ
+                            </span>
+                            @if (!account.IsVip && account.IsVipEligible)
+                            {
+                                <div class="small text-success">Đủ điều kiện VIP</div>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                    </td>
+                    <td>
+                        @if (account.Role == Roles.Customer)
+                        {
                             <div class="d-flex flex-wrap gap-2">
-                                <form asp-action="SetVip" method="post">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@account.Id" />
-                                    <input type="hidden" name="vip" value="@(!account.IsVip ? "true" : "false")" />
-                                    <button type="submit" class="btn btn-sm btn-outline-dark">@(account.IsVip ? "Thu hồi VIP" : "Cấp VIP")</button>
-                                </form>
+                                @if (account.IsVip || account.IsVipEligible)
+                                {
+                                    <form asp-action="SetVip" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@account.Id" />
+                                        <input type="hidden" name="vip" value="@(!account.IsVip ? "true" : "false")" />
+                                        <button type="submit" class="btn btn-sm btn-outline-dark">@(account.IsVip ? "Thu hồi VIP" : "Cấp VIP")</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled
+                                            title="Cần tổng chi tiêu đơn hoàn tất từ @DoAnLTW.Areas.Admin.Services.RoleManagementService.VipSpendingThreshold.ToString("N0") đ trở lên">
+                                        Cấp VIP (chưa đủ 5tr)
+                                    </button>
+                                }
                                 <form asp-action="SetStaff" method="post">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@account.Id" />

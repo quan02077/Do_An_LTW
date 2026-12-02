@@ -1,6 +1,7 @@
 using DoAnLTW.Areas.Admin.Controllers;
 using DoAnLTW.Areas.Admin.Services;
 using DoAnLTW.Models;
+using DoAnLTW.Services;
 using DoAnLTW.Tests.TestHelpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -11,18 +12,85 @@ namespace DoAnLTW.Tests.Admin;
 public class RoleManagementTests
 {
     [Fact]
-    public async Task Admin_CanGrantAndRevokeVip()
+    public async Task Admin_CanGrantAndRevokeVip_WhenSpendingReachesThreshold()
     {
         using var db = TestDbContextFactory.Create();
-        var customer = new TaiKhoan { maTK = 1, tenDangNhap = "buyer", vaiTro = Roles.Customer,
-            KhachHang = new KhachHang { maKH = 1, hoTen = "Buyer", isVip = false } };
+        var customer = new TaiKhoan
+        {
+            maTK = 1,
+            tenDangNhap = "buyer",
+            vaiTro = Roles.Customer,
+            KhachHang = new KhachHang { maKH = 1, hoTen = "Buyer", isVip = false }
+        };
         db.TaiKhoans.Add(customer);
+        db.DonHangs.Add(new DonHang
+        {
+            maDH = 1,
+            maKH = 1,
+            ngayDat = DateTime.Now,
+            tongTien = RoleManagementService.VipSpendingThreshold,
+            trangThai = OrderStatus.HoanTat,
+            diaChiNhan = "TP.HCM",
+            tenNguoiNhan = "Buyer",
+            sdtNguoiNhan = "0901234567",
+            phuongThucThanhToan = PaymentMethod.COD
+        });
         await db.SaveChangesAsync();
         var service = new RoleManagementService(db);
 
         await service.SetVipAsync(customer.maTK, true);
         Assert.True((await db.KhachHangs.SingleAsync()).isVip);
         await service.SetVipAsync(customer.maTK, false);
+        Assert.False((await db.KhachHangs.SingleAsync()).isVip);
+    }
+
+    [Fact]
+    public async Task CannotGrantVip_WhenCompletedSpendingBelowThreshold()
+    {
+        using var db = TestDbContextFactory.Create();
+        var customer = new TaiKhoan
+        {
+            maTK = 10,
+            tenDangNhap = "lowbuyer",
+            vaiTro = Roles.Customer,
+            KhachHang = new KhachHang { maKH = 10, hoTen = "Low Buyer", isVip = false }
+        };
+        db.TaiKhoans.Add(customer);
+        db.DonHangs.AddRange(
+            new DonHang
+            {
+                maDH = 10,
+                maKH = 10,
+                ngayDat = DateTime.Now,
+                tongTien = 4_999_999m,
+                trangThai = OrderStatus.HoanTat,
+                diaChiNhan = "TP.HCM",
+                tenNguoiNhan = "Low Buyer",
+                sdtNguoiNhan = "0901234567",
+                phuongThucThanhToan = PaymentMethod.COD
+            },
+            // Đơn chưa hoàn tất / đã hủy không được tính vào điều kiện lên VIP
+            new DonHang
+            {
+                maDH = 11,
+                maKH = 10,
+                ngayDat = DateTime.Now,
+                tongTien = 10_000_000m,
+                trangThai = OrderStatus.ChoDuyet,
+                diaChiNhan = "TP.HCM",
+                tenNguoiNhan = "Low Buyer",
+                sdtNguoiNhan = "0901234567",
+                phuongThucThanhToan = PaymentMethod.COD
+            });
+        await db.SaveChangesAsync();
+        var service = new RoleManagementService(db);
+
+        var accounts = await service.ListAsync();
+        var item = Assert.Single(accounts);
+        Assert.Equal(4_999_999m, item.CompletedSpending);
+        Assert.False(item.IsVipEligible);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SetVipAsync(customer.maTK, true));
         Assert.False((await db.KhachHangs.SingleAsync()).isVip);
     }
 

@@ -17,14 +17,13 @@
     let lastGeoAt = 0;
 
     async function capNhatViTri(lat, lng, zoom = null) {
-        sessionStorage.setItem('lat', lat);   // chỉ nhớ trong phiên duyệt web, không lưu vị trí lâu dài trên máy
+        sessionStorage.setItem('lat', lat);  
         sessionStorage.setItem('lng', lng);
 
         marker.setLatLng([lat, lng]);
         if (zoom) map.setView([lat, lng], zoom);
 
         if (oDiaChi) oDiaChi.placeholder = "Đang lấy địa chỉ...";
-        // Nominatim (OpenStreetMap) chỉ cho tối đa 1 yêu cầu/giây: gom các lần bấm/kéo liên tiếp, chỉ hỏi lần cuối
         clearTimeout(geoTimer);
         const wait = Math.max(0, 1100 - (Date.now() - lastGeoAt));
         geoTimer = setTimeout(async () => {
