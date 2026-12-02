@@ -31,7 +31,7 @@ namespace DoAnLTW.Areas.Admin.Services
         // 1. danh sách sản phẩm (có tìm theo tên)
         public async Task<ProductIndexViewModel> GetAllAsync(string? keyword, CancellationToken cancellationToken = default)
         {
-            keyword = DoAnLTW.Services.SearchText.Clean(keyword);   // từ khóa quá dài từng làm trang trả lỗi 500
+            keyword = SearchText.Clean(keyword);   // từ khóa quá dài từng làm trang trả lỗi 500
             var query = db.TuiXachs.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(keyword))
             {

@@ -2,10 +2,6 @@ body {
     zoom: 90% !important;
 }
 
-#logo_header_mobile {
-    max-width: 190px;
-}
-
 .wg-table.table-all-user>* {
     min-width: 1260px;
 }
