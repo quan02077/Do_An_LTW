@@ -13,6 +13,22 @@
             @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="text-danger mb-20"></div>
 
+            <fieldset class="mb-24">
+                <div class="body-title mb-10">Gợi ý ngày lễ Việt Nam</div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <select id="holidayYear" class="form-select" style="max-width: 120px" aria-label="Năm ngày lễ">
+                        @for (var year = 2026; year <= 2030; year++)
+                        {
+                            <option value="@year" selected="@(year == DateTime.Today.Year)">@year</option>
+                        }
+                    </select>
+                    <select id="holidayChoice" class="form-select flex-grow-1" aria-label="Ngày lễ Việt Nam">
+                        <option value="">Đang tải lịch ngày lễ…</option>
+                    </select>
+                </div>
+                <small class="text-secondary">Chọn ngày lễ để điền tên và ngày chiến dịch. Bạn tự chọn mức giảm, mã và trạng thái.</small>
+            </fieldset>
+
             <fieldset class="name mb-24">
                 <div class="body-title mb-10">Tên chương trình khuyến mãi <span class="tf-color-1">*</span></div>
                 <div class="flex-grow">
@@ -83,4 +99,34 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const year = document.getElementById('holidayYear');
+            const choice = document.getElementById('holidayChoice');
+            async function load() {
+                choice.innerHTML = '<option value="">Đang tải lịch ngày lễ…</option>';
+                try {
+                    const response = await fetch('@Url.Action("Holidays", "Promotion", new { area = "Admin" })?year=' + year.value);
+                    if (!response.ok) throw new Error('Không tải được lịch');
+                    const dates = await response.json();
+                    choice.innerHTML = '<option value="">Chọn ngày lễ để tạo chiến dịch</option>';
+                    dates.forEach(function (item) {
+                        const option = document.createElement('option');
+                        option.value = item.date;
+                        option.textContent = item.date + ' · ' + item.name;
+                        option.dataset.name = item.name;
+                        choice.appendChild(option);
+                    });
+                } catch (_) { choice.innerHTML = '<option value="">Không tải được lịch, vui lòng nhập ngày thủ công</option>'; }
+            }
+            year.addEventListener('change', load);
+            choice.addEventListener('change', function () {
+                if (!choice.value) return;
+                document.getElementById('TenKM').value = choice.selectedOptions[0].dataset.name;
+                document.getElementById('NgayBatDau').value = choice.value;
+                document.getElementById('NgayKetThuc').value = choice.value;
+            });
+            load();
+        })();
+    </script>
 }

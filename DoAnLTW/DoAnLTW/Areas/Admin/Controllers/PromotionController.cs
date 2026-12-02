@@ -4,8 +4,15 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DoAnLTW.Areas.Admin.Controllers
 {
-    public class PromotionController(IPromotionService promotionService) : AdminBaseController
+    public class PromotionController(IPromotionService promotionService, DoAnLTW.Services.IVietnamHolidayService holidays) : AdminBaseController
     {
+        [HttpGet]
+        public async Task<IActionResult> Holidays(int year, CancellationToken cancellationToken)
+        {
+            var dates = await holidays.GetAsync(year, cancellationToken);
+            return Json(dates.Select(x => new { date = x.Date.ToString("yyyy-MM-dd"), name = x.Name }));
+        }
+
         // 1. Danh sách khuyến mãi
         public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {

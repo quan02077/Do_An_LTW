@@ -2,7 +2,9 @@ using DoAnLTW.Models;
 using DoAnLTW.Services;
 using DoAnLTW.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Caching.Memory;
 using Moq;
+using System.Net;
 
 namespace DoAnLTW.Tests.Services;
 
@@ -24,6 +26,48 @@ public class EventPromotionTests
         Assert.Contains("BLACKFRIDAY", live.Description);
         Assert.Equal("/Catalog", live.Url);
         Assert.Null(PromotionBannerService.Select([campaign], Today.Date.AddDays(2)).CampaignId);
+    }
+
+    [Fact]
+    public void HolidayBanner_ShowsOnlyWithinTwoWeeksWithoutInventingDiscount()
+    {
+        var holiday = new VietnamHoliday(new DateOnly(2027, 1, 1), "Tết Dương lịch");
+        Assert.Null(PromotionBannerService.SelectHoliday([holiday], new DateTime(2026, 12, 1)));
+        var upcoming = PromotionBannerService.SelectHoliday([holiday], new DateTime(2026, 12, 25));
+        Assert.Equal("TẾT DƯƠNG LỊCH", upcoming!.Title);
+        Assert.DoesNotContain("%", upcoming.Description);
+        Assert.False(upcoming.IsActive);
+        Assert.True(PromotionBannerService.SelectHoliday([holiday], new DateTime(2027, 1, 1))!.IsActive);
+    }
+
+    [Fact]
+    public async Task HolidayApi_ParsesLocalNameAndCachesYear()
+    {
+        var requests = 0;
+        using var http = new HttpClient(new StubHandler(_ =>
+        {
+            requests++;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"year":2026,"holidays":[{"date":"2026-09-02","name":"National Day","local_name":"Quốc khánh"}]}""")
+            };
+        })) { BaseAddress = new Uri("https://tallyfy.com/") };
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var service = new VietnamHolidayService(http, cache, NullLogger<VietnamHolidayService>.Instance);
+        Assert.Equal("Quốc khánh", Assert.Single(await service.GetAsync(2026)).Name);
+        Assert.Single(await service.GetAsync(2026));
+        Assert.Equal(1, requests);
+    }
+
+    [Fact]
+    public async Task HolidayApi_FailureDoesNotBreakBannerFallback()
+    {
+        using var http = new HttpClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)))
+            { BaseAddress = new Uri("https://tallyfy.com/") };
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var service = new VietnamHolidayService(http, cache, NullLogger<VietnamHolidayService>.Instance);
+        Assert.Empty(await service.GetAsync(2026));
+        Assert.Empty(await service.GetAsync(2026));
     }
 
     [Fact]
@@ -95,5 +139,11 @@ public class EventPromotionTests
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(respond(request));
     }
 }

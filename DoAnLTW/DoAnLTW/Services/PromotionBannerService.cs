@@ -12,7 +12,7 @@ public interface IPromotionBannerService
     Task<PromotionBanner> GetAsync(CancellationToken ct = default);
 }
 
-public class PromotionBannerService(DbContext_TuiXach db, TimeProvider timeProvider) : IPromotionBannerService
+public class PromotionBannerService(DbContext_TuiXach db, TimeProvider timeProvider, IVietnamHolidayService holidays) : IPromotionBannerService
 {
     private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
 
@@ -22,7 +22,28 @@ public class PromotionBannerService(DbContext_TuiXach db, TimeProvider timeProvi
         var campaigns = await db.KhuyenMais.AsNoTracking()
             .Where(x => x.trangThai && (x.TuiXachs.Any() || x.maGiamGia != null) && x.ngayKetThuc >= today)
             .ToListAsync(ct);
-        return Select(campaigns, today);
+        var campaignBanner = Select(campaigns, today);
+        if (campaignBanner.IsActive || (campaignBanner.CountdownUntil.HasValue
+            && campaignBanner.CountdownUntil.Value.Date <= today.AddDays(14))) return campaignBanner;
+
+        var dates = (await holidays.GetAsync(today.Year, ct)).AsEnumerable();
+        if (today.Month == 12) dates = dates.Concat(await holidays.GetAsync(today.Year + 1, ct));
+        return SelectHoliday(dates, today) ?? campaignBanner;
+    }
+
+    public static PromotionBanner? SelectHoliday(IEnumerable<VietnamHoliday> holidays, DateTime today)
+    {
+        var date = DateOnly.FromDateTime(today);
+        var holiday = holidays.Where(x => x.Date >= date && x.Date <= date.AddDays(14))
+            .OrderBy(x => x.Date).FirstOrDefault();
+        if (holiday == null) return null;
+        var active = holiday.Date == date;
+        return new PromotionBanner(holiday.Name.ToUpperInvariant(),
+            active ? "Khám phá bộ sưu tập túi xách cho dịp lễ. Xem các ưu đãi đang có tại cửa hàng."
+                : $"Ngày {holiday.Date:dd/MM/yyyy} sắp đến. Khám phá túi xách cho dịp lễ và theo dõi ưu đãi mới.",
+            active ? "Ngày lễ hôm nay" : "Ngày lễ sắp tới", "Khám phá sản phẩm", "/Catalog",
+            active ? new DateTimeOffset(today.Date.AddDays(1), VietnamOffset)
+                : new DateTimeOffset(holiday.Date.ToDateTime(TimeOnly.MinValue), VietnamOffset), null, active);
     }
 
     public static PromotionBanner Select(IEnumerable<KhuyenMai> campaigns, DateTime today)
