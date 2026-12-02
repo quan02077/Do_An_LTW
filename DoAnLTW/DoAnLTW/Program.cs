@@ -46,11 +46,14 @@ builder.Services.AddHttpClient<IBannerImageService, BannerImageService>(client =
     client.BaseAddress = new Uri("https://pixabay.com/api/");
     client.Timeout = TimeSpan.FromSeconds(8);
 });
-builder.Services.AddHttpClient<IVietnamHolidayService, VietnamHolidayService>(client =>
+// lịch ngày lễ: đọc từ bảng NgayLeCache trong CSDL; tác vụ nền NgayLeSyncService tự đồng bộ từ Tallyfy khi khởi động và mỗi ngày
+builder.Services.AddScoped<IVietnamHolidayService, VietnamHolidayService>();
+builder.Services.AddHttpClient(NgayLeSyncService.HttpClientName, client =>
 {
     client.BaseAddress = new Uri("https://tallyfy.com/");
     client.Timeout = TimeSpan.FromSeconds(5);
 });
+builder.Services.AddHostedService<NgayLeSyncService>();
 builder.Services.AddScoped<IPromotionService, PromotionService>();
 builder.Services.AddScoped<IOrderTrackingService, OrderTrackingService>();
 // email xác nhận đơn: EmailService gửi SMTP; OrderEmailQueue chạy nền để bước đặt hàng không phải chờ SMTP
