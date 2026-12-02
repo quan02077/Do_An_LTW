@@ -151,8 +151,6 @@ namespace DoAnLTW.Migrations
 
                     b.HasKey("maDH");
 
-                    b.HasIndex("maKH");
-
                     b.HasIndex("maKH", "maGiamGia", "ngayDat");
 
                     b.ToTable("DonHangs", t =>
@@ -312,6 +310,43 @@ namespace DoAnLTW.Migrations
                     b.HasKey("maLoai");
 
                     b.ToTable("LoaiTuis");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.NgayLe", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CapNhatLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Nam")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("Ngay")
+                        .HasColumnType("date");
+
+                    b.Property<string>("NguonDuLieu")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Ten")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nam");
+
+                    b.HasIndex("Ngay", "Ten")
+                        .IsUnique();
+
+                    b.ToTable("NgayLeCache", (string)null);
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.TaiKhoan", b =>

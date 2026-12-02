@@ -23,6 +23,7 @@ namespace DoAnLTW.Data
         public DbSet<ChiTietDonHang> ChiTietDonHangs { get; set; }
         public DbSet<CuocTroChuyen> CuocTroChuyens { get; set; }
         public DbSet<TinNhan> TinNhans { get; set; }
+        public DbSet<NgayLe> NgayLes { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -127,6 +128,15 @@ namespace DoAnLTW.Data
                 .WithMany()
                 .HasForeignKey(t => t.maTKNhanVien)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // bảng cache ngày lễ riêng (không gộp vào KhuyenMai): duy nhất theo (Ngay, Ten) và tra cứu nhanh theo năm
+            modelBuilder.Entity<NgayLe>()
+                .ToTable("NgayLeCache");
+            modelBuilder.Entity<NgayLe>()
+                .HasIndex(n => new { n.Ngay, n.Ten })
+                .IsUnique();
+            modelBuilder.Entity<NgayLe>()
+                .HasIndex(n => n.Nam);
         }
 
         // ràng buộc CHECK ở tầng CSDL: lớp bảo vệ cuối cùng, kể cả khi code C# có lỗi

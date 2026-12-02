@@ -1,6 +1,9 @@
+using DoAnLTW.Data;
 using DoAnLTW.Models;
 using DoAnLTW.Services;
 using DoAnLTW.ViewModels;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
@@ -76,30 +79,51 @@ public class EventPromotionTests
     public async Task HolidayApi_ParsesLocalNameAndCachesYear()
     {
         var requests = 0;
-        using var http = new HttpClient(new StubHandler(_ =>
+        var dbName = Guid.NewGuid().ToString("N");
+        var services = new ServiceCollection();
+        services.AddDbContext<DbContext_TuiXach>(o => o.UseInMemoryDatabase(dbName));
+        await using var sp = services.BuildServiceProvider();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var httpFactory = CreateStubHttpClientFactory(_ =>
         {
             requests++;
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent("""{"year":2026,"holidays":[{"date":"2026-09-02","name":"National Day","local_name":"Quốc khánh"}]}""")
             };
-        })) { BaseAddress = new Uri("https://tallyfy.com/") };
-        using var cache = new MemoryCache(new MemoryCacheOptions());
-        var service = new VietnamHolidayService(http, cache, NullLogger<VietnamHolidayService>.Instance);
-        Assert.Equal("Quốc khánh", Assert.Single(await service.GetAsync(2026)).Name);
-        Assert.Single(await service.GetAsync(2026));
+        });
+        var clock = new FixedTimeProvider(new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero));
+        var sync = new NgayLeSyncService(httpFactory, sp.GetRequiredService<IServiceScopeFactory>(), cache, clock,
+            NullLogger<NgayLeSyncService>.Instance);
+
+        await sync.SyncYearAsync(2026);
+
+        using var scope = sp.CreateScope();
+        var reader = new VietnamHolidayService(scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>(), cache);
+        Assert.Equal("Quốc khánh", Assert.Single(await reader.GetAsync(2026)).Name);
+        Assert.Single(await reader.GetAsync(2026));
         Assert.Equal(1, requests);
     }
 
     [Fact]
     public async Task HolidayApi_FailureDoesNotBreakBannerFallback()
     {
-        using var http = new HttpClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)))
-            { BaseAddress = new Uri("https://tallyfy.com/") };
+        var dbName = Guid.NewGuid().ToString("N");
+        var services = new ServiceCollection();
+        services.AddDbContext<DbContext_TuiXach>(o => o.UseInMemoryDatabase(dbName));
+        await using var sp = services.BuildServiceProvider();
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        var service = new VietnamHolidayService(http, cache, NullLogger<VietnamHolidayService>.Instance);
-        Assert.Empty(await service.GetAsync(2026));
-        Assert.Empty(await service.GetAsync(2026));
+        var httpFactory = CreateStubHttpClientFactory(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        var clock = new FixedTimeProvider(new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero));
+        var sync = new NgayLeSyncService(httpFactory, sp.GetRequiredService<IServiceScopeFactory>(), cache, clock,
+            NullLogger<NgayLeSyncService>.Instance);
+
+        Assert.Equal(0, await sync.SyncYearAsync(2026));
+
+        using var scope = sp.CreateScope();
+        var reader = new VietnamHolidayService(scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>(), cache);
+        Assert.Empty(await reader.GetAsync(2026));
+        Assert.Empty(await reader.GetAsync(2026));
     }
 
     [Theory]
@@ -208,6 +232,14 @@ public class EventPromotionTests
             Assert.Single(db.DonHangs);
             Assert.Equal(4, db.TuiXachs.Single().soLuong);
         }
+    }
+
+    private static IHttpClientFactory CreateStubHttpClientFactory(Func<HttpRequestMessage, HttpResponseMessage> respond)
+    {
+        var mock = new Mock<IHttpClientFactory>();
+        mock.Setup(f => f.CreateClient(It.IsAny<string>()))
+            .Returns(() => new HttpClient(new StubHandler(respond)) { BaseAddress = new Uri("https://tallyfy.com/") });
+        return mock.Object;
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

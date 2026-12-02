@@ -1,4 +1,5 @@
-using System.Text.Json;
+using DoAnLTW.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace DoAnLTW.Services;
@@ -10,42 +11,34 @@ public interface IVietnamHolidayService
     Task<IReadOnlyList<VietnamHoliday>> GetAsync(int year, CancellationToken ct = default);
 }
 
-public class VietnamHolidayService(HttpClient http, IMemoryCache cache, ILogger<VietnamHolidayService> logger) : IVietnamHolidayService
+/// <summary>Đọc lịch ngày lễ Việt Nam từ bảng cache CSDL (có lớp IMemoryCache mỏng phía trên), không gọi mạng khi mở trang.</summary>
+public class VietnamHolidayService(DbContext_TuiXach db, IMemoryCache cache) : IVietnamHolidayService
 {
+    public const int MinYear = 2026;
+    public const int MaxYear = 2030;
+
+    internal static string CacheKey(int year) => $"vietnam-holidays-{year}";
+
     public async Task<IReadOnlyList<VietnamHoliday>> GetAsync(int year, CancellationToken ct = default)
     {
-        // Tallyfy hiện chỉ công bố dữ liệu 2026–2030; không gửi năm tùy ý ra ngoài.
-        if (year is < 2026 or > 2030) return [];
-        var key = $"vietnam-holidays-{year}";
-        if (cache.TryGetValue(key, out IReadOnlyList<VietnamHoliday>? cached) && cached != null) return cached;
+        // Chỉ hỗ trợ phạm vi năm 2026–2030 theo dữ liệu nguồn Tallyfy.
+        if (year is < MinYear or > MaxYear) return [];
 
-        try
-        {
-            using var response = await http.GetAsync($"national-holidays/api/VN/{year}.json", ct);
-            response.EnsureSuccessStatusCode();
-            await using var stream = await response.Content.ReadAsStreamAsync(ct);
-            using var json = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
-            if (json.RootElement.GetProperty("year").GetInt32() != year) throw new JsonException("Năm trong phản hồi không khớp.");
-            var result = new List<VietnamHoliday>();
-            foreach (var item in json.RootElement.GetProperty("holidays").EnumerateArray())
-            {
-                if (!DateOnly.TryParseExact(item.GetProperty("date").GetString(), "yyyy-MM-dd", out var date) || date.Year != year)
-                    continue;
-                var name = item.TryGetProperty("local_name", out var local) ? local.GetString() : null;
-                if (string.IsNullOrWhiteSpace(name)) name = item.GetProperty("name").GetString();
-                if (!string.IsNullOrWhiteSpace(name)) result.Add(new VietnamHoliday(date, name));
-            }
-            IReadOnlyList<VietnamHoliday> holidays = result.OrderBy(x => x.Date).ToArray();
-            cache.Set(key, holidays, TimeSpan.FromHours(12));
-            return holidays;
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Không tải được lịch ngày lễ Việt Nam năm {Year}", year);
-            IReadOnlyList<VietnamHoliday> empty = [];
-            cache.Set(key, empty, TimeSpan.FromMinutes(5));
-            return empty;
-        }
+        var key = CacheKey(year);
+        if (cache.TryGetValue(key, out IReadOnlyList<VietnamHoliday>? cached) && cached != null)
+            return cached;
+
+        IReadOnlyList<VietnamHoliday> holidays = await db.NgayLes
+            .AsNoTracking()
+            .Where(x => x.Nam == year)
+            .OrderBy(x => x.Ngay)
+            .ThenBy(x => x.Ten)
+            .Select(x => new VietnamHoliday(x.Ngay, x.Ten))
+            .ToArrayAsync(ct);
+
+        // Cache ngắn trong RAM để giảm truy vấn DB lặp lại; khi DB đang trống thì hết hạn sớm hơn để nhận dữ liệu mới đồng bộ.
+        var ttl = holidays.Count > 0 ? TimeSpan.FromMinutes(5) : TimeSpan.FromSeconds(30);
+        cache.Set(key, holidays, ttl);
+        return holidays;
     }
 }
