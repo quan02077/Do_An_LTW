@@ -143,6 +143,28 @@ h1, h2, h3, h4, h5, h6,
     box-shadow: none;
 }
 
+.flash-sale-banner.has-banner-image,
+.promotion-hero {
+    background-image: linear-gradient(90deg, rgba(9, 9, 11, .92) 0%, rgba(9, 9, 11, .65) 48%, rgba(9, 9, 11, .12) 100%), var(--banner-image) !important;
+    background-size: cover;
+    background-position: center;
+}
+
+.flash-sale-banner.has-banner-image .bag-3d-stage { visibility: hidden; }
+
+.promotion-hero { position: relative; min-height: 190px; }
+.promotion-credit {
+    position: absolute;
+    right: 16px;
+    bottom: 10px;
+    z-index: 3;
+    color: #fff;
+    font-size: 11px;
+    text-decoration: underline;
+    text-shadow: 0 1px 5px #000;
+}
+.promotion-credit[hidden] { display: none; }
+
 .countdown-box {
     background-color: #18181b;
     color: #ffffff;

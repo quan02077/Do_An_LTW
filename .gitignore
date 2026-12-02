@@ -36,3 +36,5 @@ logs/
 [Pp]ublish/
 appsettings.Local.json
 appsettings.Development.Local.json
+/DoAnLTW/DoAnLTW/wwwroot/images/holiday-cache/
+/artifacts/

@@ -36,10 +36,19 @@
                 var description = root.querySelector('[data-banner-description]');
                 var label = root.querySelector('[data-banner-label]');
                 var link = root.querySelector('[data-banner-link]');
+                var credit = root.querySelector('[data-banner-credit]');
                 if (title) title.textContent = data.title;
                 if (description) description.textContent = data.description;
                 if (label) label.textContent = data.label;
                 if (link) { link.textContent = data.callToAction; link.href = data.url; }
+                if (data.imageUrl && data.imageUrl.startsWith('/images/')) {
+                    root.style.setProperty('--banner-image', 'url("' + data.imageUrl + '")');
+                }
+                root.classList.toggle('has-banner-image', !!data.imageCreditUrl || (data.label || '').startsWith('Ngày lễ'));
+                if (credit) {
+                    credit.hidden = !data.imageCreditUrl;
+                    if (data.imageCreditUrl) credit.href = data.imageCreditUrl;
+                }
                 root.dataset.countdownUntil = data.countdownUntil || '';
                 if (root.dataset.refreshedUntil !== root.dataset.countdownUntil) root.dataset.refreshedUntil = '';
                 countdown(root);

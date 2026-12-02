@@ -5,14 +5,16 @@ using Microsoft.EntityFrameworkCore;
 namespace DoAnLTW.Services;
 
 public record PromotionBanner(string Title, string Description, string Label, string CallToAction,
-    string Url, DateTimeOffset? CountdownUntil, int? CampaignId, bool IsActive);
+    string Url, DateTimeOffset? CountdownUntil, int? CampaignId, bool IsActive,
+    string ImageUrl = BannerImageService.FallbackUrl, string? ImageCreditUrl = null);
 
 public interface IPromotionBannerService
 {
     Task<PromotionBanner> GetAsync(CancellationToken ct = default);
 }
 
-public class PromotionBannerService(DbContext_TuiXach db, TimeProvider timeProvider, IVietnamHolidayService holidays) : IPromotionBannerService
+public class PromotionBannerService(DbContext_TuiXach db, TimeProvider timeProvider, IVietnamHolidayService holidays,
+    IBannerImageService images) : IPromotionBannerService
 {
     private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
 
@@ -23,12 +25,18 @@ public class PromotionBannerService(DbContext_TuiXach db, TimeProvider timeProvi
             .Where(x => x.trangThai && (x.TuiXachs.Any() || x.maGiamGia != null) && x.ngayKetThuc >= today)
             .ToListAsync(ct);
         var campaignBanner = Select(campaigns, today);
+        PromotionBanner banner;
         if (campaignBanner.IsActive || (campaignBanner.CountdownUntil.HasValue
-            && campaignBanner.CountdownUntil.Value.Date <= today.AddDays(14))) return campaignBanner;
+            && campaignBanner.CountdownUntil.Value.Date <= today.AddDays(14))) banner = campaignBanner;
+        else
+        {
+            var dates = (await holidays.GetAsync(today.Year, ct)).AsEnumerable();
+            if (today.Month == 12) dates = dates.Concat(await holidays.GetAsync(today.Year + 1, ct));
+            banner = SelectHoliday(dates, today) ?? campaignBanner;
+        }
 
-        var dates = (await holidays.GetAsync(today.Year, ct)).AsEnumerable();
-        if (today.Month == 12) dates = dates.Concat(await holidays.GetAsync(today.Year + 1, ct));
-        return SelectHoliday(dates, today) ?? campaignBanner;
+        var image = await images.GetAsync(banner.Title, ct);
+        return banner with { ImageUrl = image.Url, ImageCreditUrl = image.CreditUrl };
     }
 
     public static PromotionBanner? SelectHoliday(IEnumerable<VietnamHoliday> holidays, DateTime today)

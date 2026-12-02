@@ -38,7 +38,7 @@
 }
 <!-- banner chiến dịch đang diễn ra hoặc sắp tới -->
 <section class="container-fluid my-5 px-4 px-md-5">
-    <div class="flash-sale-banner row m-0 align-items-center rounded-4 overflow-hidden p-4 p-md-5 text-white position-relative" data-promotion-banner data-countdown-until="@banner.CountdownUntil?.ToString("O")">
+    <div class="flash-sale-banner row m-0 align-items-center rounded-4 overflow-hidden p-4 p-md-5 text-white position-relative @(banner.ImageCreditUrl != null || banner.Label.StartsWith("Ngày lễ") ? "has-banner-image" : "")" data-promotion-banner data-countdown-until="@banner.CountdownUntil?.ToString("O")" style="--banner-image: url('@banner.ImageUrl')">
         <!-- Cột trái: Thông tin ưu đãi & Countdown -->
         <div class="col-lg-7 col-md-6 pe-md-4 pe-lg-5 mb-4 mb-md-0 position-relative" style="z-index: 2;">
             <span class="text-warning fw-bold small text-uppercase" data-banner-label>@banner.Label</span>
@@ -140,6 +140,7 @@
                 }
             </div>
         </div>
+        <a href="@(banner.ImageCreditUrl ?? "#")" class="promotion-credit" data-banner-credit hidden="@(banner.ImageCreditUrl == null)" target="_blank" rel="noopener noreferrer">Ảnh: Pixabay</a>
     </div>
 </section>
 

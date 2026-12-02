@@ -19,10 +19,11 @@
 
 <main class="site-main">
     <!-- banner đầu trang khuyến mãi -->
-    <section class="container-fluid bg-black text-white py-5 px-4 px-md-5 text-center" data-promotion-banner>
+    <section class="container-fluid bg-black text-white py-5 px-4 px-md-5 text-center promotion-hero" data-promotion-banner style="--banner-image: url('@banner.ImageUrl')">
         <span class="text-warning fw-bold small text-uppercase" data-banner-label>@banner.Label</span>
         <h1 class="oswald-font display-5 fw-bold mb-2 text-white" data-banner-title>@banner.Title</h1>
         <p class="fs-5 mb-0 text-white-50" data-banner-description>@banner.Description</p>
+        <a href="@(banner.ImageCreditUrl ?? "#")" class="promotion-credit" data-banner-credit hidden="@(banner.ImageCreditUrl == null)" target="_blank" rel="noopener noreferrer">Ảnh: Pixabay</a>
     </section>
 
     <!-- danh sách các chiến dịch khuyến mãi đang chạy -->

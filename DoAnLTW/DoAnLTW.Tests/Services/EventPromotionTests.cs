@@ -3,8 +3,11 @@ using DoAnLTW.Services;
 using DoAnLTW.ViewModels;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Hosting;
 using Moq;
 using System.Net;
+using System.Net.Http.Headers;
 
 namespace DoAnLTW.Tests.Services;
 
@@ -68,6 +71,48 @@ public class EventPromotionTests
         var service = new VietnamHolidayService(http, cache, NullLogger<VietnamHolidayService>.Instance);
         Assert.Empty(await service.GetAsync(2026));
         Assert.Empty(await service.GetAsync(2026));
+    }
+
+    [Theory]
+    [InlineData("Tết Nguyên Đán", "lunar new year vietnam lantern")]
+    [InlineData("Christmas Sale", "christmas luxury gift")]
+    [InlineData("Black Friday", "black friday shopping fashion")]
+    public void BannerImage_MapsEventToImageQuery(string name, string expected) =>
+        Assert.Equal(expected, BannerImageService.QueryFor(name));
+
+    [Fact]
+    public async Task BannerImage_DownloadsPixabayPhotoLocallyAndReusesIt()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "holiday-image-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var count = 0;
+            using var http = new HttpClient(new StubHandler(request =>
+            {
+                count++;
+                if (request.RequestUri!.Host == "pixabay.com")
+                    return new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = new StringContent("""{"hits":[{"webformatURL":"https://cdn.pixabay.com/holiday.jpg","pageURL":"https://pixabay.com/photos/holiday-123/"}]}""")
+                    };
+                var photo = new ByteArrayContent([0xff, 0xd8, 0xff, 0xd9]);
+                photo.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = photo };
+            })) { BaseAddress = new Uri("https://pixabay.com/api/") };
+            using var cache = new MemoryCache(new MemoryCacheOptions());
+            var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+                { ["Pixabay:ApiKey"] = "test-key" }).Build();
+            var environment = Mock.Of<IWebHostEnvironment>(x => x.WebRootPath == root);
+            var service = new BannerImageService(http, config, environment, cache, NullLogger<BannerImageService>.Instance);
+            var image = await service.GetAsync("Tết Nguyên Đán");
+            Assert.StartsWith("/images/holiday-cache/", image.Url);
+            Assert.Equal("https://pixabay.com/photos/holiday-123/", image.CreditUrl);
+            Assert.True(File.Exists(Path.Combine(root, image.Url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar))));
+            Assert.Equal(image, await service.GetAsync("Tết Nguyên Đán"));
+            Assert.Equal(2, count);
+        }
+        finally { Directory.Delete(root, recursive: true); }
     }
 
     [Fact]
