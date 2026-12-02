@@ -152,11 +152,17 @@
         {
             <div class="table-responsive">
                 <table class="table">
-                    <thead><tr><th>Tên túi</th><th>Số lượng đã bán</th><th>Doanh thu</th></tr></thead>
+                    <thead><tr><th class="text-center" style="width: 70px;">Hạng</th><th>Tên túi</th><th class="text-center">Số lượng đã bán</th><th class="text-center">Doanh thu</th></tr></thead>
                     <tbody>
+                        @{ var hang = 1; }
                         @foreach (var product in Model.SanPhamBanChay)
                         {
-                            <tr><td>@product.TenTui</td><td>@product.SoLuongDaBan</td><td>@product.DoanhThu.ToString("N0") ₫</td></tr>
+                            <tr>
+                                <td class="text-center"><span class="body-title-2">@(hang++)</span></td>
+                                <td><span class="tb-name">@product.TenTui</span></td>
+                                <td class="text-center"><span class="tb-stock"><b>@product.SoLuongDaBan</b></span></td>
+                                <td class="text-center"><span class="tb-price">@product.DoanhThu.ToString("N0")<small>₫</small></span></td>
+                            </tr>
                         }
                     </tbody>
                 </table>

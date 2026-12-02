@@ -151,28 +151,20 @@
                         {
                             var imgName = string.IsNullOrEmpty(item.HinhAnh) ? "tui1_1.png" : item.HinhAnh;
                             <tr>
-                                <td class="text-center fw-bold">@(stt++)</td>
+                                <td class="text-center"><span class="body-title-2">@(stt++)</span></td>
                                 <td>
                                     <div class="d-flex align-items-center gap-3 py-1">
-                                        <div class="flex-shrink-0" style="width: 50px; height: 50px;">
-                                            <img src="~/HinhAnh/@imgName" alt="" 
-                                                 style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px; border: 1px solid #dee2e6;" />
-                                        </div>
+                                        <img src="~/HinhAnh/@imgName" alt="" class="tb-thumb" />
                                         <div>
-                                            <span class="body-title-2 fw-bold text-dark d-block">@item.TenTui</span>
-                                            <span class="text-muted small">Mã sản phẩm: TX@item.MaTui.ToString("D2")</span>
+                                            <span class="tb-name d-block">@item.TenTui</span>
+                                            @* TX@item bị Razor hiểu là địa chỉ email và in nguyên văn: bọc @(...) để tính giá trị *@
+                                            <span class="text-muted small">Mã sản phẩm: TX@(item.MaTui.ToString("D2"))</span>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="text-center fw-semibold text-secondary">
-                                    @item.DonGia.ToString("N0") đ
-                                </td>
-                                <td class="text-center fw-bold">
-                                    @item.SoLuong
-                                </td>
-                                <td class="text-center fw-bold text-danger">
-                                    @item.ThanhTien.ToString("N0") đ
-                                </td>
+                                <td class="text-center"><span class="tb-price">@item.DonGia.ToString("N0")<small>đ</small></span></td>
+                                <td class="text-center"><span class="tb-stock"><b>@item.SoLuong</b></span></td>
+                                <td class="text-center"><span class="tb-price">@item.ThanhTien.ToString("N0")<small>đ</small></span></td>
                             </tr>
                         }
                     }
@@ -186,7 +178,7 @@
                 <tfoot>
                     <tr class="table-light">
                         <td colspan="4" class="text-end fw-bold py-3 fs-6">TỔNG CỘNG:</td>
-                        <td class="text-center fw-bold text-danger py-3 fs-5">@Model.TongTien.ToString("N0") đ</td>
+                        <td class="text-center py-3"><span class="tb-price">@Model.TongTien.ToString("N0")<small>đ</small></span></td>
                     </tr>
                 </tfoot>
             </table>
