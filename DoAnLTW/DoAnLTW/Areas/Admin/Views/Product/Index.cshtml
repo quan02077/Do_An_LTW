@@ -27,7 +27,7 @@
     <div class="wg-box">
         <div class="flex items-center justify-between gap10 flex-wrap">
             <div class="wg-filter flex-grow">
-                <h5>Danh sách Túi xách</h5>
+                <h5>Danh sách Túi xách <span class="tb-count">@Model.SanPhams.Count</span></h5>
                 <form method="get" asp-action="Index" class="d-flex gap-2 mt-10" style="max-width: 420px;">
                     <input type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="Tìm theo tên túi..." />
                     <button type="submit" class="tf-button style-1">Tìm</button>
@@ -62,32 +62,36 @@
                             foreach (var item in Model.SanPhams)
                             {
                                 var imgName = string.IsNullOrEmpty(item.HinhAnhChinh) ? "tui1_1.png" : item.HinhAnhChinh;
+
+                                // nhãn của sản phẩm: màu theo loại (giảm giá đỏ, bán chạy đen, hàng mới viền đen, còn lại xám)
+                                var badge = item.Badge ?? string.Empty;
+                                var tagClass = badge.Contains("sale", StringComparison.OrdinalIgnoreCase) ? "tb-tag-sale"
+                                    : badge.Contains("best", StringComparison.OrdinalIgnoreCase) ? "tb-tag-best"
+                                    : badge.Contains("new", StringComparison.OrdinalIgnoreCase) ? "tb-tag-new" : string.Empty;
+
+                                // tồn kho: hết (0), sắp hết (1-5), còn hàng
+                                var stockClass = item.SoLuong <= 0 ? "tb-stock-out" : item.SoLuong <= 5 ? "tb-stock-low" : "tb-stock-ok";
+                                var stockText = item.SoLuong <= 0 ? "Hết hàng" : item.SoLuong <= 5 ? "Sắp hết" : "Còn hàng";
                                 <tr>
                                     <td class="text-center"><span class="body-title-2">@item.MaHienThi</span></td>
                                     <td>
                                         <div class="d-flex align-items-center gap-3 py-1">
-                                            <div class="flex-shrink-0" style="width: 50px; height: 50px;">
-                                                <img src="~/HinhAnh/@imgName" 
-                                                     alt="" 
-                                                     style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px; border: 1px solid #dee2e6;" />
-                                            </div>
+                                            <img src="~/HinhAnh/@imgName" alt="" class="tb-thumb" />
                                             <div>
-                                                <a asp-action="Edit" asp-route-id="@item.MaTui" class="body-title-2 fw-bold text-dark d-block">
+                                                <a asp-action="Edit" asp-route-id="@item.MaTui" class="tb-name d-block">
                                                     @item.TenTui
                                                 </a>
                                                 @if (!string.IsNullOrEmpty(item.Badge))
                                                 {
-                                                    <span class="badge bg-light text-secondary border mt-1" style="font-size: 11px;">
-                                                        @item.Badge
-                                                    </span>
+                                                    <span class="tb-tag @tagClass">@item.Badge</span>
                                                 }
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="text-center fw-bold text-danger">@item.DonGia.ToString("N0") đ</td>
+                                    <td class="text-center"><span class="tb-price">@item.DonGia.ToString("N0")<small>đ</small></span></td>
                                     <td class="text-center"><span class="badge bg-light text-dark border px-3 py-2">@item.TenLoai</span></td>
                                     <td class="text-center"><span class="badge bg-light text-dark border px-3 py-2">@item.TenThuongHieu</span></td>
-                                    <td class="text-center fw-bold">@item.SoLuong</td>
+                                    <td class="text-center"><span class="tb-stock @stockClass"><b>@item.SoLuong</b><small>@stockText</small></span></td>
                                     <td>
                                         <div class="list-icon-function justify-content-center">
                                             <a asp-action="Edit" asp-route-id="@item.MaTui" title="Chỉnh sửa">

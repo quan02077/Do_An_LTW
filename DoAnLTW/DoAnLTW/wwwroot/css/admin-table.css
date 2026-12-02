@@ -1,0 +1,263 @@
+/* Bảng dữ liệu khu quản trị (sản phẩm, danh mục, thương hiệu, đơn hàng, khuyến mãi): kiểu "sổ cái" biên tập.
+   Đầu bảng đen chữ in hoa giãn chữ, chỉ kẻ ngang mảnh (bỏ khung lưới dày và nền sọc xám), hàng rê chuột có vạch đen bên trái,
+   mã dạng thẻ nhỏ, giá dùng Oswald, nút thao tác vuông có viền. Nạp sau admin.css; góc vuông do vuong-goc.css lo. */
+
+.layout-wrap .wg-table .table {
+    --bs-table-bg: transparent;
+    --bs-table-striped-bg: transparent;
+    --bs-table-hover-bg: transparent;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-bottom: 0;
+}
+
+/* bỏ khung lưới và nền sọc của Bootstrap/template */
+.layout-wrap .wg-table .table > :not(caption) > * > * {
+    background-color: transparent;
+    box-shadow: none;
+    border-width: 0;
+    border-bottom: 1px solid #ececee;
+    padding: 14px 16px;
+    vertical-align: middle;
+    color: #121214;
+}
+
+/* ---------- đầu bảng ---------- */
+.layout-wrap .wg-table .table > thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 14px 16px;
+    background-color: #121214;
+    border-bottom: 0;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* ---------- hàng ---------- */
+.layout-wrap .wg-table .table > tbody > tr > td {
+    background-color: #ffffff;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.layout-wrap .wg-table .table > tbody > tr:hover > td {
+    background-color: #f7f7f8;
+}
+
+/* vạch đen bên trái hàng đang rê chuột */
+.layout-wrap .wg-table .table > tbody > tr > td:first-child {
+    box-shadow: inset 3px 0 0 transparent;
+}
+
+.layout-wrap .wg-table .table > tbody > tr:hover > td:first-child {
+    box-shadow: inset 3px 0 0 #121214;
+}
+
+.layout-wrap .wg-table .table > tbody > tr:last-child > td {
+    border-bottom: 0;
+}
+
+/* ---------- mã (TX01, LT02, DH03, KM04) dạng thẻ nhỏ ---------- */
+.layout-wrap .wg-table .table td:first-child .body-title-2:not(.fw-bold) {
+    display: inline-block;
+    padding: 4px 8px;
+    background: #f4f4f5;
+    color: #52525b;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- ô sản phẩm: ảnh vuông có viền, tên Oswald ---------- */
+.layout-wrap .wg-table .tb-thumb {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    padding: 4px;
+    object-fit: contain;
+    background: #f4f4f5;
+    border: 1px solid #e4e4e7;
+}
+
+.layout-wrap .wg-table .tb-name,
+.layout-wrap .wg-table td .body-title-2.fw-bold {
+    font-family: 'Oswald', sans-serif !important;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    line-height: 1.35;
+    color: #121214 !important;
+}
+
+.layout-wrap .wg-table a.tb-name:hover,
+.layout-wrap .wg-table td a.body-title-2.fw-bold:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* ---------- giá và tiền: Oswald, số đều nhau, đơn vị nhỏ ---------- */
+.layout-wrap .wg-table .tb-price,
+.layout-wrap .wg-table td.text-danger.fw-bold {
+    font-family: 'Oswald', sans-serif !important;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    font-variant-numeric: tabular-nums;
+    color: #121214 !important;
+    white-space: nowrap;
+}
+
+.layout-wrap .wg-table .tb-price small {
+    margin-left: 2px;
+    font-size: 12px !important;
+    font-weight: 400;
+    color: #71717a;
+}
+
+/* ---------- nhãn trong bảng: phẳng, chữ nhỏ in hoa ---------- */
+.layout-wrap .wg-table .badge {
+    padding: 5px 10px !important;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.layout-wrap .wg-table .badge.bg-light {
+    background-color: #ffffff !important;
+    border: 1px solid #d4d4d8 !important;
+    color: #3f3f46 !important;
+    font-weight: 500;
+}
+
+/* nhãn sản phẩm (Sale Off, Best Seller, New Arrival...) dưới tên */
+.layout-wrap .wg-table .tb-tag {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 3px 8px;
+    border: 1px solid #a1a1aa;
+    color: #52525b;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    line-height: 1.2;
+}
+
+.layout-wrap .wg-table .tb-tag-sale {
+    background: #b91c1c;
+    border-color: #b91c1c;
+    color: #ffffff;
+}
+
+.layout-wrap .wg-table .tb-tag-best {
+    background: #121214;
+    border-color: #121214;
+    color: #ffffff;
+}
+
+.layout-wrap .wg-table .tb-tag-new {
+    border-color: #121214;
+    color: #121214;
+}
+
+/* ---------- tồn kho: số lớn kèm trạng thái màu ---------- */
+.layout-wrap .wg-table .tb-stock {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    line-height: 1.1;
+}
+
+.layout-wrap .wg-table .tb-stock b {
+    font-family: 'Oswald', sans-serif;
+    font-size: 17px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.layout-wrap .wg-table .tb-stock small {
+    font-size: 10px !important;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.layout-wrap .wg-table .tb-stock-ok small { color: #15803d; }
+.layout-wrap .wg-table .tb-stock-low small { color: #b45309; }
+.layout-wrap .wg-table .tb-stock-low b { color: #b45309; }
+.layout-wrap .wg-table .tb-stock-out small,
+.layout-wrap .wg-table .tb-stock-out b { color: #b91c1c; }
+
+/* ---------- nút thao tác: ô vuông có viền, rê chuột đổ màu ---------- */
+.layout-wrap .wg-table .list-icon-function {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.layout-wrap .wg-table .list-icon-function .item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #d4d4d8;
+    background: #ffffff;
+    color: #121214;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.layout-wrap .wg-table .list-icon-function .item i {
+    color: inherit;
+    font-size: 16px;
+}
+
+.layout-wrap .wg-table .list-icon-function .item.edit:hover,
+.layout-wrap .wg-table .list-icon-function .item.eye:hover {
+    background: #121214;
+    border-color: #121214;
+    color: #ffffff;
+}
+
+.layout-wrap .wg-table .list-icon-function .item.delete {
+    border-color: #fecaca;
+    color: #b91c1c;
+}
+
+.layout-wrap .wg-table .list-icon-function .item.delete:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+    color: #ffffff;
+}
+
+/* ---------- thanh công cụ phía trên bảng: tiêu đề kèm số dòng ---------- */
+.layout-wrap .wg-filter h5 {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.layout-wrap .tb-count {
+    display: inline-block;
+    padding: 3px 8px;
+    background: #121214;
+    color: #ffffff;
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767.98px) {
+    .layout-wrap .wg-table .table > :not(caption) > * > * {
+        padding: 12px;
+    }
+}
