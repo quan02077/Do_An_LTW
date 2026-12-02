@@ -1,7 +1,9 @@
 @model DoAnLTW.ViewModels.FlashSaleIndexViewModel
 @inject DoAnLTW.Services.IPromotionBannerService BannerService
+@inject DoAnLTW.Services.ISaleCalendarService SaleCalendarService
 @{
     var banner = await BannerService.GetAsync();
+    var eventCards = await SaleCalendarService.GetAsync();
     ViewData["Title"] = "Chương Trình Khuyến Mãi Túi Xách & Balo";
     string ResolveImage(string? path)
     {
@@ -24,6 +26,38 @@
         <h1 class="oswald-font display-5 fw-bold mb-2 text-white" data-banner-title>@banner.Title</h1>
         <p class="fs-5 mb-0 text-white-50" data-banner-description>@banner.Description</p>
         <a href="@(banner.ImageCreditUrl ?? "#")" class="promotion-credit" data-banner-credit hidden="@(banner.ImageCreditUrl == null)" target="_blank" rel="noopener noreferrer">Ảnh: Pixabay</a>
+    </section>
+
+    <section class="container mt-4" aria-labelledby="sale-calendar-title">
+        <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+            <div>
+                <span class="text-danger fw-bold small text-uppercase">Lịch sự kiện</span>
+                <h2 id="sale-calendar-title" class="oswald-font fs-3 mb-0">NGÀY LỄ & NGÀY SALE SẮP TỚI</h2>
+            </div>
+            <span class="text-secondary small">Chỉ thẻ có ưu đãi được công bố mới hiển thị mức giảm.</span>
+        </div>
+        <div class="row g-3" data-sale-calendar>
+            @foreach (var item in eventCards)
+            {
+                <div class="col-xl-4 col-md-6">
+                    <a class="sale-event-card" href="@item.Url">
+                        <span class="sale-event-date">@DateOnly.Parse(item.Date).ToString("dd/MM")</span>
+                        <span class="sale-event-content">
+                            <span class="sale-event-kind">@item.Kind · @(item.DaysUntil == 0 ? "Hôm nay" : $"Còn {item.DaysUntil} ngày")</span>
+                            <strong>@item.Title</strong>
+                            @if (item.DiscountPercent.HasValue)
+                            {
+                                <span class="sale-event-offer">Giảm @item.DiscountPercent.Value.ToString("0")% @(item.CouponCode != null ? $"· mã {item.CouponCode}" : "")</span>
+                            }
+                            else
+                            {
+                                <span class="sale-event-pending">Chưa công bố ưu đãi</span>
+                            }
+                        </span>
+                    </a>
+                </div>
+            }
+        </div>
     </section>
 
     <!-- danh sách các chiến dịch khuyến mãi đang chạy -->
@@ -147,3 +181,4 @@
     </section>
 </main>
 <script src="~/js/promotion-banner.js" asp-append-version="true" defer></script>
+<script src="~/js/sale-calendar.js" asp-append-version="true" defer></script>

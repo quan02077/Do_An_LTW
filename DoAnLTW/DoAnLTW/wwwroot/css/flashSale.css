@@ -5,6 +5,35 @@ body {
     background-color: #fafafa;
 }
 
+.sale-event-card {
+    display: flex;
+    min-height: 116px;
+    height: 100%;
+    color: #18181b;
+    text-decoration: none;
+    background: #fff;
+    border: 1px solid #e4e4e7;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.sale-event-card:hover { color: #18181b; transform: translateY(-3px); box-shadow: 0 14px 28px -16px #18181b; }
+.sale-event-card:focus-visible { outline: 2px solid #b91c1c; outline-offset: 2px; }
+.sale-event-date {
+    display: grid;
+    place-items: center;
+    min-width: 94px;
+    padding: 16px;
+    background: linear-gradient(145deg, #711c22, #c4443f);
+    color: #fff;
+    font: 600 28px 'Oswald', sans-serif;
+}
+.sale-event-content { display: flex; flex-direction: column; gap: 4px; justify-content: center; padding: 14px 18px; }
+.sale-event-content strong { font: 600 19px 'Oswald', sans-serif; line-height: 1.25; }
+.sale-event-kind { color: #71717a; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; }
+.sale-event-offer { color: #b91c1c; font-size: 13px; font-weight: 700; }
+.sale-event-pending { color: #71717a; font-size: 13px; }
+
 .flash-sale-card {
     position: relative;
     background-color: #ffffff;

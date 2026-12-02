@@ -44,6 +44,35 @@ public class EventPromotionTests
     }
 
     [Fact]
+    public void SaleCards_CombineHolidayAndDoubleDayWithoutInventingOffer()
+    {
+        var today = new DateOnly(2026, 12, 20);
+        var cards = SaleCalendarService.Build(today,
+            [new VietnamHoliday(new DateOnly(2027, 1, 1), "Tết Dương lịch")], []);
+        var newYear = Assert.Single(cards, x => x.Date == "2027-01-01");
+        Assert.Contains("Tết Dương lịch", newYear.Title);
+        Assert.Contains("Sale 1.1", newYear.Title);
+        Assert.Null(newYear.DiscountPercent);
+        Assert.Null(newYear.CouponCode);
+        Assert.Equal("/Catalog", newYear.Url);
+    }
+
+    [Fact]
+    public void SaleCards_ShowRealDiscountOnlyForMatchingActiveCampaign()
+    {
+        var today = new DateOnly(2026, 12, 2);
+        var campaign = new KhuyenMai { maKM = 8, tenKM = "Siêu Sale 12.12", maGiamGia = "SALE1212",
+            trangThai = true, phanTramGiam = 20, ngayBatDau = new DateTime(2026, 12, 12),
+            ngayKetThuc = new DateTime(2026, 12, 12) };
+        var card = Assert.Single(SaleCalendarService.Build(today, [], [campaign]), x => x.Date == "2026-12-12");
+        Assert.Equal(20, card.DiscountPercent);
+        Assert.Equal("SALE1212", card.CouponCode);
+        Assert.Equal("/Catalog", card.Url);
+        campaign.trangThai = false;
+        Assert.Null(Assert.Single(SaleCalendarService.Build(today, [], [campaign]), x => x.Date == "2026-12-12").DiscountPercent);
+    }
+
+    [Fact]
     public async Task HolidayApi_ParsesLocalNameAndCachesYear()
     {
         var requests = 0;

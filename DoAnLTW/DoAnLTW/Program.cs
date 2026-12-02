@@ -39,6 +39,7 @@ builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<ICatalogService, CatalogService>();
 builder.Services.AddScoped<IFlashSaleService, CatalogService>();
 builder.Services.AddScoped<IPromotionBannerService, PromotionBannerService>();
+builder.Services.AddScoped<ISaleCalendarService, SaleCalendarService>();
 builder.Logging.AddFilter("System.Net.Http.HttpClient.BannerImageService", LogLevel.Warning);
 builder.Services.AddHttpClient<IBannerImageService, BannerImageService>(client =>
 {
