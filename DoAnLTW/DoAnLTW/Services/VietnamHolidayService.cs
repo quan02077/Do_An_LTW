@@ -12,7 +12,7 @@ public interface IVietnamHolidayService
 }
 
 /// <summary>Đọc lịch ngày lễ Việt Nam từ bảng cache CSDL (có lớp IMemoryCache mỏng phía trên), không gọi mạng khi mở trang.</summary>
-public class VietnamHolidayService(DbContext_TuiXach db, IMemoryCache cache) : IVietnamHolidayService
+public class VietnamHolidayService(DbContext_TuiXach db, IMemoryCache cache, ILogger<VietnamHolidayService>? logger = null) : IVietnamHolidayService
 {
     public const int MinYear = 2026;
     public const int MaxYear = 2030;
@@ -41,8 +41,11 @@ public class VietnamHolidayService(DbContext_TuiXach db, IMemoryCache cache) : I
         }
         catch (Exception ex) when (ex is not OperationCanceledException && !ct.IsCancellationRequested)
         {
-            // Bảng cache có thể chưa được tạo khi ứng dụng vừa triển khai.
-            return [];
+            // Bảng cache có thể chưa được tạo khi ứng dụng vừa triển khai; ghi log và nhớ kết quả rỗng ngắn để không truy vấn lỗi ở mỗi request.
+            logger?.LogWarning(ex, "Không đọc được lịch ngày lễ năm {Year} từ CSDL, tạm dùng danh sách rỗng.", year);
+            IReadOnlyList<VietnamHoliday> empty = [];
+            cache.Set(key, empty, TimeSpan.FromSeconds(30));
+            return empty;
         }
 
         // Cache ngắn trong RAM để giảm truy vấn DB lặp lại; khi DB đang trống thì hết hạn sớm hơn để nhận dữ liệu mới đồng bộ.

@@ -64,6 +64,7 @@ public class SaleCalendarService(DbContext_TuiXach db, IVietnamHolidayService ho
                     string.Join(" / ", group.Select(x => x.Kind).Distinct()), group.Key.DayNumber - today.DayNumber,
                     campaign?.phanTramGiam, campaign?.maGiamGia,
                     campaign == null || campaign.maGiamGia != null ? "/Catalog" : $"/FlashSale?kmId={campaign.maKM}");
+            // Quy tắc chọn 6 thẻ: ưu tiên ngày có ưu đãi trước, rồi theo ngày gần nhất; kết quả hiển thị lại theo thứ tự ngày.
             }).OrderByDescending(x => x.DiscountPercent.HasValue).ThenBy(x => x.Date)
             .Take(6).OrderBy(x => x.Date).ToArray();
     }

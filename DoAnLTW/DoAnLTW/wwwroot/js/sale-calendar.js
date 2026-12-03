@@ -13,7 +13,7 @@
     }
 
     function isSafeRelativeUrl(url) {
-        return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\');
+        return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\') && !/[\t\r\n]/.test(url);
     }
 
     function formatDate(value) {
