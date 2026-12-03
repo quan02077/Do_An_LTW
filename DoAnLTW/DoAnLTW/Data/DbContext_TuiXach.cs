@@ -24,6 +24,7 @@ namespace DoAnLTW.Data
         public DbSet<CuocTroChuyen> CuocTroChuyens { get; set; }
         public DbSet<TinNhan> TinNhans { get; set; }
         public DbSet<NgayLe> NgayLes { get; set; }
+        public DbSet<BannerAnh> BannerAnhCaches { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
