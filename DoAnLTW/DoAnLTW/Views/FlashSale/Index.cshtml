@@ -1,9 +1,12 @@
+@using System.Globalization
 @model DoAnLTW.ViewModels.FlashSaleIndexViewModel
 @inject DoAnLTW.Services.IPromotionBannerService BannerService
 @inject DoAnLTW.Services.ISaleCalendarService SaleCalendarService
+@inject TimeProvider TimeProvider
 @{
     var banner = await BannerService.GetAsync();
     var eventCards = await SaleCalendarService.GetAsync();
+    var homNay = TimeProvider.GetUtcNow().ToOffset(TimeSpan.FromHours(7)).Date;
     ViewData["Title"] = "Chương Trình Khuyến Mãi Túi Xách & Balo";
     string ResolveImage(string? path)
     {
@@ -37,25 +40,37 @@
             <span class="text-secondary small">Chỉ thẻ có ưu đãi được công bố mới hiển thị mức giảm.</span>
         </div>
         <div class="row g-3" data-sale-calendar>
-            @foreach (var item in eventCards)
+            @if (eventCards.Count == 0)
             {
-                <div class="col-xl-4 col-md-6">
-                    <a class="sale-event-card" href="@item.Url">
-                        <span class="sale-event-date">@DateOnly.Parse(item.Date).ToString("dd/MM")</span>
-                        <span class="sale-event-content">
-                            <span class="sale-event-kind">@item.Kind · @(item.DaysUntil == 0 ? "Hôm nay" : $"Còn {item.DaysUntil} ngày")</span>
-                            <strong>@item.Title</strong>
-                            @if (item.DiscountPercent.HasValue)
-                            {
-                                <span class="sale-event-offer">Giảm @item.DiscountPercent.Value.ToString("0")% @(item.CouponCode != null ? $"· mã {item.CouponCode}" : "")</span>
-                            }
-                            else
-                            {
-                                <span class="sale-event-pending">Chưa công bố ưu đãi</span>
-                            }
-                        </span>
-                    </a>
+                <div class="col-12">
+                    <div class="text-center text-secondary py-4 border rounded-3 bg-light">Hiện chưa có sự kiện hoặc ngày lễ sắp tới.</div>
                 </div>
+            }
+            else
+            {
+                @foreach (var item in eventCards)
+                {
+                    var eventDateText = DateOnly.TryParseExact(item.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var eventDate)
+                        ? eventDate.ToString("dd/MM", CultureInfo.InvariantCulture)
+                        : item.Date;
+                    <div class="col-xl-4 col-md-6">
+                        <a class="sale-event-card" href="@item.Url">
+                            <span class="sale-event-date">@eventDateText</span>
+                            <span class="sale-event-content">
+                                <span class="sale-event-kind">@item.Kind · @(item.DaysUntil == 0 ? "Hôm nay" : $"Còn {item.DaysUntil} ngày")</span>
+                                <strong>@item.Title</strong>
+                                @if (item.DiscountPercent.HasValue)
+                                {
+                                    <span class="sale-event-offer">Giảm @item.DiscountPercent.Value.ToString("0")% @(item.CouponCode != null ? $"· mã {item.CouponCode}" : "")</span>
+                                }
+                                else
+                                {
+                                    <span class="sale-event-pending">Chưa công bố ưu đãi</span>
+                                }
+                            </span>
+                        </a>
+                    </div>
+                }
             }
         </div>
     </section>
@@ -76,8 +91,7 @@
             {
                 var isSelected = Model.SelectedKmId == km.maKM;
 
-                // trạng thái chiến dịch theo ngày (ngày kết thúc tính hết ngày đó)
-                var homNay = DateTime.Today;
+                // trạng thái chiến dịch theo ngày Việt Nam (ngày kết thúc tính hết ngày đó)
                 var conLai = (km.ngayKetThuc.Date - homNay).Days;
                 var trangThai = homNay < km.ngayBatDau.Date ? "sap" : (homNay > km.ngayKetThuc.Date ? "het" : "live");
                 var nhanTrangThai = trangThai switch { "sap" => "Sắp diễn ra", "het" => "Đã kết thúc", _ => "Đang diễn ra" };
