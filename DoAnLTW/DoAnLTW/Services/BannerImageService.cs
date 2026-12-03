@@ -45,8 +45,21 @@ public class BannerImageService(HttpClient http, IConfiguration config, IWebHost
             catch (Exception ex) { logger.LogWarning(ex, "Không đọc được ảnh dựng sẵn cho {EventName}", eventName); }
         }
         var query = QueryFor(eventName);
-        var cached = await GetForQueryAsync(query, ct, false);
-        return cached != Fallback ? cached : await GetForQueryAsync(FallbackQueryFor(eventName), ct);
+        if (query != AllQueries[^1])
+        {
+            var cached = await GetForQueryAsync(query, ct, false);
+            if (cached != Fallback) return cached;
+        }
+        var image = await GetForQueryAsync(FallbackQueryFor(eventName), ct);
+        if (image != Fallback) return image;
+        try
+        {
+            if (await db.BannerAnhCaches.AsNoTracking().AnyAsync(x => x.Khoa == "mac-dinh", ct))
+                return new BannerImage("/api/banner-images/mac-dinh");
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) { logger.LogWarning(ex, "Không đọc được ảnh banner mặc định"); }
+        return Fallback;
     }
 
     public async Task<BannerImage> GetForQueryAsync(string query, CancellationToken ct = default, bool allowNetwork = true)
@@ -114,23 +127,27 @@ public class BannerImageService(HttpClient http, IConfiguration config, IWebHost
     {
         var text = Normalize(name);
         if (text.Length == 0) return null;
+        if (text.Contains("nguyen dan") || text.Contains("lunar new year") || text.Contains("tet holiday")
+            || (Regex.IsMatch(text, @"\btet\b") && !text.Contains("duong lich"))) return "tet";
         if (text.Contains("duong lich") || text.Contains("new year")) return "duong-lich";
-        if (text.Contains("nguyen dan") || Regex.IsMatch(text, @"\btet\b")) return "tet";
         if (text.Contains("black friday")) return "black-friday";
-        if (text.Contains("8 3") || text.Contains("quoc te phu nu")) return "8-3";
-        if (text.Contains("30 4") || text.Contains("giai phong mien nam")) return "30-4";
-        if (text.Contains("1 5") || text.Contains("quoc te lao dong")) return "1-5";
-        if (text.Contains("hung vuong")) return "hung-vuong";
-        if (text.Contains("quoc khanh") || text.Contains("2 9")) return "quoc-khanh";
-        if (text.Contains("20 10") || text.Contains("phu nu viet nam")) return "20-10";
-        if (text.Contains("20 11") || text.Contains("nha giao viet nam")) return "20-11";
+        if (HasDate(text, 8, 3) || text.Contains("quoc te phu nu") || text.Contains("international women s day")) return "8-3";
+        if (HasDate(text, 30, 4) || text.Contains("giai phong mien nam") || text.Contains("reunification day") || text.Contains("liberation")) return "30-4";
+        if (HasDate(text, 1, 5) || text.Contains("quoc te lao dong") || text.Contains("international workers day") || text.Contains("labour day")) return "1-5";
+        if (text.Contains("hung vuong") || text.Contains("hung kings")) return "hung-vuong";
+        if (text.Contains("quoc khanh") || text.Contains("national day") || HasDate(text, 2, 9)) return "quoc-khanh";
+        if (HasDate(text, 20, 10) || text.Contains("phu nu viet nam") || text.Contains("vietnamese women s day")) return "20-10";
+        if (HasDate(text, 20, 11) || text.Contains("nha giao viet nam") || text.Contains("teachers day")) return "20-11";
         if (text.Contains("giang sinh") || text.Contains("noel") || text.Contains("christmas")) return "giang-sinh";
         if (text.Contains("valentine")) return "valentine";
-        if (text.Contains("trung thu")) return "trung-thu";
+        if (text.Contains("trung thu") || text.Contains("mid autumn")) return "trung-thu";
         if (text.Contains("halloween")) return "halloween";
         if (text.Contains("thanksgiving")) return "thanksgiving";
         return null;
     }
+
+    private static bool HasDate(string text, int day, int month) =>
+        Regex.IsMatch(text, $@"(?<!\d){day} {month}(?!\d)");
 
     public static string FallbackQueryFor(string name)
     {
