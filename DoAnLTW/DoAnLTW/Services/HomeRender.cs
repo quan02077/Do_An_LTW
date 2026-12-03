@@ -13,18 +13,21 @@ public class HomeRender : IHomeRender
 {
     private readonly DbContext_TuiXach _db;
     private readonly IProductPricingService _pricingService;
+    private readonly TimeProvider _timeProvider;
 
     public HomeRender(
         DbContext_TuiXach db,
-        IProductPricingService pricingService)
+        IProductPricingService pricingService,
+        TimeProvider? timeProvider = null)
     {
         _db = db;
         _pricingService = pricingService;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public async Task<HomeIndexViewModel> GetAsync(CancellationToken ct = default)
     {
-        var now = DateTime.Now;
+        var now = _timeProvider.GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime; // giờ Việt Nam, khớp giá ở Flash Sale
 
         var products = await _db.TuiXachs
             .AsNoTracking()
