@@ -4,11 +4,9 @@
     {
         if (string.IsNullOrWhiteSpace(path))
             return Url.Content("~/HinhAnh/logo.jpg");
-        if (path.StartsWith("~"))
-            return Url.Content(path);
-        if (path.StartsWith("/"))
-            return Url.Content("~" + path);
-        return Url.Content("~/HinhAnh/" + path);
+        // Mã hoá tên file một lần tại URL: C&K_brand.png thành C%26K_brand.png.
+        var filename = System.IO.Path.GetFileName(path.Replace('\\', '/'));
+        return Url.Content("~/HinhAnh/" + Uri.EscapeDataString(filename));
     }
 }
 
