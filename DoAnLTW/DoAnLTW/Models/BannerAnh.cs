@@ -11,4 +11,7 @@ public class BannerAnh
     [Required, Column(TypeName = "varbinary(max)")] public byte[] DuLieu { get; set; } = [];
     [Required] public string CreditUrl { get; set; } = string.Empty;
     public DateTime CapNhatLuc { get; set; }
+    [StringLength(80)] public string? Khoa { get; set; }
+    [Required, StringLength(20)] public string NguonAnh { get; set; } = "pixabay";
+    [Required, StringLength(50)] public string ContentType { get; set; } = "image/jpeg";
 }

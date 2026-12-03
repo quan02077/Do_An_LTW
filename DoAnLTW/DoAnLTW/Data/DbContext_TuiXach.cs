@@ -31,6 +31,7 @@ namespace DoAnLTW.Data
             base.OnModelCreating(modelBuilder);
 
             ConfigureCheckConstraints(modelBuilder);
+            modelBuilder.Entity<BannerAnh>().HasIndex(x => x.Khoa).IsUnique().HasFilter("[Khoa] IS NOT NULL");
 
             modelBuilder.Entity<DonHang>()
                 .HasIndex(d => new { d.maKH, d.maGiamGia, d.ngayDat });
