@@ -2,6 +2,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.EntityFrameworkCore;
+using DoAnLTW.Data;
+using DoAnLTW.Models;
 
 namespace DoAnLTW.Services;
 
@@ -13,18 +16,29 @@ public interface IBannerImageService
 }
 
 public class BannerImageService(HttpClient http, IConfiguration config, IWebHostEnvironment environment,
-    IMemoryCache cache, ILogger<BannerImageService> logger) : IBannerImageService
+    IMemoryCache cache, ILogger<BannerImageService> logger, DbContext_TuiXach db) : IBannerImageService
 {
     public const string FallbackUrl = "/images/holiday-banner-fallback.png";
     private static readonly BannerImage Fallback = new(FallbackUrl);
     private static readonly SemaphoreSlim DownloadLock = new(1, 1);
+    public static IReadOnlyList<string> AllQueries { get; } =
+    [
+        "black friday shopping fashion", "christmas luxury gift", "lunar new year vietnam lantern",
+        "new year celebration luxury", "vietnam celebration flag", "vietnam traditional festival",
+        "celebration luxury gift fashion"
+    ];
 
     public async Task<BannerImage> GetAsync(string eventName, CancellationToken ct = default)
     {
-        var key = config["Pixabay:ApiKey"];
-        if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(eventName)) return Fallback;
+        if (string.IsNullOrWhiteSpace(eventName)) return Fallback;
         var query = QueryFor(eventName);
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(query)))[..16].ToLowerInvariant();
+        return await GetForQueryAsync(query, ct);
+    }
+
+    public async Task<BannerImage> GetForQueryAsync(string query, CancellationToken ct = default)
+    {
+        var key = config["Pixabay:ApiKey"];
+        var hash = HashFor(query);
         var folder = Path.Combine(environment.WebRootPath, "images", "holiday-cache");
         var imagePath = Path.Combine(folder, hash + ".jpg");
         var metadataPath = Path.Combine(folder, hash + ".json");
@@ -32,12 +46,17 @@ public class BannerImageService(HttpClient http, IConfiguration config, IWebHost
 
         var cached = await ReadCachedAsync(imagePath, metadataPath, url, ct);
         if (cached != null) return cached;
+        cached = await ReadDatabaseAsync(hash, folder, imagePath, metadataPath, url, ct);
+        if (cached != null) return cached;
+        if (string.IsNullOrWhiteSpace(key)) return Fallback;
         if (cache.TryGetValue("pixabay-miss-" + hash, out _)) return Fallback;
 
         await DownloadLock.WaitAsync(ct);
         try
         {
             cached = await ReadCachedAsync(imagePath, metadataPath, url, ct);
+            if (cached != null) return cached;
+            cached = await ReadDatabaseAsync(hash, folder, imagePath, metadataPath, url, ct);
             if (cached != null) return cached;
             if (cache.TryGetValue("pixabay-miss-" + hash, out _)) return Fallback;
 
@@ -63,15 +82,72 @@ public class BannerImageService(HttpClient http, IConfiguration config, IWebHost
             Directory.CreateDirectory(folder);
             await File.WriteAllBytesAsync(imagePath, bytes, ct);
             await File.WriteAllTextAsync(metadataPath, creditUrl!, ct);
+            await SaveDatabaseAsync(hash, query, bytes, creditUrl!, ct);
             return new BannerImage(url, creditUrl);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Không tải được ảnh banner từ Pixabay cho {EventName}", eventName);
+            logger.LogWarning(ex, "Không tải được ảnh banner từ Pixabay cho {Query}", query);
             return Miss(hash);
         }
         finally { DownloadLock.Release(); }
+    }
+
+    public static string HashFor(string query) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(query)))[..16].ToLowerInvariant();
+
+    public async Task PreloadQueryAsync(string query, CancellationToken ct = default)
+    {
+        var hash = HashFor(query);
+        var folder = Path.Combine(environment.WebRootPath, "images", "holiday-cache");
+        var imagePath = Path.Combine(folder, hash + ".jpg");
+        var metadataPath = Path.Combine(folder, hash + ".json");
+        try
+        {
+            if (File.Exists(imagePath) && File.Exists(metadataPath))
+            {
+                var credit = await File.ReadAllTextAsync(metadataPath, ct);
+                var bytes = await File.ReadAllBytesAsync(imagePath, ct);
+                if (IsPixabayUrl(credit) && bytes.Length is >= 3 and <= 6_000_000
+                    && bytes[0] == 0xff && bytes[1] == 0xd8)
+                {
+                    await SaveDatabaseAsync(hash, query, bytes, credit, ct);
+                    return;
+                }
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) { logger.LogWarning(ex, "Không nhập được ảnh banner từ file cho {Query}", query); }
+        await GetForQueryAsync(query, ct);
+    }
+
+    private async Task SaveDatabaseAsync(string hash, string query, byte[] bytes, string credit, CancellationToken ct)
+    {
+        try
+        {
+            db.BannerAnhCaches.Add(new BannerAnh { Hash = hash, TuKhoa = query, DuLieu = bytes,
+                CreditUrl = credit, CapNhatLuc = DateTime.UtcNow });
+            await db.SaveChangesAsync(ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) { logger.LogWarning(ex, "Không lưu được ảnh banner vào DB cho {Query}", query); }
+    }
+
+    private async Task<BannerImage?> ReadDatabaseAsync(string hash, string folder, string imagePath,
+        string metadataPath, string url, CancellationToken ct)
+    {
+        try
+        {
+            var row = await db.BannerAnhCaches.AsNoTracking().FirstOrDefaultAsync(x => x.Hash == hash, ct);
+            if (row == null || !IsPixabayUrl(row.CreditUrl) || row.DuLieu.Length is < 3 or > 6_000_000
+                || row.DuLieu[0] != 0xff || row.DuLieu[1] != 0xd8) return null;
+            Directory.CreateDirectory(folder);
+            await File.WriteAllBytesAsync(imagePath, row.DuLieu, ct);
+            await File.WriteAllTextAsync(metadataPath, row.CreditUrl, ct);
+            return new BannerImage(url, row.CreditUrl);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) { logger.LogWarning(ex, "Không đọc được ảnh banner từ DB"); return null; }
     }
 
     public static string QueryFor(string name)
