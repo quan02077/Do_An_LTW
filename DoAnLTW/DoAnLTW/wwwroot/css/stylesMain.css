@@ -151,6 +151,11 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .flash-sale-banner.has-banner-image .bag-3d-stage { visibility: hidden; }
+/* Có mô hình 3D (.glb) thì luôn hiện khối 3D; ảnh dịp lễ chỉ làm nền, tối hơn để không chọi với túi 3D. */
+.flash-sale-banner.has-banner-image.has-glb-model .bag-3d-stage { visibility: visible; }
+.flash-sale-banner.has-banner-image.has-glb-model {
+    background-image: linear-gradient(90deg, rgba(9, 9, 11, .92) 0%, rgba(9, 9, 11, .82) 50%, rgba(9, 9, 11, .74) 100%), var(--banner-image) !important;
+}
 
 .promotion-hero { position: relative; min-height: 190px; }
 .promotion-credit {
