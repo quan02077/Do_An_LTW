@@ -9,7 +9,7 @@ namespace DoAnLTW.Services;
 
 /// <summary>
 /// Tác vụ nền đồng bộ lịch ngày lễ Việt Nam từ API Tallyfy xuống bảng NgayLeCache.
-/// Chạy ngay khi ứng dụng khởi động và lặp lại mỗi ngày một lần cho năm hiện tại và năm kế tiếp.
+/// Khi khởi động sẽ nạp đủ các năm 2026–2030 chưa có trong CSDL, sau đó lặp lại mỗi ngày một lần cho năm hiện tại và năm kế tiếp.
 /// </summary>
 public sealed class NgayLeSyncService(
     IHttpClientFactory httpClientFactory,
@@ -32,20 +32,46 @@ public sealed class NgayLeSyncService(
             // Nhường luồng khởi động host trước khi gọi mạng đồng bộ lần đầu.
             await Task.Yield();
 
+            // Khi khởi động: nạp đủ các năm 2026–2030 chưa có trong DB; nếu còn năm thiếu thì thử lại sau 5 phút.
             while (!stoppingToken.IsCancellationRequested)
             {
-                var synced = await SyncCurrentAndNextYearCoreAsync(stoppingToken);
-                var delay = synced == 0 && await ShouldRetrySoonAsync(stoppingToken)
-                    ? EmptyCacheRetryInterval
-                    : SyncInterval;
+                await SyncMissingYearsAsync(stoppingToken);
+                if (!await HasMissingYearAsync(stoppingToken))
+                    break;
 
-                await Task.Delay(delay, timeProvider, stoppingToken);
+                await Task.Delay(EmptyCacheRetryInterval, timeProvider, stoppingToken);
+            }
+
+            // Các lần đồng bộ hằng ngày chỉ cập nhật năm hiện tại và năm kế tiếp.
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                await Task.Delay(SyncInterval, timeProvider, stoppingToken);
+                await SyncCurrentAndNextYearCoreAsync(stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
             // Ứng dụng đang tắt, dừng tác vụ nền gọn gàng.
         }
+    }
+
+    /// <summary>Đồng bộ tất cả năm 2026–2030 chưa có dữ liệu trong DB; bỏ qua năm đã có.</summary>
+    public async Task<int> SyncMissingYearsAsync(CancellationToken ct = default)
+    {
+        var cachedYears = await TryGetCachedYearsAsync(ct);
+        if (cachedYears is null)
+            return 0;
+
+        var totalSynced = 0;
+        for (var year = VietnamHolidayService.MinYear; year <= VietnamHolidayService.MaxYear; year++)
+        {
+            if (cachedYears.Contains(year))
+                continue;
+
+            totalSynced += await SyncYearAsync(year, ct);
+        }
+
+        return totalSynced;
     }
 
     /// <summary>Đồng bộ lịch ngày lễ cho năm hiện tại (theo giờ Việt Nam) và năm kế tiếp.</summary>
@@ -62,19 +88,34 @@ public sealed class NgayLeSyncService(
         return currentCount + nextCount;
     }
 
-    private async Task<bool> ShouldRetrySoonAsync(CancellationToken ct)
+    private async Task<bool> HasMissingYearAsync(CancellationToken ct)
     {
-        var currentYear = timeProvider.GetUtcNow().ToOffset(VietnamOffset).Year;
-        var hasSupportedYear = (currentYear >= VietnamHolidayService.MinYear && currentYear <= VietnamHolidayService.MaxYear)
-            || (currentYear + 1 >= VietnamHolidayService.MinYear && currentYear + 1 <= VietnamHolidayService.MaxYear);
-        if (!hasSupportedYear)
-            return false;
+        var cachedYears = await TryGetCachedYearsAsync(ct);
+        if (cachedYears is null)
+            return true;
 
+        for (var year = VietnamHolidayService.MinYear; year <= VietnamHolidayService.MaxYear; year++)
+        {
+            if (!cachedYears.Contains(year))
+                return true;
+        }
+
+        return false;
+    }
+
+    private async Task<HashSet<int>?> TryGetCachedYearsAsync(CancellationToken ct)
+    {
         try
         {
             using var scope = scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
-            return !await db.NgayLes.AnyAsync(ct);
+            var years = await db.NgayLes
+                .AsNoTracking()
+                .Where(x => x.Nam >= VietnamHolidayService.MinYear && x.Nam <= VietnamHolidayService.MaxYear)
+                .Select(x => x.Nam)
+                .Distinct()
+                .ToListAsync(ct);
+            return years.ToHashSet();
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -83,7 +124,7 @@ public sealed class NgayLeSyncService(
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Không kiểm tra được bảng cache ngày lễ; sẽ thử đồng bộ lại sớm.");
-            return true;
+            return null;
         }
     }
 

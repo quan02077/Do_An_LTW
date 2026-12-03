@@ -378,7 +378,8 @@ public class NgayLeCacheTests
             if (shouldFail)
                 throw new HttpRequestException("Mất mạng lúc khởi động");
 
-            var year = req.RequestUri!.AbsolutePath.Contains("2027") ? 2027 : 2026;
+            var fileName = Path.GetFileNameWithoutExtension(req.RequestUri!.AbsolutePath);
+            var year = int.Parse(fileName);
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent($$"""{"year":{{year}},"holidays":[{"date":"{{year}}-09-02","local_name":"Quốc khánh"}]}""")
@@ -394,7 +395,7 @@ public class NgayLeCacheTests
             var firstTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
             Assert.Equal(TimeSpan.FromMinutes(5), firstTimer.DueTime);
 
-            // Lần thử lại sau 5 phút thành công -> chuyển về chu kỳ 24 giờ.
+            // Lần thử lại sau 5 phút thành công đủ 2026-2030 -> chuyển về chu kỳ 24 giờ.
             shouldFail = false;
             firstTimer.Fire();
 
@@ -403,7 +404,8 @@ public class NgayLeCacheTests
 
             using var verifyScope = sp.CreateScope();
             var db = verifyScope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
-            Assert.Equal(2, await db.NgayLes.CountAsync());
+            var years = await db.NgayLes.Select(x => x.Nam).Distinct().OrderBy(y => y).ToListAsync();
+            Assert.Equal([2026, 2027, 2028, 2029, 2030], years);
         }
         finally
         {
@@ -412,7 +414,7 @@ public class NgayLeCacheTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_BangCacheDaCoDuLieuVaLanDauLoi_Cho24Gio()
+    public async Task ExecuteAsync_ConNamThieuTrong2026Den2030_BoQuaNamDaCoVaThuLaiSau5Phut()
     {
         var dbName = Guid.NewGuid().ToString("N");
         await using var sp = CreateServiceProvider(dbName);
@@ -422,26 +424,105 @@ public class NgayLeCacheTests
         using (var seedScope = sp.CreateScope())
         {
             var seedDb = seedScope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
-            seedDb.NgayLes.Add(new NgayLe
-            {
-                Ngay = new DateOnly(2026, 9, 2),
-                Ten = "Quốc khánh",
-                Nam = 2026,
-                NguonDuLieu = NgayLeSyncService.SourceName,
-                CapNhatLuc = clock.UtcNow.UtcDateTime
-            });
+            seedDb.NgayLes.AddRange(
+                new NgayLe { Ngay = new DateOnly(2026, 9, 2), Ten = "Quốc khánh", Nam = 2026, NguonDuLieu = NgayLeSyncService.SourceName, CapNhatLuc = clock.UtcNow.UtcDateTime },
+                new NgayLe { Ngay = new DateOnly(2027, 9, 2), Ten = "Quốc khánh", Nam = 2027, NguonDuLieu = NgayLeSyncService.SourceName, CapNhatLuc = clock.UtcNow.UtcDateTime });
             await seedDb.SaveChangesAsync();
         }
 
-        var sync = new NgayLeSyncService(
-            CreateHttpFactory(_ => throw new HttpRequestException("Lỗi mạng tạm thời")),
-            sp.GetRequiredService<IServiceScopeFactory>(), cache, clock, NullLogger<NgayLeSyncService>.Instance);
+        var fail2029 = true;
+        var requestedYears = new List<int>();
+        var httpFactory = CreateHttpFactory(req =>
+        {
+            var year = int.Parse(Path.GetFileNameWithoutExtension(req.RequestUri!.AbsolutePath));
+            requestedYears.Add(year);
+            if (year == 2029 && fail2029)
+                throw new HttpRequestException("Lỗi mạng năm 2029");
+
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent($$"""{"year":{{year}},"holidays":[{"date":"{{year}}-09-02","local_name":"Quốc khánh"}]}""")
+            };
+        });
+
+        var sync = new NgayLeSyncService(httpFactory, sp.GetRequiredService<IServiceScopeFactory>(), cache, clock,
+            NullLogger<NgayLeSyncService>.Instance);
 
         await sync.StartAsync(CancellationToken.None);
         try
         {
-            var timer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
-            Assert.Equal(TimeSpan.FromDays(1), timer.DueTime);
+            // Khởi động bỏ qua 2026-2027 (đã có), gọi 2028-2030; vì 2029 lỗi nên hẹn thử lại sau 5 phút.
+            var firstTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(TimeSpan.FromMinutes(5), firstTimer.DueTime);
+            Assert.Equal([2028, 2029, 2030], requestedYears);
+
+            requestedYears.Clear();
+            fail2029 = false;
+            firstTimer.Fire();
+
+            // Lần thử lại chỉ gọi đúng năm còn thiếu (2029), xong đủ 2026-2030 thì chờ 24 giờ.
+            var secondTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(TimeSpan.FromDays(1), secondTimer.DueTime);
+            Assert.Equal([2029], requestedYears);
+        }
+        finally
+        {
+            await sync.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_DaDu2026Den2030_BoQuaLucKhoiDongVaHangNgayChiCapNhatHaiNam()
+    {
+        var dbName = Guid.NewGuid().ToString("N");
+        await using var sp = CreateServiceProvider(dbName);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var clock = new ManualTimerTimeProvider(new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero));
+
+        using (var seedScope = sp.CreateScope())
+        {
+            var seedDb = seedScope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
+            for (var year = VietnamHolidayService.MinYear; year <= VietnamHolidayService.MaxYear; year++)
+            {
+                seedDb.NgayLes.Add(new NgayLe
+                {
+                    Ngay = new DateOnly(year, 9, 2),
+                    Ten = "Quốc khánh",
+                    Nam = year,
+                    NguonDuLieu = NgayLeSyncService.SourceName,
+                    CapNhatLuc = clock.UtcNow.UtcDateTime
+                });
+            }
+            await seedDb.SaveChangesAsync();
+        }
+
+        var requestedYears = new List<int>();
+        var httpFactory = CreateHttpFactory(req =>
+        {
+            var year = int.Parse(Path.GetFileNameWithoutExtension(req.RequestUri!.AbsolutePath));
+            requestedYears.Add(year);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent($$"""{"year":{{year}},"holidays":[{"date":"{{year}}-09-02","local_name":"Quốc khánh"}]}""")
+            };
+        });
+
+        var sync = new NgayLeSyncService(httpFactory, sp.GetRequiredService<IServiceScopeFactory>(), cache, clock,
+            NullLogger<NgayLeSyncService>.Instance);
+
+        await sync.StartAsync(CancellationToken.None);
+        try
+        {
+            // Đã đủ 2026-2030 -> không gọi mạng khi khởi động, hẹn thẳng 24 giờ.
+            var dailyTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(TimeSpan.FromDays(1), dailyTimer.DueTime);
+            Assert.Empty(requestedYears);
+
+            // Lần đồng bộ hằng ngày chỉ cập nhật năm hiện tại (2026) và năm kế tiếp (2027).
+            dailyTimer.Fire();
+            var nextDailyTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(TimeSpan.FromDays(1), nextDailyTimer.DueTime);
+            Assert.Equal([2026, 2027], requestedYears);
         }
         finally
         {
