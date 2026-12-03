@@ -63,7 +63,7 @@ public class BannerImageCacheTests
             var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
                 { ["Pixabay:ApiKey"] = "test" }).Build();
             services.AddSingleton<IConfiguration>(config);
-            services.AddSingleton(Mock.Of<IWebHostEnvironment>(x => x.WebRootPath == root));
+            services.AddSingleton(Mock.Of<IWebHostEnvironment>(x => x.WebRootPath == root && x.ContentRootPath == root));
             services.AddScoped<IBannerImageService>(sp => new BannerImageService(
                 new HttpClient(new Handler(_ => { calls++; return new HttpResponseMessage(HttpStatusCode.InternalServerError); }))
                     { BaseAddress = new Uri("https://pixabay.com/api/") }, config,
@@ -79,6 +79,7 @@ public class BannerImageCacheTests
                 await db.SaveChangesAsync();
             }
             var sync = new BannerImageSyncService(provider.GetRequiredService<IServiceScopeFactory>(), config,
+                provider.GetRequiredService<IWebHostEnvironment>(),
                 NullLogger<BannerImageSyncService>.Instance);
             await sync.PreloadAsync();
             Assert.Equal(0, calls);
