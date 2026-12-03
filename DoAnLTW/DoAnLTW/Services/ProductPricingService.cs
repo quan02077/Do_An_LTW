@@ -13,11 +13,11 @@ public interface IProductPricingService
 
 public record ProductPrice(decimal DonGiaGoc, decimal DonGiaApDung, decimal SoTienGiam);
 
-public class ProductPricingService : IProductPricingService
+public class ProductPricingService(TimeProvider? timeProvider = null) : IProductPricingService
 {
     public ProductPrice GetPrice(TuiXach product, DateTime? now = null)
     {
-        var time = now ?? DateTime.Now;
+        var time = now ?? (timeProvider ?? TimeProvider.System).GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime;
         var promotion = product.KhuyenMai;
         var active = promotion is not null && promotion.trangThai
             && promotion.ngayBatDau.Date <= time.Date && time.Date <= promotion.ngayKetThuc.Date;

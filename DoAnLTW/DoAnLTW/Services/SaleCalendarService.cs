@@ -23,7 +23,8 @@ public class SaleCalendarService(DbContext_TuiXach db, IVietnamHolidayService ho
         if (today.AddDays(45).Year != today.Year)
             holidayDates = holidayDates.Concat(await holidays.GetAsync(today.Year + 1, ct));
         var campaigns = await db.KhuyenMais.AsNoTracking()
-            .Where(x => x.trangThai && x.ngayKetThuc >= today.ToDateTime(TimeOnly.MinValue))
+            .Where(x => x.trangThai && (x.TuiXachs.Any() || x.maGiamGia != null)
+                && x.ngayKetThuc >= today.ToDateTime(TimeOnly.MinValue))
             .ToListAsync(ct);
         return Build(today, holidayDates, campaigns);
     }
@@ -52,7 +53,6 @@ public class SaleCalendarService(DbContext_TuiXach db, IVietnamHolidayService ho
         return events.Where(x => x.Date >= today && x.Date <= today.AddDays(45))
             .GroupBy(x => x.Date)
             .OrderBy(x => x.Key)
-            .Take(6)
             .Select(group =>
             {
                 var names = group.Select(x => x.Name).Distinct().ToArray();
@@ -64,6 +64,7 @@ public class SaleCalendarService(DbContext_TuiXach db, IVietnamHolidayService ho
                     string.Join(" / ", group.Select(x => x.Kind).Distinct()), group.Key.DayNumber - today.DayNumber,
                     campaign?.phanTramGiam, campaign?.maGiamGia,
                     campaign == null || campaign.maGiamGia != null ? "/Catalog" : $"/FlashSale?kmId={campaign.maKM}");
-            }).ToArray();
+            }).OrderByDescending(x => x.DiscountPercent.HasValue).ThenBy(x => x.Date)
+            .Take(6).OrderBy(x => x.Date).ToArray();
     }
 }
