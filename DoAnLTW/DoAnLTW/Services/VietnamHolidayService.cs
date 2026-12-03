@@ -28,13 +28,22 @@ public class VietnamHolidayService(DbContext_TuiXach db, IMemoryCache cache) : I
         if (cache.TryGetValue(key, out IReadOnlyList<VietnamHoliday>? cached) && cached != null)
             return cached;
 
-        IReadOnlyList<VietnamHoliday> holidays = await db.NgayLes
+        IReadOnlyList<VietnamHoliday> holidays;
+        try
+        {
+            holidays = await db.NgayLes
             .AsNoTracking()
             .Where(x => x.Nam == year)
             .OrderBy(x => x.Ngay)
             .ThenBy(x => x.Ten)
             .Select(x => new VietnamHoliday(x.Ngay, x.Ten))
-            .ToArrayAsync(ct);
+                .ToArrayAsync(ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            // Bảng cache có thể chưa được tạo khi ứng dụng vừa triển khai.
+            return [];
+        }
 
         // Cache ngắn trong RAM để giảm truy vấn DB lặp lại; khi DB đang trống thì hết hạn sớm hơn để nhận dữ liệu mới đồng bộ.
         var ttl = holidays.Count > 0 ? TimeSpan.FromMinutes(5) : TimeSpan.FromSeconds(30);
