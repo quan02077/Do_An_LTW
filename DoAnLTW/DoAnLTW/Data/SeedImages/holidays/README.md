@@ -1,0 +1,3 @@
+Đặt ảnh JPEG do chủ dự án cung cấp tại đây. Mỗi ảnh tối đa 6 MB.
+
+Tên file mong đợi: `tet.jpg`, `8-3.jpg`, `30-4.jpg`, `1-5.jpg`, `hung-vuong.jpg`, `quoc-khanh.jpg`, `20-10.jpg`, `20-11.jpg`, `black-friday.jpg`, `giang-sinh.jpg`, `duong-lich.jpg`, `valentine.jpg`, `trung-thu.jpg`, `halloween.jpg`, `thanksgiving.jpg`.

@@ -5,6 +5,8 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.EntityFrameworkCore;
 using DoAnLTW.Data;
 using DoAnLTW.Models;
+using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace DoAnLTW.Services;
 
@@ -31,11 +33,23 @@ public class BannerImageService(HttpClient http, IConfiguration config, IWebHost
     public async Task<BannerImage> GetAsync(string eventName, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(eventName)) return Fallback;
+        var eventKey = KeyFor(eventName);
+        if (eventKey != null)
+        {
+            try
+            {
+                if (await db.BannerAnhCaches.AsNoTracking().AnyAsync(x => x.Khoa == eventKey, ct))
+                    return new BannerImage("/api/banner-images/" + eventKey);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex) { logger.LogWarning(ex, "Không đọc được ảnh dựng sẵn cho {EventName}", eventName); }
+        }
         var query = QueryFor(eventName);
-        return await GetForQueryAsync(query, ct);
+        var cached = await GetForQueryAsync(query, ct, false);
+        return cached != Fallback ? cached : await GetForQueryAsync(FallbackQueryFor(eventName), ct);
     }
 
-    public async Task<BannerImage> GetForQueryAsync(string query, CancellationToken ct = default)
+    public async Task<BannerImage> GetForQueryAsync(string query, CancellationToken ct = default, bool allowNetwork = true)
     {
         var key = config["Pixabay:ApiKey"];
         var hash = HashFor(query);
@@ -48,7 +62,7 @@ public class BannerImageService(HttpClient http, IConfiguration config, IWebHost
         if (cached != null) return cached;
         cached = await ReadDatabaseAsync(hash, folder, imagePath, metadataPath, url, ct);
         if (cached != null) return cached;
-        if (string.IsNullOrWhiteSpace(key)) return Fallback;
+        if (string.IsNullOrWhiteSpace(key) || !allowNetwork) return Fallback;
         if (cache.TryGetValue("pixabay-miss-" + hash, out _)) return Fallback;
 
         await DownloadLock.WaitAsync(ct);
@@ -95,6 +109,42 @@ public class BannerImageService(HttpClient http, IConfiguration config, IWebHost
     }
 
     public static string HashFor(string query) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(query)))[..16].ToLowerInvariant();
+
+    public static string? KeyFor(string name)
+    {
+        var text = Normalize(name);
+        if (text.Length == 0) return null;
+        if (text.Contains("duong lich") || text.Contains("new year")) return "duong-lich";
+        if (text.Contains("nguyen dan") || Regex.IsMatch(text, @"\btet\b")) return "tet";
+        if (text.Contains("black friday")) return "black-friday";
+        if (text.Contains("8 3") || text.Contains("quoc te phu nu")) return "8-3";
+        if (text.Contains("30 4") || text.Contains("giai phong mien nam")) return "30-4";
+        if (text.Contains("1 5") || text.Contains("quoc te lao dong")) return "1-5";
+        if (text.Contains("hung vuong")) return "hung-vuong";
+        if (text.Contains("quoc khanh") || text.Contains("2 9")) return "quoc-khanh";
+        if (text.Contains("20 10") || text.Contains("phu nu viet nam")) return "20-10";
+        if (text.Contains("20 11") || text.Contains("nha giao viet nam")) return "20-11";
+        if (text.Contains("giang sinh") || text.Contains("noel") || text.Contains("christmas")) return "giang-sinh";
+        if (text.Contains("valentine")) return "valentine";
+        if (text.Contains("trung thu")) return "trung-thu";
+        if (text.Contains("halloween")) return "halloween";
+        if (text.Contains("thanksgiving")) return "thanksgiving";
+        return null;
+    }
+
+    public static string FallbackQueryFor(string name)
+    {
+        var clean = Normalize(name);
+        return clean.Length == 0 ? "celebration luxury gift fashion" :
+            clean[..Math.Min(clean.Length, 60)].TrimEnd() + " vietnam celebration";
+    }
+
+    private static string Normalize(string value)
+    {
+        var decomposed = value.ToLowerInvariant().Replace('đ', 'd').Normalize(NormalizationForm.FormD);
+        var noMarks = new string(decomposed.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
+        return Regex.Replace(Regex.Replace(noMarks, "[^a-z0-9]+", " "), @"\s+", " ").Trim();
+    }
 
     public async Task PreloadQueryAsync(string query, CancellationToken ct = default)
     {
