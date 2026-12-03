@@ -92,15 +92,16 @@ public class HomeRender : IHomeRender
             );
         }).ToList();
 
+        // chỉ đếm số sản phẩm theo thương hiệu trong CSDL, không nạp toàn bộ sản phẩm lên bộ nhớ chỉ để đếm.
         var brandsFromDb = await _db.ThuongHieus
             .AsNoTracking()
-            .Include(th => th.TuiXachs)
+            .Select(th => new { th.maThuongHieu, th.tenThuongHieu, SoSanPham = th.TuiXachs.Count() })
             .ToListAsync(ct);
 
         var brands = brandsFromDb.Select(th => new BrandItemViewModel(
             th.maThuongHieu,
             th.tenThuongHieu,
-            th.TuiXachs.Count,
+            th.SoSanPham,
             GetBrandSlogan(th.tenThuongHieu),
             GetBrandLogo(th.tenThuongHieu)
         )).ToList();
