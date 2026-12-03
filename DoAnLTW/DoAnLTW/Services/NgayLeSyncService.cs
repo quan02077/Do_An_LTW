@@ -23,7 +23,13 @@ public sealed class NgayLeSyncService(
 
     private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
     private static readonly TimeSpan SyncInterval = TimeSpan.FromDays(1);
-    private static readonly TimeSpan EmptyCacheRetryInterval = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan[] MissingYearBackoffs =
+    [
+        TimeSpan.FromMinutes(5),
+        TimeSpan.FromMinutes(10),
+        TimeSpan.FromMinutes(20),
+        TimeSpan.FromMinutes(60)
+    ];
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -32,21 +38,77 @@ public sealed class NgayLeSyncService(
             // Nhường luồng khởi động host trước khi gọi mạng đồng bộ lần đầu.
             await Task.Yield();
 
-            // Khi khởi động: nạp đủ các năm 2026–2030 chưa có trong DB; nếu còn năm thiếu thì thử lại sau 5 phút.
+            var nextDailyRefreshUtc = timeProvider.GetUtcNow() + SyncInterval;
+            var waitingForDailyRefresh = false;
+            var backoffIndex = 0;
+
             while (!stoppingToken.IsCancellationRequested)
             {
-                await SyncMissingYearsAsync(stoppingToken);
-                if (!await HasMissingYearAsync(stoppingToken))
-                    break;
+                var nowUtc = timeProvider.GetUtcNow();
+                var shouldRunDailyRefresh = waitingForDailyRefresh || nowUtc >= nextDailyRefreshUtc;
+                var currentYear = nowUtc.ToOffset(VietnamOffset).Year;
 
-                await Task.Delay(EmptyCacheRetryInterval, timeProvider, stoppingToken);
-            }
+                var cachedYears = await TryGetCachedYearsAsync(stoppingToken);
+                var madeMissingYearProgress = false;
+                var hasMissingYears = true;
 
-            // Các lần đồng bộ hằng ngày chỉ cập nhật năm hiện tại và năm kế tiếp.
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                await Task.Delay(SyncInterval, timeProvider, stoppingToken);
-                await SyncCurrentAndNextYearCoreAsync(stoppingToken);
+                if (cachedYears is not null)
+                {
+                    // Tối đa 5 yêu cầu tuần tự mỗi lượt (2026–2030), không gọi trùng năm vừa thiếu vừa tới hạn hằng ngày.
+                    for (var year = VietnamHolidayService.MinYear; year <= VietnamHolidayService.MaxYear; year++)
+                    {
+                        var isMissing = !cachedYears.Contains(year);
+                        var isDailyTarget = shouldRunDailyRefresh && (year == currentYear || year == currentYear + 1);
+                        if (!isMissing && !isDailyTarget)
+                            continue;
+
+                        var synced = await SyncYearAsync(year, stoppingToken);
+                        if (isMissing && synced > 0)
+                        {
+                            cachedYears.Add(year);
+                            madeMissingYearProgress = true;
+                        }
+                    }
+
+                    hasMissingYears = cachedYears.Count < (VietnamHolidayService.MaxYear - VietnamHolidayService.MinYear + 1);
+                }
+
+                var afterSyncUtc = timeProvider.GetUtcNow();
+                if (shouldRunDailyRefresh)
+                    nextDailyRefreshUtc = afterSyncUtc + SyncInterval;
+
+                var remainingUntilDaily = nextDailyRefreshUtc - afterSyncUtc;
+                if (remainingUntilDaily < TimeSpan.Zero)
+                    remainingUntilDaily = TimeSpan.Zero;
+
+                TimeSpan delay;
+                if (hasMissingYears)
+                {
+                    if (madeMissingYearProgress)
+                        backoffIndex = 0;
+
+                    var retryDelay = MissingYearBackoffs[backoffIndex];
+                    backoffIndex = Math.Min(backoffIndex + 1, MissingYearBackoffs.Length - 1);
+
+                    if (retryDelay < remainingUntilDaily)
+                    {
+                        delay = retryDelay;
+                        waitingForDailyRefresh = false;
+                    }
+                    else
+                    {
+                        delay = remainingUntilDaily;
+                        waitingForDailyRefresh = true;
+                    }
+                }
+                else
+                {
+                    backoffIndex = 0;
+                    delay = remainingUntilDaily;
+                    waitingForDailyRefresh = true;
+                }
+
+                await Task.Delay(delay, timeProvider, stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -86,21 +148,6 @@ public sealed class NgayLeSyncService(
         var currentCount = await SyncYearAsync(currentYear, ct);
         var nextCount = await SyncYearAsync(currentYear + 1, ct);
         return currentCount + nextCount;
-    }
-
-    private async Task<bool> HasMissingYearAsync(CancellationToken ct)
-    {
-        var cachedYears = await TryGetCachedYearsAsync(ct);
-        if (cachedYears is null)
-            return true;
-
-        for (var year = VietnamHolidayService.MinYear; year <= VietnamHolidayService.MaxYear; year++)
-        {
-            if (!cachedYears.Contains(year))
-                return true;
-        }
-
-        return false;
     }
 
     private async Task<HashSet<int>?> TryGetCachedYearsAsync(CancellationToken ct)

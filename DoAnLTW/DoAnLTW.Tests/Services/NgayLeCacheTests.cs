@@ -395,12 +395,12 @@ public class NgayLeCacheTests
             var firstTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
             Assert.Equal(TimeSpan.FromMinutes(5), firstTimer.DueTime);
 
-            // Lần thử lại sau 5 phút thành công đủ 2026-2030 -> chuyển về chu kỳ 24 giờ.
+            // Lần thử lại sau 5 phút thành công đủ 2026-2030 -> chờ tới mốc làm mới hằng ngày (còn 23 giờ 55 phút).
             shouldFail = false;
             firstTimer.Fire();
 
             var secondTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
-            Assert.Equal(TimeSpan.FromDays(1), secondTimer.DueTime);
+            Assert.Equal(TimeSpan.FromDays(1) - TimeSpan.FromMinutes(5), secondTimer.DueTime);
 
             using var verifyScope = sp.CreateScope();
             var db = verifyScope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
@@ -460,9 +460,9 @@ public class NgayLeCacheTests
             fail2029 = false;
             firstTimer.Fire();
 
-            // Lần thử lại chỉ gọi đúng năm còn thiếu (2029), xong đủ 2026-2030 thì chờ 24 giờ.
+            // Lần thử lại chỉ gọi đúng năm còn thiếu (2029), xong đủ 2026-2030 thì chờ tới mốc hằng ngày (23 giờ 55 phút).
             var secondTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
-            Assert.Equal(TimeSpan.FromDays(1), secondTimer.DueTime);
+            Assert.Equal(TimeSpan.FromDays(1) - TimeSpan.FromMinutes(5), secondTimer.DueTime);
             Assert.Equal([2029], requestedYears);
         }
         finally
@@ -523,6 +523,156 @@ public class NgayLeCacheTests
             var nextDailyTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
             Assert.Equal(TimeSpan.FromDays(1), nextDailyTimer.DueTime);
             Assert.Equal([2026, 2027], requestedYears);
+        }
+        finally
+        {
+            await sync.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ConNamThieu_BackoffTangDanDenTran60PhutVaDatLai5PhutKhiCoTienTrien()
+    {
+        var dbName = Guid.NewGuid().ToString("N");
+        await using var sp = CreateServiceProvider(dbName);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var startUtc = new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero);
+        var clock = new ManualTimerTimeProvider(startUtc);
+        var allowedYears = new HashSet<int>();
+
+        var httpFactory = CreateHttpFactory(req =>
+        {
+            var year = int.Parse(Path.GetFileNameWithoutExtension(req.RequestUri!.AbsolutePath));
+            if (!allowedYears.Contains(year))
+                throw new HttpRequestException($"API tạm lỗi cho năm {year}");
+
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent($$"""{"year":{{year}},"holidays":[{"date":"{{year}}-09-02","local_name":"Quốc khánh"}]}""")
+            };
+        });
+
+        var sync = new NgayLeSyncService(httpFactory, sp.GetRequiredService<IServiceScopeFactory>(), cache, clock,
+            NullLogger<NgayLeSyncService>.Instance);
+
+        await sync.StartAsync(CancellationToken.None);
+        try
+        {
+            // Liên tiếp không có tiến triển -> backoff 5 -> 10 -> 20 -> 60 -> giữ 60 phút.
+            TimeSpan[] expectedBackoffs =
+            [
+                TimeSpan.FromMinutes(5),
+                TimeSpan.FromMinutes(10),
+                TimeSpan.FromMinutes(20),
+                TimeSpan.FromMinutes(60),
+                TimeSpan.FromMinutes(60)
+            ];
+
+            ManualTimerTimeProvider.ManualTimer? lastTimer = null;
+            foreach (var expected in expectedBackoffs)
+            {
+                lastTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
+                Assert.Equal(expected, lastTimer.DueTime);
+                lastTimer.Fire();
+            }
+
+            // Có tiến triển (thêm được năm 2026, các năm khác vẫn thiếu) -> đặt lại backoff về 5 phút.
+            allowedYears.Add(2026);
+            var afterCapTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(TimeSpan.FromMinutes(60), afterCapTimer.DueTime);
+            afterCapTimer.Fire();
+
+            var resetTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(TimeSpan.FromMinutes(5), resetTimer.DueTime);
+
+            // Lượt kế tiếp lại không có tiến triển -> tăng lên 10 phút.
+            resetTimer.Fire();
+            var escalatedAgainTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(TimeSpan.FromMinutes(10), escalatedAgainTimer.DueTime);
+
+            // Nạp xong toàn bộ các năm còn lại -> chuyển sang chờ tới mốc làm mới hằng ngày (startUtc + 24h).
+            allowedYears.UnionWith([2027, 2028, 2029, 2030]);
+            escalatedAgainTimer.Fire();
+
+            var dailyMilestoneTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
+            var expectedRemaining = (startUtc + TimeSpan.FromDays(1)) - clock.UtcNow;
+            Assert.Equal(expectedRemaining, dailyMilestoneTimer.DueTime);
+        }
+        finally
+        {
+            await sync.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_MotNamLuonTraRong_VanLamMoiNamHienTaiVaNamSauSau24Gio()
+    {
+        var dbName = Guid.NewGuid().ToString("N");
+        await using var sp = CreateServiceProvider(dbName);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var startUtc = new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero);
+        var clock = new ManualTimerTimeProvider(startUtc);
+
+        var name2026 = "Quốc khánh";
+        var requestedYears = new List<int>();
+        var httpFactory = CreateHttpFactory(req =>
+        {
+            var year = int.Parse(Path.GetFileNameWithoutExtension(req.RequestUri!.AbsolutePath));
+            requestedYears.Add(year);
+
+            // Năm 2030 luôn trả rỗng.
+            if (year == 2030)
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{"year":2030,"holidays":[]}""")
+                };
+            }
+
+            var label = year == 2026 ? name2026 : "Quốc khánh";
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent($$"""{"year":{{year}},"holidays":[{"date":"{{year}}-09-02","local_name":"{{label}}"}]}""")
+            };
+        });
+
+        var sync = new NgayLeSyncService(httpFactory, sp.GetRequiredService<IServiceScopeFactory>(), cache, clock,
+            NullLogger<NgayLeSyncService>.Instance);
+
+        await sync.StartAsync(CancellationToken.None);
+        try
+        {
+            // Lượt khởi động nạp 2026-2029 thành công, 2030 rỗng -> hẹn 5 phút.
+            var timer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal([2026, 2027, 2028, 2029, 2030], requestedYears);
+            Assert.Equal(TimeSpan.FromMinutes(5), timer.DueTime);
+
+            // Tua qua các lượt backoff thử lại năm 2030 cho tới đúng mốc 24 giờ.
+            var safetySteps = 0;
+            while (clock.UtcNow + timer.DueTime < startUtc + TimeSpan.FromDays(1))
+            {
+                Assert.True(++safetySteps <= 30, "Vòng backoff vượt quá số lượt dự kiến trong 24 giờ.");
+                requestedYears.Clear();
+                timer.Fire();
+                timer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
+                Assert.Equal([2030], requestedYears);
+            }
+
+            // Timer chạm đúng mốc 24 giờ -> kích hoạt làm mới năm hiện tại (2026) và năm sau (2027).
+            Assert.Equal(startUtc + TimeSpan.FromDays(1), clock.UtcNow + timer.DueTime);
+            name2026 = "Ngày Quốc khánh Việt Nam";
+            requestedYears.Clear();
+            timer.Fire();
+
+            var afterDailyTimer = await clock.WaitForNextTimerAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal([2026, 2027, 2030], requestedYears);
+            // Làm mới 2026-2027 đã có sẵn không reset backoff của năm thiếu 2030 -> vẫn giữ trần 60 phút.
+            Assert.Equal(TimeSpan.FromMinutes(60), afterDailyTimer.DueTime);
+
+            using var verifyScope = sp.CreateScope();
+            var db = verifyScope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
+            var row2026 = Assert.Single(await db.NgayLes.Where(x => x.Nam == 2026).ToListAsync());
+            Assert.Equal("Ngày Quốc khánh Việt Nam", row2026.Ten);
         }
         finally
         {
@@ -627,7 +777,7 @@ public class NgayLeCacheTests
 
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
-            var timer = new ManualTimer(callback, state, dueTime);
+            var timer = new ManualTimer(this, callback, state, dueTime);
             _timers.Writer.TryWrite(timer);
             return timer;
         }
@@ -638,7 +788,7 @@ public class NgayLeCacheTests
             return await _timers.Reader.ReadAsync(cts.Token);
         }
 
-        public sealed class ManualTimer(TimerCallback callback, object? state, TimeSpan dueTime) : ITimer
+        public sealed class ManualTimer(ManualTimerTimeProvider owner, TimerCallback callback, object? state, TimeSpan dueTime) : ITimer
         {
             private int _disposed;
             public TimeSpan DueTime { get; private set; } = dueTime;
@@ -646,7 +796,11 @@ public class NgayLeCacheTests
             public void Fire()
             {
                 if (Volatile.Read(ref _disposed) == 0)
+                {
+                    if (DueTime > TimeSpan.Zero && DueTime != Timeout.InfiniteTimeSpan)
+                        owner.UtcNow += DueTime;
                     callback(state);
+                }
             }
 
             public bool Change(TimeSpan dueTime, TimeSpan period)
