@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using DoAnLTW.Data;
 using DoAnLTW.Models;
@@ -22,19 +23,23 @@ public sealed class NgayLeSyncService(
 
     private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
     private static readonly TimeSpan SyncInterval = TimeSpan.FromDays(1);
+    private static readonly TimeSpan EmptyCacheRetryInterval = TimeSpan.FromMinutes(5);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // Nhường luồng khởi động host trước khi gọi mạng đồng bộ lần đầu.
-        await Task.Yield();
-        await SyncCurrentAndNextYearAsync(stoppingToken);
-
-        using var timer = new PeriodicTimer(SyncInterval);
         try
         {
-            while (await timer.WaitForNextTickAsync(stoppingToken))
+            // Nhường luồng khởi động host trước khi gọi mạng đồng bộ lần đầu.
+            await Task.Yield();
+
+            while (!stoppingToken.IsCancellationRequested)
             {
-                await SyncCurrentAndNextYearAsync(stoppingToken);
+                var synced = await SyncCurrentAndNextYearCoreAsync(stoppingToken);
+                var delay = synced == 0 && await ShouldRetrySoonAsync(stoppingToken)
+                    ? EmptyCacheRetryInterval
+                    : SyncInterval;
+
+                await Task.Delay(delay, timeProvider, stoppingToken);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -46,9 +51,40 @@ public sealed class NgayLeSyncService(
     /// <summary>Đồng bộ lịch ngày lễ cho năm hiện tại (theo giờ Việt Nam) và năm kế tiếp.</summary>
     public async Task SyncCurrentAndNextYearAsync(CancellationToken ct = default)
     {
+        await SyncCurrentAndNextYearCoreAsync(ct);
+    }
+
+    private async Task<int> SyncCurrentAndNextYearCoreAsync(CancellationToken ct)
+    {
         var currentYear = timeProvider.GetUtcNow().ToOffset(VietnamOffset).Year;
-        await SyncYearAsync(currentYear, ct);
-        await SyncYearAsync(currentYear + 1, ct);
+        var currentCount = await SyncYearAsync(currentYear, ct);
+        var nextCount = await SyncYearAsync(currentYear + 1, ct);
+        return currentCount + nextCount;
+    }
+
+    private async Task<bool> ShouldRetrySoonAsync(CancellationToken ct)
+    {
+        var currentYear = timeProvider.GetUtcNow().ToOffset(VietnamOffset).Year;
+        var hasSupportedYear = (currentYear >= VietnamHolidayService.MinYear && currentYear <= VietnamHolidayService.MaxYear)
+            || (currentYear + 1 >= VietnamHolidayService.MinYear && currentYear + 1 <= VietnamHolidayService.MaxYear);
+        if (!hasSupportedYear)
+            return false;
+
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
+            return !await db.NgayLes.AnyAsync(ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Không kiểm tra được bảng cache ngày lễ; sẽ thử đồng bộ lại sớm.");
+            return true;
+        }
     }
 
     /// <summary>
@@ -93,20 +129,38 @@ public sealed class NgayLeSyncService(
 
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         using var json = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
-        if (json.RootElement.GetProperty("year").GetInt32() != year)
+        if (json.RootElement.ValueKind != JsonValueKind.Object
+            || !json.RootElement.TryGetProperty("year", out var yearProp)
+            || yearProp.ValueKind != JsonValueKind.Number
+            || !yearProp.TryGetInt32(out var responseYear)
+            || responseYear != year)
             throw new JsonException("Năm trong phản hồi không khớp.");
+
+        if (!json.RootElement.TryGetProperty("holidays", out var holidaysProp)
+            || holidaysProp.ValueKind != JsonValueKind.Array)
+            throw new JsonException("Thiếu danh sách ngày lễ trong phản hồi.");
 
         var result = new List<VietnamHoliday>();
         var seen = new HashSet<(DateOnly Date, string Name)>(HolidayKeyComparer.Instance);
 
-        foreach (var item in json.RootElement.GetProperty("holidays").EnumerateArray())
+        foreach (var item in holidaysProp.EnumerateArray())
         {
-            if (!DateOnly.TryParseExact(item.GetProperty("date").GetString(), "yyyy-MM-dd", out var date) || date.Year != year)
+            if (item.ValueKind != JsonValueKind.Object)
                 continue;
 
-            var name = item.TryGetProperty("local_name", out var local) ? local.GetString() : null;
-            if (string.IsNullOrWhiteSpace(name))
-                name = item.TryGetProperty("name", out var fallback) ? fallback.GetString() : null;
+            if (!item.TryGetProperty("date", out var dateProp) || dateProp.ValueKind != JsonValueKind.String)
+                continue;
+
+            if (!DateOnly.TryParseExact(dateProp.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+                || date.Year != year)
+                continue;
+
+            string? name = null;
+            if (item.TryGetProperty("local_name", out var local) && local.ValueKind == JsonValueKind.String)
+                name = local.GetString();
+            if (string.IsNullOrWhiteSpace(name)
+                && item.TryGetProperty("name", out var fallback) && fallback.ValueKind == JsonValueKind.String)
+                name = fallback.GetString();
 
             name = name?.Trim();
             if (string.IsNullOrWhiteSpace(name))
@@ -124,6 +178,9 @@ public sealed class NgayLeSyncService(
 
     private async Task<int> UpsertAsync(int year, IReadOnlyList<VietnamHoliday> holidays, CancellationToken ct)
     {
+        if (holidays.Count == 0)
+            return 0;
+
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
 
@@ -136,9 +193,10 @@ public sealed class NgayLeSyncService(
         var existingByKey = new Dictionary<(DateOnly Date, string Name), NgayLe>(
             existing.Count,
             HolidayKeyComparer.Instance);
+        var kept = new HashSet<NgayLe>();
         foreach (var row in existing)
         {
-            existingByKey[(row.Ngay, row.Ten)] = row;
+            existingByKey.TryAdd((row.Ngay, row.Ten), row);
         }
 
         var nowUtc = timeProvider.GetUtcNow().UtcDateTime;
@@ -150,6 +208,7 @@ public sealed class NgayLeSyncService(
                 row.Nam = year;
                 row.NguonDuLieu = SourceName;
                 row.CapNhatLuc = nowUtc;
+                kept.Add(row);
             }
             else
             {
@@ -163,6 +222,10 @@ public sealed class NgayLeSyncService(
                 });
             }
         }
+
+        var obsolete = existing.Where(row => !kept.Contains(row)).ToList();
+        if (obsolete.Count > 0)
+            db.NgayLes.RemoveRange(obsolete);
 
         await db.SaveChangesAsync(ct);
         return holidays.Count;
