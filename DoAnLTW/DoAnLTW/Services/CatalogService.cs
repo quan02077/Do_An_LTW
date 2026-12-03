@@ -23,8 +23,9 @@ public interface IFlashSaleService
     Task<FlashSaleIndexViewModel> GetFlashSaleAsync(int? kmId, CancellationToken ct = default);
 }
 
-public class CatalogService(DbContext_TuiXach db, IProductPricingService pricingService) : ICatalogService, IFlashSaleService
+public class CatalogService(DbContext_TuiXach db, IProductPricingService pricingService, TimeProvider? timeProvider = null) : ICatalogService, IFlashSaleService
 {
+    private DateTime VietnamNow => (timeProvider ?? TimeProvider.System).GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime;
     private static string ResolveImageUrl(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return "/HinhAnh/tui1_1.png";
@@ -44,7 +45,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         CancellationToken ct = default)
     {
         q = SearchText.Clean(q);   // từ khóa quá dài (vài nghìn ký tự) từng làm trang trả lỗi 500
-        var now = DateTime.Now;
+        var now = VietnamNow;
 
         var brands = await db.ThuongHieus
             .AsNoTracking()
@@ -155,7 +156,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
     // 2. Lay chi tiet 1 san pham kem san pham lien quan
     public async Task<ProductDetailViewModel?> GetDetailAsync(int id, CancellationToken ct = default)
     {
-        var now = DateTime.Now;
+        var now = VietnamNow;
 
         var product = await db.TuiXachs
             .AsNoTracking()
@@ -238,13 +239,15 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
     // 3. Lay danh sach flash sale
     public async Task<FlashSaleIndexViewModel> GetFlashSaleAsync(int? kmId, CancellationToken ct = default)
     {
-        var now = DateTime.Now;
+        var now = VietnamNow;
+        var today = now.Date;
 
         var campaigns = await db.KhuyenMais
             .AsNoTracking()
-            .Where(k => k.trangThai)
+            .Where(k => k.trangThai && k.ngayKetThuc >= today)
             .OrderByDescending(k => k.phanTramGiam)
             .ToListAsync(ct);
+        var activeIds = campaigns.Where(k => k.ngayBatDau.Date <= today).Select(k => k.maKM).ToArray();
 
         var query = db.TuiXachs
             .AsNoTracking()
@@ -252,7 +255,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Include(t => t.LoaiTui)
             .Include(t => t.KhuyenMai)
             .Include(t => t.HinhAnhTuis)
-            .Where(t => t.maKM != null);
+            .Where(t => t.soLuong > 0 && t.maKM.HasValue && activeIds.Contains(t.maKM.Value));
 
         if (kmId.HasValue && kmId.Value > 0)
         {

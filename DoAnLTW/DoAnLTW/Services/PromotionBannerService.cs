@@ -50,7 +50,7 @@ public class PromotionBannerService(DbContext_TuiXach db, TimeProvider timeProvi
             active ? "Khám phá bộ sưu tập túi xách cho dịp lễ. Xem các ưu đãi đang có tại cửa hàng."
                 : $"Ngày {holiday.Date:dd/MM/yyyy} sắp đến. Khám phá túi xách cho dịp lễ và theo dõi ưu đãi mới.",
             active ? "Ngày lễ hôm nay" : "Ngày lễ sắp tới", "Khám phá sản phẩm", "/Catalog",
-            active ? new DateTimeOffset(today.Date.AddDays(1), VietnamOffset)
+            active ? new DateTimeOffset(DateTime.SpecifyKind(today.Date.AddDays(1), DateTimeKind.Unspecified), VietnamOffset)
                 : new DateTimeOffset(holiday.Date.ToDateTime(TimeOnly.MinValue), VietnamOffset), null, active);
     }
 
@@ -66,7 +66,7 @@ public class PromotionBannerService(DbContext_TuiXach db, TimeProvider timeProvi
                     : $"Túi xách và balo trong chương trình giảm đến {active.phanTramGiam:0}%.",
                 "Đang diễn ra", active.maGiamGia != null ? "Mua sắm ngay" : "Xem ưu đãi",
                 active.maGiamGia != null ? "/Catalog" : $"/FlashSale?kmId={active.maKM}",
-                new DateTimeOffset(active.ngayKetThuc.Date.AddDays(1), VietnamOffset), active.maKM, true);
+                new DateTimeOffset(DateTime.SpecifyKind(active.ngayKetThuc.Date.AddDays(1), DateTimeKind.Unspecified), VietnamOffset), active.maKM, true);
         }
 
         var upcoming = eligible.OrderBy(x => x.ngayBatDau).FirstOrDefault();
@@ -76,7 +76,7 @@ public class PromotionBannerService(DbContext_TuiXach db, TimeProvider timeProvi
                 upcoming.maGiamGia != null ? $"Sắp mở mã {upcoming.maGiamGia} giảm {upcoming.phanTramGiam:0}% cho đơn hàng đủ điều kiện."
                     : $"Sắp bắt đầu ưu đãi đến {upcoming.phanTramGiam:0}% cho các sản phẩm được chọn.",
                 "Sắp diễn ra", "Xem chiến dịch", $"/FlashSale?kmId={upcoming.maKM}",
-                new DateTimeOffset(upcoming.ngayBatDau.Date, VietnamOffset), upcoming.maKM, false);
+                new DateTimeOffset(DateTime.SpecifyKind(upcoming.ngayBatDau.Date, DateTimeKind.Unspecified), VietnamOffset), upcoming.maKM, false);
         }
 
         return new PromotionBanner("KHÁM PHÁ ƯU ĐÃI TÚI XÁCH",

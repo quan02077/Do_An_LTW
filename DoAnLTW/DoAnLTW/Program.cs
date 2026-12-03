@@ -46,6 +46,7 @@ builder.Services.AddHttpClient<IBannerImageService, BannerImageService>(client =
     client.BaseAddress = new Uri("https://pixabay.com/api/");
     client.Timeout = TimeSpan.FromSeconds(8);
 });
+builder.Services.AddHostedService<BannerImageSyncService>();
 // lịch ngày lễ: đọc từ bảng NgayLeCache trong CSDL; tác vụ nền NgayLeSyncService tự đồng bộ từ Tallyfy khi khởi động và mỗi ngày
 builder.Services.AddScoped<IVietnamHolidayService, VietnamHolidayService>();
 builder.Services.AddHttpClient(NgayLeSyncService.HttpClientName, client =>

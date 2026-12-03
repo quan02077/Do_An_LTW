@@ -1,6 +1,8 @@
 @model DoAnLTW.Areas.Admin.ViewModels.PromotionFormViewModel
+@inject TimeProvider TimeProvider
 @{
     ViewData["Title"] = "Thêm mới Khuyến mãi";
+    var currentYear = TimeProvider.GetUtcNow().ToOffset(TimeSpan.FromHours(7)).Year;
 }
 
 <div class="main-content-wrap">
@@ -17,9 +19,9 @@
                 <div class="body-title mb-10">Gợi ý ngày lễ Việt Nam</div>
                 <div class="d-flex gap-2 flex-wrap">
                     <select id="holidayYear" class="form-select" style="max-width: 120px" aria-label="Năm ngày lễ">
-                        @for (var year = 2026; year <= 2030; year++)
+                        @for (var year = DoAnLTW.Services.VietnamHolidayService.MinYear; year <= DoAnLTW.Services.VietnamHolidayService.MaxYear; year++)
                         {
-                            <option value="@year" selected="@(year == DateTime.Today.Year)">@year</option>
+                            <option value="@year" selected="@(year == currentYear)">@year</option>
                         }
                     </select>
                     <select id="holidayChoice" class="form-select flex-grow-1" aria-label="Ngày lễ Việt Nam">
@@ -103,26 +105,68 @@
         (function () {
             const year = document.getElementById('holidayYear');
             const choice = document.getElementById('holidayChoice');
+            const holidaysUrl = '@Url.Action("Holidays", "Promotion", new { area = "Admin" })';
+            let activeController = null;
+
+            function setMessage(text) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = text;
+                choice.replaceChildren(option);
+            }
+
             async function load() {
-                choice.innerHTML = '<option value="">Đang tải lịch ngày lễ…</option>';
+                if (activeController) activeController.abort();
+                const controller = new AbortController();
+                activeController = controller;
+
+                setMessage('Đang tải lịch ngày lễ…');
                 try {
-                    const response = await fetch('@Url.Action("Holidays", "Promotion", new { area = "Admin" })?year=' + year.value);
+                    const response = await fetch(holidaysUrl + '?year=' + encodeURIComponent(year.value), {
+                        signal: controller.signal,
+                        cache: 'no-store'
+                    });
                     if (!response.ok) throw new Error('Không tải được lịch');
                     const dates = await response.json();
-                    choice.innerHTML = '<option value="">Chọn ngày lễ để tạo chiến dịch</option>';
+                    if (controller !== activeController) return;
+
+                    if (!Array.isArray(dates) || dates.length === 0) {
+                        setMessage('Chưa có dữ liệu ngày lễ cho năm ' + year.value + ', vui lòng nhập thủ công');
+                        return;
+                    }
+
+                    const options = [];
+                    const placeholder = document.createElement('option');
+                    placeholder.value = '';
+                    placeholder.textContent = 'Chọn ngày lễ để tạo chiến dịch';
+                    options.push(placeholder);
+
                     dates.forEach(function (item) {
+                        if (!item || typeof item.date !== 'string' || typeof item.name !== 'string') return;
                         const option = document.createElement('option');
                         option.value = item.date;
                         option.textContent = item.date + ' · ' + item.name;
                         option.dataset.name = item.name;
-                        choice.appendChild(option);
+                        options.push(option);
                     });
-                } catch (_) { choice.innerHTML = '<option value="">Không tải được lịch, vui lòng nhập ngày thủ công</option>'; }
+
+                    if (options.length === 1) {
+                        setMessage('Chưa có dữ liệu ngày lễ cho năm ' + year.value + ', vui lòng nhập thủ công');
+                        return;
+                    }
+
+                    choice.replaceChildren.apply(choice, options);
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    if (controller !== activeController) return;
+                    setMessage('Không tải được lịch, vui lòng nhập ngày thủ công');
+                }
             }
+
             year.addEventListener('change', load);
             choice.addEventListener('change', function () {
-                if (!choice.value) return;
-                document.getElementById('TenKM').value = choice.selectedOptions[0].dataset.name;
+                if (!choice.value || !choice.selectedOptions.length) return;
+                document.getElementById('TenKM').value = choice.selectedOptions[0].dataset.name || '';
                 document.getElementById('NgayBatDau').value = choice.value;
                 document.getElementById('NgayKetThuc').value = choice.value;
             });

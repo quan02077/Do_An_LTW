@@ -35,6 +35,8 @@ body {
 .image-placeholder { align-items: center; color: #806f64; display: flex; font-size: .7rem; justify-content: center; text-align: center; }
 .cart-item-info h2 { font-size: 1rem; margin: 0 0 .3rem; }.price { color: #866047; margin: 0; }
 .quantity-form { align-items: center; display: flex; gap: .4rem; }.quantity-form input { max-width: 62px; }
+.quantity-form input, .quantity-form .btn { font-family: var(--font-body, 'Josefin Sans', sans-serif); font-size: .95rem; font-weight: 500; height: 38px; line-height: 1.2; padding-block: 0; }
+.quantity-form .btn { padding-inline: .9rem; white-space: nowrap; }
 .item-total { white-space: nowrap; }.order-summary, .checkout-form { padding: 1.4rem; }.order-summary h2, .checkout-form h2 { font-size: 1.18rem; margin-bottom: 1.3rem; }
 .order-summary > div { display: flex; gap: .5rem; justify-content: space-between; margin: .75rem 0; }.summary-total { font-size: 1.08rem; }.summary-line { font-size: .9rem; }.summary-line span { max-width: 68%; }
 .checkout-note { color: #6c625c; font-size: .9rem; }.empty-state { margin: 2rem auto; max-width: 600px; padding: 3rem 1.5rem; text-align: center; }

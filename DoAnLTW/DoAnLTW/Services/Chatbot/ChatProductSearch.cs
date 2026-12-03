@@ -27,7 +27,7 @@ public interface IChatProductSearch
 /// truy xuất sản phẩm theo ý định trong câu hỏi, thuần SQL + C# (không vector DB, không gọi AI):
 /// loại túi, thương hiệu, khoảng giá, giảm giá, từ khóa, sắp xếp. Kết quả là dữ liệu thật trong CSDL.
 /// </summary>
-public partial class ChatProductSearch(DbContext_TuiXach db, IProductPricingService pricing) : IChatProductSearch
+public partial class ChatProductSearch(DbContext_TuiXach db, IProductPricingService pricing, TimeProvider? timeProvider = null) : IChatProductSearch
 {
     private enum SortMode { Relevance, PriceAsc, PriceDesc, BestSeller, NewArrival }
 
@@ -160,7 +160,7 @@ public partial class ChatProductSearch(DbContext_TuiXach db, IProductPricingServ
         if (brandIds.Count > 0) query = query.Where(p => brandIds.Contains(p.maThuongHieu));
 
         var products = await query.OrderBy(p => p.maTui).Take(300).ToListAsync(ct);
-        var now = DateTime.Now;
+        var now = (timeProvider ?? TimeProvider.System).GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime; // giờ Việt Nam, khớp giá ở Flash Sale
 
         return products.Select(p =>
         {

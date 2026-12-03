@@ -157,7 +157,9 @@ public class EventPromotionTests
             var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
                 { ["Pixabay:ApiKey"] = "test-key" }).Build();
             var environment = Mock.Of<IWebHostEnvironment>(x => x.WebRootPath == root);
-            var service = new BannerImageService(http, config, environment, cache, NullLogger<BannerImageService>.Instance);
+            using var db = new DbContext_TuiXach(new DbContextOptionsBuilder<DbContext_TuiXach>()
+                .UseInMemoryDatabase(Guid.NewGuid().ToString("N")).Options);
+            var service = new BannerImageService(http, config, environment, cache, NullLogger<BannerImageService>.Instance, db);
             var image = await service.GetAsync("Tết Nguyên Đán");
             Assert.StartsWith("/images/holiday-cache/", image.Url);
             Assert.Equal("https://pixabay.com/photos/holiday-123/", image.CreditUrl);
