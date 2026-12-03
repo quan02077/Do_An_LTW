@@ -6,9 +6,20 @@ namespace DoAnLTW.Services;
 public class BannerImageSyncService(IServiceScopeFactory scopes, IConfiguration config, IWebHostEnvironment environment,
     ILogger<BannerImageSyncService> logger) : BackgroundService
 {
-    protected override Task ExecuteAsync(CancellationToken stoppingToken) => PreloadAsync(stoppingToken);
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await Task.Yield();
+        await PreloadAsync(stoppingToken);
+    }
 
     public async Task PreloadAsync(CancellationToken stoppingToken = default)
+    {
+        try { await PreloadCoreAsync(stoppingToken); }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
+        catch (Exception ex) { logger.LogWarning(ex, "Không nạp được ảnh banner khi khởi động"); }
+    }
+
+    private async Task PreloadCoreAsync(CancellationToken stoppingToken)
     {
         await LoadSeedAsync(stoppingToken);
         if (string.IsNullOrWhiteSpace(config["Pixabay:ApiKey"])) return;

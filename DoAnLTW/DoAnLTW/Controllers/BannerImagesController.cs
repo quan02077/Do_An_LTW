@@ -63,7 +63,10 @@ public class BannerImagesController(DbContext_TuiXach db) : ControllerBase
         if (row == null) return NotFound();
         db.BannerAnhCaches.Remove(row);
         await db.SaveChangesAsync(ct);
-        return NoContent();
+        // Ảnh nguồn seed còn trên đĩa sẽ được nạp lại vào DB ở lần khởi động sau.
+        return Ok(new { message = row.NguonAnh == "seed"
+            ? "Đã xoá; ảnh seed sẽ được nạp lại khi khởi động."
+            : "Đã xoá ảnh." });
     }
 
     private static bool ValidKey(string key) => key.Length is > 0 and <= 80 &&
