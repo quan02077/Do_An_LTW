@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.AspNetCore.ResponseCompression;
 using System.Security.Claims;
 using DoAnLTW.Models;
 
@@ -23,6 +24,12 @@ if (builder.Environment.IsDevelopment())
 // add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddMemoryCache();
+// nén Brotli/Gzip cho HTML, CSS, JS, JSON, SVG và mô hình 3D để giảm dung lượng tải và thời gian phản hồi trên host chậm.
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["image/svg+xml", "model/gltf-binary", "model/gltf+json"]);
+});
 builder.Services.AddDbContext<DbContext_TuiXach>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
@@ -187,11 +194,25 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseResponseCompression();
 // mô hình 3D (.glb/.gltf) dùng cho khung xem túi xoay 360° ở trang chủ: mặc định ASP.NET không biết kiểu file này nên trả 404.
 var staticFileTypes = new FileExtensionContentTypeProvider();
 staticFileTypes.Mappings[".glb"] = "model/gltf-binary";
 staticFileTypes.Mappings[".gltf"] = "model/gltf+json";
-app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = staticFileTypes });
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = staticFileTypes,
+    // trình duyệt giữ file tĩnh để các lần tải sau không gọi lại server: file có ?v= (asp-append-version) giữ 1 năm,
+    // thư viện bên thứ ba 30 ngày, còn lại (ảnh, mô hình) 1 ngày để vẫn cập nhật kịp khi thay file cùng tên.
+    OnPrepareResponse = context =>
+    {
+        var path = context.Context.Request.Path;
+        var seconds = context.Context.Request.Query.ContainsKey("v") ? 31536000
+            : path.StartsWithSegments("/lib") ? 2592000
+            : 86400;
+        context.Context.Response.Headers.CacheControl = $"public,max-age={seconds}";
+    }
+});
 
 app.UseRouting();
 
