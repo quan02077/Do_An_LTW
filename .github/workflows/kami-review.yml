@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import json, os, re, subprocess, sys, tempfile
+          import json, os, re, shlex, subprocess, sys, tempfile
           from pathlib import Path
 
           number = os.environ['PR_NUMBER']
@@ -55,8 +55,17 @@ jobs:
                   raise RuntimeError('Không lấy được diff PR: ' + result.stderr[:500])
               chunks = re.split(r'(?=^diff --git )', result.stdout, flags=re.M)
               skipped = ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.svg', '.pdf', '.zip', '.lock')
+              def changed_path(chunk):
+                  lines = chunk.splitlines()
+                  for prefix in ('+++ ', 'rename to '):
+                      line = next((line for line in lines if line.startswith(prefix)), None)
+                      if line:
+                          path = shlex.split(line[len(prefix):])[0]
+                          if path != '/dev/null':
+                              return path.removeprefix('b/')
+                  return shlex.split(lines[0])[3].removeprefix('b/')
               diff = ''.join(c for c in chunks if c.startswith('diff --git ') and
-                             not any(c.splitlines()[0].split(' b/', 1)[-1].lower().endswith(x) for x in skipped) and
+                             not changed_path(c).lower().endswith(skipped) and
                              'Binary files ' not in c and 'GIT binary patch' not in c)
               truncated = len(diff) > 60000
               diff = diff[:60000]
@@ -107,9 +116,12 @@ jobs:
               lines.append('- **' + issue['file'].replace('\n',' ')[:200] + '** (' + issue['severity'].replace('\n',' ')[:40] + '): ' + issue['note'].replace('\n',' ')[:500])
           comment = '\n'.join(lines)
           mail = 'PR #' + number + ': ' + label + '\n' + url + '\n\n' + summary + '\n'
+          if issues:
+              mail += '\nChi tiết:\n' + '\n'.join(lines[4:]) + '\n'
           Path(os.environ['MAIL_FILE']).write_text(mail, encoding='utf-8')
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
               out.write('verdict=' + verdict + '\n')
+              out.write('label=' + label + '\n')
 
           # Token của PR từ fork thường chỉ có quyền đọc; lỗi bình luận được báo rõ.
           listing = run(['gh','api','--paginate','--slurp',f'repos/{repo}/issues/{number}/comments'])
@@ -142,5 +154,5 @@ jobs:
           password: ${{ env.SMTP_PASSWORD }}
           from: ${{ env.MAIL_FROM }}
           to: ${{ env.MAIL_TO }}
-          subject: "Kami review PR #${{ github.event.pull_request.number }}: ${{ steps.review.outputs.verdict }}"
+          subject: "Kami review PR #${{ github.event.pull_request.number }}: ${{ steps.review.outputs.label }}"
           body: file://${{ runner.temp }}/kami-mail.txt

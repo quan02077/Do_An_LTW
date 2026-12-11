@@ -1,6 +1,6 @@
 # Kami review
 
-Workflow `kami-review` chạy khi PR vào `main` được mở, mở lại, chuyển sang sẵn sàng review hoặc có commit mới. Workflow lấy diff văn bản bằng `gh pr diff`, bỏ ảnh, file nhị phân và file lock, giới hạn 60.000 ký tự, rồi gửi tới Anthropic. Kết quả ngắn bằng tiếng Việt được cập nhật trong một bình luận có marker `<!-- kami-review -->`. Check thành công khi verdict là `ok`; `needs_changes`, lỗi API, JSON sai hoặc thiếu khóa API đều làm check thất bại. Email được gửi mỗi lần chạy nếu cấu hình SMTP đầy đủ; thiếu secret email sẽ bỏ qua email.
+Workflow `kami-review` chạy khi PR vào `main` được mở, mở lại, chuyển sang sẵn sàng review hoặc có commit mới, kể cả PR thêm hoặc sửa chính workflow này. Workflow lấy diff văn bản bằng `gh pr diff`, bỏ ảnh, file nhị phân và file lock, giới hạn 60.000 ký tự, rồi gửi tới Anthropic. Kết quả ngắn bằng tiếng Việt được cập nhật trong một bình luận có marker `<!-- kami-review -->`. Check thành công khi verdict là `ok`; `needs_changes`, lỗi API, JSON sai hoặc thiếu khóa API đều làm check thất bại. Vì vậy check của PR thêm workflow cũng sẽ thất bại nếu chưa có `ANTHROPIC_API_KEY`. Email gồm trạng thái tiếng Việt, tóm tắt và chi tiết issues nếu có; email được gửi mỗi lần chạy nếu cấu hình SMTP đầy đủ, còn thiếu secret email thì bỏ qua.
 
 ## Secrets cần tạo
 
