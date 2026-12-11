@@ -9,3 +9,7 @@ Trong **Settings → Secrets and variables → Actions**, tạo: `ANTHROPIC_API_
 ## Bảo vệ nhánh
 
 Nếu muốn ép review trước khi merge, tạo `ANTHROPIC_API_KEY`, rồi vào **Settings → Branches → Add branch protection rule** cho `main`; bật **Require status checks to pass before merging** và chọn check `kami-review` sau khi workflow đã chạy ít nhất một lần. Khi có khóa, verdict `ok` mới cho check thành công; verdict `needs_changes` hoặc lỗi review làm check thất bại. Required check bị skipped vẫn được coi là đạt, nên cần duy trì khóa nếu muốn bắt buộc review trên PR đủ điều kiện nhận secret. Nên bật yêu cầu nhánh cập nhật trước khi merge. Branch protection cần được chủ repo cấu hình trên GitHub; file workflow không tự bật quy tắc này.
+
+## Kiểm thử
+
+Đã kiểm tra luồng review tự động bằng một PR nhỏ sau khi tạo secret `ANTHROPIC_API_KEY`: job `kami-gate` cho phép chạy, `kami-review` đăng bình luận tiếng Việt và đặt kết quả check theo verdict.
