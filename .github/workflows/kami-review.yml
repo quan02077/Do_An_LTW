@@ -14,8 +14,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  kami-gate:
+    name: kami-gate
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.key.outputs.enabled }}
+    steps:
+      - name: Kiểm tra khóa Anthropic
+        id: key
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        shell: bash
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::Bỏ qua kami-review: chưa cấu hình ANTHROPIC_API_KEY'
+            echo 'Bỏ qua kami-review: chưa cấu hình ANTHROPIC_API_KEY' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   kami-review:
     name: kami-review
+    needs: kami-gate
+    if: needs.kami-gate.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     env:
       SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
