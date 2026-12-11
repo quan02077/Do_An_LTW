@@ -21,7 +21,7 @@ public class CartController(ICartService cartService, ICurrentCustomerService cu
         if (!ModelState.IsValid)
         {
             TempData["CartError"] = "Số lượng sản phẩm không hợp lệ.";
-            return LocalRedirect(returnUrl ?? Url.Action(nameof(Index))!);
+            return RedirectAfterAdd(returnUrl);
         }
 
         try
@@ -34,8 +34,11 @@ public class CartController(ICartService cartService, ICurrentCustomerService cu
             TempData["CartError"] = ex.Message;
         }
 
-        return LocalRedirect(returnUrl ?? Url.Action(nameof(Index))!);
+        return RedirectAfterAdd(returnUrl);
     }
+
+    private IActionResult RedirectAfterAdd(string? returnUrl) =>
+        Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl!) : RedirectToAction(nameof(Index));
 
     [HttpPost]
     [ValidateAntiForgeryToken]

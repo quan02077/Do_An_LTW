@@ -15,7 +15,8 @@
     }
 
     function isSafeBannerImageUrl(url) {
-        return typeof url === 'string' && url.startsWith('/images/') && !/["\)\\\r\n]/.test(url);
+        return typeof url === 'string' && (url.startsWith('/images/') || url.startsWith('/api/banner-images/'))
+            && !/["\)\\\r\n]/.test(url);
     }
 
     function countdown(root) {
@@ -66,10 +67,9 @@
                 }
                 if (isSafeBannerImageUrl(data.imageUrl)) {
                     root.style.setProperty('--banner-image', 'url("' + data.imageUrl + '")');
+                    root.classList.toggle('has-banner-image', data.showBackgroundImage === true);
                 }
                 var safeCreditUrl = isSafeHttpsUrl(data.imageCreditUrl) ? data.imageCreditUrl : null;
-                var labelText = typeof data.label === 'string' ? data.label : (label ? label.textContent || '' : '');
-                root.classList.toggle('has-banner-image', !!safeCreditUrl || labelText.startsWith('Ngày lễ'));
                 if (credit) {
                     credit.hidden = !safeCreditUrl;
                     if (safeCreditUrl) credit.href = safeCreditUrl;

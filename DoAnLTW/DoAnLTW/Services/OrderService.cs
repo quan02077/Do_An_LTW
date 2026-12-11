@@ -170,6 +170,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             {
                 // Ưu đãi thành viên VIP: giảm giá 5%
                 order.tongTien = Math.Round(subTotal * 0.95m);
+                order.soTienGiamGia = subTotal - order.tongTien;
             }
             else
             {

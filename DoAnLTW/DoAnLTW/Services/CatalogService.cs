@@ -25,7 +25,7 @@ public interface IFlashSaleService
 
 public class CatalogService(DbContext_TuiXach db, IProductPricingService pricingService, TimeProvider? timeProvider = null) : ICatalogService, IFlashSaleService
 {
-    private DateTime VietnamNow => (timeProvider ?? TimeProvider.System).GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime;
+    private DateTime VietnamNow => VietnamTime.GetNow(timeProvider);
     private static string ResolveImageUrl(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return "/HinhAnh/tui1_1.png";
