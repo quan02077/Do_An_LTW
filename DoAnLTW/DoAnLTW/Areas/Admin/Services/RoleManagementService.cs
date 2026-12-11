@@ -53,7 +53,7 @@ public class RoleManagementService(DbContext_TuiXach db) : IRoleManagementServic
             account.KhachHang = new KhachHang
             {
                 hoTen = account.tenDangNhap,
-                GioHang = new GioHang { ngayTao = DateTime.Now }
+                GioHang = new GioHang()
             };
         }
         await db.SaveChangesAsync(ct);

@@ -62,7 +62,7 @@ public class AccountService(DbContext_TuiXach db, IPasswordService passwordServi
         db.KhachHangs.Add(customer);
         await db.SaveChangesAsync(ct);
 
-        db.GioHangs.Add(new GioHang { maKH = customer.maKH, ngayTao = DateTime.Now });
+        db.GioHangs.Add(new GioHang { maKH = customer.maKH });
         await db.SaveChangesAsync(ct);
 
         await transaction.CommitAsync(ct);
@@ -116,7 +116,7 @@ public class AccountService(DbContext_TuiXach db, IPasswordService passwordServi
         if (request.NgaySinh.HasValue)
         {
             var birthday = request.NgaySinh.Value.Date;
-            if (birthday < new DateTime(1900, 1, 1) || birthday > DateTime.Today)
+            if (birthday < new DateTime(1900, 1, 1) || birthday > VietnamTime.Now.Date)
                 return ServiceResult.Fail("Ngày sinh không hợp lệ.", nameof(request.NgaySinh));
             if (customer?.ngaySinh != null && customer.ngaySinh.Value.Date != birthday)
                 return ServiceResult.Fail("Ngày sinh đã xác nhận không thể tự thay đổi.", nameof(request.NgaySinh));

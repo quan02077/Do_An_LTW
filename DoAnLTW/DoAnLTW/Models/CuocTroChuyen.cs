@@ -13,7 +13,7 @@ namespace DoAnLTW.Models
         public KhachHang? KhachHang { get; set; }
 
         // thời điểm của tin nhắn mới nhất, dùng để sắp xếp hộp thư của nhân viên
-        public DateTime capNhatLuc { get; set; } = DateTime.Now;
+        public DateTime capNhatLuc { get; set; } = VietnamTime.Now;
 
         public ICollection<TinNhan> TinNhans { get; set; } = new List<TinNhan>();
     }

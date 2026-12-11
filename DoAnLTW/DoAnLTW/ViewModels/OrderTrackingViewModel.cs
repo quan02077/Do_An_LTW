@@ -66,8 +66,8 @@ public class OrderTrackingResultViewModel
     // Thông tin thẻ bảo hành điện tử (cho đơn hàng đã hoàn tất)
     public bool CoBaoHanh => IsCompleted;
     public DateTime? NgayHetHanBaoHanh => NgayDat.AddMonths(12);
-    public bool ConHanBaoHanh => CoBaoHanh && DateTime.Now <= NgayHetHanBaoHanh;
-    public int SoNgayConLai => NgayHetHanBaoHanh.HasValue ? Math.Max(0, (NgayHetHanBaoHanh.Value - DateTime.Now).Days) : 0;
+    public bool ConHanBaoHanh => CoBaoHanh && VietnamTime.Now <= NgayHetHanBaoHanh;
+    public int SoNgayConLai => NgayHetHanBaoHanh.HasValue ? Math.Max(0, (NgayHetHanBaoHanh.Value - VietnamTime.Now).Days) : 0;
 }
 
 /// <summary>

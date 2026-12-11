@@ -149,6 +149,7 @@ public class OrderTests
         // Assert: 2,000,000 * 0.95 = 1,900,000
         Assert.NotNull(order);
         Assert.Equal(1_900_000, order.TongTien);
+        Assert.Equal(100_000m, db.DonHangs.Select(x => x.soTienGiamGia).Single());
     }
 
     [Fact]

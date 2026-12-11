@@ -6,7 +6,11 @@ namespace DoAnLTW.Services;
 
 public record PromotionBanner(string Title, string Description, string Label, string CallToAction,
     string Url, DateTimeOffset? CountdownUntil, int? CampaignId, bool IsActive,
-    string ImageUrl = BannerImageService.FallbackUrl, string? ImageCreditUrl = null);
+    string ImageUrl = BannerImageService.FallbackUrl, string? ImageCreditUrl = null)
+{
+    public bool ShowBackgroundImage => ImageUrl.StartsWith("/api/banner-images/", StringComparison.Ordinal)
+        || ImageCreditUrl != null || Label.StartsWith("Ngày lễ", StringComparison.Ordinal);
+}
 
 public interface IPromotionBannerService
 {

@@ -99,11 +99,7 @@ public class CartService(DbContext_TuiXach db, IProductPricingService pricingSer
         var cart = await db.GioHangs.SingleOrDefaultAsync(x => x.maKH == maKh, ct);
         if (cart is not null) return cart;
 
-        cart = new GioHang
-        {
-            maKH = maKh,
-            ngayTao = DateTime.Now
-        };
+        cart = new GioHang { maKH = maKh };
         db.GioHangs.Add(cart);
         await db.SaveChangesAsync(ct);
         return cart;

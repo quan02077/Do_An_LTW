@@ -117,12 +117,12 @@ namespace DoAnLTW.Services
                 HtmlBody = $@"
         <div style='font-family: Arial, sans-serif; max-width: 550px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 25px;'>
             <h2 style='color: #111827; text-align: center; border-bottom: 2px solid #111827; padding-bottom: 12px;'>ĐẶT LẠI MẬT KHẨU</h2>
-            <p>Xin chào <strong>{name}</strong>,</p>
-            <p>Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản liên kết với email <strong>{to}</strong> tại {senderName}.</p>
+            <p>Xin chào <strong>{WebUtility.HtmlEncode(name)}</strong>,</p>
+            <p>Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản liên kết với email <strong>{WebUtility.HtmlEncode(to)}</strong> tại {WebUtility.HtmlEncode(senderName)}.</p>
             <p>Vui lòng bấm vào nút bên dưới để tiến hành đổi mật khẩu mới:</p>
             
             <div style='text-align: center; margin: 30px 0;'>
-                <a href='{resetLink}' style='background-color: #111827; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block; letter-spacing: 0.5px;'>
+                <a href='{WebUtility.HtmlEncode(resetLink)}' style='background-color: #111827; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block; letter-spacing: 0.5px;'>
                     ĐẶT LẠI MẬT KHẨU NGAY
                 </a>
             </div>
@@ -130,17 +130,19 @@ namespace DoAnLTW.Services
             <p style='color: #ef4444; font-size: 13px;'>* <strong>Lưu ý:</strong> Liên kết này chỉ có hiệu lực trong vòng <strong>15 phút</strong> vì lý do bảo mật.</p>
             <p style='color: #6b7280; font-size: 13px;'>Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email. Mật khẩu của bạn vẫn được an toàn.</p>
             <hr style='border: none; border-top: 1px solid #eee; margin: 20px 0;' />
-            <p style='font-size: 12px; color: #9ca3af; text-align: center;'>{senderName} - Hệ thống bán lẻ túi xách thời trang cao cấp</p>
+            <p style='font-size: 12px; color: #9ca3af; text-align: center;'>{WebUtility.HtmlEncode(senderName)} - Hệ thống bán lẻ túi xách thời trang cao cấp</p>
         </div>"
             };
 
             message.Body = bodyBuilder.ToMessageBody();
 
-            using var client = new SmtpClient();
-            await client.ConnectAsync(smtpServer, port, SecureSocketOptions.StartTls, ct);
-            await client.AuthenticateAsync(senderEmail, appPassword, ct);
-            await client.SendAsync(message, ct);
-            await client.DisconnectAsync(true, ct);
+            using var client = new SmtpClient { Timeout = AppConstants.Email.SmtpTimeoutMs };
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(AppConstants.Email.SmtpTimeoutMs);
+            await client.ConnectAsync(smtpServer, port, SecureSocketOptions.StartTls, timeout.Token);
+            await client.AuthenticateAsync(senderEmail, appPassword, timeout.Token);
+            await client.SendAsync(message, timeout.Token);
+            await client.DisconnectAsync(true, timeout.Token);
         }
     }
 }

@@ -16,7 +16,7 @@ namespace DoAnLTW.Models
         public KhachHang? KhachHang { get; set; }
 
         [Required]
-        public DateTime ngayTao { get; set; } = DateTime.Now;
+        public DateTime ngayTao { get; set; } = VietnamTime.Now;
 
         public ICollection<ChiTietGioHang> ChiTietGioHangs { get; set; } = new List<ChiTietGioHang>();
     }

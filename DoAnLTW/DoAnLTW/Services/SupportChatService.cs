@@ -100,7 +100,7 @@ public class SupportChatService(DbContext_TuiXach db) : ISupportChatService
         if (customer == null) return ServiceResult<SupportMessageDto>.Fail("Không tìm thấy hồ sơ khách hàng.");
 
         var conv = await GetOrCreateConversationAsync(maKh, ct);
-        var msg = new TinNhan { CuocTroChuyen = conv, tuKhach = true, noiDung = clean, guiLuc = DateTime.Now, daDoc = false };
+        var msg = new TinNhan { CuocTroChuyen = conv, tuKhach = true, noiDung = clean, daDoc = false };
         db.TinNhans.Add(msg);
         conv.capNhatLuc = msg.guiLuc;
         await db.SaveChangesAsync(ct);
@@ -119,7 +119,7 @@ public class SupportChatService(DbContext_TuiXach db) : ISupportChatService
         var staffName = await db.TaiKhoans.AsNoTracking().Where(a => a.maTK == maTkNhanVien).Select(a => a.tenDangNhap).SingleOrDefaultAsync(ct);
 
         var conv = await GetOrCreateConversationAsync(maKh, ct);
-        var msg = new TinNhan { CuocTroChuyen = conv, tuKhach = false, maTKNhanVien = maTkNhanVien, noiDung = clean, guiLuc = DateTime.Now, daDoc = false };
+        var msg = new TinNhan { CuocTroChuyen = conv, tuKhach = false, maTKNhanVien = maTkNhanVien, noiDung = clean, daDoc = false };
         db.TinNhans.Add(msg);
         conv.capNhatLuc = msg.guiLuc;
         await db.SaveChangesAsync(ct);
@@ -140,7 +140,7 @@ public class SupportChatService(DbContext_TuiXach db) : ISupportChatService
         var conv = await db.CuocTroChuyens.SingleOrDefaultAsync(c => c.maKH == maKh, ct);
         if (conv != null) return conv;
 
-        conv = new CuocTroChuyen { maKH = maKh, capNhatLuc = DateTime.Now };
+        conv = new CuocTroChuyen { maKH = maKh };
         db.CuocTroChuyens.Add(conv);
         try
         {

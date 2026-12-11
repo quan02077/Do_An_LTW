@@ -24,7 +24,7 @@ namespace DoAnLTW.Models
         [StringLength(MaxNoiDung)]
         public string noiDung { get; set; } = string.Empty;
 
-        public DateTime guiLuc { get; set; } = DateTime.Now;
+        public DateTime guiLuc { get; set; } = VietnamTime.Now;
 
         // bên nhận đã mở xem chưa: dùng để đếm tin chưa đọc (khách gửi -> nhân viên đọc, nhân viên gửi -> khách đọc)
         public bool daDoc { get; set; }

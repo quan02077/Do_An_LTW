@@ -16,7 +16,7 @@ namespace DoAnLTW.Models
         public KhachHang? KhachHang { get; set; }
 
         [Required]
-        public DateTime ngayDat { get; set; } = DateTime.Now;
+        public DateTime ngayDat { get; set; } = VietnamTime.Now;
 
         [Required]
         [Column(TypeName = "decimal(15,2)")]
