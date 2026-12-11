@@ -68,7 +68,7 @@ jobs:
                         '"issues":[{"file":string,"severity":string,"note":string}]}. '
                         'Toàn bộ summary, severity và note bằng tiếng Việt, ngắn gọn; nêu rõ ổn/chưa ổn và lý do. '
                         'Chỉ báo lỗi có căn cứ trong diff, không suy đoán.')
-              payload = json.dumps({'model':'claude-sonnet-5-5','max_tokens':1200,
+              payload = json.dumps({'model':'claude-sonnet-5-5','max_tokens':2000,
                                     'system':system,'messages':[{'role':'user','content':'Đánh giá diff PR sau:\n' + (diff or '[Không có diff văn bản phù hợp]')}]}, ensure_ascii=False)
               with tempfile.TemporaryDirectory() as td:
                   request = Path(td) / 'request.json'
@@ -83,7 +83,11 @@ jobs:
               if status != '200':
                   raise RuntimeError('Anthropic API trả HTTP ' + status + '.')
               response = json.loads(body)
+              if response.get('stop_reason') == 'max_tokens':
+                  raise RuntimeError('Anthropic đã dừng vì đạt giới hạn max_tokens; JSON review có thể bị cắt.')
               answer = ''.join(x.get('text','') for x in response.get('content',[]) if x.get('type') == 'text')
+              fenced = re.search(r'```(?:json)?\s*(\{.*?\})\s*```', answer, flags=re.S | re.I)
+              answer = fenced.group(1) if fenced else answer[answer.find('{'):answer.rfind('}') + 1]
               data = json.loads(answer)
               if (data.get('verdict') not in ('ok','needs_changes') or
                   not isinstance(data.get('summary'), str) or
