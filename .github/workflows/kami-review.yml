@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import json, os, re, shlex, subprocess, sys, tempfile
+          import json, os, re, subprocess, sys, tempfile
           from pathlib import Path
 
           number = os.environ['PR_NUMBER']
@@ -55,15 +55,49 @@ jobs:
                   raise RuntimeError('Không lấy được diff PR: ' + result.stderr[:500])
               chunks = re.split(r'(?=^diff --git )', result.stdout, flags=re.M)
               skipped = ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.svg', '.pdf', '.zip', '.lock')
+              def git_path(value):
+                  value = value.split('\t', 1)[0]
+                  if not value.startswith('"'):
+                      return value
+                  decoded = bytearray()
+                  i = 1
+                  while i < len(value):
+                      char = value[i]
+                      if char == '"':
+                          return decoded.decode('utf-8', errors='replace')
+                      if char != '\\':
+                          decoded.extend(char.encode('utf-8'))
+                          i += 1
+                          continue
+                      i += 1
+                      if i >= len(value):
+                          raise ValueError('Git path escape bị cắt.')
+                      char = value[i]
+                      if char in '01234567':
+                          digits = value[i:i + 3]
+                          if len(digits) != 3 or any(c not in '01234567' for c in digits):
+                              raise ValueError('Git path octal không hợp lệ.')
+                          decoded.append(int(digits, 8))
+                          i += 3
+                          continue
+                      escapes = {'\\': '\\', '"': '"', 't': '\t', 'n': '\n'}
+                      if char not in escapes:
+                          raise ValueError('Git path escape không hợp lệ.')
+                      decoded.extend(escapes[char].encode('utf-8'))
+                      i += 1
+                  raise ValueError('Git path thiếu dấu nháy cuối.')
               def changed_path(chunk):
                   lines = chunk.splitlines()
-                  for prefix in ('+++ ', 'rename to '):
-                      line = next((line for line in lines if line.startswith(prefix)), None)
-                      if line:
-                          path = shlex.split(line[len(prefix):])[0]
-                          if path != '/dev/null':
-                              return path.removeprefix('b/')
-                  return shlex.split(lines[0])[3].removeprefix('b/')
+                  try:
+                      for prefix in ('+++ ', 'rename to '):
+                          line = next((line for line in lines if line.startswith(prefix)), None)
+                          if line:
+                              path = git_path(line[len(prefix):])
+                              if path != '/dev/null':
+                                  return path.removeprefix('b/')
+                  except Exception:
+                      pass
+                  return lines[0].rsplit(' b/', 1)[-1].strip('"') if ' b/' in lines[0] else ''
               diff = ''.join(c for c in chunks if c.startswith('diff --git ') and
                              not changed_path(c).lower().endswith(skipped) and
                              'Binary files ' not in c and 'GIT binary patch' not in c)
