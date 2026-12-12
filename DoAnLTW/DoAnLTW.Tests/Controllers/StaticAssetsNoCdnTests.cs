@@ -1,0 +1,100 @@
+using System.Text.RegularExpressions;
+
+namespace DoAnLTW.Tests.Controllers;
+
+public class StaticAssetsNoCdnTests
+{
+    private static readonly string[] ForbiddenHosts =
+    [
+        "cdn.jsdelivr.net",
+        "fonts.googleapis.com",
+        "fonts.gstatic.com",
+        "unpkg.com",
+        "cdnjs.cloudflare.com",
+        "img.vietqr.io",
+        "tile.openstreetmap.org",
+        "nominatim.openstreetmap.org"
+    ];
+
+    private static string FindAppRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, "DoAnLTW", "DoAnLTW", "DoAnLTW.csproj");
+            if (File.Exists(candidate))
+                return Path.GetDirectoryName(candidate)!;
+            dir = dir.Parent;
+        }
+        throw new DirectoryNotFoundException("Không tìm thấy thư mục dự án DoAnLTW.");
+    }
+
+    [Fact]
+    public void ViewsAndClientAssets_ContainNoExternalCdnOrDirectThirdPartyApiUrls()
+    {
+        var appRoot = FindAppRoot();
+        var folders = new[]
+        {
+            Path.Combine(appRoot, "Views"),
+            Path.Combine(appRoot, "Areas"),
+            Path.Combine(appRoot, "wwwroot", "css"),
+            Path.Combine(appRoot, "wwwroot", "js"),
+            Path.Combine(appRoot, "wwwroot", "font")
+        };
+
+        var violations = new List<string>();
+        foreach (var folder in folders.Where(Directory.Exists))
+        {
+            foreach (var file in Directory.EnumerateFiles(folder, "*.*", SearchOption.AllDirectories))
+            {
+                var ext = Path.GetExtension(file);
+                if (ext is not (".cshtml" or ".css" or ".js")) continue;
+
+                var content = File.ReadAllText(file);
+                // Strip block/HTML comments so attribution/documentation notes aren't flagged
+                content = Regex.Replace(content, @"/\*.*?\*/", "", RegexOptions.Singleline);
+                content = Regex.Replace(content, @"<!--.*?-->", "", RegexOptions.Singleline);
+
+                foreach (var host in ForbiddenHosts)
+                {
+                    if (content.Contains(host, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var rel = Path.GetRelativePath(appRoot, file);
+                        violations.Add($"{rel} vẫn chứa {host}");
+                    }
+                }
+            }
+        }
+
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void LocalizedStaticLibrariesAndFonts_ExistOnDisk()
+    {
+        var wwwroot = Path.Combine(FindAppRoot(), "wwwroot");
+        var requiredFiles = new[]
+        {
+            "lib/bootstrap/css/bootstrap.min.css",
+            "lib/bootstrap/js/bootstrap.bundle.min.js",
+            "lib/bootstrap-icons/font/bootstrap-icons.min.css",
+            "lib/bootstrap-icons/font/fonts/bootstrap-icons.woff2",
+            "lib/sweetalert2/sweetalert2.all.min.js",
+            "lib/model-viewer/model-viewer.min.js",
+            "lib/leaflet/leaflet.css",
+            "lib/leaflet/leaflet.js",
+            "lib/signalr/signalr.min.js",
+            "font/google-fonts.css",
+            "font/fonts.css",
+            "font/inter/inter-vietnamese.woff2",
+            "font/inter/inter-latin.woff2"
+        };
+
+        foreach (var rel in requiredFiles)
+        {
+            var full = Path.Combine(wwwroot, rel);
+            Assert.True(File.Exists(full), $"Thiếu tệp cục bộ: {rel}");
+            Assert.True(new FileInfo(full).Length > 0, $"Tệp cục bộ rỗng: {rel}");
+        }
+    }
+}
