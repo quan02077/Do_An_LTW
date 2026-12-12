@@ -40,7 +40,7 @@
         <div class="order-list">
             @foreach (var order in Model)
             {
-                <partial name="_OrderCard" model="order.ToTrackingResult()" view-data='new ViewDataDictionary(ViewData) { { "ShowCancelButton", true } }' />
+                <partial name="_OrderCard" model="order.ToTrackingResult()" view-data='new ViewDataDictionary(ViewData) { { "ShowOrderActions", true } }' />
             }
         </div>
     }

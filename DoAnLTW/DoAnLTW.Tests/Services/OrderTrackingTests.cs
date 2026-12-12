@@ -1,5 +1,6 @@
 using DoAnLTW.Models;
 using DoAnLTW.Services;
+using DoAnLTW.Constants;
 using DoAnLTW.Tests.TestHelpers;
 using DoAnLTW.ViewModels;
 using Xunit;
@@ -50,6 +51,7 @@ public class OrderTrackingTests
             maKH = 1,
             ngayDat = DateTime.Now,
             trangThai = OrderStatus.DangGiao,
+            trangThaiThanhToan = PaymentStatus.DaThanhToan,
             tenNguoiNhan = "Nguyễn Văn A",
             sdtNguoiNhan = "0901234567",
             diaChiNhan = "140 Lê Trọng Tấn, Tân Phú, TP.HCM",
@@ -83,6 +85,7 @@ public class OrderTrackingTests
         Assert.Equal("DH01", result1.MaHienThi);
         Assert.Equal("Nguyễn Văn A", result1.TenNguoiNhan);
         Assert.Equal(OrderStatus.DangGiao, result1.TrangThai);
+        Assert.Equal(PaymentStatus.DaThanhToan, result1.TrangThaiThanhToan);
         Assert.Equal(2, result1.StepIndex);
         Assert.Single(result1.ChiTietDonHangs);
         Assert.Equal("Túi xách da cao cấp", result1.ChiTietDonHangs[0].TenTui);

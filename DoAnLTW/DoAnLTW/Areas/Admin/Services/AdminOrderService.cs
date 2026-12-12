@@ -1,5 +1,6 @@
 using DoAnLTW.Areas.Admin.ViewModels;
 using DoAnLTW.Data;
+using DoAnLTW.Constants;
 using DoAnLTW.Services;
 using System.Data;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -12,9 +13,11 @@ namespace DoAnLTW.Areas.Admin.Services
         Task<AdminOrderIndexViewModel> GetAllAsync(string? keyword = null, string? trangThai = null, CancellationToken cancellationToken = default);
         Task<AdminOrderFormViewModel?> GetByIdAsync(int maDh, CancellationToken cancellationToken = default);
         Task<ServiceResult> UpdateStatusAsync(int maDh, string trangThaiMoi, CancellationToken cancellationToken = default);
+        Task<ServiceResult> ConfirmPaymentAsync(int maDh, CancellationToken ct = default);
     }
 
-    public class AdminOrderService(DbContext_TuiXach db, INotificationService notificationService) : IAdminOrderService
+    public class AdminOrderService(DbContext_TuiXach db, INotificationService notificationService,
+        TimeProvider? timeProvider = null) : IAdminOrderService
     {
         // 1. lay danh sach tat ca don hang co loc va tim kiem
         public async Task<AdminOrderIndexViewModel> GetAllAsync(string? keyword = null, string? trangThai = null, CancellationToken cancellationToken = default)
@@ -60,6 +63,7 @@ namespace DoAnLTW.Areas.Admin.Services
                     NgayDat = d.ngayDat,
                     TongTien = d.tongTien,
                     TrangThai = d.trangThai,
+                    TrangThaiThanhToan = d.trangThaiThanhToan,
                     DiaChiNhan = d.diaChiNhan
                 })
                 .ToListAsync(cancellationToken);
@@ -110,6 +114,9 @@ namespace DoAnLTW.Areas.Admin.Services
                 NgayDat = donHang.ngayDat,
                 TongTien = donHang.tongTien,
                 TrangThai = donHang.trangThai,
+                PhuongThucThanhToan = donHang.phuongThucThanhToan,
+                TrangThaiThanhToan = donHang.trangThaiThanhToan,
+                NgayThanhToan = donHang.ngayThanhToan,
                 DiaChiNhan = donHang.diaChiNhan,
                 // chỉ đưa ra các trạng thái được phép chuyển tới từ trạng thái hiện tại
                 TrangThaiOptions = OrderStatus.GetNextStatuses(donHang.trangThai)
@@ -117,6 +124,26 @@ namespace DoAnLTW.Areas.Admin.Services
                     .ToList(),
                 ChiTietDonHangs = items
             };
+        }
+
+        public async Task<ServiceResult> ConfirmPaymentAsync(int maDh, CancellationToken ct = default)
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            var order = await db.DonHangs.SingleOrDefaultAsync(d => d.maDH == maDh, ct);
+            if (order is null)
+                return ServiceResult.Fail("Không tìm thấy đơn hàng.");
+            if (order.phuongThucThanhToan != PaymentMethod.ChuyenKhoan)
+                return ServiceResult.Fail("Chỉ đối soát chuyển khoản cho đơn chuyển khoản.");
+            if (order.trangThai == OrderStatus.DaHuy)
+                return ServiceResult.Fail("Đơn đã hủy.");
+            if (order.trangThaiThanhToan == PaymentStatus.DaThanhToan)
+                return ServiceResult.Fail("Đơn đã được xác nhận thanh toán.");
+
+            order.trangThaiThanhToan = PaymentStatus.DaThanhToan;
+            order.ngayThanhToan = VietnamTime.GetNow(timeProvider);
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return ServiceResult.Ok();
         }
 
         // 3. cap nhat trang thai don hang
@@ -141,6 +168,13 @@ namespace DoAnLTW.Areas.Admin.Services
                     : $"Không thể chuyển từ '{donHang.trangThai}' sang '{trangThaiMoi}'. Chỉ được chuyển sang: {string.Join(", ", next)}.");
             }
 
+            if (donHang.phuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
+                donHang.trangThaiThanhToan != PaymentStatus.DaThanhToan &&
+                (trangThaiMoi == OrderStatus.DangGiao || trangThaiMoi == OrderStatus.HoanTat))
+            {
+                return ServiceResult.Fail("Phải xác nhận đã nhận tiền chuyển khoản trước khi giao hoặc hoàn tất đơn.");
+            }
+
             // chuyển sang 'Đã hủy' thì hoàn trả số lượng tồn kho
             if (trangThaiMoi == OrderStatus.DaHuy)
             {
@@ -154,6 +188,12 @@ namespace DoAnLTW.Areas.Admin.Services
             }
 
             var trangThaiCu = donHang.trangThai;
+            if (donHang.phuongThucThanhToan == PaymentMethod.COD && trangThaiMoi == OrderStatus.HoanTat &&
+                donHang.trangThaiThanhToan != PaymentStatus.DaThanhToan)
+            {
+                donHang.trangThaiThanhToan = PaymentStatus.DaThanhToan;
+                donHang.ngayThanhToan = VietnamTime.GetNow(timeProvider);
+            }
             donHang.trangThai = trangThaiMoi;
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

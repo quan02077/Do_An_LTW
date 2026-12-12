@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using DoAnLTW.Constants;
 
 namespace DoAnLTW.Models
 {
@@ -49,6 +50,12 @@ namespace DoAnLTW.Models
         [Required]
         [StringLength(20)]
         public string phuongThucThanhToan { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(20)]
+        public string trangThaiThanhToan { get; set; } = PaymentStatus.ChuaThanhToan;
+
+        public DateTime? ngayThanhToan { get; set; }
 
         [StringLength(500)]
         public string? ghiChu { get; set; }

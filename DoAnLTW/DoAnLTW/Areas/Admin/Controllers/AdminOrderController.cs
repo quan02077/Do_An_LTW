@@ -1,5 +1,7 @@
 using DoAnLTW.Areas.Admin.Services;
 using Microsoft.AspNetCore.Mvc;
+using DoAnLTW.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace DoAnLTW.Areas.Admin.Controllers
 {
@@ -19,6 +21,20 @@ namespace DoAnLTW.Areas.Admin.Controllers
             var model = await orderService.GetByIdAsync(id, cancellationToken);
             if (model == null) return NotFound();
             return View(model);
+        }
+
+        [HttpPost]
+        [Authorize(Roles = Roles.Admin)]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConfirmPayment(int id, CancellationToken ct)
+        {
+            var result = await orderService.ConfirmPaymentAsync(id, ct);
+            if (result.Success)
+                TempData["Success"] = $"Đã ghi nhận thanh toán cho đơn DH{id:D2}.";
+            else
+                TempData["Error"] = result.Error;
+
+            return RedirectToAction(nameof(Detail), new { id });
         }
 
         // 3. Cập nhật trạng thái đơn hàng
