@@ -173,7 +173,15 @@ public class ReviewService(DbContext_TuiXach db, TimeProvider? timeProvider = nu
         var review = await db.DanhGias.FirstOrDefaultAsync(x => x.maDG == maDG && x.maKH == maKH, ct);
         if (review == null) return ServiceResult.Fail("Không tìm thấy đánh giá của bạn.");
         db.DanhGias.Remove(review);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            return ServiceResult.Fail("Đánh giá đã được xóa trước đó.");
+        }
         return ServiceResult.Ok();
     }
 
@@ -182,7 +190,15 @@ public class ReviewService(DbContext_TuiXach db, TimeProvider? timeProvider = nu
         var review = await db.DanhGias.FindAsync([maDG], ct);
         if (review == null) return ServiceResult.Fail("Không tìm thấy đánh giá.");
         db.DanhGias.Remove(review);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            return ServiceResult.Fail("Đánh giá đã được xóa trước đó.");
+        }
         return ServiceResult.Ok();
     }
 }

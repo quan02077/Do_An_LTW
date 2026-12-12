@@ -56,7 +56,9 @@ public class OrdersController(
         {
             var order = await orderService.CheckoutAsync(maKh, request, ct);
             TempData["OrderSuccess"] = $"Đã tạo đơn hàng #{order.MaHienThi}.";
-            if (order.PhuongThucThanhToan == PaymentMethod.ChuyenKhoan)
+            if (order.PhuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
+                order.TrangThai == OrderStatus.ChoDuyet &&
+                order.TrangThaiThanhToan == Constants.PaymentStatus.ChuaThanhToan)
                 return RedirectToAction(nameof(Payment), new { id = order.MaDonHang });
 
             return RedirectToAction(nameof(History));

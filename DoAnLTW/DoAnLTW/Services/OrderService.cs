@@ -105,7 +105,8 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                     .ToListAsync(ct);
             await ConcurrencyGuard.LockProductsAsync(db, cartProductIds, ct);
 
-            if (request.KhoaDatHang is { } key)
+            var checkoutKey = request.KhoaDatHang is { } rawKey && rawKey != Guid.Empty ? rawKey : (Guid?)null;
+            if (checkoutKey is { } key)
             {
                 var existing = await db.DonHangs.Include(d => d.ChiTietDonHangs).ThenInclude(d => d.TuiXach).ThenInclude(t => t!.HinhAnhTuis)
                     .SingleOrDefaultAsync(d => d.khoaDatHang == key, ct);
@@ -202,7 +203,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 throw new PriceChangedException(
                     $"Giá đã thay đổi kể từ lúc bạn mở trang thanh toán (tạm tính mới: {subTotal:N0} đ{(isVip ? ", có ưu đãi VIP" : "")}). Vui lòng kiểm tra lại và xác nhận đặt hàng.");
             }
-            order.khoaDatHang = request.KhoaDatHang;
+            order.khoaDatHang = checkoutKey;
             if (!string.IsNullOrEmpty(code))
             {
                 order.soTienGiamGia = Math.Round(subTotal * codePercent / 100m, 0, MidpointRounding.AwayFromZero);
@@ -227,9 +228,16 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             }
 
             db.DonHangs.Add(order);
-            // chỉ xóa khỏi giỏ những sản phẩm đã đặt; sản phẩm không chọn vẫn nằm lại trong giỏ
             db.ChiTietGioHangs.RemoveRange(selectedItems);
-            await db.SaveChangesAsync(ct);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException ex) when (ConcurrencyGuard.IsDuplicateKey(ex) && checkoutKey is not null)
+            {
+                db.ChangeTracker.Clear();
+                throw new InvalidOperationException("Phiên đặt hàng không hợp lệ, vui lòng tải lại trang thanh toán.", ex);
+            }
         }
 
         return (order, true);

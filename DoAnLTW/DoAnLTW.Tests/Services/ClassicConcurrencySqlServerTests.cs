@@ -288,6 +288,74 @@ public class ClassicConcurrencySqlServerTests
         CheckoutViewModel WithKey(int p, Guid k) { var r = SqlServerRaceDb.Request([p]); r.KhoaDatHang = k; return r; }
     }
 
+    [SqlServerFact]
+    public async Task CheckoutKey_TwoDifferentCustomers_NoIdor_SequentialAndConcurrent()
+    {
+        await using var env = await SqlServerRaceDb.CreateAsync();
+
+        var pSeq = await env.AddProductAsync(stock: 5);
+        var owner = await env.AddCustomerAsync();
+        var attacker = await env.AddCustomerAsync();
+        await env.AddToCartAsync(owner, pSeq);
+        await env.AddToCartAsync(attacker, pSeq);
+        var stolenKey = Guid.NewGuid();
+
+        var ownerReq = SqlServerRaceDb.Request([pSeq]); ownerReq.KhoaDatHang = stolenKey;
+        var attackerReq = SqlServerRaceDb.Request([pSeq]); attackerReq.KhoaDatHang = stolenKey;
+
+        var first = await env.CheckoutAsync(owner, ownerReq);
+        Assert.NotNull(first.Order);
+        var stolen = await env.CheckoutAsync(attacker, attackerReq);
+        Assert.Null(stolen.Order);
+        Assert.IsType<InvalidOperationException>(stolen.Error);
+        Assert.Contains("Phiên đặt hàng không hợp lệ", stolen.Error!.Message);
+        Assert.Equal(4, await env.StockAsync(pSeq));
+
+        for (var round = 0; round < 10; round++)
+        {
+            var p = await env.AddProductAsync(stock: 5);
+            var a = await env.AddCustomerAsync();
+            var b = await env.AddCustomerAsync();
+            await env.AddToCartAsync(a, p);
+            await env.AddToCartAsync(b, p);
+            var sharedKey = Guid.NewGuid();
+
+            CheckoutViewModel Req(int prod) { var r = SqlServerRaceDb.Request([prod]); r.KhoaDatHang = sharedKey; return r; }
+            var results = await SqlServerRaceDb.RaceAsync(
+                () => env.CheckoutAsync(a, Req(p)),
+                () => env.CheckoutAsync(b, Req(p)));
+
+            Assert.Single(results, r => r.Order is not null);
+            var loser = Assert.Single(results, r => r.Order is null).Error;
+            Assert.IsType<InvalidOperationException>(loser);
+            Assert.Contains("Phiên đặt hàng không hợp lệ", loser!.Message);
+            Assert.Equal(4, await env.StockAsync(p));
+        }
+    }
+
+    [SqlServerFact]
+    public async Task CheckoutKey_EmptyGuid_DoesNotCollideBetweenOrders()
+    {
+        await using var env = await SqlServerRaceDb.CreateAsync();
+        var product = await env.AddProductAsync(stock: 5);
+        var a = await env.AddCustomerAsync();
+        var b = await env.AddCustomerAsync();
+        await env.AddToCartAsync(a, product);
+        await env.AddToCartAsync(b, product);
+
+        var r1 = SqlServerRaceDb.Request([product]); r1.KhoaDatHang = Guid.Empty;
+        var r2 = SqlServerRaceDb.Request([product]); r2.KhoaDatHang = Guid.Empty;
+
+        var first = await env.CheckoutAsync(a, r1);
+        var second = await env.CheckoutAsync(b, r2);
+
+        Assert.NotNull(first.Order);
+        Assert.NotNull(second.Order);
+        Assert.NotEqual(first.Order!.MaDonHang, second.Order!.MaDonHang);
+        Assert.Null((await env.OrderAsync(first.Order.MaDonHang)).khoaDatHang);
+        Assert.Null((await env.OrderAsync(second.Order.MaDonHang)).khoaDatHang);
+    }
+
     // ---------- R7.4 Phantom ----------
 
     [SqlServerFact]

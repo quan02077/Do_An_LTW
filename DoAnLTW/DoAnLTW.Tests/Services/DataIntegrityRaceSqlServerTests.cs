@@ -316,6 +316,61 @@ public class DataIntegrityRaceSqlServerTests
         }
     }
 
+    [SqlServerFact]
+    public async Task Review_ConcurrentDeletesByCustomerAndStaff_NoServerError()
+    {
+        await using var env = await SqlServerRaceDb.CreateAsync();
+        for (var round = 0; round < Rounds; round++)
+        {
+            var customer = await env.AddCustomerAsync();
+            var product = await env.AddProductAsync(stock: 5);
+            int reviewId;
+            await using (var setup = env.NewContext())
+            {
+                var dg = new DanhGia { maKH = customer, maTui = product, soSao = 5, noiDung = "Tốt", ngayTao = VietnamTime.Now };
+                setup.DanhGias.Add(dg);
+                await setup.SaveChangesAsync();
+                reviewId = dg.maDG;
+            }
+
+            var results = await SqlServerRaceDb.RaceAsync(
+                async () => { await using var c = env.NewContext(); return await new ReviewService(c).DeleteAsync(customer, reviewId); },
+                async () => { await using var c = env.NewContext(); return await new ReviewService(c).DeleteByStaffAsync(reviewId); });
+
+            Assert.Single(results, r => r.Success);
+            Assert.Single(results, r => !r.Success);
+            await using var verify = env.NewContext();
+            Assert.False(await verify.DanhGias.AnyAsync(x => x.maDG == reviewId));
+        }
+    }
+
+    [SqlServerFact]
+    public async Task Wishlist_ToggleRacingProductDelete_ReturnsFriendlyFailure()
+    {
+        await using var env = await SqlServerRaceDb.CreateAsync();
+        for (var round = 0; round < Rounds; round++)
+        {
+            var customer = await env.AddCustomerAsync();
+            var product = await env.AddProductAsync(stock: 5);
+
+            var results = await SqlServerRaceDb.RaceAsync<Exception?>(
+                async () =>
+                {
+                    await using var c = env.NewContext();
+                    try { await new WishlistService(c).ToggleAsync(customer, product); return null; }
+                    catch (Exception e) { return e; }
+                },
+                async () =>
+                {
+                    await using var c = env.NewContext();
+                    try { await ProductSvc(c).DeleteAsync(product); return null; }
+                    catch (Exception e) { return e; }
+                });
+
+            Assert.All(results, err => Assert.Null(err));
+        }
+    }
+
     private static async Task<int> AddCategoryAsync(SqlServerRaceDb env, string name)
     {
         await using var ctx = env.NewContext();
