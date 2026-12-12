@@ -13,7 +13,7 @@
 | `DbContext_TuiXach.cs` | Index và CHECK constraint | Hỗ trợ truy vấn, bảo vệ dữ liệu |
 | Truy vấn đọc trong service/controller | `AsNoTracking` ở các đường đọc được áp dụng | Giảm tracking của EF Core |
 
-Index khai báo tường minh bằng `HasIndex`: `BannerAnh.Khoa` (unique, lọc null), `DonHang(maKH, maGiamGia, ngayDat)`, `KhuyenMai.maGiamGia` (unique, lọc null), `TinNhan(maCTC, guiLuc)`, `NgayLe(Ngay, Ten)` (unique), `NgayLe.Nam`. `NgayLe` ánh xạ bảng `NgayLeCache`.
+Index khai báo tường minh bằng `HasIndex`: `BannerAnh.Khoa` (unique, lọc null), `DonHang(maKH, maGiamGia, ngayDat)`, `KhuyenMai.maGiamGia` (unique, lọc null), `TinNhan(maCTC, guiLuc)`, `NgayLe(Ngay, Ten)` (unique), `NgayLe.Nam`, `DanhGia(maKH, maTui)` (unique, mỗi khách một đánh giá cho mỗi sản phẩm), `DanhGia.maTui` (tra đánh giá theo sản phẩm). `YeuThich` dùng khóa chính ghép `(maKH, maTui)` nên không cần index riêng cho tra cứu theo khách. `NgayLe` ánh xạ bảng `NgayLeCache`. Thống kê Admin (`AdminStatsService`) và phân trang Catalog/Admin tổng hợp và `Skip/Take` ngay trong SQL; xem số đo phân trang ở cuối tài liệu.
 
 ## Số đo có nguồn
 
@@ -38,8 +38,8 @@ Số đo cache lạnh bằng trình duyệt thật từ phiên trước, **khôn
 
 Dùng Chrome DevTools → Network, bật Disable cache cho lần cache lạnh; ghi rõ URL, thiết bị, mạng, thời điểm, TTFB, DOMContentLoaded và tải hoàn tất. Lặp lại với cache ấm, chụp ảnh màn hình cùng thông số. Khi phát triển, có thể bật `EnableSensitiveDataLogging` và log SQL **chỉ ở môi trường local**, tránh ghi dữ liệu nhạy cảm vào log công khai.
 
-<!-- TODO: nhóm chụp màn hình DevTools và lưu tại docs/img/performance-*.png, rồi thay chú thích bằng liên kết ảnh thật. -->
-# Đo phân trang tại máy phát triển (12/12/2026)
+**NHÓM ĐIỀN:** chụp màn hình DevTools (Network) cho các URL đã đo, lưu vào `Docs/img/` (thư mục chưa có trong repo) và thêm liên kết ảnh thật tại đây; chưa có ảnh nào được commit.
+## Đo phân trang tại máy phát triển (12/12/2026)
 
 Catalog trả tối đa 12 sản phẩm mỗi trang, Admin trả 15 dòng mỗi trang. Đo trên cùng LocalDB có 15 sản phẩm, hai bản `Release` chạy song song trên localhost: nhánh `main` tại `fd6d0a1` ở port 5413 và bản phân trang tại `2412ad4` ở port 5412. Mỗi URL gọi `Invoke-WebRequest` 11 lần, bỏ lần đầu, lấy trung vị 10 lần tiếp theo; `RawContentLength` là kích thước HTML không nén, không gồm ảnh/CSS/JS.
 
