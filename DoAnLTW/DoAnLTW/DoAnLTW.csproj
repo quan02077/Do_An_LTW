@@ -12,6 +12,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="DoAnLTW.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="Data/SeedImages/holidays/**/*.jpg" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

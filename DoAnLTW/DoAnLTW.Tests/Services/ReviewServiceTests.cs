@@ -9,8 +9,27 @@ using Xunit;
 
 namespace DoAnLTW.Tests.Services;
 
-public class ReviewServiceTests
+public class ReviewServiceTests : IDisposable
 {
+    public ReviewServiceTests()
+    {
+        ReviewService.ResetRateLimit();
+    }
+
+    public void Dispose()
+    {
+        ReviewService.ResetRateLimit();
+    }
+
+    private sealed class MutableTimeProvider(DateTimeOffset utcNow) : TimeProvider
+    {
+        private long _utcTicks = utcNow.UtcTicks;
+
+        public override DateTimeOffset GetUtcNow() => new(Volatile.Read(ref _utcTicks), TimeSpan.Zero);
+
+        public void Advance(TimeSpan delta) => Interlocked.Add(ref _utcTicks, delta.Ticks);
+    }
+
     private static void Seed(DbContext_TuiXach db, string status, int maKH = 1)
     {
         db.KhachHangs.AddRange(new KhachHang { maKH = maKH, maTK = maKH, hoTen = "Nguyễn Văn An" }, new KhachHang { maKH = maKH + 1, maTK = maKH + 1, hoTen = "Trần Bình" });
@@ -113,5 +132,154 @@ public class ReviewServiceTests
         Assert.Equal(1, pageLow.Page);
         Assert.Equal(2, pageLow.TotalPages);
         Assert.Equal(new[] { 7, 6, 5, 4, 3 }, pageLow.Items.Select(x => x.Id).ToArray());
+    }
+
+    private static void SeedCompletedCustomers(DbContext_TuiXach db, params int[] customerIds)
+    {
+        db.TuiXachs.Add(new TuiXach { maTui = 1, tenTui = "Túi thử", maLoai = 1, maThuongHieu = 1 });
+        var orderId = 1;
+        foreach (var maKH in customerIds)
+        {
+            db.KhachHangs.Add(new KhachHang { maKH = maKH, maTK = maKH, hoTen = $"Khách {maKH}" });
+            db.DonHangs.Add(new DonHang { maDH = orderId, maKH = maKH, trangThai = OrderStatus.HoanTat });
+            db.ChiTietDonHangs.Add(new ChiTietDonHang { maDH = orderId, maTui = 1, soLuong = 1 });
+            orderId++;
+        }
+        db.SaveChanges();
+    }
+
+    [Fact]
+    public async Task UpsertAsync_RateLimit_AllowsFiveThenBlocksSixth()
+    {
+        var clock = new MutableTimeProvider(new DateTimeOffset(2026, 12, 13, 8, 0, 0, TimeSpan.Zero));
+        using var db = TestDbContextFactory.Create();
+        SeedCompletedCustomers(db, 100);
+        var service = new ReviewService(db, clock);
+
+        for (var i = 1; i <= 5; i++)
+            Assert.True((await service.UpsertAsync(100, 1, 5, $"Lần {i}")).Success);
+
+        var sixth = await service.UpsertAsync(100, 1, 5, "Lần 6");
+        Assert.False(sixth.Success);
+        Assert.Equal("Bạn thao tác quá nhanh, vui lòng thử lại sau một phút.", sixth.Error);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_RateLimit_AllowsAgainAfter61Seconds()
+    {
+        var clock = new MutableTimeProvider(new DateTimeOffset(2026, 12, 13, 8, 0, 0, TimeSpan.Zero));
+        using var db = TestDbContextFactory.Create();
+        SeedCompletedCustomers(db, 101);
+        var service = new ReviewService(db, clock);
+
+        for (var i = 1; i <= 5; i++)
+            Assert.True((await service.UpsertAsync(101, 1, 5, $"Lần {i}")).Success);
+
+        Assert.False((await service.UpsertAsync(101, 1, 5, "Bị chặn")).Success);
+
+        clock.Advance(TimeSpan.FromSeconds(61));
+        var afterWindow = await service.UpsertAsync(101, 1, 4, "Sau 61 giây");
+        Assert.True(afterWindow.Success);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_RateLimit_CleansUpExpiredCustomerKeys()
+    {
+        var clock = new MutableTimeProvider(new DateTimeOffset(2026, 12, 13, 8, 0, 0, TimeSpan.Zero));
+        var customerIds = Enumerable.Range(201, 11).ToArray();
+        using var db = TestDbContextFactory.Create();
+        SeedCompletedCustomers(db, customerIds);
+        var service = new ReviewService(db, clock);
+
+        foreach (var maKH in customerIds.Take(10))
+            Assert.True((await service.UpsertAsync(maKH, 1, 5, $"Khách {maKH}")).Success);
+
+        Assert.Equal(10, ReviewService.TrackedCustomerCount);
+
+        clock.Advance(TimeSpan.FromMinutes(2));
+        Assert.True((await service.UpsertAsync(customerIds[^1], 1, 5, "Khách mới")).Success);
+        Assert.Equal(1, ReviewService.TrackedCustomerCount);
+
+        clock.Advance(TimeSpan.FromMinutes(2));
+        ReviewService.SweepExpired(clock.GetUtcNow());
+        Assert.Equal(0, ReviewService.TrackedCustomerCount);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_RateLimit_IsolatesDifferentCustomers()
+    {
+        var clock = new MutableTimeProvider(new DateTimeOffset(2026, 12, 13, 8, 0, 0, TimeSpan.Zero));
+        using var db = TestDbContextFactory.Create();
+        SeedCompletedCustomers(db, 301, 302);
+        var service = new ReviewService(db, clock);
+
+        for (var i = 1; i <= 5; i++)
+            Assert.True((await service.UpsertAsync(301, 1, 5, $"A-{i}")).Success);
+
+        Assert.False((await service.UpsertAsync(301, 1, 5, "A-6")).Success);
+
+        for (var i = 1; i <= 5; i++)
+            Assert.True((await service.UpsertAsync(302, 1, 4, $"B-{i}")).Success);
+
+        Assert.False((await service.UpsertAsync(302, 1, 4, "B-6")).Success);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_RateLimit_ConcurrentCallsForSameCustomer_NeverExceedFive()
+    {
+        var clock = new MutableTimeProvider(new DateTimeOffset(2026, 12, 13, 8, 0, 0, TimeSpan.Zero));
+        var startGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var tasks = Enumerable.Range(0, 20).Select(async i =>
+        {
+            using var db = TestDbContextFactory.Create();
+            SeedCompletedCustomers(db, 401);
+            var service = new ReviewService(db, clock);
+            await startGate.Task;
+            return await service.UpsertAsync(401, 1, 5, $"Song song {i}");
+        }).ToArray();
+
+        startGate.SetResult();
+        var results = await Task.WhenAll(tasks);
+
+        Assert.Equal(5, results.Count(r => r.Success));
+        Assert.Equal(15, results.Count(r => !r.Success && r.Error == "Bạn thao tác quá nhanh, vui lòng thử lại sau một phút."));
+    }
+
+    [Fact]
+    public async Task UpsertAsync_RateLimit_ConcurrentSweepAndUpsert_PreservesLimit()
+    {
+        var clock = new MutableTimeProvider(new DateTimeOffset(2026, 12, 13, 8, 0, 0, TimeSpan.Zero));
+        using (var initDb = TestDbContextFactory.Create())
+        {
+            SeedCompletedCustomers(initDb, 501);
+            Assert.True((await new ReviewService(initDb, clock).UpsertAsync(501, 1, 5, "Cũ")).Success);
+        }
+
+        clock.Advance(TimeSpan.FromMinutes(2));
+        var startGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var sweepTask = Task.Run(async () =>
+        {
+            await startGate.Task;
+            ReviewService.SweepExpired(clock.GetUtcNow());
+        });
+
+        var upsertTasks = Enumerable.Range(0, 10).Select(async i =>
+        {
+            using var db = TestDbContextFactory.Create();
+            SeedCompletedCustomers(db, 501);
+            var service = new ReviewService(db, clock);
+            await startGate.Task;
+            return await service.UpsertAsync(501, 1, 5, $"Mới {i}");
+        }).ToArray();
+
+        startGate.SetResult();
+        await sweepTask;
+        var results = await Task.WhenAll(upsertTasks);
+
+        Assert.Equal(5, results.Count(r => r.Success));
+        Assert.Equal(5, results.Count(r => !r.Success));
+        Assert.Equal(1, ReviewService.TrackedCustomerCount);
     }
 }

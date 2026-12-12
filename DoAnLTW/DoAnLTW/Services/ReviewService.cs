@@ -22,9 +22,93 @@ public interface IReviewService
     Task<ServiceResult> DeleteByStaffAsync(int maDG, CancellationToken ct = default);
 }
 
-public class ReviewService(DbContext_TuiXach db) : IReviewService
+public class ReviewService(DbContext_TuiXach db, TimeProvider? timeProvider = null) : IReviewService
 {
-    private static readonly ConcurrentDictionary<int, Queue<DateTime>> Edits = new();
+    private const int MaxEditsPerWindow = 5;
+    private static readonly TimeSpan RateLimitWindow = TimeSpan.FromMinutes(1);
+    private static readonly ConcurrentDictionary<int, EditBucket> Edits = new();
+    private static long _lastCleanupUtcTicks;
+
+    private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
+
+    private sealed class EditBucket
+    {
+        public Queue<DateTimeOffset> Timestamps { get; } = new();
+        public bool Removed { get; set; }
+    }
+
+    internal static int TrackedCustomerCount => Edits.Count;
+
+    internal static void ResetRateLimit()
+    {
+        foreach (var pair in Edits)
+        {
+            lock (pair.Value)
+            {
+                pair.Value.Removed = true;
+                Edits.TryRemove(pair);
+            }
+        }
+        Edits.Clear();
+        Interlocked.Exchange(ref _lastCleanupUtcTicks, 0);
+    }
+
+    internal static void SweepExpired(DateTimeOffset now)
+    {
+        var cutoff = now - RateLimitWindow;
+        foreach (var pair in Edits)
+        {
+            var bucket = pair.Value;
+            lock (bucket)
+            {
+                if (bucket.Removed) continue;
+                PruneExpired(bucket.Timestamps, cutoff);
+                if (bucket.Timestamps.Count == 0)
+                {
+                    bucket.Removed = true;
+                    Edits.TryRemove(pair);
+                }
+            }
+        }
+    }
+
+    private static void PruneExpired(Queue<DateTimeOffset> timestamps, DateTimeOffset cutoff)
+    {
+        while (timestamps.Count > 0 && timestamps.Peek() <= cutoff) timestamps.Dequeue();
+    }
+
+    private static void MaybeSweepExpired(DateTimeOffset now)
+    {
+        var nowTicks = now.UtcTicks;
+        var lastTicks = Volatile.Read(ref _lastCleanupUtcTicks);
+        if (lastTicks == 0)
+        {
+            Interlocked.CompareExchange(ref _lastCleanupUtcTicks, nowTicks, 0);
+            return;
+        }
+        if (Math.Abs(nowTicks - lastTicks) < RateLimitWindow.Ticks) return;
+        if (Interlocked.CompareExchange(ref _lastCleanupUtcTicks, nowTicks, lastTicks) == lastTicks)
+            SweepExpired(now);
+    }
+
+    private bool TryConsumeRateLimit(int maKH)
+    {
+        var now = _clock.GetUtcNow();
+        MaybeSweepExpired(now);
+        var cutoff = now - RateLimitWindow;
+        while (true)
+        {
+            var bucket = Edits.GetOrAdd(maKH, static _ => new EditBucket());
+            lock (bucket)
+            {
+                if (bucket.Removed) continue;
+                PruneExpired(bucket.Timestamps, cutoff);
+                if (bucket.Timestamps.Count >= MaxEditsPerWindow) return false;
+                bucket.Timestamps.Enqueue(now);
+                return true;
+            }
+        }
+    }
 
     public async Task<ReviewSummary> GetSummaryAsync(int maTui, CancellationToken ct = default)
     {
@@ -61,19 +145,13 @@ public class ReviewService(DbContext_TuiXach db) : IReviewService
         if (soSao is < 1 or > 5) return ServiceResult.Fail("Số sao phải từ 1 đến 5.");
         if (noiDung?.Length > 1000) return ServiceResult.Fail("Nhận xét tối đa 1000 ký tự.");
         if (!await CanReviewAsync(maKH, maTui, ct)) return ServiceResult.Fail("Chỉ khách đã mua sản phẩm trong đơn hoàn tất mới được đánh giá.");
-        var edits = Edits.GetOrAdd(maKH, _ => new Queue<DateTime>());
-        lock (edits)
-        {
-            while (edits.Count > 0 && edits.Peek() < DateTime.UtcNow.AddMinutes(-1)) edits.Dequeue();
-            if (edits.Count >= 5) return ServiceResult.Fail("Bạn thao tác quá nhanh, vui lòng thử lại sau một phút.");
-            edits.Enqueue(DateTime.UtcNow);
-        }
+        if (!TryConsumeRateLimit(maKH)) return ServiceResult.Fail("Bạn thao tác quá nhanh, vui lòng thử lại sau một phút.");
         var clean = Regex.Replace(noiDung?.Trim() ?? "", "<[^>]*>", "").Trim();
         var review = await db.DanhGias.FirstOrDefaultAsync(x => x.maKH == maKH && x.maTui == maTui, ct);
         DanhGia? added = null;
         if (review == null)
         {
-            added = new DanhGia { maKH = maKH, maTui = maTui, soSao = soSao, noiDung = clean, ngayTao = VietnamTime.Now };
+            added = new DanhGia { maKH = maKH, maTui = maTui, soSao = soSao, noiDung = clean, ngayTao = VietnamTime.GetNow(_clock) };
             db.DanhGias.Add(added);
         }
         else { review.soSao = soSao; review.noiDung = clean; }
