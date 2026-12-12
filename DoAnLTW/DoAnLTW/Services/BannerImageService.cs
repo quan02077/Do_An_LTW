@@ -131,6 +131,20 @@ public class BannerImageService(HttpClient http, IConfiguration config, IWebHost
             || (Regex.IsMatch(text, @"\btet\b") && !text.Contains("duong lich"))) return "tet";
         if (text.Contains("duong lich") || text.Contains("new year")) return "duong-lich";
         if (text.Contains("black friday")) return "black-friday";
+        if (text.Contains("valentine trang") || text.Contains("white valentine")) return "valentine-trang";
+        if (text.Contains("ram thang gieng")) return "ram-thang-gieng";
+        if (text.Contains("han thuc")) return "han-thuc";
+        if (text.Contains("doan ngo")) return "doan-ngo";
+        if (text.Contains("vu lan")) return "vu-lan";
+        if (text.Contains("sieu sale") || text.Contains("mua sam online")) return "mua-sam-online";
+        if (text.Contains("doc than") || text.Contains("singles day")) return "doc-than";
+        if (text.Contains("cua me") || text.Contains("mother")) return "me";
+        if (text.Contains("cua cha") || text.Contains("father")) return "cha";
+        if (text.Contains("thieu nhi")) return "thieu-nhi";
+        if (text.Contains("gia dinh viet nam")) return "gia-dinh";
+        if (text.Contains("thay thuoc")) return "thay-thuoc";
+        if (text.Contains("thanh lap dang") || text.Contains("bao chi cach mang")
+            || text.Contains("thuong binh liet si") || text.Contains("quan doi nhan dan")) return "tri-an";
         if (HasDate(text, 8, 3) || text.Contains("quoc te phu nu") || text.Contains("international women s day")) return "8-3";
         if (HasDate(text, 30, 4) || text.Contains("giai phong mien nam") || text.Contains("reunification day") || text.Contains("liberation")) return "30-4";
         if (HasDate(text, 1, 5) || text.Contains("quoc te lao dong") || text.Contains("international workers day") || text.Contains("labour day")) return "1-5";
