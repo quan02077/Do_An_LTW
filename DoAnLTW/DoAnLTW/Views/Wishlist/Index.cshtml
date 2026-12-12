@@ -1,13 +1,68 @@
 @model IReadOnlyList<DoAnLTW.Models.YeuThich>
-@{ ViewData["Title"] = "Sản phẩm yêu thích"; }
-<main class="container py-5"><h1 class="h3 mb-4">Sản phẩm yêu thích</h1>
-@if (Model.Count == 0) { <p>Bạn chưa có sản phẩm yêu thích.</p> }
-<div class="row g-3">
-@foreach (var item in Model) { var bag = item.TuiXach!; var image = bag.HinhAnhTuis.FirstOrDefault()?.tenHinhAnh;
-<div class="col-12 col-md-6 col-lg-4"><article class="card h-100"><div class="card-body">
-<a asp-controller="Catalog" asp-action="Detail" asp-route-id="@bag.maTui" class="text-dark"><h2 class="h5">@bag.tenTui</h2></a><p class="text-danger">@bag.donGia.ToString("N0") ₫</p>
-<form asp-controller="Cart" asp-action="Add" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="MaTui" value="@bag.maTui"/><input type="hidden" name="SoLuong" value="1"/><input type="hidden" name="returnUrl" value="/Wishlist"/><button class="btn btn-dark" disabled="@(bag.soLuong == 0)">Thêm vào giỏ</button></form>
-<form asp-action="Toggle" method="post" class="d-inline wishlist-remove">@Html.AntiForgeryToken()<input type="hidden" name="maTui" value="@bag.maTui"/><button class="btn btn-outline-danger">Bỏ yêu thích</button></form>
-</div></article></div>
-}</div></main>
-@section Scripts { <script>document.querySelectorAll('.wishlist-remove').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();const r=await fetch(f.action,{method:'POST',body:new FormData(f)});if(r.ok)location.reload();}));</script> }
+@inject DoAnLTW.Services.IProductPricingService Pricing
+@{
+    ViewData["Title"] = "Sản phẩm yêu thích";
+    string ResolveImage(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return Url.Content("~/HinhAnh/tui1_1.png");
+        if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || path.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return path;
+        if (path.StartsWith("~")) return Url.Content(path);
+        if (path.StartsWith("/")) return Url.Content("~" + path);
+        return Url.Content("~/HinhAnh/" + path);
+    }
+}
+<div class="container py-5">
+    <h1 class="h3 mb-4">Sản phẩm yêu thích</h1>
+    @if (Model.Count == 0) { <p>Bạn chưa có sản phẩm yêu thích.</p> }
+    <div class="row g-3">
+        @foreach (var item in Model)
+        {
+            var bag = item.TuiXach!;
+            var image = bag.HinhAnhTuis.OrderByDescending(i => i.laAnhChinh).ThenBy(i => i.thuTu).FirstOrDefault()?.tenHinhAnh;
+            var price = Pricing.GetPrice(bag);
+            <div class="col-12 col-md-6 col-lg-4">
+                <article class="card h-100">
+                    <a asp-controller="Catalog" asp-action="Detail" asp-route-id="@bag.maTui" class="d-flex align-items-center justify-content-center bg-light p-3" style="height: 220px;">
+                        <img src="@ResolveImage(image)" alt="@bag.tenTui" class="img-fluid" style="max-height: 196px; object-fit: contain;" loading="lazy" decoding="async" />
+                    </a>
+                    <div class="card-body d-flex flex-column">
+                        <a asp-controller="Catalog" asp-action="Detail" asp-route-id="@bag.maTui" class="text-dark text-decoration-none">
+                            <h2 class="h5">@bag.tenTui</h2>
+                        </a>
+                        <p class="mb-3">
+                            <span class="text-danger fw-bold">@price.DonGiaApDung.ToString("N0") ₫</span>
+                            @if (price.SoTienGiam > 0)
+                            {
+                                <span class="text-muted text-decoration-line-through ms-2 small">@price.DonGiaGoc.ToString("N0") ₫</span>
+                            }
+                        </p>
+                        <div class="mt-auto d-flex flex-wrap gap-2">
+                            <form asp-controller="Cart" asp-action="Add" method="post" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="MaTui" value="@bag.maTui" /><input type="hidden" name="SoLuong" value="1" /><input type="hidden" name="returnUrl" value="/Wishlist" /><button class="btn btn-dark" disabled="@(bag.soLuong == 0)">Thêm vào giỏ</button></form>
+                            <form asp-action="Toggle" method="post" class="d-inline wishlist-remove">@Html.AntiForgeryToken()<input type="hidden" name="maTui" value="@bag.maTui" /><button type="submit" class="btn btn-outline-danger">Bỏ yêu thích</button></form>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+</div>
+@section Scripts {
+    <script>
+        document.querySelectorAll('.wishlist-remove').forEach(form => form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = form.querySelector('button[type="submit"]');
+            if (button) button.disabled = true;
+            try {
+                const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+                if (response.redirected || response.status === 401 || !response.headers.get('content-type')?.includes('application/json')) {
+                    location.href = '/Account/Login?returnUrl=' + encodeURIComponent(location.pathname + location.search);
+                    return;
+                }
+                const result = await response.json();
+                if (!response.ok || !result.ok) { alert(result.error || 'Không thể cập nhật yêu thích. Vui lòng thử lại.'); return; }
+                location.reload();
+            } catch { alert('Không thể kết nối. Vui lòng thử lại.'); }
+            finally { if (button) button.disabled = false; }
+        }));
+    </script>
+}
