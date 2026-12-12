@@ -108,33 +108,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             var orderTime = (timeProvider ?? TimeProvider.System).GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime;
             var code = request.MaGiamGia?.Trim().ToUpperInvariant();
             var isVip = await IsVipAsync(maKh, ct);
-            decimal codePercent = 0;
-            if (!string.IsNullOrEmpty(code))
-            {
-                if (isVip || selectedItems.Any(x => pricingService.GetPrice(x.TuiXach!, orderTime).SoTienGiam > 0))
-                    throw new InvalidOperationException("Mã giảm giá không cộng dồn với ưu đãi VIP hoặc khuyến mãi sản phẩm.");
-                if (code == BirthdayOffer.Code)
-                {
-                    var birthday = await db.KhachHangs.AsNoTracking().Where(x => x.maKH == maKh)
-                        .Select(x => x.ngaySinh).SingleOrDefaultAsync(ct);
-                    if (!BirthdayOffer.IsBirthdayMonth(birthday, orderTime))
-                        throw new InvalidOperationException("Mã SINHNHAT chỉ dùng trong tháng sinh nhật đã lưu trong hồ sơ.");
-                    var usedBirthday = await db.DonHangs.AnyAsync(x => x.maKH == maKh && x.maGiamGia == code
-                        && x.ngayDat.Year == orderTime.Year && x.trangThai != OrderStatus.DaHuy, ct);
-                    if (usedBirthday) throw new InvalidOperationException("Mã SINHNHAT đã được dùng trong năm nay.");
-                    codePercent = BirthdayOffer.Percent;
-                }
-                else
-                {
-                    var campaign = await db.KhuyenMais.AsNoTracking().SingleOrDefaultAsync(x => x.maGiamGia == code, ct);
-                    if (campaign == null || !campaign.trangThai || orderTime.Date < campaign.ngayBatDau.Date
-                        || orderTime.Date > campaign.ngayKetThuc.Date || await db.TuiXachs.AnyAsync(x => x.maKM == campaign.maKM, ct))
-                        throw new InvalidOperationException("Mã giảm giá không hợp lệ hoặc chưa đến thời gian sử dụng.");
-                    if (await db.DonHangs.AnyAsync(x => x.maKH == maKh && x.maGiamGia == code && x.trangThai != OrderStatus.DaHuy, ct))
-                        throw new InvalidOperationException("Mã giảm giá này đã được sử dụng.");
-                    codePercent = campaign.phanTramGiam;
-                }
-            }
+            var codePercent = await GetDiscountCodePercentAsync(code, maKh, isVip, selectedItems, orderTime, ct);
 
             order = new DonHang
             {
@@ -218,6 +192,47 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         }
 
         return Map(order);
+    }
+
+    private async Task<decimal> GetDiscountCodePercentAsync(
+        string? code, int maKh, bool isVip, IReadOnlyCollection<ChiTietGioHang> selectedItems,
+        DateTime orderTime, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(code))
+            return 0;
+
+        if (isVip || selectedItems.Any(x => pricingService.GetPrice(x.TuiXach!, orderTime).SoTienGiam > 0))
+            throw new InvalidOperationException("Mã giảm giá không cộng dồn với ưu đãi VIP hoặc khuyến mãi sản phẩm.");
+
+        if (code == BirthdayOffer.Code)
+        {
+            var birthday = await db.KhachHangs.AsNoTracking()
+                .Where(x => x.maKH == maKh)
+                .Select(x => x.ngaySinh)
+                .SingleOrDefaultAsync(ct);
+            if (!BirthdayOffer.IsBirthdayMonth(birthday, orderTime))
+                throw new InvalidOperationException("Mã SINHNHAT chỉ dùng trong tháng sinh nhật đã lưu trong hồ sơ.");
+
+            var usedBirthday = await db.DonHangs.AnyAsync(x => x.maKH == maKh && x.maGiamGia == code
+                && x.ngayDat.Year == orderTime.Year && x.trangThai != OrderStatus.DaHuy, ct);
+            if (usedBirthday)
+                throw new InvalidOperationException("Mã SINHNHAT đã được dùng trong năm nay.");
+
+            return BirthdayOffer.Percent;
+        }
+
+        var campaign = await db.KhuyenMais.AsNoTracking().SingleOrDefaultAsync(x => x.maGiamGia == code, ct);
+        if (campaign == null || !campaign.trangThai
+            || orderTime.Date < campaign.ngayBatDau.Date || orderTime.Date > campaign.ngayKetThuc.Date
+            || await db.TuiXachs.AnyAsync(x => x.maKM == campaign.maKM, ct))
+            throw new InvalidOperationException("Mã giảm giá không hợp lệ hoặc chưa đến thời gian sử dụng.");
+
+        var usedCampaign = await db.DonHangs.AnyAsync(x => x.maKH == maKh && x.maGiamGia == code
+            && x.trangThai != OrderStatus.DaHuy, ct);
+        if (usedCampaign)
+            throw new InvalidOperationException("Mã giảm giá này đã được sử dụng.");
+
+        return campaign.phanTramGiam;
     }
 
     public async Task<CheckoutViewModel> GetCheckoutDefaultsAsync(int maKh, IEnumerable<int> selectedMaTui, CancellationToken ct = default)

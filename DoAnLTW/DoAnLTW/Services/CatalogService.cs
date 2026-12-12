@@ -35,6 +35,34 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         return "/HinhAnh/" + path;
     }
 
+    private ProductCardItemViewModel BuildProductCard(TuiXach product, DateTime now)
+    {
+        var price = pricingService.GetPrice(product, now);
+        double phanTram = 0;
+        if (price.DonGiaGoc > 0 && price.SoTienGiam > 0)
+        {
+            phanTram = (double)Math.Round((price.SoTienGiam / price.DonGiaGoc) * 100);
+        }
+
+        var mainImg = ResolveImageUrl(product.HinhAnhTuis
+            .OrderByDescending(img => img.laAnhChinh)
+            .ThenBy(img => img.thuTu)
+            .FirstOrDefault()?.tenHinhAnh);
+
+        return new ProductCardItemViewModel(
+            product.maTui,
+            product.tenTui,
+            product.ThuongHieu?.tenThuongHieu ?? "",
+            product.LoaiTui?.tenLoai ?? "",
+            price.DonGiaGoc,
+            price.DonGiaApDung,
+            phanTram,
+            mainImg,
+            product.soLuong,
+            product.badge
+        );
+    }
+
     // 1. Lay danh sach san pham & bo loc
     public async Task<CatalogIndexViewModel> GetCatalogAsync(
         string? category,
@@ -112,33 +140,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
 
         var list = await query.ToListAsync(ct);
 
-        var productCards = list.Select(t =>
-        {
-            var price = pricingService.GetPrice(t, now);
-            double phanTram = 0;
-            if (price.DonGiaGoc > 0 && price.SoTienGiam > 0)
-            {
-                phanTram = (double)Math.Round((price.SoTienGiam / price.DonGiaGoc) * 100);
-            }
-
-            var mainImg = ResolveImageUrl(t.HinhAnhTuis
-                .OrderByDescending(img => img.laAnhChinh)
-                .ThenBy(img => img.thuTu)
-                .FirstOrDefault()?.tenHinhAnh);
-
-            return new ProductCardItemViewModel(
-                t.maTui,
-                t.tenTui,
-                t.ThuongHieu?.tenThuongHieu ?? "",
-                t.LoaiTui?.tenLoai ?? "",
-                price.DonGiaGoc,
-                price.DonGiaApDung,
-                phanTram,
-                mainImg,
-                t.soLuong,
-                t.badge
-            );
-        }).ToList();
+        var productCards = list.Select(productItem => BuildProductCard(productItem, now)).ToList();
 
         return new CatalogIndexViewModel
         {
@@ -196,33 +198,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Take(4)
             .ToListAsync(ct);
 
-        var relatedCards = relatedList.Select(t =>
-        {
-            var rPrice = pricingService.GetPrice(t, now);
-            double rPhanTram = 0;
-            if (rPrice.DonGiaGoc > 0 && rPrice.SoTienGiam > 0)
-            {
-                rPhanTram = (double)Math.Round((rPrice.SoTienGiam / rPrice.DonGiaGoc) * 100);
-            }
-
-            var rImg = ResolveImageUrl(t.HinhAnhTuis
-                .OrderByDescending(img => img.laAnhChinh)
-                .ThenBy(img => img.thuTu)
-                .FirstOrDefault()?.tenHinhAnh);
-
-            return new ProductCardItemViewModel(
-                t.maTui,
-                t.tenTui,
-                t.ThuongHieu?.tenThuongHieu ?? "",
-                t.LoaiTui?.tenLoai ?? "",
-                rPrice.DonGiaGoc,
-                rPrice.DonGiaApDung,
-                rPhanTram,
-                rImg,
-                t.soLuong,
-                t.badge
-            );
-        }).ToList();
+        var relatedCards = relatedList.Select(productItem => BuildProductCard(productItem, now)).ToList();
 
         return new ProductDetailViewModel
         {
@@ -264,33 +240,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
 
         var products = await query.ToListAsync(ct);
 
-        var productCards = products.Select(t =>
-        {
-            var price = pricingService.GetPrice(t, now);
-            double phanTram = 0;
-            if (price.DonGiaGoc > 0 && price.SoTienGiam > 0)
-            {
-                phanTram = (double)Math.Round((price.SoTienGiam / price.DonGiaGoc) * 100);
-            }
-
-            var mainImg = ResolveImageUrl(t.HinhAnhTuis
-                .OrderByDescending(img => img.laAnhChinh)
-                .ThenBy(img => img.thuTu)
-                .FirstOrDefault()?.tenHinhAnh);
-
-            return new ProductCardItemViewModel(
-                t.maTui,
-                t.tenTui,
-                t.ThuongHieu?.tenThuongHieu ?? "",
-                t.LoaiTui?.tenLoai ?? "",
-                price.DonGiaGoc,
-                price.DonGiaApDung,
-                phanTram,
-                mainImg,
-                t.soLuong,
-                t.badge
-            );
-        }).ToList();
+        var productCards = products.Select(productItem => BuildProductCard(productItem, now)).ToList();
 
         return new FlashSaleIndexViewModel
         {
