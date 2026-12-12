@@ -7,7 +7,7 @@ public static class ChatShopVocabulary
 {
     private static readonly string[] Names =
     [
-        "gio xach", "vi cam tay", "vi da", "vi mini", "vi nu", "vi nam", "vi dung the", "vi di tiec", "vi di lam",
+        "gio xach", "vi cam tay", "vi da", "vi dai", "vi mini", "vi nu", "vi nam", "vi dung the", "vi di tiec", "vi di lam",
         "bop da", "bop cam tay", "bop nu", "bop nam", "cap xach", "cap sach", "cap laptop",
         "bucket", "hobo", "satchel", "messenger", "crossbody", "duffel"
     ];
@@ -24,7 +24,7 @@ public static class ChatShopVocabulary
         // "ví" và "cặp" khi bỏ dấu có nhiều nghĩa; từ đứng một mình hoặc có tên hàng rõ mới được nhận.
         if (norm is "vi" or "bop" or "cap") return true;
         if (message.Contains("ví", StringComparison.OrdinalIgnoreCase) && !padded.Contains(" vi du ")
-            && Regex.IsMatch(padded, @"\bvi (?:cam tay|da|mini|nu|nam|dung the|di tiec|di lam|mau|gia|nao)\b")) return true;
+            && Regex.IsMatch(padded, @"\bvi (?:cam tay|da|dai|mini|nu|nam|dung the|di tiec|di lam|mau|gia|nao)\b")) return true;
         if (message.Contains("cặp", StringComparison.OrdinalIgnoreCase)
             && Regex.IsMatch(padded, @"\bcap (?:xach|sach|laptop|da|di hoc|di lam|mau|gia|nao)\b")) return true;
         return false;

@@ -37,6 +37,8 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
                 "my_orders" => await MyOrders(maKh.Value, ct),
                 "ask_order_code" => Answer("ask_order_code", "Bạn cho mình mã đơn, ví dụ DH05, để kiểm tra nhé. Bạn cũng có thể xem tất cả đơn hàng của mình.", false, [History], ["Đơn hàng của tôi"]),
                 "staff" => Answer("staff", "Mình sẽ chuyển bạn sang chat với nhân viên. Bạn bấm nút 'Chat với nhân viên' nhé.", true),
+                "cart" => Answer("cart", "Bạn có thể xem sản phẩm trong giỏ hàng tại trang Giỏ hàng. Mình chỉ hỗ trợ xem và hướng dẫn, không thay đổi giỏ hàng giúp bạn.", false, [Link("Xem giỏ hàng", "/Cart")]),
+                "catalog_types" => await CatalogTypes(ct),
                 "promotions" => await Promotions(false, ct),
                 "discount_code" => await Promotions(true, ct),
                 "vip" => Answer("vip", $"Bạn {(await orders.IsVipAsync(maKh.Value, ct) ? "đã là" : "chưa là")} khách VIP. VIP được giảm 5% khi thanh toán; ưu đãi này không cộng dồn với mã giảm giá. Quyền VIP do quản trị viên cấp.", false, [Link("Xem sản phẩm", "/Catalog")]),
@@ -88,10 +90,24 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
             : Answer("my_orders", "Đơn hàng gần đây của bạn:\n" + string.Join("\n", list.Select(x => $"{x.MaHienThi} — {x.ngayDat:dd/MM/yyyy} — {Safe(x.trangThai)} — {Money(x.tongTien)}")), false, [History], [$"Kiểm tra đơn {list[0].MaHienThi}"]);
     }
 
+    private async Task<ChatResponse> CatalogTypes(CancellationToken ct)
+    {
+        var names = await db.LoaiTuis.AsNoTracking().Where(x => x.TuiXachs.Any()).OrderBy(x => x.tenLoai)
+            .Select(x => x.tenLoai).Take(10).ToListAsync(ct);
+        var link = Link("Xem sản phẩm", "/Catalog");
+        if (names.Count == 0) return Answer("catalog_types", "Hiện mình chưa có dữ liệu loại sản phẩm để trả lời. Bạn xem danh mục sản phẩm hoặc chat với nhân viên nhé.", true, [link]);
+        var clutch = names.FirstOrDefault(x => VietnameseText.Normalize(x) == "clutch");
+        var hint = clutch == null ? "" : $" Trong đó {Safe(clutch, 40)} là dạng ví cầm tay, bạn có thể xem thử.";
+        return Answer("catalog_types", $"Shop chuyên bán túi xách; hiện chưa có dòng ví riêng trong danh mục. Các loại đang bán: {string.Join(", ", names.Select(x => Safe(x, 40)))}.{hint}", false, [link],
+            clutch == null ? null : [$"Xem {Safe(clutch, 40)}"]);
+    }
+
     private async Task<ChatResponse> Promotions(bool codes, CancellationToken ct)
     {
         var today = VietnamTime.Now.Date;
-        var campaigns = await db.KhuyenMais.AsNoTracking().Where(x => x.trangThai && x.ngayBatDau.Date <= today && x.ngayKetThuc.Date >= today)
+        var query = db.KhuyenMais.AsNoTracking().Where(x => x.trangThai && x.ngayBatDau.Date <= today && x.ngayKetThuc.Date >= today);
+        if (codes) query = query.Where(x => x.maGiamGia != null && x.maGiamGia.Trim() != "");
+        var campaigns = await query
             .OrderBy(x => x.ngayKetThuc).Take(5).ToListAsync(ct);
         var lines = campaigns.Select(x => $"{Safe(x.tenKM)}: giảm {x.phanTramGiam:0}%, đến {x.ngayKetThuc:dd/MM/yyyy}" + (string.IsNullOrWhiteSpace(x.maGiamGia) ? "" : $", mã {Safe(x.maGiamGia, 30)}"));
         if (codes)

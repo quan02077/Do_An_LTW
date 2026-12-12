@@ -9,7 +9,7 @@ public class ChatShopVocabularyTests
 {
     public static TheoryData<string> ShoppingNames => new()
     {
-        "ví cầm tay nữ", "ví cầm tay nam", "ví da nữ", "ví da nam", "ví mini màu đen",
+        "ví cầm tay nữ", "ví cầm tay nam", "ví da nữ", "ví da nam", "ví da", "ví nam", "ví dài nữ", "ví mini màu đen",
         "ví nữ giá rẻ", "ví nam đi làm", "ví đựng thẻ nhỏ", "ví đi tiệc", "ví đi làm",
         "bóp da nam", "bóp cầm tay nữ", "bóp nữ màu đỏ", "bóp nam giá rẻ", "bóp",
         "cặp xách đi làm", "cặp sách đi học", "cặp laptop 15 inch", "cặp da nam", "cặp",

@@ -23,6 +23,7 @@ public static class ChatBusinessRouter
             if (int.TryParse(digits, out id)) return new BusinessRoute("order_detail", id);
         }
         if (!negatedCancel && Has(padded, "huy don", "muon huy", "huy don hang")) return new("cancel_order");
+        if (Has(padded, "gio hang", "trong gio", "xem gio", "gio cua toi") && !Has(padded, "gio xach")) return new("cart");
         if (Has(padded, "gap nhan vien", "nhan vien tu van", "nguoi that", "tu van vien", "gap nguoi", "chu shop", "noi chuyen voi nguoi", "chat voi nhan vien")) return new("staff");
         if (Has(padded, "don hang cua toi", "don cua toi", "don gan day", "tra cuu don", "theo doi don", "don toi dat")) return new("my_orders");
         if (Has(padded, "kiem tra don", "don hang nao", "don hang dau")) return new("ask_order_code");
@@ -32,6 +33,8 @@ public static class ChatBusinessRouter
         if (Has(padded, "bao hanh")) return new("warranty");
         if (Has(padded, "doi tra", "tra hang", "hoan tien", "hoan hang")) return new("returns");
         if (Has(padded, "hotline", "lien he", "dia chi shop", "dia chi cua hang", "gio mo cua", "so dien thoai", "shop o dau", "cua hang o dau", "sdt", "so dt", "zalo", "fanpage")) return new("contact");
+        if ((message.Contains("ví", StringComparison.OrdinalIgnoreCase) || message.Contains("bóp", StringComparison.OrdinalIgnoreCase))
+            && Regex.IsMatch(norm, @"(?:^| )(?:co|ban|con) (?:vi|bop)(?: (?:khong|ko|k|ha|a|hong|chua|hok))?(?: (?:shop|ban|nhe|vay|a))?$")) return new("catalog_types");
         var product = Has(padded, "tui", "tote", "balo", "clutch", "deo cheo", "deo vai", "san pham");
         if (Has(padded, "giao hang", "phi ship", "ship", "freeship", "free ship", "van chuyen", "giao nhanh", "bao lau giao") && !product) return new("shipping");
         if (Has(padded, "khuyen mai", "dang giam gia", "flash sale", "uu dai", "sale") && !product) return new("promotions");

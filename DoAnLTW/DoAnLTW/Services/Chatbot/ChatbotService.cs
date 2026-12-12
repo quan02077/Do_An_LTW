@@ -54,7 +54,8 @@ public class ChatbotService(
             && ChatScopeGuard.HasExplicitProductRequest(message);
         var contextualOrderCode = scope?.Intent == ChatScopeIntent.NoContent && route?.Intent == "order_detail"
             && history.LastOrDefault()?.Role == "assistant";
-        if (!contextualOrderCode && !mixed && scope is not null && scope.Intent is ChatScopeIntent.PromptInjection or ChatScopeIntent.Complaint or ChatScopeIntent.NoContent or ChatScopeIntent.OffTopic)
+        var catalogQuestion = route?.Intent == "catalog_types" && !ChatScopeGuard.HasInjection(message);
+        if (!contextualOrderCode && !catalogQuestion && !mixed && scope is not null && scope.Intent is ChatScopeIntent.PromptInjection or ChatScopeIntent.Complaint or ChatScopeIntent.NoContent or ChatScopeIntent.OffTopic)
         {
             logger.LogInformation("Chatbot chặn theo phạm vi: {Intent}.", scope.Intent);
             return new ChatResponse(scope.Reply, "guard", [], scope.OfferStaff, null, [], ["Tư vấn túi tote", "Đơn hàng của tôi"]);

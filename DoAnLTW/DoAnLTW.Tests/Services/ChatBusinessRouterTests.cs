@@ -24,6 +24,13 @@ public class ChatBusinessRouterTests
     [InlineData("phí ship", "shipping", null)]
     [InlineData("đổi trả", "returns", null)]
     [InlineData("hotline", "contact", null)]
+    [InlineData("giỏ hàng của tôi", "cart", null)]
+    [InlineData("cho mình xem giỏ hàng", "cart", null)]
+    [InlineData("giỏ hàng có gì", "cart", null)]
+    [InlineData("shop có bán ví không", "catalog_types", null)]
+    [InlineData("có ví không", "catalog_types", null)]
+    [InlineData("bên bạn bán ví hả", "catalog_types", null)]
+    [InlineData("Có bóp không shop?", "catalog_types", null)]
     public void RoutesBusinessIntent(string message, string intent, int? orderId)
     {
         var route = ChatBusinessRouter.Route(message, []);
