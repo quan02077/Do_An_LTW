@@ -105,10 +105,16 @@ namespace DoAnLTW.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
         {
-            var result = await promotionService.DeleteAsync(id, cancellationToken);
-            if (!result)
+            try
             {
-                TempData["Error"] = "Không thể xóa khuyến mãi này!";
+                if (!await promotionService.DeleteAsync(id, cancellationToken))
+                {
+                    TempData["Error"] = "Không thể xóa khuyến mãi này!";
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
             }
             return RedirectToAction(nameof(Index));
         }

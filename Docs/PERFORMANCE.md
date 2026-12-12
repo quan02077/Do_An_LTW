@@ -12,8 +12,24 @@
 | Layout/view có `asp-append-version` | Gắn version theo nội dung vào URL tài nguyên tĩnh | Cho phép cache lâu mà cập nhật khi file đổi |
 | `DbContext_TuiXach.cs` | Index và CHECK constraint | Hỗ trợ truy vấn, bảo vệ dữ liệu |
 | Truy vấn đọc trong service/controller | `AsNoTracking` ở các đường đọc được áp dụng | Giảm tracking của EF Core |
+| `Services/ApiCacheService.cs`, `wwwroot/lib`, `wwwroot/font` | Bảng `ApiCache` (single-flight, stale-while-error, quota nguồn) + tự sinh VietQR ở server + proxy OSM/Nominatim + tệp cục bộ thay toàn bộ CDN | 0 request ra ngoài origin ở trình duyệt; giảm độ trễ lặp lại và chạy được khi mất mạng |
 
-Index khai báo tường minh bằng `HasIndex`: `BannerAnh.Khoa` (unique, lọc null), `DonHang(maKH, maGiamGia, ngayDat)`, `KhuyenMai.maGiamGia` (unique, lọc null), `TinNhan(maCTC, guiLuc)`, `NgayLe(Ngay, Ten)` (unique), `NgayLe.Nam`, `DanhGia(maKH, maTui)` (unique, mỗi khách một đánh giá cho mỗi sản phẩm), `DanhGia.maTui` (tra đánh giá theo sản phẩm). `YeuThich` dùng khóa chính ghép `(maKH, maTui)` nên không cần index riêng cho tra cứu theo khách. `NgayLe` ánh xạ bảng `NgayLeCache`. Thống kê Admin (`AdminStatsService`) và phân trang Catalog/Admin tổng hợp và `Skip/Take` ngay trong SQL; xem số đo phân trang ở cuối tài liệu.
+Index khai báo tường minh bằng `HasIndex`: `ApiCache.Khoa` (unique), `ApiCache(Nguon, HetHanLuc)`, `ApiCache(Nguon, LanTruyCapCuoi)`, `BannerAnh.Khoa` (unique, lọc null), `DonHang(maKH, maGiamGia, ngayDat)`, `KhuyenMai.maGiamGia` (unique, lọc null), `TinNhan(maCTC, guiLuc)`, `NgayLe(Ngay, Ten)` (unique), `NgayLe.Nam`, `DanhGia(maKH, maTui)` (unique, mỗi khách một đánh giá cho mỗi sản phẩm), `DanhGia.maTui` (tra đánh giá theo sản phẩm). `YeuThich` dùng khóa chính ghép `(maKH, maTui)` nên không cần index riêng cho tra cứu theo khách. `NgayLe` ánh xạ bảng `NgayLeCache`. Thống kê Admin (`AdminStatsService`) và phân trang Catalog/Admin tổng hợp và `Skip/Take` ngay trong SQL; xem số đo phân trang ở cuối tài liệu.
+
+## Đo giảm request ngoài và cache `ApiCache` (13/12/2026)
+
+Kiểm chứng trên ứng dụng chạy cổng `5470` với LocalDB `QL_TuiXach` và trình duyệt Orca (1280px & 390px):
+- Kiểm tra `performance.getEntriesByType('resource')` sau khi đưa Bootstrap 5.3.3, Bootstrap Icons 1.11.3, SweetAlert2 11.14.5, `@google/model-viewer` 3.5.0, Google Fonts (Josefin Sans, Oswald) và Inter về tệp cục bộ:
+  - `/` (Trang chủ): 55 tài nguyên, **0 request ngoài origin**
+  - `/Catalog`: 42 tài nguyên, **0 request ngoài origin**
+  - `/Catalog/Detail?id=1`: 37 tài nguyên, **0 request ngoài origin**
+  - `/Orders/Checkout?selected=1`: 44 tài nguyên, **0 request ngoài origin**
+  - `/Orders/Payment/1006`: 31 tài nguyên, **0 request ngoài origin** (ảnh QR từ `/Orders/PaymentQr/1006`, không gọi `img.vietqr.io`)
+  - `/Admin`: 32 tài nguyên, **0 request ngoài origin**
+- Độ trễ lần đầu (MISS → lưu `ApiCache`) so với lần sau (HIT từ `ApiCache`):
+  - `GET /Orders/PaymentQr/1006`: 73 ms → 12 ms (626 byte PNG)
+  - `GET /api/geo/tile/14/13050/7699.png` (upstream giả lập 60 ms): 204 ms (`X-Cache: MISS`) → 14 ms (`X-Cache: HIT`)
+  - `GET /api/geo/reverse?lat=10.7769&lon=106.7009` (upstream giả lập 60 ms): 130 ms (`X-Cache: MISS`) → 11 ms (`X-Cache: HIT`, làm tròn 4 chữ số thập phân)
 
 ## Số đo có nguồn
 

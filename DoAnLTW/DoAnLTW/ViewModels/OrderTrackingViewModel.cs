@@ -51,6 +51,9 @@ public class OrderTrackingResultViewModel
     public decimal TongTien { get; set; }
     public string? GhiChu { get; set; }
 
+    /// <summary>Hạn giữ hàng của đơn chuyển khoản chưa thanh toán (giờ Việt Nam); null nếu không áp dụng.</summary>
+    public DateTime? GiuHangDen { get; set; }
+
     public List<OrderTrackingItemViewModel> ChiTietDonHangs { get; set; } = [];
 
     // Thông tin phục vụ Stepper trạng thái đơn hàng

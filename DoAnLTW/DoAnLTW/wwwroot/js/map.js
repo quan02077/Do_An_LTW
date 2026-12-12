@@ -57,8 +57,10 @@
         const toaDo = readSavedCoords();
         map = L.map('map').setView(toaDo, 14);
 
-        const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19
+        const tileLayer = L.tileLayer('/api/geo/tile/{z}/{x}/{y}.png', {
+            minZoom: 5,
+            maxZoom: 18,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>'
         });
         let tileNoticeShown = false;
         tileLayer.on('tileerror', function () {
@@ -116,9 +118,20 @@
             }, GEOCODE_TIMEOUT_MS);
 
             try {
-                const url = `https://nominatim.openstreetmap.org/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&format=json&accept-language=vi`;
+                const url = `/api/geo/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
                 const res = await fetch(url, { signal: controller.signal });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
+                if (!res.ok) {
+                    let msg = 'Không tự lấy được địa chỉ từ bản đồ (mạng lỗi hoặc ngoại tuyến). Bạn vẫn có thể nhập địa chỉ trực tiếp.';
+                    try {
+                        const errData = await res.json();
+                        if (errData && typeof errData.error === 'string' && errData.error.trim()) {
+                            msg = errData.error.trim();
+                        }
+                    } catch (_) {}
+                    if (controller !== activeGeoController) return;
+                    setMapStatus(msg);
+                    return;
+                }
                 const data = await res.json();
                 if (controller !== activeGeoController) return;
                 if (data && typeof data.display_name === 'string' && data.display_name.trim() && oDiaChi) {
@@ -129,7 +142,7 @@
                 }
             } catch (err) {
                 if (err && err.name === 'AbortError' && !timedOut) return;
-                console.warn('Lỗi lấy địa chỉ từ Nominatim:', err);
+                console.warn('Lỗi lấy địa chỉ từ dịch vụ bản đồ:', err);
                 setMapStatus('Không tự lấy được địa chỉ từ bản đồ (mạng lỗi hoặc quá thời gian). Bạn vẫn có thể nhập địa chỉ trực tiếp.');
             } finally {
                 clearTimeout(timeoutId);

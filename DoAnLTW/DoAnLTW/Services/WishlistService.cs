@@ -27,6 +27,11 @@ public class WishlistService(DbContext_TuiXach db) : IWishlistService
         }
         else db.YeuThichs.Remove(item);
         try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException ex) when (ConcurrencyGuard.IsForeignKeyViolation(ex))
+        {
+            db.ChangeTracker.Clear();
+            return ServiceResult<WishlistToggle>.Fail("Sản phẩm không tồn tại.");
+        }
         catch (DbUpdateException) when (added != null)
         {
             db.Entry(added).State = EntityState.Detached;

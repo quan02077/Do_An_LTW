@@ -36,6 +36,14 @@ public class CheckoutViewModel
     [StringLength(30, ErrorMessage = "Mã giảm giá không quá 30 ký tự.")]
     [Display(Name = "Mã giảm giá")]
     public string? MaGiamGia { get; set; }
+
+    // khóa chống đặt trùng, sinh ở trang thanh toán: bấm đúp, F5 sau POST, hai tab... chỉ tạo đúng một đơn.
+    public Guid? KhoaDatHang { get; set; }
+
+    // tổng tạm tính và ưu đãi VIP khách ĐÃ THẤY trên trang thanh toán. Chỉ dùng để so sánh với giá tính lại trong
+    // giao dịch (không bao giờ dùng để tính tiền); lệch thì không đặt và hiện lại trang với số mới.
+    public decimal? TongTamTinhDaXem { get; set; }
+    public bool? DaXemUuDaiVip { get; set; }
 }
 
 public record OrderItemViewModel(
@@ -60,7 +68,8 @@ public record OrderViewModel(
     string SdtNguoiNhan = "",
     string PhuongThucThanhToan = "",
     string? GhiChu = null,
-    string TrangThaiThanhToan = PaymentStatus.ChuaThanhToan)
+    string TrangThaiThanhToan = PaymentStatus.ChuaThanhToan,
+    DateTime? GiuHangDen = null)
 {
     public string MaHienThi => $"DH{MaDonHang:D2}";
 
@@ -76,6 +85,7 @@ public record OrderViewModel(
         PhuongThucThanhToan = PhuongThucThanhToan,
         TrangThaiThanhToan = TrangThaiThanhToan,
         GhiChu = GhiChu,
+        GiuHangDen = GiuHangDen,
         ChiTietDonHangs = Items.Select(i => new OrderTrackingItemViewModel
         {
             MaTui = i.MaTui,
@@ -90,7 +100,7 @@ public record OrderViewModel(
 
 public record CheckoutPageViewModel(CartViewModel Cart, CheckoutViewModel Checkout, bool IsVip = false);
 
-public record PaymentViewModel(int MaDH, decimal TongTien)
+public record PaymentViewModel(int MaDH, decimal TongTien, DateTime? GiuHangDen = null)
 {
     public string MaHienThi => $"DH{MaDH:D2}";
     public string NoiDung => $"BASAU {MaHienThi}";

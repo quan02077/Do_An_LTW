@@ -16,7 +16,7 @@
     <form asp-action="Checkout" method="post" class="cart-layout checkout-layout"
           onsubmit="return confirm('Xác nhận đặt hàng với thông tin đã nhập?');">
         <div class="checkout-form">
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
             <span asp-validation-for="Checkout.SelectedMaTui" class="text-danger d-block mb-2"></span>
 
             @* danh sách sản phẩm đã chọn ở giỏ; server vẫn đối chiếu lại với giỏ thật trong CSDL *@
@@ -24,6 +24,10 @@
             {
                 <input type="hidden" name="Checkout.SelectedMaTui" value="@maTui" />
             }
+
+            <input type="hidden" asp-for="Checkout.KhoaDatHang" />
+            <input type="hidden" asp-for="Checkout.TongTamTinhDaXem" />
+            <input type="hidden" asp-for="Checkout.DaXemUuDaiVip" />
 
             <h2>Thông tin người nhận</h2>
             <div class="row g-3 mb-3">
@@ -102,6 +106,12 @@
             @foreach (var item in Model.Cart.Items)
             {
                 <div class="summary-line"><span>@item.TenTui × @item.SoLuong</span><strong>@item.ThanhTien.ToString("N0") đ</strong></div>
+                @if (item.VuotTonKho)
+                {
+                    <p class="small text-danger mb-2" role="alert">
+                        «@item.TenTui» @(item.TonKho <= 0 ? "đã hết hàng" : $"chỉ còn {item.TonKho}"). Vui lòng giảm số lượng hoặc bỏ sản phẩm này trong giỏ hàng trước khi đặt.
+                    </p>
+                }
             }
             <hr />
             <p class="small text-secondary">Tổng tạm tính; mã giảm giá được kiểm tra và trừ khi đặt hàng.</p>

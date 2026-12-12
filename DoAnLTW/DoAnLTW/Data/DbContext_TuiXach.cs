@@ -26,6 +26,7 @@ namespace DoAnLTW.Data
         public DbSet<TinNhan> TinNhans { get; set; }
         public DbSet<NgayLe> NgayLes { get; set; }
         public DbSet<BannerAnh> BannerAnhCaches { get; set; }
+        public DbSet<ApiCacheEntry> ApiCaches { get; set; }
         public DbSet<DanhGia> DanhGias { get; set; }
         public DbSet<YeuThich> YeuThichs { get; set; }
 
@@ -52,6 +53,19 @@ namespace DoAnLTW.Data
                 .HasIndex(d => new { d.maKH, d.maGiamGia, d.ngayDat });
             modelBuilder.Entity<KhuyenMai>()
                 .HasIndex(k => k.maGiamGia).IsUnique().HasFilter("[maGiamGia] IS NOT NULL");
+
+            // lưới an toàn cuối cho các luồng "kiểm tra rồi thêm": hai request song song không thể tạo trùng.
+            modelBuilder.Entity<TaiKhoan>().HasIndex(x => x.tenDangNhap).IsUnique();
+            modelBuilder.Entity<KhachHang>().HasIndex(x => x.email).IsUnique().HasFilter("[email] IS NOT NULL");
+            modelBuilder.Entity<LoaiTui>().HasIndex(x => x.tenLoai).IsUnique();
+            modelBuilder.Entity<ThuongHieu>().HasIndex(x => x.tenThuongHieu).IsUnique();
+            modelBuilder.Entity<DonHang>().HasIndex(x => x.khoaDatHang).IsUnique().HasFilter("[khoaDatHang] IS NOT NULL");
+
+            // lưới an toàn cuối: xóa loại/thương hiệu/sản phẩm đua với thao tác thêm KHÔNG được tự xóa dây chuyền sản phẩm
+            // mới hoặc dòng chi tiết đơn hàng (chứng từ bán hàng); CSDL từ chối bằng khóa ngoại thay vì mất dữ liệu.
+            modelBuilder.Entity<TuiXach>().HasOne(x => x.LoaiTui).WithMany(x => x.TuiXachs).HasForeignKey(x => x.maLoai).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<TuiXach>().HasOne(x => x.ThuongHieu).WithMany(x => x.TuiXachs).HasForeignKey(x => x.maThuongHieu).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<ChiTietDonHang>().HasOne(x => x.TuiXach).WithMany(x => x.ChiTietDonHangs).HasForeignKey(x => x.maTui).OnDelete(DeleteBehavior.Restrict);
 
             // tài khoản - khách hàng: 1-1
             modelBuilder.Entity<KhachHang>()
@@ -154,6 +168,16 @@ namespace DoAnLTW.Data
                 .IsUnique();
             modelBuilder.Entity<NgayLe>()
                 .HasIndex(n => n.Nam);
+
+            modelBuilder.Entity<ApiCacheEntry>()
+                .ToTable("ApiCache");
+            modelBuilder.Entity<ApiCacheEntry>()
+                .HasIndex(a => a.Khoa)
+                .IsUnique();
+            modelBuilder.Entity<ApiCacheEntry>()
+                .HasIndex(a => new { a.Nguon, a.HetHanLuc });
+            modelBuilder.Entity<ApiCacheEntry>()
+                .HasIndex(a => new { a.Nguon, a.LanTruyCapCuoi });
         }
 
         // ràng buộc CHECK ở tầng CSDL: lớp bảo vệ cuối cùng, kể cả khi code C# có lỗi

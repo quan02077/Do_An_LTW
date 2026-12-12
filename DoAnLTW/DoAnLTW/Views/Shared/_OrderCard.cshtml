@@ -12,6 +12,10 @@
     }
 }
 
+@{
+    var autoCancelled = Model.GhiChu != null && Model.GhiChu.Contains("Tự hủy do quá hạn thanh toán chuyển khoản");
+}
+
 <div class="order-result-card">
     <!-- Header -->
     <div class="order-result-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
@@ -46,7 +50,15 @@
         {
             <div class="alert alert-danger mb-0 d-flex align-items-center gap-2">
                 <i class="bi bi-x-circle-fill fs-5"></i>
-                <span>Đơn hàng đã bị hủy. Nếu có bất kỳ thắc mắc hoặc cần hoàn tiền, vui lòng liên hệ hotline hỗ trợ.</span>
+                <span>
+                    Đơn hàng đã bị hủy.
+                    @if (autoCancelled)
+                    {
+                        <strong>Lý do: tự hủy do quá hạn thanh toán chuyển khoản (hết thời gian giữ hàng).</strong>
+                        <a asp-controller="Cart" asp-action="Index">Đặt lại</a>
+                    }
+                    Nếu có bất kỳ thắc mắc hoặc cần hoàn tiền, vui lòng liên hệ hotline hỗ trợ.
+                </span>
             </div>
         }
         else
@@ -204,6 +216,18 @@
         @if (ViewData["ShowOrderActions"] is true && Model.TrangThai == OrderStatus.ChoDuyet &&
              Model.TrangThaiThanhToan == PaymentStatus.ChuaThanhToan)
         {
+            if (Model.GiuHangDen != null)
+            {
+                var giuDen = Model.GiuHangDen.Value;
+                var giuDenUtc = DateTime.SpecifyKind(giuDen.AddHours(-7), DateTimeKind.Utc).ToString("o");
+                <div class="alert alert-warning mt-3 mb-0" data-hold-until="@giuDenUtc" data-hold-for="@Model.MaDH">
+                    <div data-hold-live>Giữ hàng đến <strong>@giuDen.ToString("HH:mm dd/MM")</strong> (còn <strong data-hold-remaining role="timer" aria-live="off">--:--</strong>).</div>
+                    <div data-hold-expired role="alert" hidden>
+                        Đơn đã quá hạn giữ hàng và sắp được hủy tự động. Nếu bạn đã chuyển tiền, hãy liên hệ shop;
+                        nếu chưa, bạn có thể <a asp-controller="Cart" asp-action="Index">đặt lại đơn mới</a>.
+                    </div>
+                </div>
+            }
             <div class="mt-3 text-end pt-3 border-top">
                 @if (Model.PhuongThucThanhToan == PaymentMethod.ChuyenKhoan)
                 {

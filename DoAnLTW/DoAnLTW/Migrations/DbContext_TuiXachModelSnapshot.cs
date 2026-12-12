@@ -22,6 +22,57 @@ namespace DoAnLTW.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("DoAnLTW.Models.ApiCacheEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("DuLieu")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<DateTime?>("HetHanLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Khoa")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("KichThuoc")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LanTruyCapCuoi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Nguon")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("TaoLuc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Khoa")
+                        .IsUnique();
+
+                    b.HasIndex("Nguon", "HetHanLuc");
+
+                    b.HasIndex("Nguon", "LanTruyCapCuoi");
+
+                    b.ToTable("ApiCache", (string)null);
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.BannerAnh", b =>
                 {
                     b.Property<string>("Hash")
@@ -194,6 +245,9 @@ namespace DoAnLTW.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<Guid?>("khoaDatHang")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("maGiamGia")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
@@ -241,6 +295,10 @@ namespace DoAnLTW.Migrations
                         .HasDefaultValue("ChuaThanhToan");
 
                     b.HasKey("maDH");
+
+                    b.HasIndex("khoaDatHang")
+                        .IsUnique()
+                        .HasFilter("[khoaDatHang] IS NOT NULL");
 
                     b.HasIndex("maKH", "maGiamGia", "ngayDat");
 
@@ -343,6 +401,10 @@ namespace DoAnLTW.Migrations
 
                     b.HasKey("maKH");
 
+                    b.HasIndex("email")
+                        .IsUnique()
+                        .HasFilter("[email] IS NOT NULL");
+
                     b.HasIndex("maTK")
                         .IsUnique();
 
@@ -401,6 +463,9 @@ namespace DoAnLTW.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("maLoai");
+
+                    b.HasIndex("tenLoai")
+                        .IsUnique();
 
                     b.ToTable("LoaiTuis");
                 });
@@ -467,6 +532,9 @@ namespace DoAnLTW.Migrations
 
                     b.HasKey("maTK");
 
+                    b.HasIndex("tenDangNhap")
+                        .IsUnique();
+
                     b.ToTable("TaiKhoans");
                 });
 
@@ -484,6 +552,9 @@ namespace DoAnLTW.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("maThuongHieu");
+
+                    b.HasIndex("tenThuongHieu")
+                        .IsUnique();
 
                     b.ToTable("ThuongHieus");
                 });
@@ -535,6 +606,11 @@ namespace DoAnLTW.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("maTui"));
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("badge")
                         .HasMaxLength(50)
@@ -608,7 +684,7 @@ namespace DoAnLTW.Migrations
                     b.HasOne("DoAnLTW.Models.TuiXach", "TuiXach")
                         .WithMany("ChiTietDonHangs")
                         .HasForeignKey("maTui")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("DonHang");
@@ -734,13 +810,13 @@ namespace DoAnLTW.Migrations
                     b.HasOne("DoAnLTW.Models.LoaiTui", "LoaiTui")
                         .WithMany("TuiXachs")
                         .HasForeignKey("maLoai")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("DoAnLTW.Models.ThuongHieu", "ThuongHieu")
                         .WithMany("TuiXachs")
                         .HasForeignKey("maThuongHieu")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("KhuyenMai");

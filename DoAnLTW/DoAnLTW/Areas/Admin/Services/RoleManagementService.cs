@@ -36,7 +36,22 @@ public class RoleManagementService(DbContext_TuiXach db) : IRoleManagementServic
                         .Sum(d => (decimal?)d.tongTien) ?? 0m))
             .ToListAsync(ct);
 
-    public async Task SetStaffAsync(int id, bool staff, CancellationToken ct = default)
+    // hai Admin đổi quyền cùng một tài khoản: khóa theo tài khoản + giao dịch Serializable, người đến sau đọc lại trạng thái mới
+    // (thường nhận thông báo "không ở trạng thái có thể đổi quyền" thay vì ghi đè hoặc lỗi 500).
+    private Task RunAsync(int id, Func<Task> work, CancellationToken ct) =>
+        ConcurrencyGuard.RunSerializableAsync(db, async () =>
+        {
+            await ConcurrencyGuard.LockAccountAsync(db, id, ct);
+            await work();
+        }, "Tài khoản đang được cập nhật bởi người khác, vui lòng tải lại trang rồi thử lại.", ct: ct);
+
+    public Task SetStaffAsync(int id, bool staff, CancellationToken ct = default) =>
+        RunAsync(id, () => SetStaffCoreAsync(id, staff, ct), ct);
+
+    public Task SetVipAsync(int id, bool vip, CancellationToken ct = default) =>
+        RunAsync(id, () => SetVipCoreAsync(id, vip, ct), ct);
+
+    private async Task SetStaffCoreAsync(int id, bool staff, CancellationToken ct)
     {
         var account = await db.TaiKhoans.Include(x => x.KhachHang)
             .SingleOrDefaultAsync(x => x.maTK == id, ct)
@@ -59,7 +74,7 @@ public class RoleManagementService(DbContext_TuiXach db) : IRoleManagementServic
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task SetVipAsync(int id, bool vip, CancellationToken ct = default)
+    private async Task SetVipCoreAsync(int id, bool vip, CancellationToken ct)
     {
         var account = await db.TaiKhoans.Include(x => x.KhachHang)
             .SingleOrDefaultAsync(x => x.maTK == id, ct)

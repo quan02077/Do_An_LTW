@@ -89,7 +89,8 @@ flowchart LR
 - **Background Worker & Channels:** `System.Threading.Channels` kết hợp `IHostedService` (`OrderEmailQueue`) giúp gửi thư SMTP không làm chậm luồng thanh toán của khách.
 - **Email Service:** MailKit & MimeKit, bảo mật thông tin bằng `.env` và mã hóa chống XSS/Phishing bằng `WebUtility.HtmlEncode`.
 - **Giao tiếp Real-time:** SignalR WebSocket cho hỗ trợ chat khách - nhân viên (`SupportChatHub`) và cập nhật đơn hàng.
-- **Bản đồ số:** Leaflet OpenStreetMap ghim vị trí giao hàng chính xác, lưu tọa độ vào `localStorage`.
+- **Bản đồ số & lưu đệm API:** Leaflet OpenStreetMap kết hợp proxy phía server (`/api/geo/tile`, `/api/geo/reverse`), tự sinh VietQR chuẩn EMVCo NAPAS 247 ở server (`/Orders/PaymentQr/{maDH}`), và bảng `ApiCache` lưu đệm dữ liệu API ngoài có single-flight + stale-while-error.
+- **Chạy ngoại tuyến (Offline-ready):** Toàn bộ thư viện giao diện (Bootstrap 5.3.3, Bootstrap Icons 1.11.3, SweetAlert2, Leaflet, SignalR, model-viewer) và phông chữ (Josefin Sans, Oswald, Inter) đã được đặt cục bộ trong `wwwroot/lib` và `wwwroot/font`.
 - **Đồ họa 3D:** Google `<model-viewer>` hiển thị mô hình túi xoay 360° tương tác định dạng `.glb`.
 - **Kiến trúc Code Clean:** Chuẩn hóa hằng số `AppConstants`, tách biệt mã JavaScript (`hot-marquee.js`, `flashsale-banner.js`) và CSS (`site.css`).
 
@@ -125,6 +126,17 @@ Cần .NET SDK 8 cho ứng dụng, .NET SDK 10 khi chạy test, SQL Server hoặ
 - `run.bat`: chạy bản local trên máy; có thể mở `DoAnLTW/DoAnLTW.sln` trong Visual Studio.
 - `chay-lan.bat`/`chay-lan.ps1`: khởi chạy cho thiết bị cùng LAN; đọc địa chỉ IP/cổng do script in ra. Máy và điện thoại cần cùng mạng, firewall phải cho phép kết nối.
 - CLI: `dotnet run --project DoAnLTW/DoAnLTW/DoAnLTW.csproj`.
+- Giữ hàng cho đơn chuyển khoản chưa báo: mặc định 30 phút rồi đơn tự hủy và hoàn kho. Đổi bằng biến môi trường `Orders__BankTransferHoldMinutes` (số phút; `0` tắt tự hủy), không cần sửa `appsettings.json`.
+
+### Chạy ngoại tuyến (Offline)
+
+Ứng dụng vẫn chạy bình thường khi không có kết nối Internet sau khi CSDL đã được khởi tạo:
+- **Giao diện, biểu tượng, phông chữ, mô hình 3D:** toàn bộ nạp từ tệp cục bộ (`wwwroot/lib/`, `wwwroot/font/`), 0 request ra CDN ngoài.
+- **Thanh toán VietQR:** ảnh PNG mã QR chuẩn EMVCo NAPAS 247 được sinh trực tiếp ở server (`/Orders/PaymentQr/{maDH}`) và lưu vào bảng `ApiCache`, không phụ thuộc `img.vietqr.io`.
+- **Ngày lễ & banner khuyến mãi:** đọc từ bảng `NgayLeCache` và 29 ảnh seed trong `BannerAnhCache`.
+- **Bản đồ & địa chỉ Checkout:** các ô bản đồ và địa chỉ đã từng truy cập được phục vụ trực tiếp từ `ApiCache` (kể cả bản stale khi mất mạng); ô chưa lưu trả `204` và form luôn cho nhập địa chỉ thủ công.
+- **Chatbot tư vấn:** các tiêu chí đã lưu trong `ApiCache` vẫn trả lời bình thường; các yêu cầu khác tự chuyển sang chế độ gợi ý trực tiếp từ CSDL.
+- **Email SMTP:** xếp hàng bất đồng bộ qua `OrderEmailQueue`, không chặn đặt hàng khi ngoại tuyến.
 
 ## Vai trò và tài khoản demo
 
@@ -171,7 +183,7 @@ Các thư mục HTML tĩnh giai đoạn đầu đã được dọn khỏi cây h
 - Chưa có số đo hiệu năng được xác minh trên host Somee; các số đo PR và phiên làm việc của nhóm đều ở môi trường local, xem [PERFORMANCE.md](Docs/PERFORMANCE.md).
 - Nguồn và giấy phép của `wwwroot/models/model.glb` chưa được tài liệu trong repo xác nhận; nhóm cần kiểm tra trước khi phân phối ngoài phạm vi đồ án.
 - VietQR là luồng xác nhận thủ công như nêu trên.
-- Bộ test tự động (`dotnet test DoAnLTW/DoAnLTW.sln`) chạy ngày 13/12/2026: 986 đạt, 0 lỗi, 1 bỏ qua (ca đồng thời cần SQL Server thật), tổng 987. Kịch bản thiết bị thật, SMTP và SQL Server thật cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md).
+- Bộ test tự động (`dotnet test DoAnLTW/DoAnLTW.sln`) chạy ngày 13/12/2026: 1029 đạt, 0 lỗi, 33 bỏ qua (các ca đua cần SQL Server thật), tổng 1062; đặt `BASAU_TEST_SQLSERVER_MASTER` thì cả 1062 đều đạt. Kịch bản thiết bị thật và SMTP cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md). Chiến lược xử lý đồng thời: [ARCHITECTURE.md](Docs/ARCHITECTURE.md).
 
 Tài liệu API tương tác mở tại `/swagger` trong Development; xem [API.md](Docs/API.md) để bật bằng cấu hình khi cần.
 

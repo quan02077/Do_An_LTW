@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using DoAnLTW.ViewModels;
@@ -24,7 +26,8 @@ public class ChatbotService(
     ChatLlmGate gate,
     IOptions<ChatbotOptions> options,
     ILogger<ChatbotService> logger,
-    IChatBusinessService? business = null) : IChatbotService
+    IChatBusinessService? business = null,
+    IApiCacheService? apiCache = null) : IChatbotService
 {
     // quy tắc cố định, KHÔNG chứa dữ liệu của khách. Dữ liệu sản phẩm được thêm vào sau, trong khối có dấu phân cách.
     private const string SystemPrompt = """
@@ -89,9 +92,67 @@ public class ChatbotService(
         if (!search.ShowCards)
             return new ChatResponse(ChatScopeGuard.ReplyOffTopic, "guard", [], false, null, [], ["Tư vấn túi tote"]);
 
+        var cacheKey = apiCache is not null ? BuildAdvisoryCacheKey(search, o) : null;
+        if (apiCache is not null && cacheKey is not null)
+        {
+            var cached = await apiCache.GetCachedAsync(cacheKey, allowExpired: false, ct);
+            if (cached is not null)
+            {
+                var cachedReply = Encoding.UTF8.GetString(cached.Data).Trim();
+                if (cachedReply.Length > 0 && !ChatScopeGuard.IsUnsafeOutput(cachedReply) && IsGrounded(cachedReply, search))
+                {
+                    logger.LogInformation("Chatbot dùng câu tư vấn từ ApiCache ({Count} sản phẩm).", cards.Count);
+                    return WithPreface(new ChatResponse(cachedReply, "llm", cards), mixed);
+                }
+            }
+        }
+
         if (!modelClient.IsConfigured)
         {
             logger.LogInformation("Chưa có khóa API cho {Model}, dùng gợi ý từ CSDL.", modelClient.Name);
+            return WithPreface(Fallback(search, cards), mixed);
+        }
+
+        if (apiCache is not null && cacheKey is not null)
+        {
+            var stopwatch = Stopwatch.StartNew();
+            var outputBlocked = false;
+            var item = await apiCache.GetOrFetchAsync(
+                cacheKey,
+                ApiCacheSources.Llm,
+                TimeSpan.FromMinutes(20),
+                async token =>
+                {
+                    if (!gate.TryAcquire())
+                    {
+                        logger.LogInformation("Đã chạm hạn mức gọi AI nội bộ (phút/ngày), dùng gợi ý từ CSDL.");
+                        return null;
+                    }
+
+                    var raw = await modelClient.CompleteAsync(BuildMessages(search, o), token);
+                    if (ChatScopeGuard.IsUnsafeOutput(raw) || !IsGrounded(raw, search))
+                    {
+                        outputBlocked = true;
+                        logger.LogInformation("Chatbot output_blocked.");
+                        return null;
+                    }
+
+                    var cleaned = CleanReply(raw, o.MaxReplyChars);
+                    if (cleaned.Length == 0)
+                        throw new ChatModelException("Câu trả lời rỗng sau khi làm sạch.");
+
+                    logger.LogInformation("Chatbot {Model} trả lời trong {Ms} ms với {Count} sản phẩm.", modelClient.Name, stopwatch.ElapsedMilliseconds, cards.Count);
+                    return new ApiCacheFetchResult(Encoding.UTF8.GetBytes(cleaned), "text/plain; charset=utf-8");
+                },
+                ct);
+
+            if (!outputBlocked && item is not null)
+            {
+                var reply = Encoding.UTF8.GetString(item.Data).Trim();
+                if (reply.Length > 0)
+                    return WithPreface(new ChatResponse(reply, "llm", cards), mixed);
+            }
+
             return WithPreface(Fallback(search, cards), mixed);
         }
 
@@ -101,7 +162,7 @@ public class ChatbotService(
             return WithPreface(Fallback(search, cards), mixed);
         }
 
-        var stopwatch = Stopwatch.StartNew();
+        var directStopwatch = Stopwatch.StartNew();
         try
         {
             var raw = await modelClient.CompleteAsync(BuildMessages(search, o), ct);
@@ -113,19 +174,39 @@ public class ChatbotService(
             var reply = CleanReply(raw, o.MaxReplyChars);
             if (reply.Length == 0) throw new ChatModelException("Câu trả lời rỗng sau khi làm sạch.");
 
-            // không ghi nội dung câu hỏi vào log (riêng tư của khách), chỉ ghi số liệu vận hành
-            logger.LogInformation("Chatbot {Model} trả lời trong {Ms} ms với {Count} sản phẩm.", modelClient.Name, stopwatch.ElapsedMilliseconds, cards.Count);
+            logger.LogInformation("Chatbot {Model} trả lời trong {Ms} ms với {Count} sản phẩm.", modelClient.Name, directStopwatch.ElapsedMilliseconds, cards.Count);
 
-            // câu hỏi không liên quan tới mua túi (chào hỏi, ngoài chủ đề, tiêm lệnh): chỉ hiện lời đáp, không kèm thẻ lạc đề
             IReadOnlyList<ChatProductDto> shownCards = search.ShowCards ? cards : [];
             return WithPreface(new ChatResponse(reply, "llm", shownCards), mixed);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // mọi lỗi từ phía AI (kể cả lỗi bất ngờ) đều không được làm khách nhận trang lỗi
-            logger.LogWarning(ex, "Gọi AI thất bại sau {Ms} ms, dùng gợi ý từ CSDL.", stopwatch.ElapsedMilliseconds);
+            logger.LogWarning(ex, "Gọi AI thất bại sau {Ms} ms, dùng gợi ý từ CSDL.", directStopwatch.ElapsedMilliseconds);
             return WithPreface(Fallback(search, cards), mixed);
         }
+    }
+
+    internal static string BuildAdvisoryCacheKey(ChatSearchResult search, ChatbotOptions o)
+    {
+        var sb = new StringBuilder();
+        sb.Append("v1|").Append(o.MaxContextChars).Append('|').Append(o.MaxReplyChars).Append('|')
+          .Append(search.Exact ? '1' : '0').Append('|')
+          .Append(VietnameseText.CleanForPrompt(search.FilterSummary, 300)).Append('\n');
+        foreach (var p in search.Products)
+        {
+            sb.Append(p.MaTui).Append('|')
+              .Append(p.TenTui).Append('|')
+              .Append(p.TenLoai).Append('|')
+              .Append(p.TenThuongHieu).Append('|')
+              .Append(p.DonGia.ToString(CultureInfo.InvariantCulture)).Append('|')
+              .Append(p.GiaGoc.ToString(CultureInfo.InvariantCulture)).Append('|')
+              .Append(p.DangGiam ? p.PhanTramGiam : 0).Append('|')
+              .Append(p.SoLuong).Append('|')
+              .Append(ShouldShowBadge(p.Badge) ? p.Badge : string.Empty).Append('|')
+              .Append(p.MoTa ?? string.Empty).Append('\n');
+        }
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
+        return "llm:adv:" + Convert.ToHexString(hash)[..32].ToLowerInvariant();
     }
 
     private static List<ChatMessage> BuildMessages(ChatSearchResult search, ChatbotOptions o)

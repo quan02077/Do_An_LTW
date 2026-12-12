@@ -32,54 +32,85 @@ public class CartService(DbContext_TuiXach db, IProductPricingService pricingSer
                 x.soLuong,
                 gia.DonGiaApDung,
                 gia.DonGiaApDung * x.soLuong,
-                x.TuiXach.HinhAnhTuis.OrderBy(a => a.thuTu).FirstOrDefault()?.tenHinhAnh);
+                x.TuiXach.HinhAnhTuis.OrderBy(a => a.thuTu).FirstOrDefault()?.tenHinhAnh,
+                x.TuiXach.soLuong);
         }).ToList();
         return new CartViewModel(items, items.Sum(x => x.SoLuong), items.Sum(x => x.ThanhTien));
     }
 
+    private const string CartBusy = "Giỏ hàng đang được cập nhật ở nơi khác, vui lòng thử lại.";
+
     public async Task<CartViewModel> AddAsync(int maKh, AddCartItemViewModel request, CancellationToken ct = default)
     {
-        var product = await db.TuiXachs.FindAsync([request.MaTui], ct) ?? throw new KeyNotFoundException("Không tìm thấy túi xách.");
-        var cart = await GetOrCreateAsync(maKh, ct);
-        var item = await db.ChiTietGioHangs.FindAsync([cart.maGioHang, request.MaTui], ct);
-        var quantity = (item?.soLuong ?? 0) + request.SoLuong;
         EnsureValidQuantity(request.SoLuong);
-        EnsureValidQuantity(quantity);
-        if (quantity > product.soLuong) throw new InvalidOperationException("Số lượng vượt quá tồn kho.");
-        if (item is null)
+        // mọi thao tác ghi giỏ của cùng một khách xếp hàng theo khóa khách: hai request "thêm cùng sản phẩm" song song
+        // cộng dồn đủ (không mất cập nhật) và không vi phạm khóa chính ghép (maGioHang, maTui).
+        await ConcurrencyGuard.RunSerializableAsync(db, async () =>
         {
-            db.ChiTietGioHangs.Add(new ChiTietGioHang { maGioHang = cart.maGioHang, maTui = request.MaTui, soLuong = request.SoLuong });
-        }
-        else
-        {
-            item.soLuong = quantity;
-        }
-        await db.SaveChangesAsync(ct);
+            await ConcurrencyGuard.LockCustomerAsync(db, maKh, ct);
+            var product = await db.TuiXachs.FindAsync([request.MaTui], ct) ?? throw new KeyNotFoundException("Không tìm thấy túi xách.");
+            var cart = await GetOrCreateAsync(maKh, ct);
+            var item = await db.ChiTietGioHangs.FindAsync([cart.maGioHang, request.MaTui], ct);
+            var quantity = (item?.soLuong ?? 0) + request.SoLuong;
+            EnsureValidQuantity(quantity);
+            if (quantity > product.soLuong) throw new InvalidOperationException("Số lượng vượt quá tồn kho.");
+            if (item is null)
+            {
+                db.ChiTietGioHangs.Add(new ChiTietGioHang { maGioHang = cart.maGioHang, maTui = request.MaTui, soLuong = request.SoLuong });
+            }
+            else
+            {
+                item.soLuong = quantity;
+            }
+            await SaveCartAsync(ct);
+        }, CartBusy, ct: ct);
         return await GetAsync(maKh, ct);
     }
 
     public async Task<CartViewModel> UpdateAsync(int maKh, int maTui, UpdateCartItemViewModel request, CancellationToken ct = default)
     {
         EnsureValidQuantity(request.SoLuong);
-        var cart = await GetOrCreateAsync(maKh, ct);
-        var item = await db.ChiTietGioHangs.FindAsync([cart.maGioHang, maTui], ct) ?? throw new KeyNotFoundException("Sản phẩm không có trong giỏ.");
-        var product = await db.TuiXachs.FindAsync([maTui], ct) ?? throw new KeyNotFoundException("Không tìm thấy túi xách.");
-        if (request.SoLuong > product.soLuong) throw new InvalidOperationException("Số lượng vượt quá tồn kho.");
-        item.soLuong = request.SoLuong;
-        await db.SaveChangesAsync(ct);
+        await ConcurrencyGuard.RunSerializableAsync(db, async () =>
+        {
+            await ConcurrencyGuard.LockCustomerAsync(db, maKh, ct);
+            var cart = await GetOrCreateAsync(maKh, ct);
+            var item = await db.ChiTietGioHangs.FindAsync([cart.maGioHang, maTui], ct) ?? throw new KeyNotFoundException("Sản phẩm không có trong giỏ.");
+            var product = await db.TuiXachs.FindAsync([maTui], ct) ?? throw new KeyNotFoundException("Không tìm thấy túi xách.");
+            if (request.SoLuong > product.soLuong) throw new InvalidOperationException("Số lượng vượt quá tồn kho.");
+            item.soLuong = request.SoLuong;
+            await SaveCartAsync(ct);
+        }, CartBusy, ct: ct);
         return await GetAsync(maKh, ct);
     }
 
     public async Task<CartViewModel> RemoveAsync(int maKh, int maTui, CancellationToken ct = default)
     {
-        var cart = await GetOrCreateAsync(maKh, ct);
-        var item = await db.ChiTietGioHangs.FindAsync([cart.maGioHang, maTui], ct);
-        if (item is not null)
+        await ConcurrencyGuard.RunSerializableAsync(db, async () =>
         {
-            db.ChiTietGioHangs.Remove(item);
+            await ConcurrencyGuard.LockCustomerAsync(db, maKh, ct);
+            var cart = await GetOrCreateAsync(maKh, ct);
+            var item = await db.ChiTietGioHangs.FindAsync([cart.maGioHang, maTui], ct);
+            if (item is not null)
+            {
+                db.ChiTietGioHangs.Remove(item);
+                await SaveCartAsync(ct);
+            }
+        }, CartBusy, ct: ct);
+        return await GetAsync(maKh, ct);
+    }
+
+    // sản phẩm bị Admin xóa đúng lúc khách thêm vào giỏ: khóa ngoại chặn dòng mồ côi, báo như "không tìm thấy".
+    private async Task SaveCartAsync(CancellationToken ct)
+    {
+        try
+        {
             await db.SaveChangesAsync(ct);
         }
-        return await GetAsync(maKh, ct);
+        catch (DbUpdateException ex) when (ConcurrencyGuard.IsForeignKeyViolation(ex))
+        {
+            db.ChangeTracker.Clear();
+            throw new KeyNotFoundException("Sản phẩm vừa bị gỡ khỏi cửa hàng.");
+        }
     }
 
     // giới hạn trùng với [Range(1, 99)] trong ViewModel.
@@ -101,7 +132,16 @@ public class CartService(DbContext_TuiXach db, IProductPricingService pricingSer
 
         cart = new GioHang { maKH = maKh };
         db.GioHangs.Add(cart);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ConcurrencyGuard.IsDuplicateKey(ex))
+        {
+            // hai request đầu tiên của khách cùng tạo giỏ: chỉ số duy nhất theo khách chặn bản thứ hai, dùng giỏ đã có.
+            db.Entry(cart).State = EntityState.Detached;
+            cart = await db.GioHangs.SingleAsync(x => x.maKH == maKh, ct);
+        }
         return cart;
     }
 }
