@@ -176,6 +176,103 @@ public class DataIntegrityRaceSqlServerTests
     }
 
     [SqlServerFact]
+    public async Task Promotion_UpdateAndDeleteRacingCheckout_NoConcurrencyError_StockPreserved()
+    {
+        await using var env = await SqlServerRaceDb.CreateAsync();
+        for (var round = 0; round < Rounds; round++)
+        {
+            var product = await env.AddProductAsync(stock: 10);
+            var c1 = await env.AddCustomerAsync();
+            var c2 = await env.AddCustomerAsync();
+            await env.AddToCartAsync(c1, product, 2);
+            await env.AddToCartAsync(c2, product, 3);
+
+            int maKm;
+            await using (var setup = env.NewContext())
+            {
+                var km = new KhuyenMai
+                {
+                    tenKM = $"Sale {round}", phanTramGiam = 10, trangThai = true,
+                    ngayBatDau = DateTime.Today.AddDays(-1), ngayKetThuc = DateTime.Today.AddDays(5)
+                };
+                setup.KhuyenMais.Add(km);
+                await setup.SaveChangesAsync();
+                maKm = km.maKM;
+            }
+
+            var updateRace = await SqlServerRaceDb.RaceAsync<Exception?>(
+                async () => (await env.CheckoutAsync(c1, SqlServerRaceDb.Request([product]))).Error,
+                async () =>
+                {
+                    await using var ctx = env.NewContext();
+                    try
+                    {
+                        await new PromotionService(ctx).UpdateAsync(maKm, new PromotionFormViewModel
+                        {
+                            TenKM = $"Sale {round}", PhanTramGiam = 15, TrangThai = true,
+                            NgayBatDau = DateTime.Today.AddDays(-1), NgayKetThuc = DateTime.Today.AddDays(5),
+                            SelectedMaTui = [product]
+                        });
+                        return null;
+                    }
+                    catch (Exception e) { return e; }
+                });
+            Assert.All(updateRace, err => Assert.Null(err));
+
+            var deleteRace = await SqlServerRaceDb.RaceAsync<Exception?>(
+                async () => (await env.CheckoutAsync(c2, SqlServerRaceDb.Request([product]))).Error,
+                async () =>
+                {
+                    await using var ctx = env.NewContext();
+                    try { await new PromotionService(ctx).DeleteAsync(maKm); return null; }
+                    catch (Exception e) { return e; }
+                });
+            Assert.All(deleteRace, err => Assert.Null(err));
+
+            Assert.Equal(5, await env.StockAsync(product));
+            await using var verify = env.NewContext();
+            Assert.Null((await verify.TuiXachs.AsNoTracking().SingleAsync(x => x.maTui == product)).maKM);
+        }
+    }
+
+    [SqlServerFact]
+    public async Task Promotion_TwoAdminsDeleteSamePromotion_NoServerError()
+    {
+        await using var env = await SqlServerRaceDb.CreateAsync();
+        for (var round = 0; round < Rounds; round++)
+        {
+            var product = await env.AddProductAsync(stock: 5);
+            int maKm;
+            await using (var setup = env.NewContext())
+            {
+                var km = new KhuyenMai
+                {
+                    tenKM = $"Del {round}", phanTramGiam = 10, trangThai = true,
+                    ngayBatDau = DateTime.Today, ngayKetThuc = DateTime.Today.AddDays(5)
+                };
+                setup.KhuyenMais.Add(km);
+                await setup.SaveChangesAsync();
+                maKm = km.maKM;
+                var bag = await setup.TuiXachs.SingleAsync(x => x.maTui == product);
+                bag.maKM = maKm;
+                await setup.SaveChangesAsync();
+            }
+
+            async Task<(bool Deleted, Exception? Error)> Delete()
+            {
+                await using var ctx = env.NewContext();
+                try { return (await new PromotionService(ctx).DeleteAsync(maKm), null); }
+                catch (Exception e) { return (false, e); }
+            }
+
+            var results = await SqlServerRaceDb.RaceAsync(Delete, Delete);
+            Assert.All(results, r => Assert.Null(r.Error));
+            Assert.Single(results, r => r.Deleted);
+            Assert.Single(results, r => !r.Deleted);
+        }
+    }
+
+    [SqlServerFact]
     public async Task SupportChat_FirstMessagesInParallel_OneConversation_NoMessageLost()
     {
         await using var env = await SqlServerRaceDb.CreateAsync();

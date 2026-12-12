@@ -111,6 +111,12 @@ internal static class ConcurrencyGuard
     public static Task LockOrderAsync(DbContext_TuiXach db, int maDh, CancellationToken ct) =>
         AppLockAsync(db, $"basau:order:{maDh}", ct);
 
+    public static Task LockPromotionAsync(DbContext_TuiXach db, int maKm, CancellationToken ct) =>
+        AppLockAsync(db, $"basau:promotion:{maKm}", ct);
+
+    public static Task LockPromotionCodeAsync(DbContext_TuiXach db, string code, CancellationToken ct) =>
+        AppLockAsync(db, $"basau:promotion-code:{code}", ct);
+
     public static async Task LockProductsAsync(DbContext_TuiXach db, IEnumerable<int> maTuis, CancellationToken ct)
     {
         if (!db.Database.IsSqlServer()) return;

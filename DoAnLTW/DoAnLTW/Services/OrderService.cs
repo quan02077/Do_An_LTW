@@ -330,6 +330,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         var expired = 0;
         foreach (var maDh in candidateIds)
         {
+            db.ChangeTracker.Clear();
             try
             {
                 // mỗi đơn một giao dịch riêng: khóa đơn rồi KIỂM LẠI trạng thái; ai nhận được đơn trước (khách hủy,
