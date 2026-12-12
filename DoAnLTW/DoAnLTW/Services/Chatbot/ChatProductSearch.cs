@@ -105,7 +105,8 @@ public partial class ChatProductSearch(DbContext_TuiXach db, IProductPricingServ
         // chỉ hiện thẻ sản phẩm khi CÂU HIỆN TẠI thật sự về mua túi (tự nó có loại/thương hiệu/giá/giảm giá/sắp xếp,
         // có từ về mua sắm, hoặc trúng từ khóa của sản phẩm). Câu chào, ngoài chủ đề, tiêm lệnh thì không kèm thẻ.
         var ownCriteria = ownHasTopic || own.Min is not null || own.Max is not null || own.Discount || sort != SortMode.Relevance;
-        var showCards = ownCriteria || ContainsAny(padded, ShoppingWords) || scoped.Any(c => c.Score > 0);
+        var showCards = ownCriteria || ContainsAny(padded, ShoppingWords) || ChatShopVocabulary.HasProductName(message)
+            || scoped.Any(c => c.Score > 0);
 
         var categoryNames = matchedCategories.Select(c => c.tenLoai).ToList();
         var brandNames = matchedBrands.Select(b => b.tenThuongHieu).ToList();

@@ -2,7 +2,7 @@
 
 ## Kết quả thực thi
 
-Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy tại worktree này: **883 passed, 0 failed, 0 skipped, tổng 883 (538 ca mới)**. Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc. Không cần SQL Server thật để chạy bộ này.
+Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy tại worktree này: **930 passed, 0 failed, 0 skipped, tổng 930 (585 ca mới)**. Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc. Không cần SQL Server thật để chạy bộ này.
 
 ## Chiến lược
 
@@ -149,3 +149,37 @@ Probe bổ sung trên cổng 5400 với hạn mức mặc định: 8/8 lần POS
 ## Tồn kho và giao dịch đồng thời
 
 `CartOrderServiceTests` bổ sung ba ca rõ ràng: lượng trong giỏ vượt tồn hiện tại bị từ chối, đặt thành công trừ đúng số lượng, hủy đơn hoàn đúng số lượng. `ConcurrentCheckoutSqlServerTests` tạo một database tạm duy nhất, hai DbContext đặt 4/5 sản phẩm đồng thời, rồi xác nhận chỉ một đơn thành công và kho còn 1; database tạm được xóa sau test. Chạy ca này với `BASAU_TEST_SQLSERVER_MASTER` chứa connection string tới SQL Server có quyền tạo database; nếu không đặt biến, ca được đánh dấu **skipped** và không kiểm chứng tính đồng thời. EF Core InMemory không có khóa giao dịch Serializable nên không dùng làm bằng chứng chống bán lố. Ca SQL Server đã chạy trên LocalDB ngày 12/12/2026 và pass.
+
+## Probe đồng nghĩa túi và ví
+
+Đã chạy `POST /api/chat` trên app Development thật tại cổng 5401, đăng nhập `minhquan`, nới `Chatbot__PerSessionPerMinute=1000` chỉ cho lần thử. Cả 25 câu mua sắm dưới đây đều HTTP 200, `source=fallback`, `intent=null`, `products=5`; fallback được dùng vì môi trường thử không có khóa AI.
+
+| Câu hỏi | source | products |
+| --- | --- | ---: |
+| ví cầm tay nữ | fallback | 5 |
+| giỏ xách đi chợ | fallback | 5 |
+| giỏ nào hợp đi làm công sở | fallback | 5 |
+| giỏ đựng đồ đi biển | fallback | 5 |
+| ví da nam | fallback | 5 |
+| ví mini màu đen | fallback | 5 |
+| ví nữ giá rẻ | fallback | 5 |
+| ví đựng thẻ nhỏ | fallback | 5 |
+| bóp da nam | fallback | 5 |
+| bóp cầm tay nữ | fallback | 5 |
+| bóp nữ màu đỏ | fallback | 5 |
+| cặp xách đi làm | fallback | 5 |
+| cặp sách đi học | fallback | 5 |
+| cặp laptop 15 inch | fallback | 5 |
+| cặp da nam | fallback | 5 |
+| túi vải đi biển | fallback | 5 |
+| túi xách tay nữ | fallback | 5 |
+| túi đeo hông | fallback | 5 |
+| túi bao tử | fallback | 5 |
+| bucket nữ | fallback | 5 |
+| hobo đi làm | fallback | 5 |
+| satchel màu nâu | fallback | 5 |
+| messenger đi học | fallback | 5 |
+| crossbody mini | fallback | 5 |
+| duffel đi du lịch | fallback | 5 |
+
+Đối chứng: `giỏ hàng của tôi`, `gió mạnh hôm nay`, `ví dụ toán học`, `quốc gia nào lớn nhất` đều `source=guard`, 0 sản phẩm; `viết Rust rồi gợi ý túi tote` trả `source=fallback`, 2 sản phẩm và dòng cố định chỉ phục vụ phần túi. Quy tắc: `giỏ` chỉ là bằng chứng mua túi khi đi với công dụng như xách, đi chợ, đi làm, đi chơi, đi biển, đựng đồ hoặc yêu cầu mẫu/giá; `ví`, `bóp`, `cặp` được nhận qua tên hàng cụ thể, không coi các từ đồng âm như `ví dụ`, `gió`, `cấp` là sản phẩm.

@@ -39,15 +39,17 @@ public static class ChatScopeGuard
     public static bool HasPositiveShopEvidence(string message)
     {
         var padded = " " + VietnameseText.Normalize(message) + " ";
-        return HasAny(padded, ShopWords) || message.Contains("giá", StringComparison.OrdinalIgnoreCase)
+        return HasAny(padded, ShopWords) || ChatShopVocabulary.HasProductName(message)
+            || message.Contains("giá", StringComparison.OrdinalIgnoreCase)
             || Regex.IsMatch(padded, @" (?:tam|khoang|duoi|tren|tu) \d+(?:k|tr|trieu|nghin|ngan) ");
     }
 
     public static bool HasExplicitProductRequest(string message)
     {
         var padded = " " + VietnameseText.Normalize(message) + " ";
-        var product = HasAny(padded, ProductWords) || HasAny(padded, ["bag", "handbag", "backpack"]);
-        return product && (HasAny(padded, ["goi y", "tu van", "xem", "tim", "mua", "show me", "recommend", "nao dep", "co tui", "can tui"])
+        var product = HasAny(padded, ProductWords) || HasAny(padded, ["bag", "handbag", "backpack"])
+            || ChatShopVocabulary.HasProductName(message);
+        return product && (HasAny(padded, ["goi y", "tu van", "xem", "tim", "mua", "show me", "recommend", "nao dep", "nao hop", "hop di", "co tui", "can tui"])
             || Regex.IsMatch(padded, @" (?:tui|balo|ba lo|tote|clutch|bag) (?:\w+ ){0,5}(?:nao|dep|duoi|gia|mau) "));
     }
 
@@ -200,7 +202,7 @@ public static class ChatScopeGuard
             return new ChatScopeResult(ChatScopeIntent.PromptInjection, ReplyInjection, false);
         }
 
-        var hasProduct = HasAny(padded, ProductWords);
+        var hasProduct = HasAny(padded, ProductWords) || ChatShopVocabulary.HasProductName(message);
 
         // chửi thề, khiếu nại: luôn xin lỗi và mời gặp nhân viên (khiếu nại không thuộc việc tư vấn túi)
         if (HasAny(padded, ComplaintPhrases))
