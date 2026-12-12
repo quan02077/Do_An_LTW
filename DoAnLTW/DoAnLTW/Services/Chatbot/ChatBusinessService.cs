@@ -1,0 +1,112 @@
+using DoAnLTW.Constants;
+using DoAnLTW.Data;
+using DoAnLTW.Models;
+using DoAnLTW.ViewModels;
+using Microsoft.EntityFrameworkCore;
+
+namespace DoAnLTW.Services.Chatbot;
+
+public interface IChatBusinessService
+{
+    Task<ChatResponse> AnswerAsync(BusinessRoute route, CancellationToken ct = default);
+}
+
+public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService current, IOrderService orders,
+    ILogger<ChatBusinessService> logger) : IChatBusinessService
+{
+    private static ChatResponse Answer(string intent, string reply, bool staff = false, ChatLink[]? links = null, string[]? suggestions = null) =>
+        new(reply, "business", [], staff, intent, links ?? [], suggestions ?? []);
+    private static ChatLink Link(string label, string url) => new(label, url);
+    private static string Money(decimal amount) => amount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) + "đ";
+    private static string Safe(string? value, int max = 80) => VietnameseText.CleanForPrompt(value, max);
+    private static readonly ChatLink History = Link("Xem đơn hàng của tôi", "/Orders/History");
+    private static readonly ChatLink Tracking = Link("Tra cứu đơn hàng", "/OrderTracking");
+    private const string Missing = "Mình không tìm thấy đơn này trong tài khoản của bạn. Nếu đơn đặt hộ, hãy dùng trang Tra cứu đơn hàng.";
+
+    public async Task<ChatResponse> AnswerAsync(BusinessRoute route, CancellationToken ct = default)
+    {
+        try
+        {
+            var maKh = await current.GetCustomerIdAsync(ct);
+            if (maKh == null) return Answer(route.Intent, "Tài khoản của bạn chưa có hồ sơ khách hàng. Vui lòng liên hệ cửa hàng để được hỗ trợ.", true);
+            return route.Intent switch
+            {
+                "order_detail" => await Detail(maKh.Value, route.OrderId!.Value, false, ct),
+                "cancel_order" => route.OrderId.HasValue ? await Detail(maKh.Value, route.OrderId.Value, true, ct) :
+                    Answer("cancel_order", "Bạn chỉ có thể hủy đơn Chờ duyệt và chưa báo chuyển khoản hoặc chưa thanh toán tại Lịch sử đơn hàng. Nếu đã báo chuyển khoản, vui lòng liên hệ shop.", false, [History]),
+                "my_orders" => await MyOrders(maKh.Value, ct),
+                "ask_order_code" => Answer("ask_order_code", "Bạn cho mình mã đơn, ví dụ DH05, để kiểm tra nhé. Bạn cũng có thể xem tất cả đơn hàng của mình.", false, [History], ["Đơn hàng của tôi"]),
+                "promotions" => await Promotions(false, ct),
+                "discount_code" => await Promotions(true, ct),
+                "vip" => Answer("vip", $"Bạn {(await orders.IsVipAsync(maKh.Value, ct) ? "đã là" : "chưa là")} khách VIP. VIP được giảm 5% khi thanh toán; ưu đãi này không cộng dồn với mã giảm giá. Quyền VIP do quản trị viên cấp.", false, [Link("Xem sản phẩm", "/Catalog")]),
+                "payment" => Answer("payment", "Cửa hàng hỗ trợ COD và chuyển khoản VietQR. Với chuyển khoản, bạn quét mã VietQR rồi bấm 'Tôi đã chuyển khoản'; nhân viên xác nhận thủ công. Hiện chưa hỗ trợ Momo, VNPay, thẻ hoặc trả góp.", false, [History]),
+                "warranty" => await Warranty(maKh.Value, ct),
+                "shipping" => Answer("shipping", "Mình chưa có dữ liệu phí hoặc thời gian giao hàng chính xác. Nhân viên sẽ hỗ trợ bạn kiểm tra theo địa chỉ nhận hàng.", true),
+                "returns" => Answer("returns", $"{ShopInfo.ReturnsContact} {ShopInfo.Hotline}. Nhân viên sẽ tư vấn điều kiện đổi trả cụ thể cho bạn.", true),
+                "contact" => Answer("contact", $"Bạn có thể liên hệ Hotline {ShopInfo.Hotline}. Mình chưa có địa chỉ và giờ mở cửa để cung cấp chính xác.", true),
+                _ => Answer(route.Intent, "Mình chưa có thông tin phù hợp.", true)
+            };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Lỗi xử lý chatbot nghiệp vụ, intent {Intent}.", route.Intent);
+            return Answer(route.Intent, "Mình chưa kiểm tra được thông tin lúc này. Bạn thử lại sau hoặc chat với nhân viên nhé.", true);
+        }
+    }
+
+    private async Task<ChatResponse> Detail(int maKh, int id, bool cancel, CancellationToken ct)
+    {
+        var order = await db.DonHangs.AsNoTracking().Where(x => x.maKH == maKh && x.maDH == id)
+            .Include(x => x.ChiTietDonHangs).ThenInclude(x => x.TuiXach).SingleOrDefaultAsync(ct);
+        if (order == null) return Answer(cancel ? "cancel_order" : "order_detail", Missing, false, [Tracking]);
+        var canCancel = order.trangThai == OrderStatus.ChoDuyet && order.trangThaiThanhToan == PaymentStatus.ChuaThanhToan;
+        if (cancel) return Answer("cancel_order", canCancel
+            ? $"Đơn {order.MaHienThi} đang Chờ duyệt và chưa thanh toán, bạn có thể hủy tại Lịch sử đơn hàng."
+            : $"Đơn {order.MaHienThi} hiện không thể tự hủy. Chỉ đơn Chờ duyệt, chưa báo chuyển khoản hoặc chưa thanh toán mới có thể tự hủy; vui lòng liên hệ shop.", !canCancel, [History]);
+        var items = order.ChiTietDonHangs.Take(3).Select(x => Safe(x.TuiXach?.tenTui)).ToArray();
+        var next = order.trangThai switch
+        {
+            OrderStatus.DaHuy => "Đơn đã hủy.",
+            OrderStatus.HoanTat => $"Bảo hành đến {ShopInfo.WarrantyUntil(order.ngayDat):dd/MM/yyyy}.",
+            OrderStatus.ChoDuyet when order.trangThaiThanhToan == PaymentStatus.ChoXacNhan => "Nhân viên đang xác nhận chuyển khoản.",
+            OrderStatus.ChoDuyet when order.phuongThucThanhToan == PaymentMethod.ChuyenKhoan && canCancel => "Bạn có thể thanh toán hoặc hủy đơn trong Lịch sử đơn hàng.",
+            OrderStatus.ChoDuyet when canCancel => "Bạn có thể hủy đơn trong Lịch sử đơn hàng.",
+            _ => "Bạn có thể theo dõi đơn tại Lịch sử đơn hàng."
+        };
+        var links = order.trangThai == OrderStatus.ChoDuyet && order.phuongThucThanhToan == PaymentMethod.ChuyenKhoan && canCancel
+            ? new[] { History, Link("Thanh toán", $"/Orders/Payment/{id}") } : [History];
+        return Answer("order_detail", $"{order.MaHienThi} đặt ngày {order.ngayDat:dd/MM/yyyy}: {Safe(order.trangThai)}, {Money(order.tongTien)}.\nThanh toán: {PaymentMethod.GetLabel(order.phuongThucThanhToan)} — {PaymentStatus.GetLabel(order.trangThaiThanhToan)}.\n{order.ChiTietDonHangs.Count} mặt hàng: {string.Join(", ", items)}.\n{next}", false, links, ["Hủy đơn thế nào?", "Bảo hành thế nào?"]);
+    }
+
+    private async Task<ChatResponse> MyOrders(int maKh, CancellationToken ct)
+    {
+        var list = await db.DonHangs.AsNoTracking().Where(x => x.maKH == maKh).OrderByDescending(x => x.ngayDat)
+            .ThenByDescending(x => x.maDH).Take(5).ToListAsync(ct);
+        return list.Count == 0
+            ? Answer("my_orders", "Bạn chưa có đơn hàng nào. Hãy khám phá các mẫu túi của cửa hàng nhé.", false, [Link("Xem sản phẩm", "/Catalog")])
+            : Answer("my_orders", "Đơn hàng gần đây của bạn:\n" + string.Join("\n", list.Select(x => $"{x.MaHienThi} — {x.ngayDat:dd/MM/yyyy} — {Safe(x.trangThai)} — {Money(x.tongTien)}")), false, [History], ["Kiểm tra đơn DH01"]);
+    }
+
+    private async Task<ChatResponse> Promotions(bool codes, CancellationToken ct)
+    {
+        var today = VietnamTime.Now.Date;
+        var campaigns = await db.KhuyenMais.AsNoTracking().Where(x => x.trangThai && x.ngayBatDau.Date <= today && x.ngayKetThuc.Date >= today)
+            .OrderBy(x => x.ngayKetThuc).Take(5).ToListAsync(ct);
+        var lines = campaigns.Select(x => $"{Safe(x.tenKM)}: giảm {x.phanTramGiam:0}%, đến {x.ngayKetThuc:dd/MM/yyyy}" + (string.IsNullOrWhiteSpace(x.maGiamGia) ? "" : $", mã {Safe(x.maGiamGia, 30)}"));
+        if (codes)
+        {
+            var codeLines = campaigns.Where(x => !string.IsNullOrWhiteSpace(x.maGiamGia)).Select(x => $"{Safe(x.maGiamGia, 30)}: giảm {x.phanTramGiam:0}%, đến {x.ngayKetThuc:dd/MM/yyyy}");
+            var intro = "Mã giảm giá không cộng dồn với ưu đãi VIP hoặc sản phẩm đang khuyến mãi. Mã SINHNHAT dùng trong tháng sinh nhật đã lưu, một lần mỗi năm. Mã chiến dịch chỉ dùng khi còn hiệu lực, mỗi khách một lần.";
+            return Answer("discount_code", intro + (codeLines.Any() ? "\nMã hiện có:\n" + string.Join("\n", codeLines) : "\nHiện chưa có mã chiến dịch đang hoạt động."), false, [Link("Xem sản phẩm", "/Catalog")]);
+        }
+        return Answer("promotions", campaigns.Count == 0 ? "Hiện chưa có chương trình khuyến mãi đang chạy." : "Khuyến mãi đang chạy:\n" + string.Join("\n", lines), false, [Link("Xem Flash Sale", "/FlashSale")]);
+    }
+
+    private async Task<ChatResponse> Warranty(int maKh, CancellationToken ct)
+    {
+        var latest = await db.DonHangs.AsNoTracking().Where(x => x.maKH == maKh && x.trangThai == OrderStatus.HoanTat)
+            .OrderByDescending(x => x.ngayDat).FirstOrDefaultAsync(ct);
+        var personal = latest == null ? "" : $"\nĐơn hoàn tất gần nhất {latest.MaHienThi} bảo hành đến {ShopInfo.WarrantyUntil(latest.ngayDat):dd/MM/yyyy}.";
+        return Answer("warranty", $"Bảo hành điện tử {ShopInfo.WarrantyMonths} tháng, tự kích hoạt khi đơn Hoàn tất; áp dụng cho {ShopInfo.WarrantyScope}. Hotline: {ShopInfo.Hotline}.{personal}", false, [History]);
+    }
+}

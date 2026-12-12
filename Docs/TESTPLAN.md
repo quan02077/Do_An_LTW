@@ -2,7 +2,7 @@
 
 ## Kết quả thực thi
 
-Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy tại worktree này: **345 passed, 0 failed, 0 skipped, tổng 345**. Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc. Không cần SQL Server thật để chạy bộ này.
+Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy tại worktree này: **540 passed, 0 failed, 0 skipped, tổng 540 (195 ca mới)**. Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc. Không cần SQL Server thật để chạy bộ này.
 
 ## Chiến lược
 
@@ -30,6 +30,10 @@ xUnit dùng EF Core InMemory và mock để kiểm tra service, controller, midd
 | Admin chỉnh sản phẩm, khuyến mãi, ảnh banner | | | | |
 | Chat hỗ trợ giữa hai trình duyệt và kiểm tra quyền | | | | |
 | Chatbot khi thiếu khóa AI hoặc nhà cung cấp lỗi | | | | |
+| Bot: xem đơn của mình, mã đơn khác tài khoản, hủy đơn theo trạng thái | | | | |
+| Bot: khuyến mãi, mã giảm giá, VIP, thanh toán, bảo hành, phí ship | | | | |
+| Bot: chuyển nhân viên có ngữ cảnh, kiểm tra tin ở cả hai tab | | | | |
+| Ngoài phạm vi / chống lạm dụng: hỏi code web, prompt injection, lịch sử giả, đầu ra AI chứa code | | | | |
 | Điện thoại qua LAN, WebP, mô hình GLB | | | | |
 | SQL Server: migration và ràng buộc dữ liệu | | | | |
 

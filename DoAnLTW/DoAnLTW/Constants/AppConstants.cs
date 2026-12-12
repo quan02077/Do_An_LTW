@@ -79,6 +79,15 @@ public static class AppConstants
     }
 }
 
+public static class ShopInfo
+{
+    public const string Hotline = "(028) 3816 3318";
+    public const int WarrantyMonths = 12;
+    public const string WarrantyScope = "đường may, khóa kéo, quai đeo và phụ kiện kim loại chính hãng";
+    public const string ReturnsContact = "Hỗ trợ đổi trả và bảo hành tại showroom hoặc Hotline";
+    public static DateTime WarrantyUntil(DateTime ngayDat) => ngayDat.AddMonths(WarrantyMonths);
+}
+
 public static class PaymentStatus
 {
     public const string ChuaThanhToan = "ChuaThanhToan";

@@ -23,7 +23,8 @@ public class ChatbotService(
     IChatModelClient modelClient,
     ChatLlmGate gate,
     IOptions<ChatbotOptions> options,
-    ILogger<ChatbotService> logger) : IChatbotService
+    ILogger<ChatbotService> logger,
+    IChatBusinessService? business = null) : IChatbotService
 {
     // quy tắc cố định, KHÔNG chứa dữ liệu của khách. Dữ liệu sản phẩm được thêm vào sau, trong khối có dấu phân cách.
     private const string SystemPrompt = """
@@ -48,17 +49,31 @@ public class ChatbotService(
         // kiểm tra phạm vi trước (không tốn lượt gọi AI, không truy vấn CSDL): ngoài chủ đề, tiêm lệnh, chửi thề, hỏi chính sách
         // cửa hàng, chào hỏi... trả lời cố định. Câu hỏi về mua túi (hoặc mơ hồ) trả null và chạy luồng tư vấn bên dưới.
         var scope = ChatScopeGuard.Evaluate(message);
-        if (scope is not null)
+        if (scope is not null && scope.Intent is ChatScopeIntent.PromptInjection or ChatScopeIntent.Complaint or ChatScopeIntent.NoContent or ChatScopeIntent.OffTopic)
         {
             logger.LogInformation("Chatbot chặn theo phạm vi: {Intent}.", scope.Intent);
-            return new ChatResponse(scope.Reply, "guard", [], scope.OfferStaff);
+            return new ChatResponse(scope.Reply, "guard", [], scope.OfferStaff, null, [], ["Tư vấn túi tote", "Đơn hàng của tôi"]);
         }
+
+        var route = ChatBusinessRouter.Route(message, history);
+        if (route is not null && business is not null)
+        {
+            logger.LogInformation("Chatbot nghiệp vụ: {Intent}.", route.Intent);
+            return await business.AnswerAsync(route, ct);
+        }
+        if (scope is not null) return new ChatResponse(scope.Reply, "guard", [], scope.OfferStaff, null, [], []);
+
+        if (!ChatScopeGuard.HasPositiveShopEvidence(message))
+            return new ChatResponse(ChatScopeGuard.ReplyOffTopic, "guard", [], false, null, [], ["Tư vấn túi tote", "Đơn hàng của tôi"]);
 
         // câu hỏi trước của khách (nếu có) giúp hiểu câu hỏi nối tiếp như "cái nào rẻ nhất?"
         var previousUserMessage = history.LastOrDefault(t => t.Role == "user")?.Content;
 
         var search = await productSearch.SearchAsync(message, o.MaxProducts, previousUserMessage, ct);
         var cards = search.Products.Select(ToDto).ToList();
+
+        if (!search.ShowCards)
+            return new ChatResponse(ChatScopeGuard.ReplyOffTopic, "guard", [], false, null, [], ["Tư vấn túi tote"]);
 
         if (!modelClient.IsConfigured)
         {
@@ -76,6 +91,11 @@ public class ChatbotService(
         try
         {
             var raw = await modelClient.CompleteAsync(BuildMessages(message, history, search, o), ct);
+            if (ChatScopeGuard.IsUnsafeOutput(raw))
+            {
+                logger.LogInformation("Chatbot output_blocked.");
+                return Fallback(search, cards);
+            }
             var reply = CleanReply(raw, o.MaxReplyChars);
             if (reply.Length == 0) throw new ChatModelException("Câu trả lời rỗng sau khi làm sạch.");
 
@@ -102,7 +122,7 @@ public class ChatbotService(
         };
 
         // lịch sử do trình duyệt gửi lên không đáng tin: chỉ nhận vai user/assistant, cắt ngắn, bỏ ký tự điều khiển
-        foreach (var turn in history.TakeLast(o.MaxHistoryToModel))
+        foreach (var turn in history.TakeLast(o.MaxHistoryToModel).Where(t => !ChatScopeGuard.HasCodeOrAbuse(t.Content)))
         {
             var role = turn.Role.Equals("assistant", StringComparison.OrdinalIgnoreCase) ? "assistant" : "user";
             var content = VietnameseText.CleanForPrompt(turn.Content, 300);

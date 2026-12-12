@@ -112,6 +112,8 @@ builder.Services.AddScoped<IChatModelClient>(sp => new ChatModelChain(
     [sp.GetRequiredService<GroqChatClient>(), sp.GetRequiredService<OpenRouterChatClient>()],
     sp.GetRequiredService<ILogger<ChatModelChain>>()));
 builder.Services.AddScoped<IChatProductSearch, ChatProductSearch>();
+builder.Services.AddScoped<IChatBusinessService, ChatBusinessService>();
+builder.Services.AddScoped<IChatHandoffService, ChatHandoffService>();
 builder.Services.AddScoped<IChatbotService, ChatbotService>();
 
 // giới hạn tốc độ riêng cho /api/chat (khách chưa đăng nhập cũng gọi được): theo tên người dùng, không có thì theo IP.
@@ -127,6 +129,12 @@ builder.Services.AddRateLimiter(limiter =>
             Window = TimeSpan.FromMinutes(1),
             SegmentsPerWindow = 6,
             QueueLimit = 0
+        }));
+    limiter.AddPolicy("chat-handoff", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 3, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
         }));
     limiter.OnRejected = async (context, token) =>
     {

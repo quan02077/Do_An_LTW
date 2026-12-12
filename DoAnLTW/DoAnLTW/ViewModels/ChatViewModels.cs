@@ -7,6 +7,11 @@ public class ChatRequest
     public List<ChatHistoryItem>? History { get; set; }
 }
 
+public class ChatHandoffRequest
+{
+    public List<ChatHistoryItem>? History { get; set; }
+}
+
 public class ChatHistoryItem
 {
     public string? Role { get; set; }
@@ -26,6 +31,27 @@ public record ChatProductDto(
     string LinkChiTiet,
     bool ConHang);
 
-/// <param name="Source">"llm" = AI trả lời, "fallback" = gợi ý trực tiếp từ CSDL, "guard" = lời đáp cố định của bộ kiểm tra phạm vi</param>
-/// <param name="OfferStaff">true = giao diện nên mời khách bấm "Chat với nhân viên" (câu hỏi bot không có dữ liệu để trả lời)</param>
-public record ChatResponse(string Reply, string Source, IReadOnlyList<ChatProductDto> Products, bool OfferStaff = false);
+public record ChatLink(string Label, string Url);
+
+public record ChatResponse
+{
+    public string Reply { get; }
+    public string Source { get; }
+    public IReadOnlyList<ChatProductDto> Products { get; }
+    public bool OfferStaff { get; }
+    public string? Intent { get; }
+    public IReadOnlyList<ChatLink> Links { get; }
+    public IReadOnlyList<string> Suggestions { get; }
+
+    public ChatResponse(string reply, string source, IReadOnlyList<ChatProductDto> products, bool offerStaff = false,
+        string? intent = null, IReadOnlyList<ChatLink>? links = null, IReadOnlyList<string>? suggestions = null)
+    {
+        Reply = reply;
+        Source = source;
+        Products = products;
+        OfferStaff = offerStaff;
+        Intent = intent;
+        Links = (links ?? []).Where(x => x.Url.StartsWith('/') && !x.Url.StartsWith("//") && !x.Url.Contains("://")).Take(3).ToArray();
+        Suggestions = (suggestions ?? []).Select(x => x.Length <= 40 ? x : x[..40]).Take(4).ToArray();
+    }
+}

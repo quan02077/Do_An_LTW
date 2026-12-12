@@ -18,7 +18,8 @@ namespace DoAnLTW.Controllers;
 public class ChatApiController(
     IChatbotService chatbot,
     IOptions<ChatbotOptions> options,
-    ILogger<ChatApiController> logger) : ControllerBase
+    ILogger<ChatApiController> logger,
+    IChatHandoffService? handoff = null) : ControllerBase
 {
     /// <summary>Tư vấn túi xách theo câu hỏi và lịch sử chat của khách.</summary>
     [HttpPost]
@@ -68,4 +69,16 @@ public class ChatApiController(
     }
 
     private static string Truncate(string text, int max) => text.Length <= max ? text : text[..max];
+
+    [HttpPost("handoff")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("chat-handoff")]
+    public async Task<IActionResult> Handoff([FromBody] ChatHandoffRequest? request, CancellationToken ct)
+    {
+        if (handoff == null) return StatusCode(503, new { error = "Hỗ trợ đang tạm gián đoạn." });
+        var history = (request?.History ?? []).Where(x => x is not null)
+            .Select(x => new ChatTurn(x.Role?.ToLowerInvariant() ?? "", x.Content ?? "")).ToArray();
+        var result = await handoff.SendAsync(history, ct);
+        return result.Ok ? Ok(new { ok = true, duplicate = result.Duplicate }) : BadRequest(new { error = result.Error });
+    }
 }

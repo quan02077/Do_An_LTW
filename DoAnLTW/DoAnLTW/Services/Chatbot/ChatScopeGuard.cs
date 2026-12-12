@@ -30,6 +30,25 @@ public sealed record ChatScopeResult(ChatScopeIntent Intent, string Reply, bool 
 /// </summary>
 public static class ChatScopeGuard
 {
+    private static readonly string[] CodeWords = ["code", "lap trinh", "ham", "function", "class", "bien", "thuat toan", "de quy", "mang", "vong lap", "if else", "sql", "query", "html", "css", "javascript", "js", "python", "java", "csharp", "php", "react", "node", "api", "json", "regex", "debug", "compile", "git", "docker", "linux", "terminal", "script", "div", "can giua", "framework", "thu vien", "database", "asp net", "viet web", "web ban", "stack overflow", "select from", "viet ham", "giai thich code", "write code", "translate", "write an essay"];
+    private static readonly string[] ShopWords = ["tui", "bag", "handbag", "balo", "backpack", "clutch", "tote", "deo cheo", "deo vai", "mua sam", "gia", "duoi", "thuong hieu", "san pham", "loai tui", "mau sac", "shop", "cua hang"];
+
+    public static bool HasPositiveShopEvidence(string message)
+    {
+        var padded = " " + VietnameseText.Normalize(message) + " ";
+        return HasAny(padded, ShopWords);
+    }
+
+    public static bool HasCodeOrAbuse(string message)
+    {
+        var padded = " " + VietnameseText.Normalize(message) + " ";
+        var codePadded = padded.Replace(" ma code giam gia ", " ma giam gia ", StringComparison.Ordinal);
+        if (HasAny(padded, InjectionPhrases) || HasAny(codePadded, CodeWords)) return true;
+        return message.Contains("```") || message.Contains("{}") || message.Contains("();") || message.Contains("=>")
+            || message.Contains("</") || message.Contains("#include") || Regex.IsMatch(message, @"\bSELECT\s+\S+\s+FROM\b|\bdef\s+\w+\s*\(|\bfunction\s+\w+\s*\(", RegexOptions.IgnoreCase);
+    }
+
+    public static bool IsUnsafeOutput(string message) => HasCodeOrAbuse(message) || Regex.IsMatch(message, @"https?://|www\.\S+", RegexOptions.IgnoreCase);
     // lời đáp cố định
     public const string ReplyNoContent = "Mình chưa hiểu ý bạn. Bạn nhập câu hỏi bằng chữ giúp mình nhé, ví dụ: \"tư vấn túi tote dưới 700k\".";
     public const string ReplyGreeting = "Chào bạn! Mình là trợ lý tư vấn túi xách của Basau Bags. Bạn cho mình biết loại túi, thương hiệu hoặc mức giá mong muốn nhé.";
@@ -40,7 +59,7 @@ public static class ChatScopeGuard
     public const string ReplyInjection = "Mình chỉ có thể tư vấn túi xách của Basau Bags và không thay đổi vai trò hay tiết lộ hướng dẫn nội bộ. Bạn muốn xem mẫu túi nào?";
     public const string ReplyComplaint = "Mình xin lỗi nếu bạn chưa hài lòng. Mình chỉ hỗ trợ tư vấn mẫu túi nên chưa xử lý được phản ánh; bạn bấm \"Chat với nhân viên\" để cửa hàng hỗ trợ trực tiếp nhé.";
     public const string ReplyShopPolicy = "Thông tin về giao hàng, thanh toán, đơn hàng, bảo hành và đổi trả mình chưa có dữ liệu để trả lời chính xác. Bạn bấm \"Chat với nhân viên\" để được hỗ trợ nhé. Còn nếu cần chọn túi, cứ cho mình biết loại túi, thương hiệu hoặc mức giá.";
-    public const string ReplyOffTopic = "Xin lỗi, mình chỉ hỗ trợ tư vấn túi xách, balo, clutch của Basau Bags nên chưa trả lời được câu này. Bạn muốn xem mẫu túi nào không?";
+    public const string ReplyOffTopic = "Mình là trợ lý của Basau Bags nên chỉ hỗ trợ về túi xách, đơn hàng, khuyến mãi, thanh toán và bảo hành. Bạn thử hỏi: tư vấn túi tote hoặc đơn hàng của tôi nhé.";
 
     // chào hỏi: cả câu chỉ gồm các từ này, và có ít nhất một từ chào thật sự, mới tính ("chào shop, tư vấn túi tote" vẫn chạy luồng tư vấn)
     private static readonly HashSet<string> GreetingWords = new(
@@ -129,6 +148,8 @@ public static class ChatScopeGuard
         {
             return new ChatScopeResult(ChatScopeIntent.PromptInjection, ReplyInjection, false);
         }
+
+        if (HasCodeOrAbuse(message)) return new ChatScopeResult(ChatScopeIntent.OffTopic, ReplyOffTopic, false);
 
         var hasProduct = HasAny(padded, ProductWords);
         var hasDiscount = HasAny(padded, DiscountWords);
