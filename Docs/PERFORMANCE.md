@@ -17,7 +17,22 @@ Index khai báo tường minh bằng `HasIndex`: `BannerAnh.Khoa` (unique, lọc
 
 ## Số đo có nguồn
 
-[PR #56](https://github.com/quan02077/Do_An_LTW/pull/56) ghi 22,6 MB xuống 10,4 MB cho nhóm PNG được nén. [PR #58](https://github.com/quan02077/Do_An_LTW/pull/58) ghi request đầu tiên tới trang chủ trên bản publish Release với DB thật từ khoảng 0,27–0,32 giây xuống 0,014–0,044 giây sau warmup, đo bốn lần khởi động mỗi bên. [PR #59](https://github.com/quan02077/Do_An_LTW/pull/59) ghi 49 ảnh WebP tổng 1,20 MB so với PNG 7,56 MB và lượng ảnh tải trong trình duyệt: Home 176 KB, Catalog 211 KB, Detail 80 KB, FlashSale 52 KB. Đây là số đo được tác giả PR công bố trên môi trường local/Release, không phải kiểm chứng độc lập trong worktree này. **Chưa có số đo trên host Somee được xác minh.** Các mốc thời gian tổng trang Home 330–480 ms, Catalog 280–310 ms, Detail 280 ms, FlashSale 190–280 ms chưa tìm thấy trong bốn PR #56, #58, #59, #60 nên không đưa vào kết quả đo.
+[PR #56](https://github.com/quan02077/Do_An_LTW/pull/56) ghi 22,6 MB xuống 10,4 MB cho nhóm PNG được nén. [PR #58](https://github.com/quan02077/Do_An_LTW/pull/58) ghi request đầu tiên tới trang chủ trên bản publish Release với DB thật từ khoảng 0,27–0,32 giây xuống 0,014–0,044 giây sau warmup, đo bốn lần khởi động mỗi bên. [PR #59](https://github.com/quan02077/Do_An_LTW/pull/59) ghi 49 ảnh WebP tổng 1,20 MB so với PNG 7,56 MB và lượng ảnh tải trong trình duyệt: Home 176 KB, Catalog 211 KB, Detail 80 KB, FlashSale 52 KB. Đây là số đo được tác giả PR công bố trên môi trường local/Release, không phải kiểm chứng độc lập trong worktree này.
+
+## Số đo trực tiếp của nhóm (phiên làm việc 2026-12-12)
+
+Đo bằng trình duyệt headless của Orca (Chromium) trên localhost, bản Debug `dotnet run` từ main `3ec0271`. Mỗi URL được mở bằng host loopback mới (`127.0.0.11`, `127.0.0.12`) để cache trình duyệt lạnh; máy chủ đã nóng sau `StartupWarmup`. Đơn vị trong bảng là mili giây, theo Navigation Timing của trình duyệt.
+
+| Host loopback | URL | TTFB | DOMContentLoaded | load |
+| --- | --- | ---: | ---: | ---: |
+| `127.0.0.11` | `/` | 1 | 240 | 243 |
+| `127.0.0.11` | `/Catalog` | 1 | 32 | 33 |
+| `127.0.0.11` | `/FlashSale` | 1 | 47 | 48 |
+| `127.0.0.12` | `/` | 1 | 49 | 50 |
+| `127.0.0.12` | `/Catalog` | 1 | 40 | 41 |
+| `127.0.0.12` | `/FlashSale` | 1 | 42 | 43 |
+
+Số đo cache lạnh bằng trình duyệt thật từ phiên trước, **không có PR làm nguồn**: Home 330–480 ms, Catalog 280–310 ms, Detail khoảng 280 ms, FlashSale 190–280 ms (tổng thời gian tải). Đây đều là số đo ít lần trên máy local, không phải Somee và không thay thế ảnh chụp DevTools mà nhóm cần tự chụp. Tiêu chí dưới 500 ms đạt trong các lần đo local này; **chưa xác minh trên host triển khai**.
 
 ## Cách nhóm đo lại
 

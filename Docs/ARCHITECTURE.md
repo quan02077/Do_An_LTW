@@ -1,5 +1,7 @@
 # Kiến trúc hệ thống
 
+Sơ đồ Mermaid render trên GitHub; nếu cần ảnh để nộp báo cáo thì xuất bằng mermaid.live.
+
 ## Phân lớp và tiến trình yêu cầu
 
 ```mermaid
