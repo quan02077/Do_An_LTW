@@ -133,10 +133,44 @@ public class AccountService(
 
     public async Task<ServiceResult> UpdateProfileAsync(int maTk, ProfileViewModel request, CancellationToken ct = default)
     {
+        var email = request.Email.Trim();
+        var todayVn = _clock.GetUtcNow().ToOffset(TimeSpan.FromHours(7)).Date;
+
+        try
+        {
+            return await ConcurrencyGuard.RunSerializableAsync(db, async () =>
+            {
+                await ConcurrencyGuard.LockAccountAsync(db, maTk, ct);
+                return await UpdateProfileCoreAsync(maTk, request, email, todayVn, ct);
+            }, "Hồ sơ đang được cập nhật đồng thời, vui lòng thử lại.", ct: ct);
+        }
+        catch (DbUpdateException ex) when (ConcurrencyGuard.IsDuplicateKey(ex))
+        {
+            db.ChangeTracker.Clear();
+            var emailTaken = await db.KhachHangs.AsNoTracking().AnyAsync(
+                x => x.maTK != maTk && x.email != null && x.email.ToLower() == email.ToLower(), ct);
+            if (emailTaken)
+                return ServiceResult.Fail("Địa chỉ email này đã được sử dụng bởi một tài khoản khác.", nameof(request.Email));
+
+            // Trùng khóa maTK khi hai luồng cùng tạo KhachHang lần đầu: đọc lại và cập nhật lần cuối trong khóa tài khoản.
+            return await ConcurrencyGuard.RunSerializableAsync(db, async () =>
+            {
+                await ConcurrencyGuard.LockAccountAsync(db, maTk, ct);
+                return await UpdateProfileCoreAsync(maTk, request, email, todayVn, ct);
+            }, "Hồ sơ đang được cập nhật đồng thời, vui lòng thử lại.", ct: ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ServiceResult.Fail(ex.Message);
+        }
+    }
+
+    private async Task<ServiceResult> UpdateProfileCoreAsync(
+        int maTk, ProfileViewModel request, string email, DateTime todayVn, CancellationToken ct)
+    {
         var account = await db.TaiKhoans.Include(x => x.KhachHang).FirstOrDefaultAsync(x => x.maTK == maTk, ct);
         if (account is null) return ServiceResult.Fail("Không tìm thấy tài khoản.");
 
-        var email = request.Email.Trim();
         var emailExists = await db.KhachHangs.AnyAsync(
             x => x.maTK != maTk && x.email != null && x.email.ToLower() == email.ToLower(), ct);
         if (emailExists)
@@ -144,12 +178,11 @@ public class AccountService(
             return ServiceResult.Fail("Địa chỉ email này đã được sử dụng bởi một tài khoản khác.", nameof(request.Email));
         }
 
-        // tạo hồ sơ lần đầu khi người dùng tự gửi form.
         var customer = account.KhachHang;
         if (request.NgaySinh.HasValue)
         {
             var birthday = request.NgaySinh.Value.Date;
-            if (birthday < new DateTime(1900, 1, 1) || birthday > VietnamTime.Now.Date)
+            if (birthday < new DateTime(1900, 1, 1) || birthday > todayVn)
                 return ServiceResult.Fail("Ngày sinh không hợp lệ.", nameof(request.NgaySinh));
             if (customer?.ngaySinh != null && customer.ngaySinh.Value.Date != birthday)
                 return ServiceResult.Fail("Ngày sinh đã xác nhận không thể tự thay đổi.", nameof(request.NgaySinh));
@@ -158,6 +191,7 @@ public class AccountService(
         {
             return ServiceResult.Fail("Ngày sinh đã xác nhận không thể xóa.", nameof(request.NgaySinh));
         }
+
         if (customer is null)
         {
             customer = new KhachHang { maTK = account.maTK };
@@ -170,15 +204,7 @@ public class AccountService(
         customer.diaChi = string.IsNullOrWhiteSpace(request.DiaChi) ? null : request.DiaChi.Trim();
         customer.ngaySinh ??= request.NgaySinh?.Date;
 
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex) when (ConcurrencyGuard.IsDuplicateKey(ex))
-        {
-            db.ChangeTracker.Clear();
-            return ServiceResult.Fail("Địa chỉ email này đã được sử dụng bởi một tài khoản khác.", nameof(request.Email));
-        }
+        await db.SaveChangesAsync(ct);
         return ServiceResult.Ok();
     }
 
