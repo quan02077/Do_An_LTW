@@ -35,6 +35,7 @@ builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<HomeRender>();
 builder.Services.AddScoped<IHomeRender, CachedHomeRender>();
+builder.Services.AddHostedService<StartupWarmup>();
 builder.Services.AddSingleton<IProductPricingService, ProductPricingService>();
 builder.Services.AddScoped<ICurrentCustomerService, CurrentCustomerService>();
 builder.Services.AddSingleton<IPasswordService, PasswordService>();
