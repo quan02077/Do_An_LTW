@@ -343,6 +343,66 @@ public class ClassicConcurrencySqlServerTests
         }
     }
 
+    [SqlServerFact]
+    public async Task AppLock_WhenHeldByAnotherTransaction_TimesOutAndThrowsInsteadOfBypassing()
+    {
+        await using var env = await SqlServerRaceDb.CreateAsync();
+        await using var holder = env.NewContext();
+        await using var holderTx = await holder.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await ConcurrencyGuard.AppLockAsync(holder, "basau:test:lock", CancellationToken.None, lockTimeoutMs: 1000);
+
+        await using var waiter = env.NewContext();
+        var calls = 0;
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ConcurrencyGuard.RunSerializableAsync(waiter, async () =>
+            {
+                calls++;
+                await ConcurrencyGuard.AppLockAsync(waiter, "basau:test:lock", CancellationToken.None, lockTimeoutMs: 50);
+            }, "Khóa đang bận", _ => Task.CompletedTask));
+
+        Assert.Equal(ConcurrencyGuard.MaxAttempts, calls);
+        Assert.Equal("Khóa đang bận", ex.Message);
+        var inner = Assert.IsType<AppLockException>(ex.InnerException);
+        Assert.Equal(-1, inner.ReturnCode);
+
+        await holderTx.RollbackAsync();
+    }
+
+    [SqlServerFact]
+    public async Task RunSerializable_RejectsNestedTransactionWithoutRetry()
+    {
+        await using var env = await SqlServerRaceDb.CreateAsync();
+        await using var ctx = env.NewContext();
+        await using var outer = await ctx.Database.BeginTransactionAsync();
+        var calls = 0;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ConcurrencyGuard.RunSerializableAsync(ctx, () => { calls++; return Task.CompletedTask; }, "busy", _ => Task.CompletedTask));
+
+        Assert.Equal(0, calls);
+        await outer.RollbackAsync();
+    }
+
+    [SqlServerFact]
+    public async Task CheckoutSelectedItem_DoesNotBumpRowVersionOfUnselectedCartItem()
+    {
+        await using var env = await SqlServerRaceDb.CreateAsync();
+        var bought = await env.AddProductAsync(stock: 5);
+        var untouched = await env.AddProductAsync(stock: 5);
+        var customer = await env.AddCustomerAsync();
+        await env.AddToCartAsync(customer, bought, 1);
+        await env.AddToCartAsync(customer, untouched, 1);
+
+        var adminForm = await OpenFormAsync(env, untouched);
+        adminForm.TenTui = "Túi không đặt vẫn lưu được";
+
+        var checkout = await env.CheckoutAsync(customer, SqlServerRaceDb.Request([bought]));
+        Assert.Null(checkout.Error);
+
+        var save = await SaveFormAsync(env, untouched, adminForm);
+        Assert.True(save.Success, save.Error);
+    }
+
     // ---------- R7.6 Rollback toàn bộ ----------
 
     [SqlServerFact]

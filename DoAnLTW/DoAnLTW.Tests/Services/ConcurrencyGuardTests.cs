@@ -88,6 +88,14 @@ public class ConcurrencyGuardTests
         Assert.IsType<DbUpdateException>(ex.InnerException);
     }
 
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(-3, true)]
+    [InlineData(-2, false)]
+    [InlineData(-999, false)]
+    public void IsTransient_ClassifiesAppLockReturnCodes(int code, bool expected) =>
+        Assert.Equal(expected, ConcurrencyGuard.IsTransient(new AppLockException("basau:test", code)));
+
     [Fact]
     public async Task NonTransientError_IsNotRetried()
     {

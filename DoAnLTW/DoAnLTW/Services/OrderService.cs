@@ -94,11 +94,15 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
     {
         DonHang order;
         {
-            // xếp hàng các lần đặt của cùng một khách (bấm đúp, hai tab) rồi khóa ghi các sản phẩm trong giỏ
-            // theo thứ tự mã tăng dần: người đến sau chờ, đọc lại tồn kho thật sau khi người trước commit.
             await ConcurrencyGuard.LockCustomerAsync(db, maKh, ct);
-            var cartProductIds = await db.GioHangs.Where(x => x.maKH == maKh)
-                .SelectMany(x => x.ChiTietGioHangs).Select(x => x.maTui).ToListAsync(ct);
+            var selectedIds = request.SelectedMaTui.Distinct().ToList();
+            var cartProductIds = selectedIds.Count == 0
+                ? []
+                : await db.GioHangs.Where(x => x.maKH == maKh)
+                    .SelectMany(x => x.ChiTietGioHangs)
+                    .Where(x => selectedIds.Contains(x.maTui))
+                    .Select(x => x.maTui)
+                    .ToListAsync(ct);
             await ConcurrencyGuard.LockProductsAsync(db, cartProductIds, ct);
 
             if (request.KhoaDatHang is { } key)
@@ -127,8 +131,6 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 throw new InvalidOperationException("Giỏ hàng đang trống.");
             }
 
-            // không tin danh sách mã túi từ form: chỉ lấy những dòng thật sự có trong giỏ của khách này.
-            var selectedIds = request.SelectedMaTui.Distinct().ToList();
             var selectedItems = cart.ChiTietGioHangs.Where(x => selectedIds.Contains(x.maTui)).ToList();
             if (selectedItems.Count == 0)
             {
