@@ -112,10 +112,17 @@ namespace DoAnLTW.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteLoaiTui(int maLoai, CancellationToken cancellationToken)
         {
-            var result = await categoryService.DeleteLoaiTuiAsync(maLoai, cancellationToken);
-            if (!result)
+            try
             {
-                TempData["Error"] = "Không thể xóa loại túi này vì đang có sản phẩm thuộc về nó!";
+                var result = await categoryService.DeleteLoaiTuiAsync(maLoai, cancellationToken);
+                if (!result)
+                {
+                    TempData["Error"] = "Không thể xóa loại túi này vì đang có sản phẩm thuộc về nó!";
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
             }
             return RedirectToAction("Index");
         }
@@ -125,10 +132,17 @@ namespace DoAnLTW.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteThuongHieu(int maThuongHieu, CancellationToken cancellationToken)
         {
-            var result = await categoryService.DeleteThuongHieuAsync(maThuongHieu, cancellationToken);
-            if (!result)
+            try
             {
-                TempData["Error"] = "Không thể xóa thương hiệu này vì đang có sản phẩm thuộc về nó!";
+                var result = await categoryService.DeleteThuongHieuAsync(maThuongHieu, cancellationToken);
+                if (!result)
+                {
+                    TempData["Error"] = "Không thể xóa thương hiệu này vì đang có sản phẩm thuộc về nó!";
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
             }
             return RedirectToAction("Index");
         }

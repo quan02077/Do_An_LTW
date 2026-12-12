@@ -1,14 +1,18 @@
-// Đếm ngược "giữ hàng đến" cho đơn chuyển khoản chưa thanh toán. Không phụ thuộc thư viện.
 (function () {
     var boxes = document.querySelectorAll('[data-hold-until]');
     if (!boxes.length) return;
 
     function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
+    var timerId = null;
+
     function tick() {
         var now = Date.now();
+        var active = 0;
         boxes.forEach(function (box) {
-            var left = Date.parse(box.dataset.holdUntil) - now;
+            var deadline = Date.parse(box.dataset.holdUntil);
+            if (isNaN(deadline)) return;
+            var left = deadline - now;
             var counter = box.querySelector('[data-hold-remaining]');
             var expired = box.querySelector('[data-hold-expired]');
             var live = box.querySelector('[data-hold-live]');
@@ -18,11 +22,16 @@
                 document.querySelectorAll('[data-hold-action="' + (box.dataset.holdFor || '') + '"]').forEach(function (b) { b.disabled = true; });
                 return;
             }
-            var total = Math.floor(left / 1000);
+            active++;
+            var total = Math.ceil(left / 1000);
             if (counter) counter.textContent = pad(Math.floor(total / 60)) + ':' + pad(total % 60);
         });
+        if (active === 0 && timerId !== null) {
+            clearInterval(timerId);
+            timerId = null;
+        }
     }
 
     tick();
-    setInterval(tick, 1000);
+    timerId = setInterval(tick, 1000);
 })();

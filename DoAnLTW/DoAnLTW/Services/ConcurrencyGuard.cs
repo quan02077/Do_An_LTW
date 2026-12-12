@@ -25,6 +25,7 @@ internal static class ConcurrencyGuard
         for (var e = ex; e is not null; e = e.InnerException)
         {
             if (e is DbUpdateConcurrencyException) return true;
+            if (e is AppLockException appLock && appLock.ReturnCode is -1 or -3) return true;
             if (e is SqlException sql && sql.Errors.Cast<SqlError>().Any(x => TransientSqlErrors.Contains(x.Number)))
                 return true;
         }
@@ -61,6 +62,9 @@ internal static class ConcurrencyGuard
         DbContext_TuiXach db, Func<Task<T>> work, string exhaustedMessage,
         Func<int, Task>? delay = null, CancellationToken ct = default)
     {
+        if (db.Database.CurrentTransaction is not null)
+            throw new InvalidOperationException("Không thể chạy giao dịch thử lại lồng trong một giao dịch đang mở.");
+
         delay ??= attempt => Task.Delay(Random.Shared.Next(20, 81), ct);
         for (var attempt = 1; ; attempt++)
         {
@@ -73,7 +77,6 @@ internal static class ConcurrencyGuard
             }
             catch (Exception ex) when (IsTransient(ex) && !ct.IsCancellationRequested)
             {
-                // giao dịch đã được dispose (rollback) khi rời khối using; bỏ thực thể đã đọc dở rồi thử lại.
                 db.ChangeTracker.Clear();
                 if (attempt >= MaxAttempts) throw new InvalidOperationException(exhaustedMessage, ex);
                 await delay(attempt);
@@ -86,14 +89,17 @@ internal static class ConcurrencyGuard
         Func<int, Task>? delay = null, CancellationToken ct = default) =>
         RunSerializableAsync<bool>(db, async () => { await work(); return true; }, exhaustedMessage, delay, ct);
 
-    // Khóa ứng dụng theo giao dịch: tự nhả khi commit/rollback. Chỉ có nghĩa trên SQL Server (provider
-    // bộ nhớ dùng trong test đơn vị không có đồng thời thật nên bỏ qua).
-    private static async Task AppLockAsync(DbContext_TuiXach db, string resource, CancellationToken ct)
+    internal static async Task AppLockAsync(DbContext_TuiXach db, string resource, CancellationToken ct, int lockTimeoutMs = 15000)
     {
         if (!db.Database.IsSqlServer()) return;
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"EXEC sp_getapplock @Resource = {resource}, @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 15000",
-            ct);
+        var rc = new SqlParameter("@rc", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        var res = new SqlParameter("@resource", SqlDbType.NVarChar, 255) { Value = resource };
+        var timeout = new SqlParameter("@timeout", SqlDbType.Int) { Value = lockTimeoutMs };
+        await db.Database.ExecuteSqlRawAsync(
+            "EXEC @rc = sp_getapplock @Resource = @resource, @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = @timeout",
+            [rc, res, timeout], ct);
+        var code = rc.Value is int v ? v : -999;
+        if (code < 0) throw new AppLockException(resource, code);
     }
 
     public static Task LockCustomerAsync(DbContext_TuiXach db, int maKh, CancellationToken ct) =>
@@ -105,19 +111,30 @@ internal static class ConcurrencyGuard
     public static Task LockOrderAsync(DbContext_TuiXach db, int maDh, CancellationToken ct) =>
         AppLockAsync(db, $"basau:order:{maDh}", ct);
 
-    /// <summary>
-    /// Giữ khóa ghi các dòng sản phẩm trước khi đọc để kiểm tồn kho. Đọc-rồi-ghi trong Serializable khiến hai giao dịch
-    /// cùng giữ khóa đọc rồi cùng xin nâng lên khóa ghi (deadlock); lấy khóa ghi ngay từ đầu, theo thứ tự mã tăng dần,
-    /// khiến chúng xếp hàng tuần tự.
-    /// </summary>
+    public static Task LockPromotionAsync(DbContext_TuiXach db, int maKm, CancellationToken ct) =>
+        AppLockAsync(db, $"basau:promotion:{maKm}", ct);
+
+    public static Task LockPromotionCodeAsync(DbContext_TuiXach db, string code, CancellationToken ct) =>
+        AppLockAsync(db, $"basau:promotion-code:{code}", ct);
+
     public static async Task LockProductsAsync(DbContext_TuiXach db, IEnumerable<int> maTuis, CancellationToken ct)
     {
         if (!db.Database.IsSqlServer()) return;
         var ids = maTuis.Distinct().OrderBy(x => x).ToList();
-        if (ids.Count == 0) return;
-        await db.TuiXachs.Where(x => ids.Contains(x.maTui))
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.soLuong, x => x.soLuong), ct);
+        foreach (var id in ids)
+        {
+            await db.Database.SqlQuery<int>(
+                $"SELECT maTui AS [Value] FROM TuiXachs WITH (UPDLOCK, ROWLOCK) WHERE maTui = {id}")
+                .ToListAsync(ct);
+        }
     }
+}
+
+internal sealed class AppLockException(string resource, int returnCode)
+    : Exception($"Không thể lấy khóa ứng dụng '{resource}' (mã {returnCode}).")
+{
+    public string Resource { get; } = resource;
+    public int ReturnCode { get; } = returnCode;
 }
 
 internal static class ConcurrencyMessages

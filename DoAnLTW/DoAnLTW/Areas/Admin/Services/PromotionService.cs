@@ -63,94 +63,117 @@ namespace DoAnLTW.Areas.Admin.Services
             return model;
         }
 
-        public async Task<int> AddAsync(PromotionFormViewModel model, CancellationToken cancellationToken = default)
-        {
-            var code = await ValidateCodeAsync(model.MaGiamGia, null, cancellationToken);
-            var promotion = new KhuyenMai
+        private const string PromotionBusy = "Khuyến mãi hoặc sản phẩm vừa được thay đổi bởi người khác. Vui lòng tải lại trang rồi thử lại.";
+
+        public Task<int> AddAsync(PromotionFormViewModel model, CancellationToken cancellationToken = default) =>
+            ConcurrencyGuard.RunSerializableAsync(db, async () =>
             {
-                tenKM = model.TenKM,
-                maGiamGia = code,
-                phanTramGiam = model.PhanTramGiam,
-                ngayBatDau = model.NgayBatDau,
-                ngayKetThuc = model.NgayKetThuc,
-                trangThai = model.TrangThai
-            };
+                var normalizedCode = model.MaGiamGia?.Trim().ToUpperInvariant();
+                if (!string.IsNullOrEmpty(normalizedCode))
+                {
+                    await ConcurrencyGuard.LockPromotionCodeAsync(db, normalizedCode, cancellationToken);
+                }
+                var code = await ValidateCodeAsync(model.MaGiamGia, null, cancellationToken);
+                var selectedIds = model.SelectedMaTui.Distinct().ToList();
+                await ConcurrencyGuard.LockProductsAsync(db, selectedIds, cancellationToken);
 
-            // khuyến mãi mới chưa có maKM -> gán qua navigation, EF tự điền maKM sau khi INSERT;
-            // khuyến mãi và việc gán sản phẩm được lưu trong cùng một lần SaveChanges (một transaction).
-            var selectedBags = await LoadSelectedBagsAsync(model.SelectedMaTui, cancellationToken);
-            foreach (var bag in selectedBags)
+                var promotion = new KhuyenMai
+                {
+                    tenKM = model.TenKM,
+                    maGiamGia = code,
+                    phanTramGiam = model.PhanTramGiam,
+                    ngayBatDau = model.NgayBatDau,
+                    ngayKetThuc = model.NgayKetThuc,
+                    trangThai = model.TrangThai
+                };
+
+                var selectedBags = await LoadSelectedBagsAsync(selectedIds, cancellationToken);
+                foreach (var bag in selectedBags)
+                {
+                    bag.KhuyenMai = promotion;
+                }
+
+                db.KhuyenMais.Add(promotion);
+                await SaveAsync(cancellationToken);
+                return selectedBags.Count;
+            }, PromotionBusy, ct: cancellationToken);
+
+        public Task<int?> UpdateAsync(int maKM, PromotionFormViewModel model, CancellationToken cancellationToken = default) =>
+            ConcurrencyGuard.RunSerializableAsync(db, async () =>
             {
-                bag.KhuyenMai = promotion;
-            }
+                await ConcurrencyGuard.LockPromotionAsync(db, maKM, cancellationToken);
+                var normalizedCode = model.MaGiamGia?.Trim().ToUpperInvariant();
+                if (!string.IsNullOrEmpty(normalizedCode))
+                {
+                    await ConcurrencyGuard.LockPromotionCodeAsync(db, normalizedCode, cancellationToken);
+                }
+                var selectedIds = model.SelectedMaTui.Distinct().ToList();
+                var currentIds = await db.TuiXachs.AsNoTracking()
+                    .Where(t => t.maKM == maKM)
+                    .Select(t => t.maTui)
+                    .ToListAsync(cancellationToken);
+                await ConcurrencyGuard.LockProductsAsync(db, selectedIds.Concat(currentIds), cancellationToken);
 
-            db.KhuyenMais.Add(promotion);
-            await SaveAsync(cancellationToken);
-            return selectedBags.Count;
-        }
+                var promotion = await db.KhuyenMais.FirstOrDefaultAsync(km => km.maKM == maKM, cancellationToken);
+                if (promotion == null)
+                {
+                    return (int?)null;
+                }
 
-        public async Task<int?> UpdateAsync(int maKM, PromotionFormViewModel model, CancellationToken cancellationToken = default)
-        {
-            var promotion = await db.KhuyenMais.FirstOrDefaultAsync(km => km.maKM == maKM, cancellationToken);
-            if (promotion == null)
+                var code = await ValidateCodeAsync(model.MaGiamGia, maKM, cancellationToken);
+
+                promotion.tenKM = model.TenKM;
+                promotion.maGiamGia = code;
+                promotion.phanTramGiam = model.PhanTramGiam;
+                promotion.ngayBatDau = model.NgayBatDau;
+                promotion.ngayKetThuc = model.NgayKetThuc;
+                promotion.trangThai = model.TrangThai;
+
+                var removedBags = await db.TuiXachs
+                    .Where(t => t.maKM == maKM && !selectedIds.Contains(t.maTui))
+                    .ToListAsync(cancellationToken);
+                foreach (var bag in removedBags)
+                {
+                    bag.maKM = null;
+                }
+
+                var selectedBags = await LoadSelectedBagsAsync(selectedIds, cancellationToken);
+                foreach (var bag in selectedBags)
+                {
+                    bag.maKM = maKM;
+                }
+
+                await SaveAsync(cancellationToken);
+                return (int?)selectedBags.Count;
+            }, PromotionBusy, ct: cancellationToken);
+
+        public Task<bool> DeleteAsync(int maKM, CancellationToken cancellationToken = default) =>
+            ConcurrencyGuard.RunSerializableAsync(db, async () =>
             {
-                return null;
-            }
+                await ConcurrencyGuard.LockPromotionAsync(db, maKM, cancellationToken);
+                var relatedIds = await db.TuiXachs.AsNoTracking()
+                    .Where(t => t.maKM == maKM)
+                    .Select(t => t.maTui)
+                    .ToListAsync(cancellationToken);
+                await ConcurrencyGuard.LockProductsAsync(db, relatedIds, cancellationToken);
 
-            var code = await ValidateCodeAsync(model.MaGiamGia, maKM, cancellationToken);
+                var promotion = await db.KhuyenMais.FirstOrDefaultAsync(km => km.maKM == maKM, cancellationToken);
+                if (promotion == null)
+                {
+                    return false;
+                }
 
-            promotion.tenKM = model.TenKM;
-            promotion.maGiamGia = code;
-            promotion.phanTramGiam = model.PhanTramGiam;
-            promotion.ngayBatDau = model.NgayBatDau;
-            promotion.ngayKetThuc = model.NgayKetThuc;
-            promotion.trangThai = model.TrangThai;
+                var relatedBags = await db.TuiXachs.Where(t => t.maKM == maKM).ToListAsync(cancellationToken);
+                foreach (var bag in relatedBags)
+                {
+                    bag.maKM = null;
+                }
 
-            var selectedIds = model.SelectedMaTui.Distinct().ToList();
+                db.KhuyenMais.Remove(promotion);
+                await SaveAsync(cancellationToken);
+                return true;
+            }, PromotionBusy, ct: cancellationToken);
 
-            // túi đang thuộc khuyến mãi này nhưng bị bỏ tick -> gỡ khuyến mãi
-            var removedBags = await db.TuiXachs
-                .Where(t => t.maKM == maKM && !selectedIds.Contains(t.maTui))
-                .ToListAsync(cancellationToken);
-            foreach (var bag in removedBags)
-            {
-                bag.maKM = null;
-            }
-
-            // túi được tick -> gán khuyến mãi này (kể cả túi đang thuộc khuyến mãi khác: chuyển sang)
-            var selectedBags = await LoadSelectedBagsAsync(selectedIds, cancellationToken);
-            foreach (var bag in selectedBags)
-            {
-                bag.maKM = maKM;
-            }
-
-            // một lần SaveChanges = một transaction: thông tin khuyến mãi và danh sách sản phẩm cùng thành công hoặc cùng thất bại
-            await SaveAsync(cancellationToken);
-            return selectedBags.Count;
-        }
-
-        public async Task<bool> DeleteAsync(int maKM, CancellationToken cancellationToken = default)
-        {
-            var promotion = await db.KhuyenMais.FirstOrDefaultAsync(km => km.maKM == maKM, cancellationToken);
-            if (promotion == null)
-            {
-                return false;
-            }
-
-            // Gỡ liên kết mã khuyến mãi ở các túi xách đang dùng mã này để tránh lỗi khóa ngoại
-            var relatedBags = await db.TuiXachs.Where(t => t.maKM == maKM).ToListAsync(cancellationToken);
-            foreach (var bag in relatedBags)
-            {
-                bag.maKM = null;
-            }
-
-            db.KhuyenMais.Remove(promotion);
-            await SaveAsync(cancellationToken);
-            return true;
-        }
-
-        // hai Admin cùng tạo một mã, hoặc gán sản phẩm đúng lúc khuyến mãi bị xóa: CSDL (chỉ số duy nhất, khóa ngoại) chặn bản
-        // thua cuộc, ta đổi thành thông báo thân thiện thay vì lỗi 500.
         private async Task SaveAsync(CancellationToken ct)
         {
             try
@@ -165,7 +188,7 @@ namespace DoAnLTW.Areas.Admin.Services
             catch (DbUpdateException ex) when (ConcurrencyGuard.IsForeignKeyViolation(ex))
             {
                 db.ChangeTracker.Clear();
-                throw new InvalidOperationException("Khuyến mãi hoặc sản phẩm vừa được thay đổi bởi người khác. Vui lòng tải lại trang rồi thử lại.");
+                throw new InvalidOperationException(PromotionBusy);
             }
         }
 

@@ -16,7 +16,7 @@
     <form asp-action="Checkout" method="post" class="cart-layout checkout-layout"
           onsubmit="return confirm('Xác nhận đặt hàng với thông tin đã nhập?');">
         <div class="checkout-form">
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
             <span asp-validation-for="Checkout.SelectedMaTui" class="text-danger d-block mb-2"></span>
 
             @* danh sách sản phẩm đã chọn ở giỏ; server vẫn đối chiếu lại với giỏ thật trong CSDL *@

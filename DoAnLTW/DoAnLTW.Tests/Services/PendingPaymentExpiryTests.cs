@@ -338,8 +338,11 @@ public class PendingPaymentExpiryTests
         var payment = await Get($"/Orders/Payment/{pending}");
         Assert.Contains("Giữ hàng đến", payment);
         Assert.Contains("data-hold-until", payment);
+        Assert.Contains("role=\"timer\"", payment);
+        Assert.Contains("data-hold-expired role=\"alert\"", payment);
         var history = await Get("/Orders/History");
         Assert.Contains("Giữ hàng đến", history);
+        Assert.Contains("role=\"timer\"", history);
         Assert.Contains("Lý do: tự hủy do quá hạn thanh toán chuyển khoản", history);
         Assert.Equal(2, new[] { pending, expired }.Length);
     }

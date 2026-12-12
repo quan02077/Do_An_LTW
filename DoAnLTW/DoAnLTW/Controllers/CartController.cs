@@ -69,8 +69,15 @@ public class CartController(ICartService cartService, ICurrentCustomerService cu
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Remove(int maTui, CancellationToken ct)
     {
-        await cartService.RemoveAsync(await currentCustomer.GetRequiredCustomerIdAsync(ct), maTui, ct);
-        TempData["CartSuccess"] = "Đã xóa sản phẩm khỏi giỏ hàng.";
+        try
+        {
+            await cartService.RemoveAsync(await currentCustomer.GetRequiredCustomerIdAsync(ct), maTui, ct);
+            TempData["CartSuccess"] = "Đã xóa sản phẩm khỏi giỏ hàng.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["CartError"] = ex.Message;
+        }
         return RedirectToAction(nameof(Index));
     }
 }

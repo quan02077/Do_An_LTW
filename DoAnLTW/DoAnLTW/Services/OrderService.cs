@@ -94,14 +94,19 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
     {
         DonHang order;
         {
-            // xếp hàng các lần đặt của cùng một khách (bấm đúp, hai tab) rồi khóa ghi các sản phẩm trong giỏ
-            // theo thứ tự mã tăng dần: người đến sau chờ, đọc lại tồn kho thật sau khi người trước commit.
             await ConcurrencyGuard.LockCustomerAsync(db, maKh, ct);
-            var cartProductIds = await db.GioHangs.Where(x => x.maKH == maKh)
-                .SelectMany(x => x.ChiTietGioHangs).Select(x => x.maTui).ToListAsync(ct);
+            var selectedIds = request.SelectedMaTui.Distinct().ToList();
+            var cartProductIds = selectedIds.Count == 0
+                ? []
+                : await db.GioHangs.Where(x => x.maKH == maKh)
+                    .SelectMany(x => x.ChiTietGioHangs)
+                    .Where(x => selectedIds.Contains(x.maTui))
+                    .Select(x => x.maTui)
+                    .ToListAsync(ct);
             await ConcurrencyGuard.LockProductsAsync(db, cartProductIds, ct);
 
-            if (request.KhoaDatHang is { } key)
+            var checkoutKey = request.KhoaDatHang is { } rawKey && rawKey != Guid.Empty ? rawKey : (Guid?)null;
+            if (checkoutKey is { } key)
             {
                 var existing = await db.DonHangs.Include(d => d.ChiTietDonHangs).ThenInclude(d => d.TuiXach).ThenInclude(t => t!.HinhAnhTuis)
                     .SingleOrDefaultAsync(d => d.khoaDatHang == key, ct);
@@ -127,8 +132,6 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 throw new InvalidOperationException("Giỏ hàng đang trống.");
             }
 
-            // không tin danh sách mã túi từ form: chỉ lấy những dòng thật sự có trong giỏ của khách này.
-            var selectedIds = request.SelectedMaTui.Distinct().ToList();
             var selectedItems = cart.ChiTietGioHangs.Where(x => selectedIds.Contains(x.maTui)).ToList();
             if (selectedItems.Count == 0)
             {
@@ -200,7 +203,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 throw new PriceChangedException(
                     $"Giá đã thay đổi kể từ lúc bạn mở trang thanh toán (tạm tính mới: {subTotal:N0} đ{(isVip ? ", có ưu đãi VIP" : "")}). Vui lòng kiểm tra lại và xác nhận đặt hàng.");
             }
-            order.khoaDatHang = request.KhoaDatHang;
+            order.khoaDatHang = checkoutKey;
             if (!string.IsNullOrEmpty(code))
             {
                 order.soTienGiamGia = Math.Round(subTotal * codePercent / 100m, 0, MidpointRounding.AwayFromZero);
@@ -225,9 +228,16 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             }
 
             db.DonHangs.Add(order);
-            // chỉ xóa khỏi giỏ những sản phẩm đã đặt; sản phẩm không chọn vẫn nằm lại trong giỏ
             db.ChiTietGioHangs.RemoveRange(selectedItems);
-            await db.SaveChangesAsync(ct);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException ex) when (ConcurrencyGuard.IsDuplicateKey(ex) && checkoutKey is not null)
+            {
+                db.ChangeTracker.Clear();
+                throw new InvalidOperationException("Phiên đặt hàng không hợp lệ, vui lòng tải lại trang thanh toán.", ex);
+            }
         }
 
         return (order, true);
@@ -328,6 +338,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         var expired = 0;
         foreach (var maDh in candidateIds)
         {
+            db.ChangeTracker.Clear();
             try
             {
                 // mỗi đơn một giao dịch riêng: khóa đơn rồi KIỂM LẠI trạng thái; ai nhận được đơn trước (khách hủy,
