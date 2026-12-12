@@ -33,7 +33,7 @@
                      role="group" aria-roledescription="slide" aria-label="@(i + 1) trên @tui.Length"
                      data-title="@t.Brand" data-desc="@t.Mota" data-href="/Catalog?brand=@Uri.EscapeDataString(t.Brand)">
                     <span class="hb-word" aria-hidden="true">@t.Brand</span>
-                    <img class="hb-bag" src="~/HinhAnh/@t.Anh" alt="@t.Ten @t.Brand" draggable="false" />
+                    <img class="hb-bag" src="~/HinhAnh/@t.Anh" alt="@t.Ten @t.Brand" draggable="false" width="@(new[] { 511, 601, 700, 500, 500 }[i])" height="@(new[] { 435, 689, 597, 322, 344 }[i])" decoding="async" loading="@(i == 0 ? null : "lazy")" fetchpriority="@(i == 0 ? "high" : null)" />
                 </div>
             }
         </div>

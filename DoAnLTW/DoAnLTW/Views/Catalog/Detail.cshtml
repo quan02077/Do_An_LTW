@@ -39,7 +39,7 @@
                     @foreach (var img in Model.HinhAnhs)
                     {
                         var fullImgUrl = ResolveImage(img);
-                        <img src="@fullImgUrl" class="rounded-3 border p-1" style="width: 70px; height: 70px; object-fit: contain; cursor: pointer;" 
+                        <img src="@fullImgUrl" class="rounded-3 border p-1" style="width: 70px; height: 70px; object-fit: contain; cursor: pointer;" loading="lazy" decoding="async"
                              onclick="document.getElementById('mainProductImg').src = this.src" alt="Thumbnail">
                     }
                 </div>
@@ -176,7 +176,7 @@
                         <div class="product-card border p-3 shadow-sm h-100 d-flex flex-column text-center">
                             <a asp-controller="Catalog" asp-action="Detail" asp-route-id="@r.MaTui" class="text-decoration-none text-dark">
                                 <div style="height: 180px; display: flex; align-items: center; justify-content: center;" class="mb-3">
-                                    <img src="@ResolveImage(r.HinhAnh)" alt="@r.TenTui" class="img-fluid" style="max-height: 160px; object-fit: contain;">
+                                    <img src="@ResolveImage(r.HinhAnh)" alt="@r.TenTui" class="img-fluid" style="max-height: 160px; object-fit: contain;" loading="lazy" decoding="async">
                                 </div>
                                 <h6 class="fw-bold mb-1 text-truncate" title="@r.TenTui">@r.TenTui</h6>
                             </a>

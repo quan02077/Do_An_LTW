@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.AspNetCore.ResponseCompression;
 using System.Security.Claims;
 using DoAnLTW.Models;
+using DoAnLTW.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -197,10 +198,12 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseResponseCompression();
+app.UseMiddleware<WebpNegotiationMiddleware>();
 // mô hình 3D (.glb/.gltf) dùng cho khung xem túi xoay 360° ở trang chủ: mặc định ASP.NET không biết kiểu file này nên trả 404.
 var staticFileTypes = new FileExtensionContentTypeProvider();
 staticFileTypes.Mappings[".glb"] = "model/gltf-binary";
 staticFileTypes.Mappings[".gltf"] = "model/gltf+json";
+staticFileTypes.Mappings[".webp"] = "image/webp";
 app.UseStaticFiles(new StaticFileOptions
 {
     ContentTypeProvider = staticFileTypes,
