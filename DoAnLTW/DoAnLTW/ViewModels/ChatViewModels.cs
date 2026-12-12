@@ -51,7 +51,8 @@ public record ChatResponse
         Products = products;
         OfferStaff = offerStaff;
         Intent = intent;
-        Links = (links ?? []).Where(x => x.Url.StartsWith('/') && !x.Url.StartsWith("//") && !x.Url.Contains("://")).Take(3).ToArray();
+        Links = (links ?? []).Where(x => x.Url.StartsWith('/') && !x.Url.StartsWith("//") && !x.Url.StartsWith("/\\")
+            && !x.Url.Contains("://") && !x.Url.Any(char.IsControl)).Take(3).ToArray();
         Suggestions = (suggestions ?? []).Select(x => x.Length <= 40 ? x : x[..40]).Take(4).ToArray();
     }
 }

@@ -36,6 +36,7 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
                     Answer("cancel_order", "Bạn chỉ có thể hủy đơn Chờ duyệt và chưa báo chuyển khoản hoặc chưa thanh toán tại Lịch sử đơn hàng. Nếu đã báo chuyển khoản, vui lòng liên hệ shop.", false, [History]),
                 "my_orders" => await MyOrders(maKh.Value, ct),
                 "ask_order_code" => Answer("ask_order_code", "Bạn cho mình mã đơn, ví dụ DH05, để kiểm tra nhé. Bạn cũng có thể xem tất cả đơn hàng của mình.", false, [History], ["Đơn hàng của tôi"]),
+                "staff" => Answer("staff", "Mình sẽ chuyển bạn sang chat với nhân viên. Bạn bấm nút 'Chat với nhân viên' nhé.", true),
                 "promotions" => await Promotions(false, ct),
                 "discount_code" => await Promotions(true, ct),
                 "vip" => Answer("vip", $"Bạn {(await orders.IsVipAsync(maKh.Value, ct) ? "đã là" : "chưa là")} khách VIP. VIP được giảm 5% khi thanh toán; ưu đãi này không cộng dồn với mã giảm giá. Quyền VIP do quản trị viên cấp.", false, [Link("Xem sản phẩm", "/Catalog")]),
@@ -84,7 +85,7 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
             .ThenByDescending(x => x.maDH).Take(5).ToListAsync(ct);
         return list.Count == 0
             ? Answer("my_orders", "Bạn chưa có đơn hàng nào. Hãy khám phá các mẫu túi của cửa hàng nhé.", false, [Link("Xem sản phẩm", "/Catalog")])
-            : Answer("my_orders", "Đơn hàng gần đây của bạn:\n" + string.Join("\n", list.Select(x => $"{x.MaHienThi} — {x.ngayDat:dd/MM/yyyy} — {Safe(x.trangThai)} — {Money(x.tongTien)}")), false, [History], ["Kiểm tra đơn DH01"]);
+            : Answer("my_orders", "Đơn hàng gần đây của bạn:\n" + string.Join("\n", list.Select(x => $"{x.MaHienThi} — {x.ngayDat:dd/MM/yyyy} — {Safe(x.trangThai)} — {Money(x.tongTien)}")), false, [History], [$"Kiểm tra đơn {list[0].MaHienThi}"]);
     }
 
     private async Task<ChatResponse> Promotions(bool codes, CancellationToken ct)

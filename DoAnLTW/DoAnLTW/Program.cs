@@ -114,6 +114,7 @@ builder.Services.AddScoped<IChatModelClient>(sp => new ChatModelChain(
 builder.Services.AddScoped<IChatProductSearch, ChatProductSearch>();
 builder.Services.AddScoped<IChatBusinessService, ChatBusinessService>();
 builder.Services.AddScoped<IChatHandoffService, ChatHandoffService>();
+builder.Services.AddSingleton<ChatHandoffGate>();
 builder.Services.AddScoped<IChatbotService, ChatbotService>();
 
 // giới hạn tốc độ riêng cho /api/chat (khách chưa đăng nhập cũng gọi được): theo tên người dùng, không có thì theo IP.
@@ -272,8 +273,8 @@ app.UseStaticFiles(new StaticFileOptions
 app.UseRouting();
 
 app.UseAuthentication();
-app.UseRateLimiter();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // hub thông báo thời gian thực (yêu cầu đăng nhập bằng cookie, xem [Authorize] trong NotificationHub)
 app.MapHub<NotificationHub>("/hubs/notifications");

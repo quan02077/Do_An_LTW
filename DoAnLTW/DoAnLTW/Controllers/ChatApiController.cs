@@ -76,9 +76,22 @@ public class ChatApiController(
     public async Task<IActionResult> Handoff([FromBody] ChatHandoffRequest? request, CancellationToken ct)
     {
         if (handoff == null) return StatusCode(503, new { error = "Hỗ trợ đang tạm gián đoạn." });
-        var history = (request?.History ?? []).Where(x => x is not null)
-            .Select(x => new ChatTurn(x.Role?.ToLowerInvariant() ?? "", x.Content ?? "")).ToArray();
-        var result = await handoff.SendAsync(history, ct);
-        return result.Ok ? Ok(new { ok = true, duplicate = result.Duplicate }) : BadRequest(new { error = result.Error });
+        if (request?.History is null || request.History.Count > 20)
+            return BadRequest(new { error = "Lịch sử trò chuyện không hợp lệ hoặc quá dài." });
+        var history = request.History.Where(x => x is not null
+            && (string.Equals(x.Role, "user", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(x.Role, "assistant", StringComparison.OrdinalIgnoreCase))).TakeLast(6)
+            .Select(x => new ChatTurn(x.Role?.ToLowerInvariant() ?? "", Truncate(x.Content ?? "", 500))).ToArray();
+        try
+        {
+            var result = await handoff.SendAsync(history, ct);
+            return result.Ok ? Ok(new { ok = true, duplicate = result.Duplicate }) : BadRequest(new { error = result.Error });
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return new EmptyResult(); }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Lỗi khi chuyển chat sang nhân viên.");
+            return StatusCode(500, new { error = "Hệ thống đang bận, vui lòng thử lại sau ít phút." });
+        }
     }
 }
