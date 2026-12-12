@@ -50,6 +50,8 @@ builder.Services.AddResponseCompression(options =>
 builder.Services.AddDbContext<DbContext_TuiXach>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+// tự hủy đơn chuyển khoản quá hạn thanh toán (Orders:BankTransferHoldMinutes, mặc định 30 phút; 0 = tắt)
+builder.Services.AddHostedService<PendingPaymentExpiryService>();
 builder.Services.AddScoped<HomeRender>();
 builder.Services.AddScoped<IHomeRender, CachedHomeRender>();
 builder.Services.AddHostedService<StartupWarmup>();

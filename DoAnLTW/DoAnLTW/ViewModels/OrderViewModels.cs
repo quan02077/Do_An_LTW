@@ -60,7 +60,8 @@ public record OrderViewModel(
     string SdtNguoiNhan = "",
     string PhuongThucThanhToan = "",
     string? GhiChu = null,
-    string TrangThaiThanhToan = PaymentStatus.ChuaThanhToan)
+    string TrangThaiThanhToan = PaymentStatus.ChuaThanhToan,
+    DateTime? GiuHangDen = null)
 {
     public string MaHienThi => $"DH{MaDonHang:D2}";
 
@@ -76,6 +77,7 @@ public record OrderViewModel(
         PhuongThucThanhToan = PhuongThucThanhToan,
         TrangThaiThanhToan = TrangThaiThanhToan,
         GhiChu = GhiChu,
+        GiuHangDen = GiuHangDen,
         ChiTietDonHangs = Items.Select(i => new OrderTrackingItemViewModel
         {
             MaTui = i.MaTui,
@@ -90,7 +92,7 @@ public record OrderViewModel(
 
 public record CheckoutPageViewModel(CartViewModel Cart, CheckoutViewModel Checkout, bool IsVip = false);
 
-public record PaymentViewModel(int MaDH, decimal TongTien)
+public record PaymentViewModel(int MaDH, decimal TongTien, DateTime? GiuHangDen = null)
 {
     public string MaHienThi => $"DH{MaDH:D2}";
     public string NoiDung => $"BASAU {MaHienThi}";

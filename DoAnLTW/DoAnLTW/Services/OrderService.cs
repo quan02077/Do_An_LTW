@@ -55,10 +55,14 @@ public interface IOrderService
     Task<PaymentViewModel?> GetPaymentAsync(int maKh, int maDh, CancellationToken ct = default);
     Task ConfirmTransferredAsync(int maKh, int maDh, CancellationToken ct = default);
     Task<bool> IsVipAsync(int maKh, CancellationToken ct = default);
+    /// <summary>Hủy và hoàn kho các đơn chuyển khoản chưa thanh toán đã quá hạn giữ hàng; trả về số đơn đã hủy.</summary>
+    Task<int> ExpireUnpaidTransferOrdersAsync(DateTime now, CancellationToken ct = default);
 }
 
-public class OrderService(DbContext_TuiXach db, IProductPricingService pricingService, INotificationService notificationService, IOrderEmailQueue emailQueue, ILogger<OrderService> logger, TimeProvider? timeProvider = null) : IOrderService
+public class OrderService(DbContext_TuiXach db, IProductPricingService pricingService, INotificationService notificationService, IOrderEmailQueue emailQueue, ILogger<OrderService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null) : IOrderService
 {
+    private int HoldMinutes => PendingPayment.GetHoldMinutes(configuration);
+
     public async Task<OrderViewModel> CheckoutAsync(int maKh, CheckoutViewModel request, CancellationToken ct = default)
     {
         var order = await ConcurrencyGuard.RunSerializableAsync(db, () => CheckoutCoreAsync(maKh, request, ct),
@@ -276,10 +280,74 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             d.trangThai == OrderStatus.ChoDuyet &&
             d.trangThaiThanhToan == PaymentStatus.ChuaThanhToan);
 
-    public Task<PaymentViewModel?> GetPaymentAsync(int maKh, int maDh, CancellationToken ct = default) =>
-        DonChoChuyenKhoan(maKh, maDh).AsNoTracking()
-            .Select(d => new PaymentViewModel(d.maDH, d.tongTien))
+    public async Task<PaymentViewModel?> GetPaymentAsync(int maKh, int maDh, CancellationToken ct = default)
+    {
+        var row = await DonChoChuyenKhoan(maKh, maDh).AsNoTracking()
+            .Select(d => new { d.maDH, d.tongTien, d.ngayDat })
             .SingleOrDefaultAsync(ct);
+        if (row is null) return null;
+        var hold = HoldMinutes;
+        return new PaymentViewModel(row.maDH, row.tongTien, hold > 0 ? row.ngayDat.AddMinutes(hold) : null);
+    }
+
+    public async Task<int> ExpireUnpaidTransferOrdersAsync(DateTime now, CancellationToken ct = default)
+    {
+        var hold = HoldMinutes;
+        if (hold <= 0) return 0;
+        var cutoff = now.AddMinutes(-hold);
+
+        var candidateIds = await db.DonHangs.AsNoTracking()
+            .Where(d => d.phuongThucThanhToan == PaymentMethod.ChuyenKhoan && d.trangThai == OrderStatus.ChoDuyet &&
+                        d.trangThaiThanhToan == PaymentStatus.ChuaThanhToan && d.ngayDat < cutoff)
+            .OrderBy(d => d.ngayDat).Select(d => d.maDH).Take(200).ToListAsync(ct);
+
+        var expired = 0;
+        foreach (var maDh in candidateIds)
+        {
+            try
+            {
+                // mỗi đơn một giao dịch riêng: khóa đơn rồi KIỂM LẠI trạng thái; ai nhận được đơn trước (khách hủy,
+                // báo chuyển khoản, admin, vòng quét khác) thì bên còn lại thấy trạng thái mới và bỏ qua.
+                var order = await ConcurrencyGuard.RunSerializableAsync<DonHang?>(db, async () =>
+                {
+                    await ConcurrencyGuard.LockOrderAsync(db, maDh, ct);
+                    var current = await db.DonHangs.Include(d => d.ChiTietDonHangs)
+                        .SingleOrDefaultAsync(d => d.maDH == maDh, ct);
+                    if (current is null || current.phuongThucThanhToan != PaymentMethod.ChuyenKhoan ||
+                        current.trangThai != OrderStatus.ChoDuyet ||
+                        current.trangThaiThanhToan != PaymentStatus.ChuaThanhToan || current.ngayDat >= cutoff)
+                        return null;
+
+                    current.trangThai = OrderStatus.DaHuy;
+                    current.ghiChu = AppendSystemNote(current.ghiChu, OrderMessages.AutoCancelNote);
+                    await StockRestorer.RestoreAsync(db, current.ChiTietDonHangs, ct);
+                    await db.SaveChangesAsync(ct);
+                    return current;
+                }, ConcurrencyMessages.OrderBusy, ct: ct);
+
+                if (order is null) continue;
+                expired++;
+                await notificationService.NotifyOrderStatusChangedAsync(
+                    ToNotification(order) with { TrangThaiCu = OrderStatus.ChoDuyet }, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                db.ChangeTracker.Clear();
+                logger.LogWarning(ex, "Không thể tự hủy đơn quá hạn {MaDH}; sẽ thử lại ở vòng sau.", maDh);
+            }
+        }
+        return expired;
+    }
+
+    // nối ghi chú hệ thống vào sau ghi chú của khách (giữ nguyên ghi chú khách, tối đa 500 ký tự của cột).
+    private static string AppendSystemNote(string? existing, string note)
+    {
+        var system = $"[Hệ thống] {note}.";
+        if (string.IsNullOrWhiteSpace(existing)) return system;
+        var room = 500 - system.Length - 3;
+        var customerPart = existing.Length > room ? existing[..Math.Max(0, room)] : existing;
+        return $"{customerPart} | {system}";
+    }
 
     public async Task ConfirmTransferredAsync(int maKh, int maDh, CancellationToken ct = default)
     {
@@ -288,7 +356,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             await ConcurrencyGuard.LockOrderAsync(db, maDh, ct);
             var current = await db.DonHangs.SingleOrDefaultAsync(d => d.maDH == maDh && d.maKH == maKh, ct);
             if (current is null)
-                throw new InvalidOperationException("Không tìm thấy đơn hàng.");
+                throw new InvalidOperationException("Đơn hàng không còn đủ điều kiện báo chuyển khoản.");
             if (current.trangThai == OrderStatus.DaHuy)
                 throw new InvalidOperationException(current.ghiChu?.Contains(OrderMessages.AutoCancelNote) == true
                     ? OrderMessages.ExpiredTransferConfirm
@@ -343,7 +411,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         order.ngayDat,
         order.trangThai);
 
-    private static OrderViewModel Map(DonHang order) => new(
+    private OrderViewModel Map(DonHang order) => new(
         order.maDH,
         order.ngayDat,
         order.trangThai,
@@ -360,7 +428,8 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         order.sdtNguoiNhan,
         order.phuongThucThanhToan,
         order.ghiChu,
-        order.trangThaiThanhToan);
+        order.trangThaiThanhToan,
+        PendingPayment.HoldUntil(order.phuongThucThanhToan, order.trangThai, order.trangThaiThanhToan, order.ngayDat, HoldMinutes));
 
     public async Task<bool> IsVipAsync(int maKh, CancellationToken ct = default)
     {
