@@ -1,6 +1,15 @@
-@model DoAnLTW.ViewModels.ProductDetailViewModel
+﻿@model DoAnLTW.ViewModels.ProductDetailViewModel
+@inject DoAnLTW.Services.IReviewService Reviews
+@inject DoAnLTW.Services.IWishlistService Wishlist
+@inject DoAnLTW.Services.ICurrentCustomerService Customer
 @{
     ViewData["Title"] = Model.Product.tenTui;
+    var customerId = await Customer.GetCustomerIdAsync();
+    var summary = await Reviews.GetSummaryAsync(Model.Product.maTui);
+    var reviewPage = await Reviews.GetPageAsync(Model.Product.maTui, int.TryParse(Context.Request.Query["reviewPage"], out var pageNumber) ? pageNumber : 1);
+    var canReview = customerId.HasValue && await Reviews.CanReviewAsync(customerId.Value, Model.Product.maTui);
+    var ownReview = customerId.HasValue ? await Reviews.GetOwnAsync(customerId.Value, Model.Product.maTui) : null;
+    var favorite = customerId.HasValue && await Wishlist.IsFavoriteAsync(customerId.Value, Model.Product.maTui);
     string ResolveImage(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return Url.Content("~/HinhAnh/tui1_1.png");
@@ -15,7 +24,7 @@
     <link rel="stylesheet" href="~/css/stylesDetail.css" asp-append-version="true" />
 }
 
-<main class="site-main container-fluid px-4 px-md-5 mt-4 pb-5">
+<div class="site-main container-fluid px-4 px-md-5 mt-4 pb-5">
     <!-- breadcrumbs -->
     <nav class="breadcrumb-bar mb-4" aria-label="breadcrumb">
         <a asp-controller="Home" asp-action="Index" class="text-decoration-none text-secondary">Trang chủ</a> &nbsp;/&nbsp;
@@ -116,6 +125,12 @@
                         }
                     </div>
                 </form>
+                @if (customerId.HasValue) {
+                    <form asp-controller="Wishlist" asp-action="Toggle" method="post" id="favoriteForm" class="mt-3">
+                        @Html.AntiForgeryToken()<input type="hidden" name="maTui" value="@Model.Product.maTui" />
+                        <button type="submit" class="btn btn-outline-danger rounded-pill" id="favoriteButton" aria-pressed="@(favorite ? "true" : "false")">@(favorite ? "♥ Đã yêu thích" : "♡ Yêu thích")</button>
+                    </form>
+                } else { <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path" class="btn btn-outline-danger rounded-pill mt-3">♡ Yêu thích</a> }
 
                 <!-- bảng thông số chi tiết -->
                 <div class="mt-4 pt-3 border-top">
@@ -149,6 +164,28 @@
             </div>
         </div>
     </div>
+
+    <section class="row mt-5 mx-0" id="reviews"><div class="col-12 p-4 bg-light rounded-4 border">
+        <h2 class="h4 fw-bold">Đánh giá &amp; nhận xét</h2>
+        <p class="fs-4 mb-2">⭐ @summary.Average.ToString("0.0") / 5 <small class="fs-6 text-muted">(@summary.Count đánh giá)</small></p>
+        @for (var star = 5; star >= 1; star--) { <div class="d-flex align-items-center gap-2 mb-1"><span style="width:3rem">@star sao</span><div class="progress flex-grow-1" role="progressbar" aria-label="Số đánh giá @star sao" aria-valuemin="0" aria-valuenow="@summary.Distribution[star - 1]" aria-valuemax="@summary.Count"><div class="progress-bar bg-warning" style="width:@(summary.Count == 0 ? 0 : summary.Distribution[star - 1] * 100 / summary.Count)%"></div></div><span>@summary.Distribution[star - 1]</span></div> }
+        @if (TempData["ReviewError"] is string error) { <p class="alert alert-danger mt-3">@error</p> }
+        @if (TempData["ReviewSuccess"] is string success) { <p class="alert alert-success mt-3">@success</p> }
+        @if (canReview) {
+            <div class="badge bg-success my-3">Đã mua hàng</div>
+            <form asp-controller="Wishlist" asp-action="ReviewUpsert" method="post" class="mb-4">
+                @Html.AntiForgeryToken()<input type="hidden" name="maTui" value="@Model.Product.maTui" />
+                <fieldset><legend class="fs-6">Số sao</legend><div class="d-flex flex-wrap gap-3">@for (var star = 1; star <= 5; star++) { <label><input type="radio" name="soSao" value="@star" required checked="@(ownReview?.soSao == star)" /> @star ⭐</label> }</div></fieldset>
+                <label for="reviewContent" class="form-label mt-3">Nhận xét</label><textarea id="reviewContent" name="noiDung" maxlength="1000" class="form-control" rows="3">@ownReview?.noiDung</textarea><small id="reviewCount" class="text-muted">0/1000 ký tự</small>
+                <div class="mt-3"><button type="submit" class="btn btn-dark">@(ownReview == null ? "Gửi đánh giá" : "Cập nhật đánh giá")</button></div>
+            </form>
+            @if (ownReview != null) { <form asp-controller="Wishlist" asp-action="ReviewDelete" method="post" class="mb-4">@Html.AntiForgeryToken()<input type="hidden" name="maTui" value="@Model.Product.maTui"/><input type="hidden" name="maDG" value="@ownReview.maDG"/><button type="submit" class="btn btn-outline-danger">Xóa đánh giá của tôi</button></form> }
+        } else { <p class="text-muted mt-3">@(customerId.HasValue ? "Chỉ khách đã mua sản phẩm trong đơn hoàn tất mới được đánh giá." : "Đăng nhập để đánh giá sau khi đơn hàng hoàn tất.")</p> }
+        @foreach (var review in reviewPage.Items) { <article class="border-top py-3"><strong>@review.Name</strong> <span class="badge bg-success">Đã mua hàng</span><div class="text-warning">@(new string('★', review.Stars))@(new string('☆', 5 - review.Stars))</div><p class="mb-1">@review.Content</p><small class="text-muted">@review.Created.ToString("dd/MM/yyyy")</small></article> }
+        @if (reviewPage.Items.Count == 0) { <p>Chưa có đánh giá.</p> }
+        @{ var reviewPagerUrl = (Url.Action("Detail", "Catalog", new { id = Model.Product.maTui, reviewPage = "__PAGE__" }) ?? $"/Catalog/Detail/{Model.Product.maTui}?reviewPage=__PAGE__") + "#reviews"; }
+        <partial name="_Pager" model="new DoAnLTW.ViewModels.PagerViewModel(reviewPage.Page, reviewPage.TotalPages, reviewPagerUrl)" />
+    </div></section>
 
     <!-- mô tả chi tiết sản phẩm -->
     <div class="row mt-5 mx-0">
@@ -189,10 +226,32 @@
             </div>
         </div>
     }
-</main>
+</div>
 
 @section Scripts {
     <script>
+        const reviewContent = document.getElementById('reviewContent');
+        if (reviewContent) { const count = document.getElementById('reviewCount'); const update = () => count.textContent = `${reviewContent.value.length}/1000 ký tự`; reviewContent.addEventListener('input', update); update(); }
+        const favoriteForm = document.getElementById('favoriteForm');
+        if (favoriteForm) favoriteForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = document.getElementById('favoriteButton');
+            if (button) button.disabled = true;
+            try {
+                const response = await fetch(favoriteForm.action, { method: 'POST', body: new FormData(favoriteForm) });
+                if (response.redirected || response.status === 401 || !response.headers.get('content-type')?.includes('application/json')) {
+                    location.href = '/Account/Login?returnUrl=' + encodeURIComponent(location.pathname + location.search);
+                    return;
+                }
+                const result = await response.json();
+                if (!response.ok || !result.ok) { alert(result.error || 'Không thể cập nhật yêu thích. Vui lòng thử lại.'); return; }
+                button.textContent = result.isFavorite ? '♥ Đã yêu thích' : '♡ Yêu thích';
+                button.setAttribute('aria-pressed', String(result.isFavorite));
+                const count = document.getElementById('wishlistCount');
+                if (count) count.textContent = result.count;
+            } catch { alert('Không thể kết nối. Vui lòng thử lại.'); }
+            finally { if (button) button.disabled = false; }
+        });
         function changeQty(delta) {
             var input = document.getElementById('buyQuantity');
             if (!input) return;
@@ -205,3 +264,4 @@
         }
     </script>
 }
+

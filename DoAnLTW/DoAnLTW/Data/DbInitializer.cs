@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using DoAnLTW.Models;
 using DoAnLTW.Services;
+using DoAnLTW.Constants;
 
 namespace DoAnLTW.Data;
 
@@ -41,6 +42,7 @@ public static class DbInitializer
 
             if (await db.TuiXachs.AnyAsync())
             {
+                await SeedReviewDemoAsync(db);
                 Console.WriteLine("[DbInitializer] CSDL đã có sẵn dữ liệu, bỏ qua bước Seed.");
                 return;
             }
@@ -139,12 +141,65 @@ public static class DbInitializer
             db.HinhAnhTuis.AddRange(hinhAnhs);
             await db.SaveChangesAsync();
 
+            await SeedReviewDemoAsync(db);
+
             Console.WriteLine("[DbInitializer] Nạp dữ liệu mẫu Seeder thành công!");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[DbInitializer] Lỗi khi nạp dữ liệu: {ex.Message}");
         }
+    }
+
+    // Đơn demo riêng để thử đánh giá; không thay đổi tồn kho hay đơn thật.
+    private static async Task SeedReviewDemoAsync(DbContext_TuiXach db)
+    {
+        const string marker = "SEED-DEMO-REVIEW";
+        if (await db.DonHangs.AnyAsync(x => x.ghiChu == marker)) return;
+
+        var names = new[] { "thanhhoa", "quanghuy", "thimai" };
+        var customers = await db.KhachHangs.Include(x => x.TaiKhoan)
+            .Where(x => x.TaiKhoan != null && names.Contains(x.TaiKhoan.tenDangNhap))
+            .ToDictionaryAsync(x => x.TaiKhoan!.tenDangNhap);
+        var bags = await db.TuiXachs.Where(x => x.tenTui == "Túi đeo chéo nữ CHARLES & KEITH" || x.tenTui == "Túi đeo vai nữ CHARLES & KEITH")
+            .ToDictionaryAsync(x => x.tenTui);
+        if (customers.Count != 3 || bags.Count != 2) return;
+
+        var first = bags["Túi đeo chéo nữ CHARLES & KEITH"];
+        var second = bags["Túi đeo vai nữ CHARLES & KEITH"];
+        var samples = new[]
+        {
+            (User: "thanhhoa", FirstStars: 5, FirstText: "Túi gọn đẹp, đường may chắc chắn. Mình dùng đi làm rất tiện.", SecondStars: 4, SecondText: "Màu sắc dễ phối đồ, quai đeo hơi dài với mình."),
+            (User: "quanghuy", FirstStars: 4, FirstText: "Chất liệu ổn, ngăn túi đủ rộng cho đồ dùng hằng ngày.", SecondStars: 5, SecondText: "Đóng gói cẩn thận, túi giống ảnh và mang rất thoải mái."),
+            (User: "thimai", FirstStars: 3, FirstText: "Kiểu dáng đẹp nhưng kích thước nhỏ hơn mình tưởng.", SecondStars: 5, SecondText: "Túi thanh lịch, chất liệu mềm và rất hợp đi chơi.")
+        };
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        foreach (var sample in samples)
+        {
+            var customer = customers[sample.User];
+            var order = new DonHang
+            {
+                maKH = customer.maKH, ngayDat = VietnamTime.Now.AddDays(-10), ngayThanhToan = VietnamTime.Now.AddDays(-9),
+                trangThai = OrderStatus.HoanTat, trangThaiThanhToan = PaymentStatus.DaThanhToan,
+                phuongThucThanhToan = PaymentMethod.COD, tongTien = first.donGia + second.donGia,
+                diaChiNhan = customer.diaChi ?? "TP. Hồ Chí Minh", tenNguoiNhan = customer.hoTen,
+                sdtNguoiNhan = customer.sdt ?? "0900000000", ghiChu = marker,
+                ChiTietDonHangs = new List<ChiTietDonHang>
+                {
+                    new() { maTui = first.maTui, soLuong = 1, donGia = first.donGia, thanhTien = first.donGia },
+                    new() { maTui = second.maTui, soLuong = 1, donGia = second.donGia, thanhTien = second.donGia }
+                }
+            };
+            db.DonHangs.Add(order);
+            if (!await db.DanhGias.AnyAsync(x => x.maKH == customer.maKH && x.maTui == first.maTui))
+                db.DanhGias.Add(new DanhGia { maKH = customer.maKH, maTui = first.maTui, soSao = sample.FirstStars, noiDung = sample.FirstText, ngayTao = VietnamTime.Now.AddDays(-8) });
+            if (!await db.DanhGias.AnyAsync(x => x.maKH == customer.maKH && x.maTui == second.maTui))
+                db.DanhGias.Add(new DanhGia { maKH = customer.maKH, maTui = second.maTui, soSao = sample.SecondStars, noiDung = sample.SecondText, ngayTao = VietnamTime.Now.AddDays(-7) });
+        }
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        Console.WriteLine("[DbInitializer] Đã nạp đơn và đánh giá demo.");
     }
 
     // tương thích dữ liệu cũ: tài khoản nào còn lưu mật khẩu plaintext thì hash lại chính giá trị đó,

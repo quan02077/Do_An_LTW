@@ -62,7 +62,10 @@ builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IAdminOrderService, AdminOrderService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+builder.Services.AddScoped<IAdminStatsService, AdminStatsService>();
 builder.Services.AddScoped<ICatalogService, CatalogService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IWishlistService, WishlistService>();
 builder.Services.AddScoped<IFlashSaleService, CatalogService>();
 builder.Services.AddScoped<IPromotionBannerService, PromotionBannerService>();
 builder.Services.AddScoped<ISaleCalendarService, SaleCalendarService>();
@@ -112,6 +115,9 @@ builder.Services.AddScoped<IChatModelClient>(sp => new ChatModelChain(
     [sp.GetRequiredService<GroqChatClient>(), sp.GetRequiredService<OpenRouterChatClient>()],
     sp.GetRequiredService<ILogger<ChatModelChain>>()));
 builder.Services.AddScoped<IChatProductSearch, ChatProductSearch>();
+builder.Services.AddScoped<IChatBusinessService, ChatBusinessService>();
+builder.Services.AddScoped<IChatHandoffService, ChatHandoffService>();
+builder.Services.AddSingleton<ChatHandoffGate>();
 builder.Services.AddScoped<IChatbotService, ChatbotService>();
 
 // giới hạn tốc độ riêng cho /api/chat (khách chưa đăng nhập cũng gọi được): theo tên người dùng, không có thì theo IP.
@@ -127,6 +133,12 @@ builder.Services.AddRateLimiter(limiter =>
             Window = TimeSpan.FromMinutes(1),
             SegmentsPerWindow = 6,
             QueueLimit = 0
+        }));
+    limiter.AddPolicy("chat-handoff", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 3, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
         }));
     limiter.OnRejected = async (context, token) =>
     {
@@ -205,6 +217,20 @@ if (app.Environment.IsDevelopment())
 }
 
 // configure the http request pipeline.
+app.Use(async (context, next) =>
+{
+    // Gắn trước cả tệp tĩnh và chuyển hướng, giữ giá trị nếu middleware khác đã đặt.
+    context.Response.OnStarting(() =>
+    {
+        var headers = context.Response.Headers;
+        headers.TryAdd("X-Content-Type-Options", "nosniff");
+        headers.TryAdd("X-Frame-Options", "SAMEORIGIN");
+        headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+        headers.TryAdd("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
+        return Task.CompletedTask;
+    });
+    await next();
+});
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -263,10 +289,9 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.UseRouting();
 
-app.UseRateLimiter();
-
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // hub thông báo thời gian thực (yêu cầu đăng nhập bằng cookie, xem [Authorize] trong NotificationHub)
 app.MapHub<NotificationHub>("/hubs/notifications");

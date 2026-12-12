@@ -7,6 +7,19 @@
 | Nhân viên bán hàng | `TaiKhoan.vaiTro = Nhân viên bán hàng` | Khu quản trị bán hàng: sản phẩm, danh mục, khuyến mãi, đơn hàng, chat hỗ trợ |
 | Quản trị viên | `TaiKhoan.vaiTro = Quản trị viên` | Toàn bộ quyền nhân viên và quản lý quyền nhân viên/VIP tại `/Admin/RoleManagement` |
 
+## Quyền theo tính năng
+
+| Đường dẫn | Khách vãng lai | Khách hàng / VIP | Nhân viên | Quản trị viên |
+| --- | --- | --- | --- | --- |
+| `GET /Wishlist`, `POST /Wishlist/Toggle` (yêu thích) | Chuyển tới đăng nhập | Có, chỉ dữ liệu của mình | Không (bị `KhachHangOnly` chặn) | Không (như nhân viên) |
+| `POST /Wishlist/ReviewUpsert` (gửi/sửa đánh giá) | Chuyển tới đăng nhập | Có, chỉ khi đã có đơn **Hoàn tất** chứa sản phẩm đó | Không | Không |
+| `POST /Wishlist/ReviewDelete` | Chuyển tới đăng nhập | Chỉ xóa đánh giá của chính mình | Không | Không |
+| `GET /Admin/Review`, `POST /Admin/Review/Delete` | Chuyển tới đăng nhập | Bị từ chối | Xem và xóa mọi đánh giá | Xem và xóa mọi đánh giá |
+| `GET /Admin/Home` (thống kê 7/30/90 ngày), `GET /Admin/Home/RevenueCsv` (tải CSV doanh thu) | Chuyển tới đăng nhập | Bị từ chối | Có | Có |
+| `POST /api/chat`, `POST /api/chat/handoff` | 401 | Có (đăng nhập, anti-forgery, rate limit) | Có (đăng nhập) | Có (đăng nhập) |
+
+Mọi controller trong Area Admin kế thừa `AdminBaseController` với `[Authorize(Roles = Roles.BackOffice)]`, nên Nhân viên và Quản trị viên có cùng quyền với `/Admin/Review` và `/Admin/Home`; riêng `/Admin/RoleManagement` dành cho Quản trị viên. Cột "Bị từ chối" suy từ thuộc tính `[Authorize]` trong mã; nhóm chưa ghi kết quả kiểm thử thủ công cho từng ô.
+
 Tài khoản mới đăng ký luôn là khách thường. Quản trị viên có thể cấp hoặc thu hồi quyền nhân viên cho tài khoản đã đăng ký, cấp hoặc thu hồi VIP cho khách hàng. Khi cấp quyền nhân viên, trạng thái VIP được xóa; khi thu hồi quyền nhân viên, hồ sơ khách và giỏ hàng được giữ hoặc tạo nếu chưa có. Quyền trong cookie được đồng bộ với CSDL ở mỗi request để việc thu hồi có hiệu lực ngay.
 
 Migration `20261130120000_SplitBackOfficeRoles` đổi tài khoản `admin` cũ thành quản trị viên và các tài khoản `Người bán` khác thành nhân viên. Môi trường Development tự chạy migration khi khởi động; môi trường khác cần chạy `dotnet ef database update` khi triển khai.

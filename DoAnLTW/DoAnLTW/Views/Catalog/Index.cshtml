@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="~/css/catalog.css" asp-append-version="true" />
 }
 
-<main class="site-main container-fluid px-4 px-md-5 mt-4 pb-5">
+<div class="site-main container-fluid px-4 px-md-5 mt-4 pb-5">
     <!-- breadcrumbs -->
     <nav class="breadcrumb-bar mb-3" aria-label="breadcrumb">
         <a asp-controller="Home" asp-action="Index">Trang chủ</a> &nbsp;/&nbsp;
@@ -27,7 +27,7 @@
         <h1 class="catalog-title mb-0" id="pageTitle">
             @(string.IsNullOrEmpty(Model.SelectedCategory) ? (string.IsNullOrEmpty(Model.SelectedBrand) ? "Tất cả túi xách" : Model.SelectedBrand) : Model.SelectedCategory)
         </h1>
-        <span class="result-count" id="resultCount">(@Model.Products.Count sản phẩm)</span>
+        <span class="result-count" id="resultCount">(@Model.TotalResults sản phẩm)</span>
     </div>
 
     <!-- tab phân loại thương hiệu -->
@@ -219,6 +219,8 @@
                     }
                 </div>
             }
+            @{ var pager = new DoAnLTW.ViewModels.PagerViewModel(Model.Page, Model.TotalPages, Url.Action("Index", "Catalog", new { category = Model.SelectedCategory, brand = Model.SelectedBrand, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, sort = Model.SelectedSort, page = "__PAGE__" }) ?? ""); }
+            <partial name="_Pager" model="pager" />
         </section>
     </div>
-</main>
+</div>

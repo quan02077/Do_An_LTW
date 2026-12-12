@@ -8,6 +8,9 @@ namespace DoAnLTW.ViewModels;
 public class ProductIndexViewModel
 {
     public List<ProductViewModel> SanPhams { get; set; } = new();
+    public int TotalResults { get; set; }
+    public int Page { get; set; } = 1;
+    public int TotalPages => Math.Max(1, (TotalResults + 14) / 15);
 
     // bộ lọc tìm kiếm nhanh
     public string? Keyword { get; set; }

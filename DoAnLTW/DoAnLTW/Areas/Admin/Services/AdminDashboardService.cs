@@ -10,11 +10,11 @@ public interface IAdminDashboardService
     Task<DashboardViewModel> GetStatsAsync(int? year, CancellationToken ct = default);
 }
 
-public class AdminDashboardService(DbContext_TuiXach db) : IAdminDashboardService
+public class AdminDashboardService(DbContext_TuiXach db, TimeProvider? timeProvider = null) : IAdminDashboardService
 {
     public async Task<DashboardViewModel> GetStatsAsync(int? year, CancellationToken ct = default)
     {
-        var currentYear = DateTime.Now.Year;
+        var currentYear = VietnamTime.GetNow(timeProvider).Year;
         var years = await db.DonHangs.Select(d => d.ngayDat.Year).Distinct().ToListAsync(ct);
         years.Add(currentYear);
         years = years.Distinct().OrderByDescending(y => y).ToList();

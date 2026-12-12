@@ -12,9 +12,10 @@ public class CatalogController(ICatalogService catalogService) : Controller
         string? q,
         string? priceRange,
         string? sort,
-        CancellationToken ct)
+        CancellationToken ct,
+        int page = 1)
     {
-        var viewModel = await catalogService.GetCatalogAsync(category, brand, q, priceRange, sort, ct);
+        var viewModel = await catalogService.GetCatalogAsync(category, brand, q, priceRange, sort, ct, page);
         return View(viewModel);
     }
 

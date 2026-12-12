@@ -6,6 +6,9 @@ namespace DoAnLTW.ViewModels
     public class CatalogIndexViewModel
     {
         public List<ProductCardItemViewModel> Products { get; set; } = new();
+        public int TotalResults { get; set; }
+        public int Page { get; set; } = 1;
+        public int TotalPages => Math.Max(1, (TotalResults + 11) / 12);
         public List<string> Brands { get; set; } = new();
         public List<string> Categories { get; set; } = new();
 

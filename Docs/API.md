@@ -1,10 +1,13 @@
 # API và kênh thời gian thực
 
-Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trường Development; tài liệu JSON tại `/swagger/v1/swagger.json`. Có thể bật riêng bằng cấu hình `Swagger:Enabled=true` (ví dụ biến môi trường `Swagger__Enabled=true`); production mặc định tắt. Swagger chỉ liệt kê endpoint `/api/`. Khi nộp đồ án, nhóm chụp ảnh UI thật vào `docs/img/swagger-ui.png`.
+Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trường Development; tài liệu JSON tại `/swagger/v1/swagger.json`. Có thể bật riêng bằng cấu hình `Swagger:Enabled=true` (ví dụ biến môi trường `Swagger__Enabled=true`); production mặc định tắt. Swagger chỉ liệt kê endpoint `/api/`. Ảnh chụp Swagger UI (chụp từ ứng dụng đang chạy):
+
+![Swagger UI](img/swagger-ui.png)
 
 | Method | Đường dẫn | Quyền | Tham số và phản hồi |
 | --- | --- | --- | --- |
-| POST | `/api/chat` | Đăng nhập, anti-forgery, rate limit | JSON `message`, `history`; thành công trả đối tượng từ `ChatbotService.AskAsync`; lỗi đầu vào `{"error":"Vui lòng nhập câu hỏi."}` |
+| POST | `/api/chat` | Đăng nhập, anti-forgery, rate limit | JSON `message` (không rỗng, tối đa `MaxMessageChars`), `history` (chỉ nhận vai `user`/`assistant`; không được gửi cho LLM). Phản hồi 200: `reply`, `source` (`llm` \| `fallback` \| `guard` \| `business`), `products` (thẻ sản phẩm), `offerStaff` (gợi ý chuyển nhân viên), `intent` (ý định nghiệp vụ như `my_orders`, `order_detail`, `discount_code`, `cart`, `staff`; `null` khi tư vấn túi hoặc guard), `links` (`[{label,url}]`, chỉ đường dẫn nội bộ), `suggestions` (chuỗi gợi ý). Lỗi: 400 `{error}`, 401 chưa đăng nhập, 429 quá hạn mức, 500 `{error}` |
+| POST | `/api/chat/handoff` | Đăng nhập, anti-forgery, rate limit 3 lần/10 phút | JSON `history:[{role,content}]`; lưu một tin mở đầu trong chat nhân viên và đẩy SignalR; `{"ok":true}`, lặp trong 60 giây `{"ok":true,"duplicate":true}`; history thiếu, quá 20 lượt, không còn lượt hợp lệ hoặc tài khoản chưa có hồ sơ khách: 400 `{error}`; dịch vụ handoff chưa cấu hình: 503; chưa đăng nhập: 401; quá hạn mức: 429 |
 | GET | `/api/support-chat/me` | Khách đăng nhập | Trả `history`, `unread`, `staffOnline`; không có hồ sơ trả 404 |
 | GET | `/api/support-chat/unread` | Đăng nhập | `{"unread":0}` khi khách không có hồ sơ; nhân viên nhận tổng chưa đọc |
 | GET | `/api/support-chat/conversations` | BackOffice | Danh sách cuộc trò chuyện từ `SupportChatService` |
@@ -26,3 +29,12 @@ Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trư�
 | `/hubs/notifications` | Đăng nhập | Hub dùng để đăng ký nhóm thông báo theo vai trò/tài khoản khi kết nối; xem `NotificationHub.cs` |
 
 Các API quản trị dạng MVC trong `Areas/Admin/Controllers/` và các action HTML trong `Controllers/` dùng route MVC; không được mô tả như JSON API ở bảng trên.
+
+## Đánh giá và yêu thích (route MVC, không thuộc Swagger)
+
+- `POST /Wishlist/ReviewUpsert`: khách đăng nhập gửi hoặc sửa đánh giá (`maTui`, `soSao` 1–5, `noiDung` tối đa 1000 ký tự, anti-forgery). Chỉ đơn Hoàn tất chứa sản phẩm mới đủ điều kiện. Kết quả là redirect về `/Catalog/Detail/{maTui}` kèm thông báo TempData, không phải JSON.
+- `POST /Wishlist/ReviewDelete`: khách xóa đánh giá của mình (`maDG`, `maTui`, anti-forgery); redirect về trang chi tiết.
+- `GET /Wishlist`: trang HTML danh sách yêu thích, yêu cầu đăng nhập; tài khoản Admin/Staff không dùng được (`KhachHangOnly`).
+- `POST /Wishlist/Toggle`: thay đổi yêu thích (`maTui`, anti-forgery), trả JSON `{ok, isFavorite, count}`; lỗi nghiệp vụ 400 `{ok:false, error}`.
+- `GET /Admin/Review?page=`, `POST /Admin/Review/Delete` (`id`, anti-forgery): Admin/Staff xem (20 dòng/trang) và xóa đánh giá.
+- `GET /Admin/Home?days=` (thống kê) và `GET /Admin/Home/RevenueCsv?from=&to=` (tải `doanh-thu.csv`, khoảng tối đa 366 ngày, sai khoảng: 400): Admin/Staff.

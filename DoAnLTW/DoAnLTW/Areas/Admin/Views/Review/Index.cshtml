@@ -1,0 +1,33 @@
+﻿@model IReadOnlyList<DoAnLTW.Models.DanhGia>
+@{
+    ViewData["Title"] = "Quản lý đánh giá";
+    var page = (int)ViewBag.Page;
+    var totalPages = (int)ViewBag.TotalPages;
+    var pagerUrl = Url.Action("Index", "Review", new { area = "Admin", page = "__PAGE__" }) ?? "/Admin/Review?page=__PAGE__";
+}
+<h1>Quản lý đánh giá</h1>
+@if (TempData["ReviewSuccess"] is string success) { <p class="alert alert-success" role="status">@success</p> }
+@if (TempData["ReviewError"] is string error) { <p class="alert alert-danger" role="alert">@error</p> }
+@if (Model.Count == 0) { <p>Chưa có đánh giá nào.</p> }
+else
+{
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Sản phẩm</th><th>Khách</th><th>Sao</th><th>Nhận xét</th><th>Ngày</th><th>Thao tác</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.TuiXach?.tenTui</td><td>@item.KhachHang?.hoTen</td><td>@item.soSao/5</td>
+                        <td>@item.noiDung</td><td>@item.ngayTao.ToString("dd/MM/yyyy")</td>
+                        <td><form asp-action="Delete" method="post" onsubmit="return confirm('Xóa đánh giá này?');">
+                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@item.maDG" />
+                            <button class="btn btn-outline-danger btn-sm" type="submit" aria-label="Xóa đánh giá của @item.KhachHang?.hoTen">Xóa</button>
+                        </form></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+<partial name="_Pager" model="new DoAnLTW.ViewModels.PagerViewModel(page, totalPages, pagerUrl)" />

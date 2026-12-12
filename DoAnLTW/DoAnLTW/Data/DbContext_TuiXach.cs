@@ -26,10 +26,21 @@ namespace DoAnLTW.Data
         public DbSet<TinNhan> TinNhans { get; set; }
         public DbSet<NgayLe> NgayLes { get; set; }
         public DbSet<BannerAnh> BannerAnhCaches { get; set; }
+        public DbSet<DanhGia> DanhGias { get; set; }
+        public DbSet<YeuThich> YeuThichs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<DanhGia>().HasIndex(x => new { x.maKH, x.maTui }).IsUnique();
+            modelBuilder.Entity<DanhGia>().HasIndex(x => x.maTui);
+            modelBuilder.Entity<DanhGia>().ToTable(t => t.HasCheckConstraint("CK_DanhGia_soSao", "[soSao] BETWEEN 1 AND 5"));
+            modelBuilder.Entity<DanhGia>().HasOne(x => x.KhachHang).WithMany().HasForeignKey(x => x.maKH).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<DanhGia>().HasOne(x => x.TuiXach).WithMany().HasForeignKey(x => x.maTui).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<YeuThich>().HasKey(x => new { x.maKH, x.maTui });
+            modelBuilder.Entity<YeuThich>().HasOne(x => x.KhachHang).WithMany().HasForeignKey(x => x.maKH).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<YeuThich>().HasOne(x => x.TuiXach).WithMany().HasForeignKey(x => x.maTui).OnDelete(DeleteBehavior.Cascade);
 
             ConfigureCheckConstraints(modelBuilder);
             modelBuilder.Entity<DonHang>()

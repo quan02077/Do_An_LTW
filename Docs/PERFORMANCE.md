@@ -13,7 +13,7 @@
 | `DbContext_TuiXach.cs` | Index và CHECK constraint | Hỗ trợ truy vấn, bảo vệ dữ liệu |
 | Truy vấn đọc trong service/controller | `AsNoTracking` ở các đường đọc được áp dụng | Giảm tracking của EF Core |
 
-Index khai báo tường minh bằng `HasIndex`: `BannerAnh.Khoa` (unique, lọc null), `DonHang(maKH, maGiamGia, ngayDat)`, `KhuyenMai.maGiamGia` (unique, lọc null), `TinNhan(maCTC, guiLuc)`, `NgayLe(Ngay, Ten)` (unique), `NgayLe.Nam`. `NgayLe` ánh xạ bảng `NgayLeCache`.
+Index khai báo tường minh bằng `HasIndex`: `BannerAnh.Khoa` (unique, lọc null), `DonHang(maKH, maGiamGia, ngayDat)`, `KhuyenMai.maGiamGia` (unique, lọc null), `TinNhan(maCTC, guiLuc)`, `NgayLe(Ngay, Ten)` (unique), `NgayLe.Nam`, `DanhGia(maKH, maTui)` (unique, mỗi khách một đánh giá cho mỗi sản phẩm), `DanhGia.maTui` (tra đánh giá theo sản phẩm). `YeuThich` dùng khóa chính ghép `(maKH, maTui)` nên không cần index riêng cho tra cứu theo khách. `NgayLe` ánh xạ bảng `NgayLeCache`. Thống kê Admin (`AdminStatsService`) và phân trang Catalog/Admin tổng hợp và `Skip/Take` ngay trong SQL; xem số đo phân trang ở cuối tài liệu.
 
 ## Số đo có nguồn
 
@@ -38,4 +38,17 @@ Số đo cache lạnh bằng trình duyệt thật từ phiên trước, **khôn
 
 Dùng Chrome DevTools → Network, bật Disable cache cho lần cache lạnh; ghi rõ URL, thiết bị, mạng, thời điểm, TTFB, DOMContentLoaded và tải hoàn tất. Lặp lại với cache ấm, chụp ảnh màn hình cùng thông số. Khi phát triển, có thể bật `EnableSensitiveDataLogging` và log SQL **chỉ ở môi trường local**, tránh ghi dữ liệu nhạy cảm vào log công khai.
 
-<!-- TODO: nhóm chụp màn hình DevTools và lưu tại docs/img/performance-*.png, rồi thay chú thích bằng liên kết ảnh thật. -->
+**NHÓM ĐIỀN:** chụp màn hình DevTools (Network) cho các URL đã đo, lưu vào `Docs/img/` (thư mục chưa có trong repo) và thêm liên kết ảnh thật tại đây; chưa có ảnh nào được commit.
+## Đo phân trang tại máy phát triển (12/12/2026)
+
+Catalog trả tối đa 12 sản phẩm mỗi trang, Admin trả 15 dòng mỗi trang. Đo trên cùng LocalDB có 15 sản phẩm, hai bản `Release` chạy song song trên localhost: nhánh `main` tại `fd6d0a1` ở port 5413 và bản phân trang tại `2412ad4` ở port 5412. Mỗi URL gọi `Invoke-WebRequest` 11 lần, bỏ lần đầu, lấy trung vị 10 lần tiếp theo; `RawContentLength` là kích thước HTML không nén, không gồm ảnh/CSS/JS.
+
+| Bản / URL | HTML (byte) | Trung vị (ms) | Min–max (ms) |
+| --- | ---: | ---: | ---: |
+| `main` `/Catalog` | 77.761 | 46,6 | 43,5–63,2 |
+| Phân trang `/Catalog` (trang 1) | 66.823 | 42,7 | 41,3–47,6 |
+| Phân trang `/Catalog?page=2` | 33.574 | 28,7 | 26,8–32,8 |
+
+So với `main`, trang 1 giảm 10.938 byte (14,1%); trang 2 giảm 44.187 byte (56,8%). Chênh lệch thời gian 3,9 ms và 17,9 ms chỉ phản ánh phép đo localhost nhỏ, không đại diện mạng thật. Kiểm tra trước đó: `GET /Catalog?page=999` mất 36 ms, `?page=abc` 65 ms, `?sort=price-asc&brand=Chanel&page=2` 50 ms; lần tải đầu mất 1.839 ms do khởi động/JIT.
+
+Orca browser ở 390px và 480px: `/Catalog?page=2`, `/Admin/Home?days=30`, `/Admin/AdminOrder`, `/Admin/Product` đều có `document.documentElement.scrollWidth == innerWidth`, không tràn ngang toàn trang. Bảng Admin cuộn ngang trong vùng bảng; màn hình nhỏ có hướng dẫn vuốt. Đã xem ảnh chụp Catalog (gồm pager), dashboard, đơn hàng và sản phẩm ở 390px. Biểu đồ dashboard trước đó có tọa độ SVG dạng dấu phẩy theo locale Việt Nam; đã đổi sang `InvariantCulture`.

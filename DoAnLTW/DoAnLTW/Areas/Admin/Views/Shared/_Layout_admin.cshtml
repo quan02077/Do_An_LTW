@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en-US" lang="en-US">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="vi" lang="vi">
 <head>
     <title>@(ViewData["Title"] ?? "Tổng quan") - Basau Bags (Quản trị)</title>
     <meta charset="utf-8">
     <meta name="author" content="themesflat.com">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" type="text/css" href="~/css/animate.min.css" asp-append-version="true">
     <link rel="stylesheet" type="text/css" href="~/css/animation.css" asp-append-version="true">
     <link rel="stylesheet" type="text/css" href="~/css/bootstrap.css" asp-append-version="true">
@@ -87,6 +87,12 @@
                                         <div class="text">Đơn hàng</div>
                                     </a>
                                 </li>
+                                <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/Review") ? "active" : "")">
+                                    <a asp-area="Admin" asp-controller="Review" asp-action="Index">
+                                        <div class="icon"><i class="icon-message-circle"></i></div>
+                                        <div class="text">Đánh giá</div>
+                                    </a>
+                                </li>
 
                                 <!-- Mục Promotion (Khuyến mãi - bấm trực tiếp ra danh sách) -->
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/Promotion") ? "active" : "")">
@@ -145,7 +151,7 @@
                                             tabindex="2" value="">
                                     </fieldset>
                                     <div class="button-submit">
-                                        <button class="" type="submit"><i class="icon-search"></i></button>
+                                        <button class="" type="submit" aria-label="Tìm kiếm"><i class="icon-search"></i></button>
                                     </div>
                                 </form>
                             </div>
@@ -182,7 +188,7 @@
                                                 </span>
                                                 <span class="flex flex-column">
                                                     <span class="body-title mb-2">@(User.Identity?.Name ?? "Tài khoản")</span>
-                                                    <span class="text-tiny">@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
+                                                    <span class="text-tiny" style="color:#333">@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
                                                 </span>
                                             </span>
                                         </button>
@@ -216,14 +222,14 @@
                         </div>
                     </div>
 
-                    <div class="main-content">
+                    <main class="main-content">
                         <div class="main-content-inner">
                             @RenderBody()
                         </div>
                         <div class="bottom-page">
                             <div class="body-text">Bản quyền © 2026 Basau Bags - Trang quản trị</div>
                         </div>
-                    </div>
+                    </main>
                 </div>
 
             </div>
