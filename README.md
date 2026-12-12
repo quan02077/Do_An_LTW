@@ -183,7 +183,7 @@ Các thư mục HTML tĩnh giai đoạn đầu đã được dọn khỏi cây h
 - Chưa có số đo hiệu năng được xác minh trên host Somee; các số đo PR và phiên làm việc của nhóm đều ở môi trường local, xem [PERFORMANCE.md](Docs/PERFORMANCE.md).
 - Nguồn và giấy phép của `wwwroot/models/model.glb` chưa được tài liệu trong repo xác nhận; nhóm cần kiểm tra trước khi phân phối ngoài phạm vi đồ án.
 - VietQR là luồng xác nhận thủ công như nêu trên.
-- Bộ test tự động (`dotnet test DoAnLTW/DoAnLTW.sln`) chạy ngày 13/12/2026: 1029 đạt, 0 lỗi, 33 bỏ qua (các ca đua cần SQL Server thật), tổng 1062; đặt `BASAU_TEST_SQLSERVER_MASTER` thì cả 1062 đều đạt. Kịch bản thiết bị thật và SMTP cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md). Chiến lược xử lý đồng thời: [ARCHITECTURE.md](Docs/ARCHITECTURE.md).
+- Bộ test tự động (`dotnet test DoAnLTW/DoAnLTW.sln`) chạy ngày 13/12/2026: **1073 đạt, 0 lỗi, 47 bỏ qua** (các ca đua cần SQL Server thật), tổng **1120**; đặt `BASAU_TEST_SQLSERVER_MASTER` thì cả **1120/1120** đều đạt (đã chạy 2 lượt liên tiếp). Kịch bản thiết bị thật và SMTP cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md). Chiến lược xử lý đồng thời: [ARCHITECTURE.md](Docs/ARCHITECTURE.md).
 
 Tài liệu API tương tác mở tại `/swagger` trong Development; xem [API.md](Docs/API.md) để bật bằng cấu hình khi cần.
 
