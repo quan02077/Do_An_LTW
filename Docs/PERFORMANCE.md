@@ -38,7 +38,7 @@ Số đo cache lạnh bằng trình duyệt thật từ phiên trước, **khôn
 
 Dùng Chrome DevTools → Network, bật Disable cache cho lần cache lạnh; ghi rõ URL, thiết bị, mạng, thời điểm, TTFB, DOMContentLoaded và tải hoàn tất. Lặp lại với cache ấm, chụp ảnh màn hình cùng thông số. Khi phát triển, có thể bật `EnableSensitiveDataLogging` và log SQL **chỉ ở môi trường local**, tránh ghi dữ liệu nhạy cảm vào log công khai.
 
-**NHÓM ĐIỀN:** chụp màn hình DevTools (Network) cho các URL đã đo, lưu vào `Docs/img/` (thư mục chưa có trong repo) và thêm liên kết ảnh thật tại đây; chưa có ảnh nào được commit.
+**NHÓM ĐIỀN:** thư mục `Docs/img/` hiện mới có `Docs/img/swagger-ui.png` (ảnh Swagger UI, có liên kết trong [API.md](API.md)), chưa có ảnh đo hiệu năng nào. Nhóm tự chụp màn hình DevTools (Network) cho các URL đã đo, lưu vào `Docs/img/` và thêm liên kết ảnh thật tại đây.
 ## Đo phân trang tại máy phát triển (12/12/2026)
 
 Catalog trả tối đa 12 sản phẩm mỗi trang, Admin trả 15 dòng mỗi trang. Đo trên cùng LocalDB có 15 sản phẩm, hai bản `Release` chạy song song trên localhost: nhánh `main` tại `fd6d0a1` ở port 5413 và bản phân trang tại `2412ad4` ở port 5412. Mỗi URL gọi `Invoke-WebRequest` 11 lần, bỏ lần đầu, lấy trung vị 10 lần tiếp theo; `RawContentLength` là kích thước HTML không nén, không gồm ảnh/CSS/JS.

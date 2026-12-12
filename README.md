@@ -175,9 +175,11 @@ Các thư mục HTML tĩnh giai đoạn đầu đã được dọn khỏi cây h
 
 Tài liệu API tương tác mở tại `/swagger` trong Development; xem [API.md](Docs/API.md) để bật bằng cấu hình khi cần.
 
+![Swagger UI](Docs/img/swagger-ui.png)
+
 ## Ảnh chụp màn hình
 
-**Nhóm bổ sung ảnh:** repo chưa có ảnh chụp màn hình nào (thư mục `Docs/img/` chưa tồn tại). Nhóm tự chụp trang chủ, danh mục, chi tiết sản phẩm (đánh giá), checkout, chatbot và dashboard Admin, lưu vào `Docs/img/` rồi thêm liên kết ảnh thật tại đây. Không dùng ảnh minh họa giả.
+Hiện repo đã có `Docs/img/swagger-ui.png` (ảnh Swagger UI, đã liên kết ở trên và trong [Docs/API.md](Docs/API.md)). **Nhóm bổ sung các ảnh còn lại:** tự chụp trang chủ, danh mục, chi tiết sản phẩm (đánh giá), checkout, chatbot, dashboard Admin và DevTools Network, lưu vào `Docs/img/` rồi thêm liên kết ảnh thật tại đây. Không dùng ảnh minh họa giả.
 
 <!-- Chỗ giữ cho ảnh: nhóm bổ sung ảnh thật khi có. -->
 
