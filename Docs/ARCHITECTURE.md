@@ -128,3 +128,7 @@ Chatbot độc lập ở `POST /api/chat`: `ChatbotService` tìm sản phẩm qu
 ## Quyết định trong mã
 
 `WebpNegotiationMiddleware` chọn ảnh WebP theo yêu cầu trình duyệt; `CachedHomeRender` chỉ cache view model trang chủ cho GET ẩn danh không cookie, TTL mặc định 45 giây và chặn tối đa 60 giây; `StartupWarmup` gọi trang chủ sau khi server sẵn sàng nếu kết nối DB được. Email đơn hàng đi qua `OrderEmailQueue` nền. Chi tiết tối ưu tại [PERFORMANCE.md](PERFORMANCE.md).
+
+## Đánh giá và yêu thích
+
+`DanhGia` liên kết `KhachHang` và `TuiXach`, khóa `maDG`, chỉ mục duy nhất `(maKH, maTui)` và chỉ mục `maTui`. `YeuThich` liên kết cùng hai bảng, khóa chính ghép `(maKH, maTui)`. `ReviewService` kiểm tra lịch sử đơn Hoàn tất; `WishlistService` luôn lọc theo mã khách do `ICurrentCustomerService` xác định. Migration `AddReviewsAndWishlist` chỉ tạo hai bảng mới. Seeder hiện không tạo đơn Hoàn tất, nên không nạp đánh giá mẫu để tránh dữ liệu trái quy tắc.

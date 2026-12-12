@@ -11,6 +11,15 @@ namespace DoAnLTW.Tests.Controllers;
 
 public class HttpPagesTests
 {
+    [Fact]
+    public async Task Wishlist_requires_login()
+    {
+        using var factory = Factory("Testing");
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
+        using var response = await client.GetAsync("/Wishlist");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Account/Login", response.Headers.Location?.AbsolutePath);
+    }
     private static WebApplicationFactory<Program> Factory(string environment, bool swagger = false) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {

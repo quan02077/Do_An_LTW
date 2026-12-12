@@ -42,3 +42,11 @@ Lần chạy CLI trên không có Fail. Các kịch bản thủ công chưa có 
 | Mã ca | Trạng thái | Nguyên nhân | Người chịu trách nhiệm | Xử lý |
 | --- | --- | --- | --- | --- |
 | | | | | |
+
+## Đánh giá và yêu thích
+
+- Chỉ đơn Hoàn tất chứa sản phẩm cho phép gửi đánh giá; đơn chờ duyệt, đã hủy và khách chưa mua bị từ chối.
+- Cập nhật đánh giá không tạo hàng thứ hai; sao ngoài 1–5 và nội dung trên 1000 ký tự bị từ chối; khách khác không thể xóa.
+- Kiểm tra điểm trung bình, phân bố sao và tên khách rút gọn.
+- Bật/tắt yêu thích, kiểm tra khách B không thấy dữ liệu khách A; `/Wishlist` chuyển tới đăng nhập khi chưa xác thực.
+- Thử form đánh giá, tim yêu thích, trang danh sách và thêm vào giỏ trên trình duyệt; kiểm tra màn hình rộng 480px.
