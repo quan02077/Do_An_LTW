@@ -40,5 +40,5 @@
 
 <partial name="Partials/_HeroSlider" />
 <partial name="Partials/_HotProducts" model="Model" />
-<partial name="Partials/_FlashSaleBanner" />
+@await Component.InvokeAsync("FlashSaleBanner")
 <partial name="Partials/_FeaturedBrands" model="Model" />
