@@ -22,6 +22,57 @@ namespace DoAnLTW.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("DoAnLTW.Models.ApiCacheEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("DuLieu")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<DateTime?>("HetHanLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Khoa")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("KichThuoc")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LanTruyCapCuoi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Nguon")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("TaoLuc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Khoa")
+                        .IsUnique();
+
+                    b.HasIndex("Nguon", "HetHanLuc");
+
+                    b.HasIndex("Nguon", "LanTruyCapCuoi");
+
+                    b.ToTable("ApiCache", (string)null);
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.BannerAnh", b =>
                 {
                     b.Property<string>("Hash")
