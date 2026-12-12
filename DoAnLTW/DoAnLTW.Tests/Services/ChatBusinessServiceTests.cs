@@ -11,7 +11,7 @@ namespace DoAnLTW.Tests.Services;
 
 public class ChatBusinessServiceTests
 {
-    private static (DbContext_TuiXach Db, ChatBusinessService Service) Make()
+    private static (DbContext_TuiXach Db, ChatBusinessService Service) Make(TimeProvider? timeProvider = null)
     {
         var options = new DbContextOptionsBuilder<DbContext_TuiXach>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
         var db = new DbContext_TuiXach(options);
@@ -19,7 +19,10 @@ public class ChatBusinessServiceTests
         customer.Setup(x => x.GetCustomerIdAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
         var orders = new Mock<IOrderService>();
         orders.Setup(x => x.IsVipAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(true);
-        return (db, new ChatBusinessService(db, customer.Object, orders.Object, NullLogger<ChatBusinessService>.Instance));
+        var service = timeProvider is null
+            ? new ChatBusinessService(db, customer.Object, orders.Object, NullLogger<ChatBusinessService>.Instance)
+            : new ChatBusinessService(db, customer.Object, orders.Object, NullLogger<ChatBusinessService>.Instance, timeProvider);
+        return (db, service);
     }
 
     [Fact]
@@ -137,5 +140,91 @@ public class ChatBusinessServiceTests
             Assert.DoesNotContain("Loại rỗng", reply.Reply);
             Assert.False(reply.OfferStaff);
         }
+    }
+
+    [Fact]
+    public async Task PromotionsAndDiscountCodesFilterByInjectedVietnamDate()
+    {
+        var clock = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 3, 0, 0, TimeSpan.Zero));
+        var (db, service) = Make(clock);
+        using (db)
+        {
+            db.KhuyenMais.AddRange(
+                new KhuyenMai { maKM = 1, tenKM = "Sale hôm qua", maGiamGia = "CU10", phanTramGiam = 10,
+                    ngayBatDau = new DateTime(2026, 6, 1), ngayKetThuc = new DateTime(2026, 6, 14), trangThai = true },
+                new KhuyenMai { maKM = 2, tenKM = "Sale hôm nay", maGiamGia = "NAY15", phanTramGiam = 15,
+                    ngayBatDau = new DateTime(2026, 6, 10), ngayKetThuc = new DateTime(2026, 6, 20), trangThai = true },
+                new KhuyenMai { maKM = 3, tenKM = "Sale ngày mai", maGiamGia = "MAI20", phanTramGiam = 20,
+                    ngayBatDau = new DateTime(2026, 6, 16), ngayKetThuc = new DateTime(2026, 6, 30), trangThai = true });
+            await db.SaveChangesAsync();
+
+            var promoRoute = ChatBusinessRouter.Route("khuyến mãi đang chạy", []);
+            Assert.NotNull(promoRoute);
+            Assert.Equal("promotions", promoRoute.Intent);
+            var promos = await service.AnswerAsync(promoRoute);
+            Assert.Contains("Sale hôm nay", promos.Reply);
+            Assert.Contains("NAY15", promos.Reply);
+            Assert.DoesNotContain("Sale hôm qua", promos.Reply);
+            Assert.DoesNotContain("CU10", promos.Reply);
+            Assert.DoesNotContain("Sale ngày mai", promos.Reply);
+            Assert.DoesNotContain("MAI20", promos.Reply);
+
+            var codeRoute = ChatBusinessRouter.Route("mã giảm giá", []);
+            Assert.NotNull(codeRoute);
+            Assert.Equal("discount_code", codeRoute.Intent);
+            var codes = await service.AnswerAsync(codeRoute);
+            Assert.Contains("NAY15", codes.Reply);
+            Assert.DoesNotContain("CU10", codes.Reply);
+            Assert.DoesNotContain("MAI20", codes.Reply);
+        }
+    }
+
+    [Fact]
+    public async Task PromotionsAndDiscountCodesRespectVietnamMidnightBoundaryWhenUtcDiffers()
+    {
+        var at2359Vn = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 16, 59, 0, TimeSpan.Zero));
+        var (dbBefore, serviceBefore) = Make(at2359Vn);
+        using (dbBefore)
+        {
+            dbBefore.KhuyenMais.AddRange(
+                new KhuyenMai { maKM = 1, tenKM = "Sale ngày 15", maGiamGia = "NGAY15", phanTramGiam = 15,
+                    ngayBatDau = new DateTime(2026, 6, 15), ngayKetThuc = new DateTime(2026, 6, 15), trangThai = true },
+                new KhuyenMai { maKM = 2, tenKM = "Sale ngày 16", maGiamGia = "NGAY16", phanTramGiam = 16,
+                    ngayBatDau = new DateTime(2026, 6, 16), ngayKetThuc = new DateTime(2026, 6, 16), trangThai = true });
+            await dbBefore.SaveChangesAsync();
+
+            var promos = await serviceBefore.AnswerAsync(ChatBusinessRouter.Route("khuyến mãi đang chạy", [])!);
+            Assert.Contains("Sale ngày 15", promos.Reply);
+            Assert.DoesNotContain("Sale ngày 16", promos.Reply);
+
+            var codes = await serviceBefore.AnswerAsync(ChatBusinessRouter.Route("mã giảm giá", [])!);
+            Assert.Contains("NGAY15", codes.Reply);
+            Assert.DoesNotContain("NGAY16", codes.Reply);
+        }
+
+        var at0000Vn = new FixedTimeProvider(new DateTimeOffset(2026, 6, 15, 17, 0, 0, TimeSpan.Zero));
+        var (dbAfter, serviceAfter) = Make(at0000Vn);
+        using (dbAfter)
+        {
+            dbAfter.KhuyenMais.AddRange(
+                new KhuyenMai { maKM = 1, tenKM = "Sale ngày 15", maGiamGia = "NGAY15", phanTramGiam = 15,
+                    ngayBatDau = new DateTime(2026, 6, 15), ngayKetThuc = new DateTime(2026, 6, 15), trangThai = true },
+                new KhuyenMai { maKM = 2, tenKM = "Sale ngày 16", maGiamGia = "NGAY16", phanTramGiam = 16,
+                    ngayBatDau = new DateTime(2026, 6, 16), ngayKetThuc = new DateTime(2026, 6, 16), trangThai = true });
+            await dbAfter.SaveChangesAsync();
+
+            var promos = await serviceAfter.AnswerAsync(ChatBusinessRouter.Route("khuyến mãi đang chạy", [])!);
+            Assert.Contains("Sale ngày 16", promos.Reply);
+            Assert.DoesNotContain("Sale ngày 15", promos.Reply);
+
+            var codes = await serviceAfter.AnswerAsync(ChatBusinessRouter.Route("mã giảm giá", [])!);
+            Assert.Contains("NGAY16", codes.Reply);
+            Assert.DoesNotContain("NGAY15", codes.Reply);
+        }
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
     }
 }

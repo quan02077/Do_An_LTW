@@ -12,7 +12,7 @@ public interface IChatBusinessService
 }
 
 public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService current, IOrderService orders,
-    ILogger<ChatBusinessService> logger) : IChatBusinessService
+    ILogger<ChatBusinessService> logger, TimeProvider? timeProvider = null) : IChatBusinessService
 {
     private static ChatResponse Answer(string intent, string reply, bool staff = false, ChatLink[]? links = null, string[]? suggestions = null) =>
         new(reply, "business", [], staff, intent, links ?? [], suggestions ?? []);
@@ -104,7 +104,7 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
 
     private async Task<ChatResponse> Promotions(bool codes, CancellationToken ct)
     {
-        var today = VietnamTime.Now.Date;
+        var today = VietnamTime.GetNow(timeProvider).Date;
         var query = db.KhuyenMais.AsNoTracking().Where(x => x.trangThai && x.ngayBatDau.Date <= today && x.ngayKetThuc.Date >= today);
         if (codes) query = query.Where(x => x.maGiamGia != null && x.maGiamGia.Trim() != "");
         var campaigns = await query
