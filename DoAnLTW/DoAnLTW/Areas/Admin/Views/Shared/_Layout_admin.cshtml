@@ -181,8 +181,8 @@
                                                     <span class="admin-avatar" aria-hidden="true">@((User.Identity?.Name ?? "A").Substring(0, 1).ToUpperInvariant())</span>
                                                 </span>
                                                 <span class="flex flex-column">
-                                                    <span class="body-title mb-2">@(User.Identity?.Name ?? "Quản trị viên")</span>
-                                                    <span class="text-tiny">Quản trị viên</span>
+                                                    <span class="body-title mb-2">@(User.Identity?.Name ?? "Tài khoản")</span>
+                                                    <span class="text-tiny">@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
                                                 </span>
                                             </span>
                                         </button>
@@ -231,13 +231,13 @@
     </div>
 
     <!-- Scripts chuẩn từ admin4 -->
-    <script src="~/js/jquery.min.js"></script>
-    <script src="~/js/bootstrap.min.js"></script>
-    <script src="~/js/bootstrap-select.min.js"></script>
-    <script src="~/js/sweetalert.min.js"></script>
+    <script src="~/js/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/js/bootstrap.min.js" asp-append-version="true"></script>
+    <script src="~/js/bootstrap-select.min.js" asp-append-version="true"></script>
+    <script src="~/js/sweetalert.min.js" asp-append-version="true"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="~/js/apexcharts/apexcharts.js"></script>
-    <script src="~/js/main.js"></script>
+    <script src="~/js/apexcharts/apexcharts.js" asp-append-version="true"></script>
+    <script src="~/js/main.js" asp-append-version="true"></script>
     @if (User.Identity?.IsAuthenticated == true)
     {
         <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>

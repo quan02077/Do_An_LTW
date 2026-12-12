@@ -188,7 +188,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            Console.WriteLine($"[Email Error] Không gửi được mail: {ex.Message}");
+            logger.LogWarning(ex, "Không thể đưa email xác nhận đơn {MaDH} vào hàng đợi.", order.maDH);
         }
 
         return Map(order);
