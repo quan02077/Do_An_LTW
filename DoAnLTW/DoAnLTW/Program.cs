@@ -84,6 +84,25 @@ builder.Services.AddHttpClient(NgayLeSyncService.HttpClientName, client =>
     client.Timeout = TimeSpan.FromSeconds(5);
 });
 builder.Services.AddHostedService<NgayLeSyncService>();
+builder.Services.Configure<ApiCacheOptions>(builder.Configuration.GetSection(ApiCacheOptions.SectionName));
+builder.Services.AddSingleton<IApiCacheService, ApiCacheService>();
+builder.Services.AddScoped<IVietQrService, VietQrService>();
+builder.Services.Configure<GeoProxyOptions>(builder.Configuration.GetSection(GeoProxyOptions.SectionName));
+builder.Services.AddSingleton<NominatimRateGate>();
+var geoProxyOptions = builder.Configuration.GetSection(GeoProxyOptions.SectionName).Get<GeoProxyOptions>() ?? new GeoProxyOptions();
+builder.Services.AddHttpClient(GeoProxyService.NominatimClientName, client =>
+{
+    client.BaseAddress = new Uri(geoProxyOptions.NominatimBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(6);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(geoProxyOptions.UserAgent);
+});
+builder.Services.AddHttpClient(GeoProxyService.OsmTileClientName, client =>
+{
+    client.BaseAddress = new Uri(geoProxyOptions.OsmTileBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(6);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(geoProxyOptions.UserAgent);
+});
+builder.Services.AddScoped<IGeoProxyService, GeoProxyService>();
 builder.Services.AddScoped<IPromotionService, PromotionService>();
 builder.Services.AddScoped<IOrderTrackingService, OrderTrackingService>();
 // email xác nhận đơn: EmailService gửi SMTP; OrderEmailQueue chạy nền để bước đặt hàng không phải chờ SMTP
@@ -140,10 +159,29 @@ builder.Services.AddRateLimiter(limiter =>
         {
             PermitLimit = 3, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
         }));
+    limiter.AddPolicy("geo-reverse", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? httpContext.User.Identity?.Name ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = geoProxyOptions.ReversePerUserPerMinute,
+            Window = TimeSpan.FromMinutes(1),
+            SegmentsPerWindow = 6,
+            QueueLimit = 0
+        }));
+    limiter.AddPolicy("geo-tile", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = geoProxyOptions.TilePerUserPerMinute,
+            Window = TimeSpan.FromMinutes(1),
+            SegmentsPerWindow = 6,
+            QueueLimit = 0
+        }));
     limiter.OnRejected = async (context, token) =>
     {
         context.HttpContext.Response.Headers.RetryAfter = "10";
-        await context.HttpContext.Response.WriteAsJsonAsync(new { error = "Bạn gửi hơi nhanh, vui lòng thử lại sau ít giây." }, token);
+        context.HttpContext.Response.ContentType = "application/json; charset=utf-8";
+        await context.HttpContext.Response.WriteAsync("{\"error\":\"Bạn gửi hơi nhanh, vui lòng thử lại sau ít giây.\"}", token);
     };
 });
 
