@@ -203,23 +203,26 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             }
 
             var db = context.HttpContext.RequestServices.GetRequiredService<DbContext_TuiXach>();
-            var role = await db.TaiKhoans.AsNoTracking()
-                .Where(x => x.maTK == accountId).Select(x => x.vaiTro)
+            var current = await db.TaiKhoans.AsNoTracking()
+                .Where(x => x.maTK == accountId)
+                .Select(x => new { x.vaiTro, x.PhienQuyen })
                 .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
-            if (role is null)
+            if (current is null)
             {
                 context.RejectPrincipal();
                 await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
                 return;
             }
 
-            if (context.Principal!.FindFirstValue(ClaimTypes.Role) != role)
+            var claimVersion = context.Principal!.FindFirstValue(TaiKhoan.PermissionVersionClaim);
+            var claimRole = context.Principal.FindFirstValue(ClaimTypes.Role);
+            if (!int.TryParse(claimVersion, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var parsedVersion)
+                || parsedVersion != current.PhienQuyen
+                || claimRole != current.vaiTro)
             {
-                var identity = (ClaimsIdentity)context.Principal.Identity!;
-                foreach (var claim in identity.FindAll(ClaimTypes.Role).ToList()) identity.RemoveClaim(claim);
-                identity.AddClaim(new Claim(ClaimTypes.Role, role));
-                context.ReplacePrincipal(context.Principal);
-                context.ShouldRenew = true;
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
             }
         };
         options.Events.OnRedirectToLogin = context =>

@@ -552,6 +552,11 @@ namespace DoAnLTW.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("maTK"));
 
+                    b.Property<int>("PhienQuyen")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<string>("matKhau")
                         .IsRequired()
                         .HasMaxLength(255)

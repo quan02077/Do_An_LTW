@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using DoAnLTW.Models;
 using DoAnLTW.Services;
@@ -150,6 +151,12 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
             return RedirectToAction(nameof(Profile));
         }
 
+        var updatedAccount = await accountService.GetAccountAsync(maTk, ct);
+        if (updatedAccount is not null)
+        {
+            await SignInAsync(updatedAccount);
+        }
+
         TempData["ProfileSuccess"] = "Đổi mật khẩu thành công! Mật khẩu mới đã được áp dụng.";
         return RedirectToAction(nameof(Profile));
     }
@@ -204,9 +211,10 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
     {
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, account.maTK.ToString()),
+            new(ClaimTypes.NameIdentifier, account.maTK.ToString(CultureInfo.InvariantCulture)),
             new(ClaimTypes.Name, account.tenDangNhap),
-            new(ClaimTypes.Role, account.vaiTro)
+            new(ClaimTypes.Role, account.vaiTro),
+            new(TaiKhoan.PermissionVersionClaim, account.PhienQuyen.ToString(CultureInfo.InvariantCulture))
         };
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);

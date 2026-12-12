@@ -57,6 +57,7 @@ namespace DoAnLTW.Data
 
             // lưới an toàn cuối cho các luồng "kiểm tra rồi thêm": hai request song song không thể tạo trùng.
             modelBuilder.Entity<TaiKhoan>().HasIndex(x => x.tenDangNhap).IsUnique();
+            modelBuilder.Entity<TaiKhoan>().Property(x => x.PhienQuyen).HasDefaultValue(1);
             modelBuilder.Entity<KhachHang>().HasIndex(x => x.email).IsUnique().HasFilter("[email] IS NOT NULL");
             modelBuilder.Entity<LoaiTui>().HasIndex(x => x.tenLoai).IsUnique();
             modelBuilder.Entity<ThuongHieu>().HasIndex(x => x.tenThuongHieu).IsUnique();

@@ -11,6 +11,7 @@ namespace DoAnLTW.Services;
 public interface IAccountService
 {
     Task<TaiKhoan?> ValidateCredentialsAsync(string tenDangNhap, string matKhau, CancellationToken cancellationToken = default);
+    Task<TaiKhoan?> GetAccountAsync(int maTk, CancellationToken cancellationToken = default);
     Task<ServiceResult<TaiKhoan>> RegisterAsync(RegisterViewModel request, CancellationToken cancellationToken = default);
     Task<ProfileViewModel?> GetProfileAsync(int maTk, CancellationToken cancellationToken = default);
     Task<ServiceResult> UpdateProfileAsync(int maTk, ProfileViewModel request, CancellationToken cancellationToken = default);
@@ -37,6 +38,9 @@ public class AccountService(
         var account = await db.TaiKhoans.SingleOrDefaultAsync(x => x.tenDangNhap == tenDangNhap, ct);
         return account is not null && passwordService.Verify(account, matKhau) ? account : null;
     }
+
+    public Task<TaiKhoan?> GetAccountAsync(int maTk, CancellationToken ct = default) =>
+        db.TaiKhoans.AsNoTracking().SingleOrDefaultAsync(x => x.maTK == maTk, ct);
 
     public async Task<ServiceResult<TaiKhoan>> RegisterAsync(RegisterViewModel request, CancellationToken ct = default)
     {
@@ -189,6 +193,7 @@ public class AccountService(
         }
 
         account.matKhau = passwordService.Hash(account, matKhauMoi);
+        account.PhienQuyen++;
         await db.SaveChangesAsync(ct);
         return ServiceResult.Ok();
     }
@@ -262,6 +267,7 @@ public class AccountService(
             }
 
             account.matKhau = passwordService.Hash(account, matKhauMoi);
+            account.PhienQuyen++;
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
             return ServiceResult.Ok();
@@ -288,6 +294,7 @@ public class AccountService(
         }
 
         inMemoryAccount.matKhau = passwordService.Hash(inMemoryAccount, matKhauMoi);
+        inMemoryAccount.PhienQuyen++;
         await db.SaveChangesAsync(ct);
         return ServiceResult.Ok();
     }

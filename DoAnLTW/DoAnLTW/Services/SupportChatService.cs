@@ -22,6 +22,8 @@ public interface ISupportChatService
     Task<ServiceResult<SupportMessageDto>> StaffSendAsync(int maTkNhanVien, int maKh, string text, CancellationToken ct = default);
     Task MarkReadByCustomerAsync(int maKh, CancellationToken ct = default);
     Task MarkReadByStaffAsync(int maKh, CancellationToken ct = default);
+    Task<bool> IsActiveStaffAsync(int maTk, int? expectedPhienQuyen, CancellationToken ct = default);
+    Task<bool> IsSessionValidAsync(int maTk, int? expectedPhienQuyen, CancellationToken ct = default);
 }
 
 public class SupportChatService(DbContext_TuiXach db) : ISupportChatService
@@ -116,7 +118,12 @@ public class SupportChatService(DbContext_TuiXach db) : ISupportChatService
         var customer = await db.KhachHangs.AsNoTracking().Where(k => k.maKH == maKh).Select(k => new { k.maKH, k.hoTen }).SingleOrDefaultAsync(ct);
         if (customer == null) return ServiceResult<SupportMessageDto>.Fail("Không tìm thấy khách hàng này.");
 
-        var staffName = await db.TaiKhoans.AsNoTracking().Where(a => a.maTK == maTkNhanVien).Select(a => a.tenDangNhap).SingleOrDefaultAsync(ct);
+        var staff = await db.TaiKhoans.AsNoTracking()
+            .Where(a => a.maTK == maTkNhanVien)
+            .Select(a => new { a.tenDangNhap, a.vaiTro })
+            .SingleOrDefaultAsync(ct);
+        if (staff is null || staff.vaiTro is not (Roles.Admin or Roles.Staff))
+            return ServiceResult<SupportMessageDto>.Fail("Tài khoản không còn quyền nhân viên.");
 
         var conv = await GetOrCreateConversationAsync(maKh, ct);
         var msg = new TinNhan { CuocTroChuyen = conv, tuKhach = false, maTKNhanVien = maTkNhanVien, noiDung = clean, daDoc = false };
@@ -124,7 +131,7 @@ public class SupportChatService(DbContext_TuiXach db) : ISupportChatService
         conv.capNhatLuc = msg.guiLuc;
         await db.SaveChangesAsync(ct);
 
-        return ServiceResult<SupportMessageDto>.Ok(new SupportMessageDto(msg.maTN, maKh, customer.hoTen, false, msg.noiDung, msg.guiLuc, staffName));
+        return ServiceResult<SupportMessageDto>.Ok(new SupportMessageDto(msg.maTN, maKh, customer.hoTen, false, msg.noiDung, msg.guiLuc, staff.tenDangNhap));
     }
 
     public Task MarkReadByCustomerAsync(int maKh, CancellationToken ct = default) =>
@@ -134,6 +141,27 @@ public class SupportChatService(DbContext_TuiXach db) : ISupportChatService
     public Task MarkReadByStaffAsync(int maKh, CancellationToken ct = default) =>
         db.TinNhans.Where(t => t.CuocTroChuyen!.maKH == maKh && t.tuKhach && !t.daDoc)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.daDoc, true), ct);
+
+    public async Task<bool> IsActiveStaffAsync(int maTk, int? expectedPhienQuyen, CancellationToken ct = default)
+    {
+        var row = await db.TaiKhoans.AsNoTracking()
+            .Where(x => x.maTK == maTk)
+            .Select(x => new { x.vaiTro, x.PhienQuyen })
+            .SingleOrDefaultAsync(ct);
+        if (row is null || row.vaiTro is not (Roles.Admin or Roles.Staff))
+            return false;
+        return !expectedPhienQuyen.HasValue || row.PhienQuyen == expectedPhienQuyen.Value;
+    }
+
+    public async Task<bool> IsSessionValidAsync(int maTk, int? expectedPhienQuyen, CancellationToken ct = default)
+    {
+        var version = await db.TaiKhoans.AsNoTracking()
+            .Where(x => x.maTK == maTk)
+            .Select(x => (int?)x.PhienQuyen)
+            .SingleOrDefaultAsync(ct);
+        if (!version.HasValue) return false;
+        return !expectedPhienQuyen.HasValue || version.Value == expectedPhienQuyen.Value;
+    }
 
     private async Task<CuocTroChuyen> GetOrCreateConversationAsync(int maKh, CancellationToken ct)
     {

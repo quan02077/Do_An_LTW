@@ -62,6 +62,7 @@ public class RoleManagementService(DbContext_TuiXach db) : IRoleManagementServic
             throw new InvalidOperationException("Tài khoản không ở trạng thái có thể đổi quyền.");
 
         account.vaiTro = staff ? Roles.Staff : Roles.Customer;
+        account.PhienQuyen++;
         if (staff && account.KhachHang != null) account.KhachHang.isVip = false;
         if (!staff && account.KhachHang == null)
         {

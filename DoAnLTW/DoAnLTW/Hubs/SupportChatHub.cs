@@ -27,10 +27,18 @@ public class SupportChatHub(ISupportChatService service, SupportChatRateGate gat
     private int AccountId =>
         int.TryParse(Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : throw new HubException("Phiên đăng nhập không hợp lệ.");
 
+    private int? PermissionVersion =>
+        int.TryParse(Context.User?.FindFirst(TaiKhoan.PermissionVersionClaim)?.Value, out var v) ? v : null;
+
     public override async Task OnConnectedAsync()
     {
         if (IsStaff)
         {
+            if (!await service.IsActiveStaffAsync(AccountId, PermissionVersion, Context.ConnectionAborted))
+            {
+                Context.Abort();
+                return;
+            }
             await Groups.AddToGroupAsync(Context.ConnectionId, StaffGroup, Context.ConnectionAborted);
             presence.StaffConnected(Context.ConnectionId);
         }
@@ -64,6 +72,7 @@ public class SupportChatHub(ISupportChatService service, SupportChatRateGate gat
     // khách gửi tin cho nhân viên
     public async Task SendToStaff(string text)
     {
+        await RequireValidSessionAsync();
         var maKh = RequireCustomer();
         Throttle();
 
@@ -85,6 +94,7 @@ public class SupportChatHub(ISupportChatService service, SupportChatRateGate gat
     [Authorize(Roles = Roles.BackOffice)]
     public async Task SendToCustomer(int maKh, string text)
     {
+        await RequireActiveStaffAsync();
         Throttle();
 
         var result = await service.StaffSendAsync(AccountId, maKh, text, Context.ConnectionAborted);
@@ -98,6 +108,7 @@ public class SupportChatHub(ISupportChatService service, SupportChatRateGate gat
     // khách đã mở xem các tin của nhân viên
     public async Task MarkReadByCustomer()
     {
+        await RequireValidSessionAsync();
         var maKh = RequireCustomer();
         await service.MarkReadByCustomerAsync(maKh, Context.ConnectionAborted);
         await Clients.Group(CustomerGroup(maKh)).SendAsync("supportRead");   // đồng bộ huy hiệu ở các tab khác
@@ -107,8 +118,29 @@ public class SupportChatHub(ISupportChatService service, SupportChatRateGate gat
     [Authorize(Roles = Roles.BackOffice)]
     public async Task MarkReadByStaff(int maKh)
     {
+        await RequireActiveStaffAsync();
         await service.MarkReadByStaffAsync(maKh, Context.ConnectionAborted);
         await Clients.Group(StaffGroup).SendAsync("supportRead", maKh);
+    }
+
+    private async Task RequireActiveStaffAsync()
+    {
+        if (!await service.IsActiveStaffAsync(AccountId, PermissionVersion, Context.ConnectionAborted))
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, StaffGroup);
+            presence.StaffDisconnected(Context.ConnectionId);
+            Context.Abort();
+            throw new HubException("Quyền nhân viên đã bị thu hồi hoặc phiên đăng nhập không còn hiệu lực.");
+        }
+    }
+
+    private async Task RequireValidSessionAsync()
+    {
+        if (!await service.IsSessionValidAsync(AccountId, PermissionVersion, Context.ConnectionAborted))
+        {
+            Context.Abort();
+            throw new HubException("Phiên đăng nhập không còn hiệu lực. Vui lòng đăng nhập lại.");
+        }
     }
 
     private int RequireCustomer()
