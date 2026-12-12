@@ -10,7 +10,7 @@ Hệ thống được thiết kế theo chuẩn UML Use Case Diagram gồm **3 T
 flowchart LR
     Guest(["Khách vãng lai"]):::guest
     Customer(["Khách hàng"]):::customer
-    Admin(["Người bán (Admin)"]):::admin
+    Admin(["Quản trị viên / Nhân viên bán hàng"]):::admin
 
     Customer -- kế thừa --> Guest
 
@@ -68,17 +68,17 @@ flowchart LR
 | **UC01** | Xem & Tìm kiếm sản phẩm | Khách vãng lai, Khách hàng | - | Lọc theo thương hiệu, loại túi, mức giá và tìm kiếm theo từ khóa. |
 | **UC02** | Xem chi tiết túi xách & Ảnh | Khách vãng lai, Khách hàng | - | Xem thông tin chi tiết, giá ưu đãi, tồn kho và thư viện ảnh nhiều góc độ. |
 | **UC03** | Đăng ký tài khoản | Khách vãng lai | - | Tạo tài khoản thành viên mới để mua hàng và tích lũy lịch sử. |
-| **UC04** | Đăng nhập hệ thống | Khách vãng lai, Khách hàng, Admin | - | Xác thực danh tính bằng Cookie Authentication, phân quyền vai trò (`Người bán`, `Khách hàng`). |
+| **UC04** | Đăng nhập hệ thống | Khách vãng lai, Khách hàng, Quản trị viên, Nhân viên | - | Xác thực danh tính bằng Cookie Authentication, phân quyền vai trò (`Quản trị viên`, `Nhân viên bán hàng`, `Khách hàng`; xem `Models/Roles.cs`). |
 | **UC05** | Quản lý thông tin cá nhân | Khách hàng | - | Cập nhật họ tên, số điện thoại, địa chỉ nhận hàng và đổi mật khẩu. |
 | **UC06** | Quản lý giỏ hàng | Khách hàng | - | Thêm túi vào giỏ, cập nhật số lượng (kiểm tra tồn kho), xóa từng món hoặc làm trống giỏ. |
 | **UC07** | Đặt hàng & Thanh toán | Khách hàng | `<<include>>` Kiểm tra tồn kho & Áp dụng khuyến mãi | Chọn địa chỉ (kèm toạ độ bản đồ Leaflet), chọn phương thức (COD/Chuyển khoản), tính tiền tự động. |
 | **UC08** | Theo dõi & Hủy đơn hàng | Khách hàng | - | Xem tiến trình giao hàng qua thanh Shopee Stepper; được phép hủy đơn khi trạng thái là `Chờ duyệt`. |
-| **UC09** | Quản lý thương hiệu | Người bán (Admin) | - | Thêm, sửa, xóa các thương hiệu đối tác (CHARLES & KEITH, Pedro, ELLY...). |
-| **UC10** | Quản lý loại túi | Người bán (Admin) | - | Quản lý danh mục phân loại túi xách (Balo, Túi đeo chéo, Túi tote...). |
-| **UC11** | Quản lý sản phẩm túi xách | Người bán (Admin) | `<<include>>` Quản lý thư viện hình ảnh túi | Thêm mới, cập nhật giá, tồn kho sản phẩm kèm bộ sưu tập ảnh chi tiết. |
-| **UC12** | Quản lý khuyến mãi | Người bán (Admin) | - | Thiết lập các đợt giảm giá, phần trăm chiết khấu và thời gian áp dụng Flash Sale. |
-| **UC13** | Quản lý & Duyệt đơn hàng | Người bán (Admin) | - | Xem danh sách đơn, duyệt đơn từ `Chờ duyệt` sang `Đang giao` hoặc `Hoàn tất` (đồng bộ Stepper). |
-| **UC14** | Thống kê doanh thu & Tồn kho | Người bán (Admin) | - | Báo cáo doanh số bán lẻ, số lượng đơn hoàn tất và cảnh báo sản phẩm sắp hết hàng. |
+| **UC09** | Quản lý thương hiệu | Quản trị viên, Nhân viên bán hàng | - | Thêm, sửa, xóa các thương hiệu đối tác (CHARLES & KEITH, Pedro, ELLY...). |
+| **UC10** | Quản lý loại túi | Quản trị viên, Nhân viên bán hàng | - | Quản lý danh mục phân loại túi xách (Balo, Túi đeo chéo, Túi tote...). |
+| **UC11** | Quản lý sản phẩm túi xách | Quản trị viên, Nhân viên bán hàng | `<<include>>` Quản lý thư viện hình ảnh túi | Thêm mới, cập nhật giá, tồn kho sản phẩm kèm bộ sưu tập ảnh chi tiết. |
+| **UC12** | Quản lý khuyến mãi | Quản trị viên, Nhân viên bán hàng | - | Thiết lập các đợt giảm giá, phần trăm chiết khấu và thời gian áp dụng Flash Sale. |
+| **UC13** | Quản lý & Duyệt đơn hàng | Quản trị viên, Nhân viên bán hàng | - | Xem danh sách đơn, duyệt đơn từ `Chờ duyệt` sang `Đang giao` hoặc `Hoàn tất` (đồng bộ Stepper). |
+| **UC14** | Thống kê doanh thu & Tồn kho | Quản trị viên, Nhân viên bán hàng | - | Dashboard doanh thu 7/30/90 ngày, đơn hoàn tất, top bán chạy, cảnh báo tồn kho thấp và tải CSV doanh thu (`/Admin/Home`). |
 
 ---
 
@@ -116,7 +116,7 @@ flowchart LR
 
 ## Kiến trúc và công nghệ
 
-Trình duyệt gọi MVC controller hoặc JSON API/SignalR hub; controller gọi service, service dùng EF Core `DbContext_TuiXach` và SQL Server. Các tác vụ nền đồng bộ ngày lễ, ảnh banner, làm nóng trang chủ và gửi email đơn hàng. Xem [kiến trúc, ERD và luồng](Docs/ARCHITECTURE.md). Ứng dụng nhắm `.NET 8`; dự án xUnit nhắm `.NET 10`. Các thư viện chính từ csproj gồm EF Core 8, MailKit; giao diện có Bootstrap, Leaflet và model-viewer.
+Trình duyệt gọi MVC controller hoặc JSON API/SignalR hub; controller gọi service, service dùng EF Core `DbContext_TuiXach` và SQL Server. Các tác vụ nền đồng bộ ngày lễ, ảnh banner, làm nóng trang chủ và gửi email đơn hàng. Xem [kiến trúc, ERD và luồng](Docs/ARCHITECTURE.md). Ứng dụng nhắm `.NET 8`; dự án xUnit nhắm `.NET 10`. Các thư viện chính từ csproj gồm EF Core 8, MailKit, Swashbuckle; giao diện có Bootstrap, Leaflet và model-viewer. Danh sách đầy đủ: [CREDITS.md](Docs/CREDITS.md).
 
 ## Chuẩn bị môi trường và chạy
 
@@ -128,7 +128,7 @@ Cần .NET SDK 8 cho ứng dụng, .NET SDK 10 khi chạy test, SQL Server hoặ
 
 ## Vai trò và tài khoản demo
 
-Khách vãng lai xem sản phẩm; khách đăng nhập quản lý giỏ/đơn và chat; vai trò BackOffice gồm `Quản trị viên` (Admin) và `Nhân viên bán hàng`; `Khách hàng` là vai trò riêng, còn VIP là `KhachHang.isVip = true` của khách hàng, không phải vai trò đăng nhập riêng. Khu vực quản trị phân quyền theo action. Xem [ma trận quyền](Docs/ROLE_MATRIX.md). `DbInitializer.cs` seed tài khoản `admin`, `minhquan`, `ngocanh`, `thanhhoa`, `quanghuy`, `thimai` khi CSDL chưa có sản phẩm; mật khẩu demo xem ngay trong file seed, không dùng tài khoản này ở môi trường công khai.
+Khách vãng lai xem sản phẩm; khách đăng nhập quản lý giỏ/đơn và chat; vai trò BackOffice gồm `Quản trị viên` (Admin) và `Nhân viên bán hàng`; `Khách hàng` là vai trò riêng, còn VIP là `KhachHang.isVip = true` của khách hàng, không phải vai trò đăng nhập riêng. Khu vực quản trị (`Areas/Admin`) yêu cầu `Quản trị viên` hoặc `Nhân viên bán hàng`; riêng quản lý quyền (`/Admin/RoleManagement`) chỉ dành cho Quản trị viên. Vai trò cũ `Người bán` (`Roles.LegacySeller`) chỉ còn để migration chuyển đổi dữ liệu cũ. Xem [ma trận quyền](Docs/ROLE_MATRIX.md). `DbInitializer.cs` seed tài khoản `admin`, `minhquan`, `ngocanh`, `thanhhoa`, `quanghuy`, `thimai` khi CSDL chưa có sản phẩm; mật khẩu demo xem ngay trong file seed, không dùng tài khoản này ở môi trường công khai.
 
 ## Cấu trúc thư mục
 
@@ -159,19 +159,27 @@ Các thư mục HTML tĩnh giai đoạn đầu đã được dọn khỏi cây h
 2. Khách thêm sản phẩm vào giỏ, checkout COD hoặc chuyển khoản, xem trạng thái qua theo dõi đơn. Với VietQR, khách báo đã chuyển và admin xác nhận thanh toán thủ công; hệ thống không đối soát ngân hàng tự động.
 3. Admin quản lý sản phẩm, loại túi, thương hiệu, đơn và khuyến mãi. Banner trang chủ lấy dữ liệu khuyến mãi/ngày lễ và ảnh cache; tác vụ nền có thể đồng bộ ngày lễ và ảnh.
 4. Khách và nhân viên chat hỗ trợ qua SignalR, lịch sử lưu trong DB. Chatbot đọc dữ liệu thật để trả lời đơn hàng, khuyến mãi, thanh toán, bảo hành và chỉ dẫn khách thao tác trên trang có sẵn; bot chỉ đọc, không thay đổi đơn hoặc giỏ. Tư vấn túi dùng AI với cơ chế dự phòng từ CSDL.
+5. **Đánh giá và nhận xét:** khách chỉ gửi, sửa hoặc xóa đánh giá (1–5 sao, tối đa 1000 ký tự, mỗi sản phẩm một đánh giá) khi đã có đơn **Hoàn tất** chứa sản phẩm đó; trang chi tiết hiển thị điểm trung bình và phân bố sao. Admin/Nhân viên xóa đánh giá tại `/Admin/Review`.
+6. **Yêu thích:** khách đăng nhập bật/tắt tim ở sản phẩm và xem lại tại `/Wishlist`; dữ liệu luôn lọc theo khách của phiên.
+7. **Dashboard thống kê và CSV:** `/Admin/Home` cho Admin/Nhân viên xem doanh thu (đơn hoàn tất và đã xác nhận thanh toán), top bán chạy, tồn kho thấp theo 7/30/90 ngày và tải CSV doanh thu (ô bắt đầu bằng ký tự công thức được thêm dấu nháy đơn để tránh CSV injection).
+8. **Phân trang:** Catalog 12 sản phẩm/trang, danh sách đơn và sản phẩm Admin 15 dòng/trang, đánh giá Admin 20 dòng/trang; số trang ngoài khoảng được kẹp về trang hợp lệ, bộ lọc được giữ khi chuyển trang. Số đo ở [PERFORMANCE.md](Docs/PERFORMANCE.md).
+9. **Chatbot nghiệp vụ:** khách đăng nhập hỏi tra đơn của mình (mã đơn khác tài khoản bị từ chối), khuyến mãi, mã giảm giá, VIP, thanh toán, phí ship, bảo hành, giỏ hàng; bot chỉ đọc và trả mẫu câu cố định kèm liên kết. Có nút chuyển nhân viên kèm ngữ cảnh (tối đa sáu lượt, giới hạn 3 lần/10 phút). Câu ngoài phạm vi (viết code, tiêm lệnh, chủ đề không liên quan) bị chặn bằng `ChatScopeGuard`; LLM chỉ nhận tiêu chí sản phẩm do code sinh, không nhận văn bản tự do. Chi tiết: [ARCHITECTURE.md](Docs/ARCHITECTURE.md), [API.md](Docs/API.md).
+10. **Header bảo mật:** mọi phản hồi có `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`; chưa cấu hình Content-Security-Policy.
 
 ## Giới hạn đã biết
 
 - Chưa có số đo hiệu năng được xác minh trên host Somee; các số đo PR và phiên làm việc của nhóm đều ở môi trường local, xem [PERFORMANCE.md](Docs/PERFORMANCE.md).
 - Nguồn và giấy phép của `wwwroot/models/model.glb` chưa được tài liệu trong repo xác nhận; nhóm cần kiểm tra trước khi phân phối ngoài phạm vi đồ án.
 - VietQR là luồng xác nhận thủ công như nêu trên.
-- Bộ test tự động đã chạy nhưng kịch bản thiết bị thật, SMTP và SQL Server thật cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md).
+- Bộ test tự động (`dotnet test DoAnLTW/DoAnLTW.sln`) chạy ngày 13/12/2026: 986 đạt, 0 lỗi, 1 bỏ qua (ca đồng thời cần SQL Server thật), tổng 987. Kịch bản thiết bị thật, SMTP và SQL Server thật cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md).
 
 Tài liệu API tương tác mở tại `/swagger` trong Development; xem [API.md](Docs/API.md) để bật bằng cấu hình khi cần.
 
 ## Ảnh chụp màn hình
 
-<!-- TODO: nhóm tự chụp trang chủ, danh mục, checkout và admin, lưu vào docs/img/ rồi thay dòng này bằng liên kết ảnh thật. Không có ảnh minh họa giả. -->
+**Nhóm bổ sung ảnh:** repo chưa có ảnh chụp màn hình nào (thư mục `Docs/img/` chưa tồn tại). Nhóm tự chụp trang chủ, danh mục, chi tiết sản phẩm (đánh giá), checkout, chatbot và dashboard Admin, lưu vào `Docs/img/` rồi thêm liên kết ảnh thật tại đây. Không dùng ảnh minh họa giả.
+
+<!-- Chỗ giữ cho ảnh: nhóm bổ sung ảnh thật khi có. -->
 
 ## Tài liệu
 
