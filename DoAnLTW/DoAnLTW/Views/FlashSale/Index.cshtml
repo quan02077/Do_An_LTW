@@ -151,7 +151,7 @@
                         <div class="product-card border p-3 shadow-sm h-100 d-flex flex-column position-relative">
                             <a asp-controller="Catalog" asp-action="Detail" asp-route-id="@p.MaTui" class="text-decoration-none text-dark d-block">
                                 <div class="product-img-wrap mb-3 text-center" style="height: 200px; display: flex; align-items: center; justify-content: center;">
-                                    <img src="@ResolveImage(p.HinhAnh)" alt="@p.TenTui" class="img-fluid" style="max-height: 180px; object-fit: contain;">
+                                    <img src="@ResolveImage(p.HinhAnh)" alt="@p.TenTui" class="img-fluid" style="max-height: 180px; object-fit: contain;" loading="lazy" decoding="async">
                                 </div>
                             </a>
 
