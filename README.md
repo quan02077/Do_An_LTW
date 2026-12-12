@@ -110,3 +110,71 @@ flowchart LR
 2. Trình duyệt sẽ tự động mở trang web tại địa chỉ:  
    👉 **`http://localhost:5226`**
 
+## Mục tiêu và phạm vi
+
+Đồ án xây dựng cửa hàng túi xách ASP.NET Core MVC có danh mục sản phẩm, tài khoản khách hàng, giỏ hàng, đặt đơn và khu vực quản trị. Sơ đồ 14 use case ở trên mô tả phạm vi nghiệp vụ; chi tiết triển khai và các giới hạn hiện tại được ghi trong tài liệu liên kết bên dưới.
+
+## Kiến trúc và công nghệ
+
+Trình duyệt gọi MVC controller hoặc JSON API/SignalR hub; controller gọi service, service dùng EF Core `DbContext_TuiXach` và SQL Server. Các tác vụ nền đồng bộ ngày lễ, ảnh banner, làm nóng trang chủ và gửi email đơn hàng. Xem [kiến trúc, ERD và luồng](Docs/ARCHITECTURE.md). Ứng dụng nhắm `.NET 8`; dự án xUnit nhắm `.NET 10`. Các thư viện chính từ csproj gồm EF Core 8, MailKit; giao diện có Bootstrap, Leaflet và model-viewer.
+
+## Chuẩn bị môi trường và chạy
+
+Cần .NET SDK 8 cho ứng dụng, .NET SDK 10 khi chạy test, SQL Server hoặc LocalDB và một `DefaultConnection` trỏ tới CSDL riêng của máy. Cấu hình chuỗi kết nối qua user secrets, biến môi trường `ConnectionStrings__DefaultConnection` hoặc appsettings local không commit. Nếu dùng chatbot/ảnh từ dịch vụ ngoài, xem `DoAnLTW/DoAnLTW/.env.example` và thiết lập khóa ở môi trường cục bộ; không lưu khóa vào repo. Trong Development, `DbInitializer` áp migration và seed dữ liệu khi DB kết nối được.
+
+- `run.bat`: chạy bản local trên máy; có thể mở `DoAnLTW/DoAnLTW.sln` trong Visual Studio.
+- `chay-lan.bat`/`chay-lan.ps1`: khởi chạy cho thiết bị cùng LAN; đọc địa chỉ IP/cổng do script in ra. Máy và điện thoại cần cùng mạng, firewall phải cho phép kết nối.
+- CLI: `dotnet run --project DoAnLTW/DoAnLTW/DoAnLTW.csproj`.
+
+## Vai trò và tài khoản demo
+
+Khách vãng lai xem sản phẩm; khách đăng nhập quản lý giỏ/đơn và chat; vai trò BackOffice gồm nhân viên và người bán, khu vực quản trị phân quyền theo action. Xem [ma trận quyền](Docs/ROLE_MATRIX.md). `DbInitializer.cs` seed tài khoản `admin`, `minhquan`, `ngocanh`, `thanhhoa`, `quanghuy`, `thimai` khi CSDL chưa có sản phẩm; mật khẩu demo xem ngay trong file seed, không dùng tài khoản này ở môi trường công khai.
+
+## Cấu trúc thư mục
+
+```text
+DoAnLTW/
+  DoAnLTW/             ứng dụng MVC
+    Areas/Admin/        controller, view, service quản trị
+    Controllers/        giao diện khách và JSON API
+    Services/           nghiệp vụ, cache, tác vụ nền, chatbot
+    Data/               DbContext và seed
+    Models/             entity
+    ViewModels/         dữ liệu cho view và form
+    ViewComponents/     thành phần view dùng lại
+    Views/              Razor views
+    Middleware/         WebP negotiation
+    Hubs/               SignalR
+    Migrations/         EF Core migrations
+    wwwroot/            CSS, JS, ảnh, model GLB
+  DoAnLTW.Tests/        xUnit tests
+Docs/                   tài liệu dự án
+DoAnWeb/                HTML tĩnh giai đoạn đầu
+admin4/                 HTML tĩnh giai đoạn đầu
+```
+
+`DoAnWeb/` và `admin4/` không thuộc ứng dụng MVC đang chạy.
+
+## Luồng tính năng
+
+1. Khách xem danh mục, đăng ký hoặc đăng nhập qua `AccountController`; cookie xác thực được dùng cho giỏ hàng, đơn và chat.
+2. Khách thêm sản phẩm vào giỏ, checkout COD hoặc chuyển khoản, xem trạng thái qua theo dõi đơn. Với VietQR, khách báo đã chuyển và admin xác nhận thanh toán thủ công; hệ thống không đối soát ngân hàng tự động.
+3. Admin quản lý sản phẩm, loại túi, thương hiệu, đơn và khuyến mãi. Banner trang chủ lấy dữ liệu khuyến mãi/ngày lễ và ảnh cache; tác vụ nền có thể đồng bộ ngày lễ và ảnh.
+4. Khách và nhân viên chat hỗ trợ qua SignalR, lịch sử lưu trong DB; chatbot tư vấn sản phẩm dùng endpoint riêng, có cơ chế dự phòng khi AI ngoài không sẵn sàng.
+
+## Giới hạn đã biết
+
+- Chưa có số đo hiệu năng được xác minh trên host Somee; các số đo PR là từ môi trường local, xem [PERFORMANCE.md](Docs/PERFORMANCE.md).
+- Nguồn và giấy phép của `wwwroot/models/model.glb` chưa được tài liệu trong repo xác nhận; nhóm cần kiểm tra trước khi phân phối ngoài phạm vi đồ án.
+- VietQR là luồng xác nhận thủ công như nêu trên.
+- Bộ test tự động đã chạy nhưng kịch bản thiết bị thật, SMTP và SQL Server thật cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md).
+
+## Ảnh chụp màn hình
+
+<!-- TODO: nhóm tự chụp trang chủ, danh mục, checkout và admin, lưu vào docs/img/ rồi thay dòng này bằng liên kết ảnh thật. Không có ảnh minh họa giả. -->
+
+## Tài liệu
+
+- [Kiến trúc](Docs/ARCHITECTURE.md), [API](Docs/API.md), [hiệu năng](Docs/PERFORMANCE.md), [hệ thống giao diện](Docs/DESIGN_SYSTEM.md), [kế hoạch test](Docs/TESTPLAN.md), [ma trận quyền](Docs/ROLE_MATRIX.md)
+- [Phân công](Docs/TASKS.md), [ghi chú họp](Docs/MEETING_NOTES.md), [đánh giá đồng đẳng](Docs/PEER_REVIEW.md), [quyết định](Docs/DECISIONS.md), [đóng góp](Docs/CREDITS.md), [hướng dẫn cộng tác](Docs/CONTRIBUTING.md)
+
