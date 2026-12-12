@@ -11,9 +11,12 @@ Danh sách dựa trên file đang có trong repo và khai báo dependency. Giấ
 | Leaflet | `wwwroot/lib/leaflet`; thêm local theo commit `2434b32` |
 | SignalR client | `wwwroot/lib/signalr/signalr.min.js` |
 | Bootstrap Select, ApexCharts | `wwwroot/js/bootstrap-select.min.js`, `wwwroot/js/apexcharts/apexcharts.js`; nạp trong layout Admin |
-| SweetAlert, SweetAlert2 | `wwwroot/js/sweetalert.min.js`; SweetAlert2 v11 nạp từ jsDelivr trong `_Layout_user.cshtml` |
+| Bootstrap 5.3.3 và Bootstrap Icons 1.11.3 (CDN) | `Views/Shared/_Layout_user.cshtml` nạp CSS từ jsDelivr (song song với bản `wwwroot/lib/bootstrap`) |
+| SweetAlert, SweetAlert2 | `wwwroot/js/sweetalert.min.js`; SweetAlert2 v11 nạp từ jsDelivr trong `_Layout_user.cshtml` và `_Layout_admin.cshtml` |
 | model-viewer 3.5.0 | CDN jsDelivr trong `Views/Shared/Components/FlashSaleBanner/Default.cshtml` |
 | Google Fonts Josefin Sans và Oswald | `Views/Shared/_Layout_user.cshtml` |
+
+Bản đồ dùng Leaflet với ô nền `tile.openstreetmap.org` và tra địa chỉ ngược qua `nominatim.openstreetmap.org` (`wwwroot/js/map.js`); dữ liệu © OpenStreetMap contributors.
 
 Các file có giấy phép nằm cạnh thư viện trong `wwwroot/lib` nếu được nhà cung cấp đóng gói. Phiên bản thư viện JS chưa đối chiếu đầy đủ với header/minified source.
 
@@ -27,6 +30,24 @@ Nguồn: `DoAnLTW/DoAnLTW.csproj`.
 | Microsoft.EntityFrameworkCore | 8.0.1 |
 | Microsoft.EntityFrameworkCore.SqlServer | 8.0.1 |
 | Microsoft.EntityFrameworkCore.Tools | 8.0.1 |
+| Swashbuckle.AspNetCore | 6.6.2 (Swagger UI cho `/api/`) |
+
+Gói test (`DoAnLTW.Tests.csproj`): xunit 2.9.3, Moq 4.21.0, Microsoft.EntityFrameworkCore.InMemory 8.0.1, Microsoft.AspNetCore.Mvc.Testing 8.0.11, Microsoft.NET.Test.Sdk 17.14.1, coverlet.collector 6.0.4.
+
+## Giấy phép công khai của thư viện
+
+Bảng dưới ghi giấy phép mà dự án gốc công bố công khai theo hiểu biết hiện tại; **cần nhóm xác minh** đúng phiên bản đang dùng trước khi phát hành lại, vì repo không đóng gói đủ file giấy phép.
+
+| Thành phần | Giấy phép công khai (cần xác minh) |
+|---|---|
+| Bootstrap, Bootstrap Icons, jQuery, jQuery Validation, SweetAlert2, ApexCharts, Bootstrap Select, SignalR client, Swashbuckle, MailKit, EF Core | MIT |
+| Leaflet | BSD-2-Clause |
+| model-viewer | Apache-2.0 |
+| xunit, Microsoft.AspNetCore.Mvc.Testing | Apache-2.0 / MIT (cần xác minh từng gói) |
+| Moq | BSD-3-Clause |
+| Josefin Sans, Oswald (Google Fonts) | SIL Open Font License |
+| Dữ liệu và ô nền OpenStreetMap | ODbL; cần ghi công © OpenStreetMap contributors và tuân thủ chính sách dùng tile/Nominatim |
+| `SweetAlert` bản cũ (`sweetalert.min.js`), một số thư viện trong `wwwroot/js` | **Chưa xác minh** nguồn và phiên bản |
 
 ## Dịch vụ bên ngoài
 
@@ -45,11 +66,11 @@ Nguồn: `DoAnLTW/DoAnLTW.csproj`.
 
 ## Công cụ AI hỗ trợ
 
-Lịch sử commit có `Co-Authored-By: Claude Sonnet 5.5`, nhiều mô tả PR (ví dụ #41, #55, #59, #60) có dòng `Generated with Claude Code`; commit `cd06940` thêm `GEMINI.md` làm ngữ cảnh agent. PR #55 mô tả kami review trên Orca, nhưng trạng thái hoạt động thực tế chưa được kiểm tra. **CHƯA XÁC MINH:** mức sử dụng Codex, Gemini và Orca để tạo từng phần mã/tài liệu; nhóm cần tự khai báo. Nội dung PR và test là dấu vết kiểm tra được, không đủ để kết luận mọi mã do người viết rà soát.
+Lịch sử commit có `Co-Authored-By: Claude Sonnet 5.5`, nhiều mô tả PR (ví dụ #41, #55, #59, #60) có dòng `Generated with Claude Code`; commit `cd06940` từng thêm `GEMINI.md` làm ngữ cảnh agent (tệp này đã được gỡ khỏi cây hiện tại khi dọn repo, vẫn còn trong lịch sử Git). PR #55 mô tả kami review trên Orca, nhưng trạng thái hoạt động thực tế chưa được kiểm tra. **CHƯA XÁC MINH:** mức sử dụng Codex, Gemini và Orca để tạo từng phần mã/tài liệu; nhóm cần tự khai báo. Nội dung PR và test là dấu vết kiểm tra được, không đủ để kết luận mọi mã do người viết rà soát.
 
 ## Nguồn tham khảo bổ sung
 
-<!-- TODO: nhóm điền nguồn, tác giả, URL và giấy phép cho ảnh, mô hình, đoạn mã tham khảo -->
+**NHÓM ĐIỀN:** nguồn, tác giả, URL và giấy phép cho từng ảnh, mô hình `.glb` và đoạn mã tham khảo. Chưa có thông tin trong repo, không suy đoán.
 
 | Tài nguyên | Nguồn / tác giả | Giấy phép | Vị trí sử dụng |
 |---|---|---|---|
