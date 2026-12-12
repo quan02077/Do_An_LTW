@@ -5,7 +5,7 @@ Shop túi xách BaSau: ASP.NET Core 8 MVC + EF Core 8 + SQL Server. Giao diện 
 ## Bố cục (solution tại `DoAnLTW/DoAnLTW.sln`, có thêm `.slnx` nên luôn chỉ rõ `.sln` khi chạy dotnet)
 - `DoAnLTW/DoAnLTW/` app chính (net8.0): `Controllers/`, `Areas/Admin/Controllers/`, `Services/`, `Models/`, `ViewModels/`, `ViewComponents/`, `Views/`, `Migrations/`, `wwwroot/js`, `Hubs/` (SignalR chat).
 - `DoAnLTW/DoAnLTW.Tests/` xUnit + Moq + EF InMemory (net10.0). Test nằm ở `Services/`, `Controllers/`, `Admin/`, `ViewComponents/`.
-- `Docs/ROLE_MATRIX.md` (phân quyền), `Docs/TESTPLAN.md`. Bỏ qua `DoAnWeb/`, `admin4/` (mã cũ).
+- `Docs/ROLE_MATRIX.md` (phân quyền), `Docs/TESTPLAN.md`.
 - DI đăng ký trong `Program.cs`. `TimeProvider` đã đăng ký singleton.
 
 ## Miền nghiệp vụ cần biết

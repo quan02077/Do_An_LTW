@@ -2,7 +2,7 @@
 
 ## Kết quả thực thi
 
-Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy tại worktree này: **339 passed, 0 failed, 0 skipped, tổng 339**; test runner báo 1 giây. Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc. Không cần SQL Server thật để chạy bộ này.
+Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy tại worktree này: **344 passed, 0 failed, 0 skipped, tổng 344**. Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc. Không cần SQL Server thật để chạy bộ này.
 
 ## Chiến lược
 
@@ -11,7 +11,7 @@ xUnit dùng EF Core InMemory và mock để kiểm tra service, controller, midd
 | Thư mục test | Phạm vi |
 | --- | --- |
 | `Admin/` | CRUD danh mục, sản phẩm, đơn và vai trò |
-| `Controllers/` | Validation tài khoản và thanh toán |
+| `Controllers/` | Validation tài khoản, thanh toán, trang 404 HTML/API/tệp tĩnh và tài liệu Swagger |
 | `Middleware/` | Đàm phán WebP |
 | `Services/` | Tài khoản, giỏ, đơn, banner, ngày lễ, cache, giá, chatbot |
 | `ViewComponents/` | Thành phần giao diện |

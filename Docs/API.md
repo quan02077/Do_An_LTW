@@ -1,6 +1,6 @@
 # API và kênh thời gian thực
 
-Dự án hiện chưa cấu hình Swagger/OpenAPI trong `Program.cs`; trang này ghi lại endpoint từ controller và hub. Việc cần làm nếu muốn tài liệu tương tác: thêm Swagger/OpenAPI và kiểm tra lại chính sách xuất bản trên môi trường triển khai.
+Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trường Development; tài liệu JSON tại `/swagger/v1/swagger.json`. Có thể bật riêng bằng cấu hình `Swagger:Enabled=true` (ví dụ biến môi trường `Swagger__Enabled=true`); production mặc định tắt. Swagger chỉ liệt kê endpoint `/api/`. Khi nộp đồ án, nhóm chụp ảnh UI thật vào `docs/img/swagger-ui.png`.
 
 | Method | Đường dẫn | Quyền | Tham số và phản hồi |
 | --- | --- | --- | --- |

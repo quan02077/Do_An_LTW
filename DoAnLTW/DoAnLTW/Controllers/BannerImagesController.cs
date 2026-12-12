@@ -11,11 +11,17 @@ namespace DoAnLTW.Controllers;
 [Route("api/banner-images")]
 public class BannerImagesController(DbContext_TuiXach db) : ControllerBase
 {
+    /// <summary>Liệt kê ảnh banner đang lưu.</summary>
     [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> List(CancellationToken ct) => Ok(await db.BannerAnhCaches.AsNoTracking()
         .Where(x => x.Khoa != null).Select(x => new { x.Khoa, x.NguonAnh, x.CapNhatLuc }).ToListAsync(ct));
 
+    /// <summary>Lấy ảnh banner theo khóa; hỗ trợ ETag.</summary>
     [HttpGet("{khoa}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status304NotModified)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Get(string khoa, CancellationToken ct)
     {
         var row = await db.BannerAnhCaches.AsNoTracking().FirstOrDefaultAsync(x => x.Khoa == khoa, ct);
@@ -27,10 +33,15 @@ public class BannerImagesController(DbContext_TuiXach db) : ControllerBase
         return File(row.DuLieu, row.ContentType);
     }
 
+    /// <summary>Tải ảnh JPEG lên banner (Admin, tối đa 6 MB).</summary>
     [HttpPost("{khoa}")]
     [Authorize(Roles = Roles.Admin)]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(6_100_000)]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Upload(string khoa, IFormFile? file, CancellationToken ct)
     {
         if (!ValidKey(khoa) || file == null || file.ContentType != "image/jpeg" || file.Length is < 3 or > 6_000_000)
@@ -54,9 +65,13 @@ public class BannerImagesController(DbContext_TuiXach db) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Xóa ảnh banner theo khóa (Admin).</summary>
     [HttpDelete("{khoa}")]
     [Authorize(Roles = Roles.Admin)]
     [ValidateAntiForgeryToken]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Delete(string khoa, CancellationToken ct)
     {
         var row = await db.BannerAnhCaches.FirstOrDefaultAsync(x => x.Khoa == khoa, ct);

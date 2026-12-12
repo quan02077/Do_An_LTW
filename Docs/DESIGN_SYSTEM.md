@@ -22,6 +22,6 @@ Breakpoint có thật: `site.css` tại min-width 768px và max-width 767.98px; 
 
 ## Khoảng trống đã biết
 
-Chưa thấy trang 404 riêng trong `Views/Shared/`; `Error.cshtml` là view lỗi chung. Chưa có tài liệu token thiết kế độc lập hoặc ảnh chụp màn hình đã được nhóm xác minh.
+Trang 404 tại `Views/Home/NotFound.cshtml` dùng layout khách, nút về trang chủ và danh mục, hiển thị khi điều hướng HTML tới URL không tồn tại. `Error.cshtml` vẫn là view lỗi 500. Chưa có tài liệu token thiết kế độc lập hoặc ảnh chụp màn hình đã được nhóm xác minh.
 
 <!-- TODO: nhóm bổ sung ảnh chụp thật vào docs/img/design-*.png và ghi chú thiết bị, kích thước màn hình. -->

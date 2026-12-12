@@ -149,11 +149,9 @@ DoAnLTW/
     wwwroot/            CSS, JS, ảnh, model GLB
   DoAnLTW.Tests/        xUnit tests
 Docs/                   tài liệu dự án
-DoAnWeb/                HTML tĩnh giai đoạn đầu
-admin4/                 HTML tĩnh giai đoạn đầu
 ```
 
-`DoAnWeb/` và `admin4/` không thuộc ứng dụng MVC đang chạy.
+Các thư mục HTML tĩnh giai đoạn đầu đã được dọn khỏi cây hiện tại; mã cũ còn trong lịch sử Git trước thay đổi này.
 
 ## Luồng tính năng
 
@@ -168,6 +166,8 @@ admin4/                 HTML tĩnh giai đoạn đầu
 - Nguồn và giấy phép của `wwwroot/models/model.glb` chưa được tài liệu trong repo xác nhận; nhóm cần kiểm tra trước khi phân phối ngoài phạm vi đồ án.
 - VietQR là luồng xác nhận thủ công như nêu trên.
 - Bộ test tự động đã chạy nhưng kịch bản thiết bị thật, SMTP và SQL Server thật cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md).
+
+Tài liệu API tương tác mở tại `/swagger` trong Development; xem [API.md](Docs/API.md) để bật bằng cấu hình khi cần.
 
 ## Ảnh chụp màn hình
 

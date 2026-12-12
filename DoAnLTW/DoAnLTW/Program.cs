@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.ResponseCompression;
 using System.Security.Claims;
 using DoAnLTW.Models;
 using DoAnLTW.Middleware;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +25,20 @@ if (builder.Environment.IsDevelopment())
 
 // add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "BaSau API v1",
+        Version = "v1",
+        Description = "API JSON của BaSau. Các endpoint có phân quyền dùng cookie đăng nhập; thao tác ghi cần thêm header RequestVerificationToken."
+    });
+    options.DocInclusionPredicate((_, api) => api.RelativePath?.StartsWith("api/", StringComparison.OrdinalIgnoreCase) == true);
+    options.TagActionsBy(api => [api.ActionDescriptor.RouteValues["controller"] ?? "API"]);
+    var xmlFile = $"{typeof(Program).Assembly.GetName().Name}.xml";
+    options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFile));
+});
 builder.Services.AddMemoryCache();
 // nén Brotli/Gzip cho HTML, CSS, JS, JSON, SVG và mô hình 3D để giảm dung lượng tải và thời gian phản hồi trên host chậm.
 builder.Services.AddResponseCompression(options =>
@@ -198,6 +213,19 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseResponseCompression();
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+// Chỉ dựng trang lỗi cho điều hướng HTML; API, hub và tài nguyên tĩnh giữ nguyên phản hồi thô.
+app.UseWhen(context =>
+{
+    var path = context.Request.Path;
+    return context.Request.Headers.Accept.Any(value => value?.Contains("text/html", StringComparison.OrdinalIgnoreCase) == true)
+        && !new[] { "/api", "/hubs", "/lib", "/css", "/js", "/HinhAnh", "/images", "/models", "/font", "/icon", "/swagger" }
+            .Any(segment => path.StartsWithSegments(segment, StringComparison.OrdinalIgnoreCase));
+}, branch => branch.UseStatusCodePagesWithReExecute("/Home/NotFoundPage"));
 app.UseMiddleware<WebpNegotiationMiddleware>();
 // mô hình 3D (.glb/.gltf) dùng cho khung xem túi xoay 360° ở trang chủ: mặc định ASP.NET không biết kiểu file này nên trả 404.
 var staticFileTypes = new FileExtensionContentTypeProvider();
@@ -242,3 +270,5 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
+
+public partial class Program { }
