@@ -124,13 +124,37 @@ public sealed class NgayLeSyncService(
 
     private async Task TryCleanupApiCacheAsync(CancellationToken ct)
     {
-        if (apiCache is null) return;
+        if (apiCache is not null)
+        {
+            try
+            {
+                var grace = apiCacheOptions?.Value.BackgroundGracePeriod ?? TimeSpan.FromDays(7);
+                var removed = await apiCache.CleanupExpiredAsync(grace, ct);
+                if (removed > 0)
+                    logger.LogInformation("Đã dọn {Count} mục hết hạn trong ApiCache.", removed);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Không dọn được mục hết hạn trong ApiCache; sẽ thử lại ở lượt sau.");
+            }
+        }
+
         try
         {
-            var grace = apiCacheOptions?.Value.BackgroundGracePeriod ?? TimeSpan.FromDays(7);
-            var removed = await apiCache.CleanupExpiredAsync(grace, ct);
-            if (removed > 0)
-                logger.LogInformation("Đã dọn {Count} mục hết hạn trong ApiCache.", removed);
+            using var scope = scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
+            var now = timeProvider.GetUtcNow().UtcDateTime;
+            var deletedTokens = db.Database.IsRelational()
+                ? await db.PasswordResetTokens
+                    .Where(t => t.HetHan <= now || (t.UsedAt != null && t.UsedAt <= now))
+                    .ExecuteDeleteAsync(ct)
+                : 0;
+            if (deletedTokens > 0)
+                logger.LogInformation("Đã dọn {Count} token đặt lại mật khẩu hết hạn.", deletedTokens);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -138,7 +162,7 @@ public sealed class NgayLeSyncService(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Không dọn được mục hết hạn trong ApiCache; sẽ thử lại ở lượt sau.");
+            logger.LogWarning(ex, "Không dọn được token đặt lại mật khẩu hết hạn; sẽ thử lại ở lượt sau.");
         }
     }
 

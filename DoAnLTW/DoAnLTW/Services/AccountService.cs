@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using DoAnLTW.Data;
 using DoAnLTW.Models;
 using DoAnLTW.ViewModels;
@@ -15,11 +17,20 @@ public interface IAccountService
     Task<ServiceResult> ChangePasswordAsync(int maTk, string matKhauHienTai, string matKhauMoi, CancellationToken cancellationToken = default);
     Task<ServiceResult> SendResetPasswordEmailAsync(string email, string linkTemplate, CancellationToken cancellationToken = default);
     Task<ServiceResult> ResetPasswordWithTokenAsync(string token, string matKhauMoi, CancellationToken cancellationToken = default);
+    Task<int> CleanupExpiredResetTokensAsync(CancellationToken cancellationToken = default);
 }
 
-public class AccountService(DbContext_TuiXach db, IPasswordService passwordService, IEmailService emailService, IMemoryCache cache) : IAccountService
+public class AccountService(
+    DbContext_TuiXach db,
+    IPasswordService passwordService,
+    IEmailService emailService,
+    IMemoryCache? cache = null,
+    TimeProvider? timeProvider = null) : IAccountService
 {
-    private static readonly object ResetTokenLock = new();
+    private static readonly object InMemoryResetTokenLock = new();
+    private static readonly TimeSpan ResetTokenTtl = TimeSpan.FromMinutes(15);
+    private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
+    private readonly IMemoryCache? _unusedCache = cache;
 
     public async Task<TaiKhoan?> ValidateCredentialsAsync(string tenDangNhap, string matKhau, CancellationToken ct = default)
     {
@@ -191,12 +202,20 @@ public class AccountService(DbContext_TuiXach db, IPasswordService passwordServi
         // Bảo mật: Dù có email hay không thì vẫn trả về OK để chống kẻ xấu dò email
         if (customer == null) return ServiceResult.Ok();
 
-        // Tạo token ngẫu nhiên (32 ký tự hex) & lưu vào cache trong 15 phút
-        var token = Guid.NewGuid().ToString("N");
-        cache.Set($"{DoAnLTW.Constants.AppConstants.CacheKeys.PasswordResetPrefix}{token}", customer.maTK, TimeSpan.FromMinutes(15));
+        var rawToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        var tokenHash = ComputeTokenHash(rawToken);
+        var now = _clock.GetUtcNow().UtcDateTime;
 
-        // Ghép link và gửi email
-        var resetLink = string.Format(linkTemplate, token);
+        db.PasswordResetTokens.Add(new PasswordResetToken
+        {
+            TokenHash = tokenHash,
+            maTK = customer.maTK,
+            TaoLuc = now,
+            HetHan = now + ResetTokenTtl
+        });
+        await db.SaveChangesAsync(ct);
+
+        var resetLink = string.Format(linkTemplate, rawToken);
         try
         {
             await emailService.SendPasswordResetAsync(customer.email!, customer.hoTen, resetLink, ct);
@@ -211,29 +230,95 @@ public class AccountService(DbContext_TuiXach db, IPasswordService passwordServi
 
     public async Task<ServiceResult> ResetPasswordWithTokenAsync(string token, string matKhauMoi, CancellationToken ct = default)
     {
-        // nhận token một cách nguyên tử: kiểm tra và xóa trong cùng một khóa, nên hai yêu cầu song song cùng token
-        // chỉ có đúng một yêu cầu lấy được (token chỉ dùng một lần).
-        int maTk;
-        var tokenKey = $"{DoAnLTW.Constants.AppConstants.CacheKeys.PasswordResetPrefix}{token}";
-        lock (ResetTokenLock)
+        if (string.IsNullOrWhiteSpace(token))
         {
-            if (string.IsNullOrWhiteSpace(token) || !cache.TryGetValue(tokenKey, out maTk))
+            return ServiceResult.Fail("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (chỉ có hiệu lực trong 15 phút). Vui lòng yêu cầu lại.");
+        }
+
+        var tokenHash = ComputeTokenHash(token.Trim());
+        var now = _clock.GetUtcNow().UtcDateTime;
+
+        if (db.Database.IsRelational())
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            var affected = await db.PasswordResetTokens
+                .Where(t => t.TokenHash == tokenHash && t.UsedAt == null && t.HetHan > now)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.UsedAt, now), ct);
+            if (affected != 1)
             {
                 return ServiceResult.Fail("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (chỉ có hiệu lực trong 15 phút). Vui lòng yêu cầu lại.");
             }
-            cache.Remove(tokenKey);
+
+            var maTk = await db.PasswordResetTokens
+                .AsNoTracking()
+                .Where(t => t.TokenHash == tokenHash)
+                .Select(t => t.maTK)
+                .SingleAsync(ct);
+
+            var account = await db.TaiKhoans.FirstOrDefaultAsync(x => x.maTK == maTk, ct);
+            if (account is null)
+            {
+                return ServiceResult.Fail("Tài khoản không tồn tại trong hệ thống.");
+            }
+
+            account.matKhau = passwordService.Hash(account, matKhauMoi);
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return ServiceResult.Ok();
         }
 
-        var account = await db.TaiKhoans.FindAsync([maTk], ct);
-        if (account == null)
+        int inMemoryMaTk;
+        lock (InMemoryResetTokenLock)
+        {
+            var row = db.PasswordResetTokens.FirstOrDefault(t => t.TokenHash == tokenHash && t.UsedAt == null && t.HetHan > now);
+            if (row is null)
+            {
+                return ServiceResult.Fail("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (chỉ có hiệu lực trong 15 phút). Vui lòng yêu cầu lại.");
+            }
+
+            row.UsedAt = now;
+            inMemoryMaTk = row.maTK;
+            db.SaveChanges();
+        }
+
+        var inMemoryAccount = await db.TaiKhoans.FindAsync([inMemoryMaTk], ct);
+        if (inMemoryAccount is null)
         {
             return ServiceResult.Fail("Tài khoản không tồn tại trong hệ thống.");
         }
 
-        // Băm mật khẩu mới và lưu vào CSDL
-        account.matKhau = passwordService.Hash(account, matKhauMoi);
+        inMemoryAccount.matKhau = passwordService.Hash(inMemoryAccount, matKhauMoi);
         await db.SaveChangesAsync(ct);
-
         return ServiceResult.Ok();
     }
+
+    public async Task<int> CleanupExpiredResetTokensAsync(CancellationToken ct = default)
+    {
+        var now = _clock.GetUtcNow().UtcDateTime;
+        if (db.Database.IsRelational())
+        {
+            return await db.PasswordResetTokens
+                .Where(t => t.HetHan <= now || (t.UsedAt != null && t.UsedAt <= now))
+                .ExecuteDeleteAsync(ct);
+        }
+
+        var stale = await db.PasswordResetTokens
+            .Where(t => t.HetHan <= now || (t.UsedAt != null && t.UsedAt <= now))
+            .ToListAsync(ct);
+        if (stale.Count == 0) return 0;
+
+        db.PasswordResetTokens.RemoveRange(stale);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return stale.Count;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return 0;
+        }
+    }
+
+    internal static string ComputeTokenHash(string rawToken) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken))).ToLowerInvariant();
 }
