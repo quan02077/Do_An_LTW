@@ -241,4 +241,37 @@ public class ApiCacheServiceTests
         var remaining = await db.ApiCaches.Select(x => x.Khoa).OrderBy(x => x).ToListAsync();
         Assert.Equal(["k:perm", "k:valid"], remaining);
     }
+
+    [Fact]
+    public async Task GetOrFetch_CanceledWhileWaitingForSemaphore_ReleasesRefCountWithoutLeak()
+    {
+        var (provider, service, _) = CreateHarness();
+        using var _p = provider;
+
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var firstTask = Task.Run(() => service.GetOrFetchAsync("k:cancel", ApiCacheSources.OsmTile, TimeSpan.FromMinutes(10), async ct =>
+        {
+            entered.SetResult();
+            await release.Task.WaitAsync(ct);
+            return new ApiCacheFetchResult("ok"u8.ToArray(), "image/png");
+        }));
+
+        await entered.Task;
+
+        using var cts = new CancellationTokenSource();
+        var waiterTask = Task.Run(() => service.GetOrFetchAsync("k:cancel", ApiCacheSources.OsmTile, TimeSpan.FromMinutes(10),
+            _ => Task.FromResult<ApiCacheFetchResult?>(new("never"u8.ToArray(), "image/png")), cts.Token));
+
+        await Task.Delay(50);
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiterTask);
+
+        release.SetResult();
+        var firstResult = await firstTask;
+        Assert.NotNull(firstResult);
+        Assert.Equal(0, service.ActiveLockCount);
+    }
 }
