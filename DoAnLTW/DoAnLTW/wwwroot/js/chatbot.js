@@ -2,31 +2,46 @@
     'use strict';
 
     var API_URL = '/api/chat';
-    var STORAGE_KEY = 'basau_chatbot_history_v1';
+    var HANDOFF_API_URL = '/api/chat/handoff';
+    var LEGACY_STORAGE_KEY = 'basau_chatbot_history_v1';
+    var STORAGE_KEY_PREFIX = 'basau_chatbot_history_v2_';
     var MAX_MESSAGE_LENGTH = 500;
     var MAX_HISTORY = 6;
+    var MAX_LINKS = 3;
+    var MAX_SUGGESTIONS = 4;
+    var MAX_SUGGESTION_LENGTH = 40;
     var REQUEST_TIMEOUT_MS = 30000;
+    var HANDOFF_TIMEOUT_MS = 15000;
 
-    // chatbot chỉ dành cho khách đã đăng nhập: trang (layout) báo trạng thái đăng nhập, token CSRF và đường dẫn đăng nhập qua thẻ meta
+    // chatbot chỉ dành cho khách đã đăng nhập: trang (layout) báo trạng thái đăng nhập, mã tài khoản, token CSRF và đường dẫn đăng nhập qua thẻ meta
     function readMeta(name) {
         var el = document.querySelector('meta[name="' + name + '"]');
         return el ? (el.getAttribute('content') || '') : '';
     }
     var IS_AUTHENTICATED = readMeta('chat-auth') === '1';
+    var IS_STAFF = readMeta('chat-staff') === '1';
+    var CHAT_USER_ID = IS_AUTHENTICATED ? readMeta('chat-user').trim() : '';
+    var STORAGE_KEY = CHAT_USER_ID ? (STORAGE_KEY_PREFIX + CHAT_USER_ID) : '';
     var CSRF_TOKEN = readMeta('csrf-token');
     var LOGIN_URL = readMeta('chat-login-url');
     var LOGIN_REQUIRED_MESSAGE = 'Bạn cần đăng nhập để trò chuyện với trợ lý tư vấn.';
 
     var WELCOME_MESSAGE =
-        'Xin chào! Mình là trợ lý tư vấn của Basau Bags. Bạn đang tìm mẫu túi nào (đeo chéo, balo, đi làm hay tầm giá bao nhiêu)? Chọn nhanh gợi ý bên dưới hoặc nhắn cho mình nhé!';
+        'Xin chào! Mình là trợ lý của Basau Bags. Bạn có thể hỏi về mẫu túi phù hợp, đơn hàng, khuyến mãi, thanh toán hoặc bảo hành — chọn nhanh gợi ý bên dưới hoặc nhắn cho mình nhé!';
+    var WELCOME_GUEST_MESSAGE =
+        'Xin chào! Mình là trợ lý của Basau Bags.';
     // khách nhờ gặp người thật hoặc nêu vấn đề mà bot không xử lý được: gợi ý chuyển sang nhân viên
     var WANTS_HUMAN = /nhân viên|người thật|tư vấn viên|chủ shop|quản trị|khiếu nại|hoàn tiền|đổi trả|liên hệ|gặp người|gọi cho/i;
     var FALLBACK_NOTICE = 'Trợ lý AI đang bận, đây là gợi ý nhanh từ cửa hàng';
+    var BUSINESS_BADGE_TEXT = 'Thông tin từ hệ thống cửa hàng';
     var RATE_LIMIT_MESSAGE = 'Bạn gửi hơi nhanh, vui lòng thử lại sau ít giây.';
+    var HANDOFF_RATE_LIMIT_MESSAGE = 'Bạn thao tác chuyển nhân viên hơi nhanh, vui lòng thử lại sau ít giây.';
     var QUICK_SUGGESTIONS = [
-        'Túi dưới 500k',
-        'Túi đang giảm giá',
-        'Balo đi học'
+        'Tư vấn túi tote dưới 700k',
+        'Đơn hàng của tôi',
+        'Khuyến mãi đang chạy',
+        'Thanh toán thế nào?',
+        'Bảo hành'
     ];
 
     // Kiểm tra URL tương đối an toàn (bắt đầu bằng '/' và không phải '//' hoặc '/\')
@@ -83,8 +98,69 @@
         return result;
     }
 
-    // Đọc lịch sử hội thoại gần nhất từ sessionStorage (tối đa 6 tin)
+    function normalizeSource(raw) {
+        if (raw === 'fallback' || raw === 'business' || raw === 'guard' || raw === 'llm') {
+            return raw;
+        }
+        return 'llm';
+    }
+
+    // Lọc danh sách liên kết nội bộ hợp lệ (bắt đầu bằng '/', không '//', tối đa 3)
+    function sanitizeLinks(list) {
+        if (!Array.isArray(list)) return [];
+        var result = [];
+        for (var i = 0; i < list.length && result.length < MAX_LINKS; i++) {
+            var item = list[i];
+            if (!item || typeof item !== 'object') continue;
+            var label = typeof item.label === 'string' ? item.label.trim() : '';
+            var url = isSafeRelativeUrl(item.url) ? item.url.trim() : '';
+            if (!label || !url) continue;
+            result.push({ label: label, url: url });
+        }
+        return result;
+    }
+
+    // Lọc danh sách câu gợi ý bấm nhanh (tối đa 4, mỗi câu <= 40 ký tự)
+    function sanitizeSuggestions(list) {
+        if (!Array.isArray(list)) return [];
+        var result = [];
+        var seen = {};
+        for (var i = 0; i < list.length && result.length < MAX_SUGGESTIONS; i++) {
+            var raw = list[i];
+            if (typeof raw !== 'string') continue;
+            var text = raw.trim().slice(0, MAX_SUGGESTION_LENGTH).trim();
+            if (!text) continue;
+            var key = text.toLowerCase();
+            if (seen[key]) continue;
+            seen[key] = true;
+            result.push(text);
+        }
+        return result;
+    }
+
+    // Xóa lịch sử cũ không gắn tài khoản hoặc thuộc tài khoản khác trên cùng tab (kể cả khi đã đăng xuất)
+    function purgeForeignHistory() {
+        try {
+            sessionStorage.removeItem(LEGACY_STORAGE_KEY);
+            var keysToRemove = [];
+            for (var i = 0; i < sessionStorage.length; i++) {
+                var key = sessionStorage.key(i);
+                if (key && key.indexOf(STORAGE_KEY_PREFIX) === 0 && key !== STORAGE_KEY) {
+                    keysToRemove.push(key);
+                }
+            }
+            for (var j = 0; j < keysToRemove.length; j++) {
+                sessionStorage.removeItem(keysToRemove[j]);
+            }
+        } catch (_) {
+            // Bỏ qua lỗi quyền truy cập storage
+        }
+    }
+
+    // Đọc lịch sử hội thoại gần nhất từ sessionStorage (gắn theo mã tài khoản hiện tại, tối đa 6 tin)
     function loadHistory() {
+        purgeForeignHistory();
+        if (!STORAGE_KEY) return [];
         try {
             var raw = sessionStorage.getItem(STORAGE_KEY);
             if (!raw) return [];
@@ -104,8 +180,11 @@
                 };
 
                 if (item.role === 'assistant') {
-                    entry.source = item.source === 'fallback' ? 'fallback' : 'llm';
+                    entry.source = normalizeSource(item.source);
                     entry.products = sanitizeProducts(item.products);
+                    entry.links = sanitizeLinks(item.links);
+                    entry.suggestions = sanitizeSuggestions(item.suggestions);
+                    entry.offerStaff = Boolean(item.offerStaff);
                 }
 
                 valid.push(entry);
@@ -117,8 +196,9 @@
         }
     }
 
-    // Lưu tối đa 6 tin gần nhất vào sessionStorage
+    // Lưu tối đa 6 tin gần nhất vào sessionStorage theo mã tài khoản hiện tại
     function saveHistory(items) {
+        if (!STORAGE_KEY) return;
         try {
             var trimmed = Array.isArray(items) ? items.slice(-MAX_HISTORY) : [];
             sessionStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
@@ -128,6 +208,7 @@
     }
 
     function clearHistoryStorage() {
+        if (!STORAGE_KEY) return;
         try {
             sessionStorage.removeItem(STORAGE_KEY);
         } catch (_) {
@@ -267,8 +348,11 @@
         var history = loadHistory();
         var isOpen = false;
         var isLoading = false;
+        var isHandingOff = false;
         var typingNode = null;
         var chipButtons = [];
+        var retryButtons = [];
+        var handoffButtons = [];
 
         // Khởi tạo toàn bộ cây DOM bằng createElement
         var root = document.createElement('div');
@@ -445,6 +529,158 @@
             for (var i = 0; i < chipButtons.length; i++) {
                 chipButtons[i].disabled = loading;
             }
+            for (var j = 0; j < retryButtons.length; j++) {
+                retryButtons[j].disabled = loading;
+            }
+        }
+
+        // Ẩn các chip gợi ý cũ khi có tin nhắn mới để tránh rối khung chat
+        function clearActiveSuggestions() {
+            var oldWraps = messagesEl.querySelectorAll('.cb-chips-dynamic');
+            for (var i = 0; i < oldWraps.length; i++) {
+                if (oldWraps[i].parentNode) {
+                    oldWraps[i].parentNode.removeChild(oldWraps[i]);
+                }
+            }
+            chipButtons = [];
+        }
+
+        function setHandoffBusy(busy, activeBtn) {
+            isHandingOff = busy;
+            for (var i = 0; i < handoffButtons.length; i++) {
+                var btn = handoffButtons[i];
+                btn.disabled = busy;
+                if (busy && btn === activeBtn) {
+                    btn.classList.add('is-loading');
+                    btn.setAttribute('aria-busy', 'true');
+                    renderStaffButtonContent(btn, 'Đang chuyển...', 'bi-hourglass-split');
+                } else if (!busy) {
+                    btn.classList.remove('is-loading');
+                    btn.removeAttribute('aria-busy');
+                    renderStaffButtonContent(btn, 'Chat với nhân viên', 'bi-headset');
+                }
+            }
+        }
+
+        function renderStaffButtonContent(btn, label, iconClass) {
+            clearChildren(btn);
+            var icon = document.createElement('i');
+            icon.className = 'bi ' + iconClass;
+            icon.setAttribute('aria-hidden', 'true');
+            var textNode = document.createElement('span');
+            textNode.textContent = label;
+            btn.appendChild(icon);
+            btn.appendChild(textNode);
+        }
+
+        // Gửi ngữ cảnh 6 lượt gần nhất sang nhân viên qua POST /api/chat/handoff rồi mở tab Nhân viên
+        async function requestStaffHandoff(triggerBtn) {
+            if (isHandingOff) return;
+            if (!IS_AUTHENTICATED) {
+                appendLoginPrompt();
+                return;
+            }
+            if (!window.BasauSupportChat) {
+                appendErrorMessage('Tính năng chat với nhân viên chưa sẵn sàng. Bạn vui lòng tải lại trang và thử lại.');
+                return;
+            }
+
+            setHandoffBusy(true, triggerBtn);
+
+            var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            var timeoutId = null;
+            if (controller) {
+                timeoutId = setTimeout(function () {
+                    controller.abort();
+                }, HANDOFF_TIMEOUT_MS);
+            }
+
+            try {
+                var fetchOptions = {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': CSRF_TOKEN
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        history: buildHistoryPayload(history)
+                    })
+                };
+                if (controller) {
+                    fetchOptions.signal = controller.signal;
+                }
+
+                var response = await fetch(HANDOFF_API_URL, fetchOptions);
+                var data = null;
+                try {
+                    var bodyText = await response.text();
+                    if (bodyText) {
+                        data = JSON.parse(bodyText);
+                    }
+                } catch (_) {
+                    data = null;
+                }
+
+                if (response.status === 401) {
+                    appendLoginPrompt();
+                    return;
+                }
+
+                if (response.status === 429) {
+                    var rateErr = data && typeof data.error === 'string' && data.error.trim()
+                        ? data.error.trim()
+                        : HANDOFF_RATE_LIMIT_MESSAGE;
+                    appendErrorMessage(rateErr);
+                    return;
+                }
+
+                if (!response.ok || (data && data.ok === false)) {
+                    var serverErr = data && typeof data.error === 'string' && data.error.trim()
+                        ? data.error.trim()
+                        : 'Không thể chuyển cuộc trò chuyện sang nhân viên lúc này. Bạn vui lòng thử lại hoặc mở tab Nhân viên phía trên.';
+                    appendErrorMessage(serverErr);
+                    return;
+                }
+
+                // Thành công (kể cả { ok: true, duplicate: true }): mở tab Nhân viên và tải lại lịch sử
+                window.BasauSupportChat.open();
+            } catch (err) {
+                if (err && err.name === 'AbortError') {
+                    appendErrorMessage('Yêu cầu chuyển nhân viên mất quá nhiều thời gian. Bạn vui lòng thử lại nhé.');
+                } else {
+                    appendErrorMessage('Không thể kết nối tới máy chủ để chuyển nhân viên. Vui lòng kiểm tra mạng và thử lại.');
+                }
+            } finally {
+                if (timeoutId !== null) {
+                    clearTimeout(timeoutId);
+                }
+                setHandoffBusy(false, null);
+            }
+        }
+
+        function createSuggestionChips(suggestions) {
+            var chipsWrap = document.createElement('div');
+            chipsWrap.className = 'cb-chips cb-chips-dynamic';
+
+            for (var i = 0; i < suggestions.length; i++) {
+                (function (suggestionText) {
+                    var chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'cb-chip';
+                    chip.textContent = suggestionText;
+                    chip.disabled = isLoading;
+                    chip.addEventListener('click', function () {
+                        if (!isLoading) {
+                            sendMessage(suggestionText);
+                        }
+                    });
+                    chipButtons.push(chip);
+                    chipsWrap.appendChild(chip);
+                })(suggestions[i]);
+            }
+
+            return chipsWrap;
         }
 
         function showTypingIndicator() {
@@ -495,9 +731,24 @@
             scrollToBottom();
         }
 
-        function appendAssistantMessage(text, source, products, offerStaff) {
+        function appendAssistantMessage(text, source, products, offerStaff, links, suggestions, showSuggestions) {
+            var normalizedSource = normalizeSource(source);
             var wrapper = document.createElement('div');
-            wrapper.className = 'cb-msg cb-msg-assistant';
+            wrapper.className = 'cb-msg cb-msg-assistant' + (normalizedSource === 'business' ? ' cb-msg-business' : '');
+
+            // Nhãn tinh gọn phân biệt câu trả lời đọc trực tiếp từ dữ liệu hệ thống cửa hàng (không hiện cho guard/llm)
+            if (normalizedSource === 'business') {
+                var sourceBadge = document.createElement('div');
+                sourceBadge.className = 'cb-source-badge cb-source-business';
+                var badgeIcon = document.createElement('i');
+                badgeIcon.className = 'bi bi-patch-check-fill';
+                badgeIcon.setAttribute('aria-hidden', 'true');
+                var badgeText = document.createElement('span');
+                badgeText.textContent = BUSINESS_BADGE_TEXT;
+                sourceBadge.appendChild(badgeIcon);
+                sourceBadge.appendChild(badgeText);
+                wrapper.appendChild(sourceBadge);
+            }
 
             var bubble = document.createElement('div');
             bubble.className = 'cb-bubble';
@@ -505,7 +756,7 @@
             wrapper.appendChild(bubble);
 
             // Hiện thông báo nhỏ khi backend dùng chế độ gợi ý nhanh dự phòng
-            if (source === 'fallback') {
+            if (normalizedSource === 'fallback') {
                 var fallbackEl = document.createElement('div');
                 fallbackEl.className = 'cb-fallback-note';
                 var infoIcon = document.createElement('i');
@@ -529,82 +780,135 @@
                 wrapper.appendChild(listEl);
             }
 
-            // chuyển sang nhân viên thật (chỉ khi tab "Nhân viên" đã được nạp)
-            if (offerStaff && window.BasauSupportChat) {
+            // Hiển thị các liên kết nội bộ an toàn (tối đa 3, mở cùng tab)
+            var safeLinks = sanitizeLinks(links);
+            if (safeLinks.length > 0) {
+                var linksEl = document.createElement('div');
+                linksEl.className = 'cb-links';
+                for (var j = 0; j < safeLinks.length; j++) {
+                    var linkItem = safeLinks[j];
+                    var linkEl = document.createElement('a');
+                    linkEl.className = 'cb-link-btn';
+                    linkEl.href = linkItem.url;
+                    var linkLabel = document.createElement('span');
+                    linkLabel.textContent = linkItem.label;
+                    var linkIcon = document.createElement('i');
+                    linkIcon.className = 'bi bi-arrow-right-short';
+                    linkIcon.setAttribute('aria-hidden', 'true');
+                    linkEl.appendChild(linkLabel);
+                    linkEl.appendChild(linkIcon);
+                    linksEl.appendChild(linkEl);
+                }
+                wrapper.appendChild(linksEl);
+            }
+
+            // Chuyển sang nhân viên thật kèm ngữ cảnh hội thoại (chỉ khách đã đăng nhập)
+            var canOpenStaff = Boolean(window.BasauSupportChat || (IS_AUTHENTICATED && !IS_STAFF));
+            if (offerStaff && canOpenStaff) {
                 var staffBtn = document.createElement('button');
                 staffBtn.type = 'button';
                 staffBtn.className = 'cb-chip cb-staff-offer';
-                staffBtn.textContent = 'Chat với nhân viên';
+                renderStaffButtonContent(staffBtn, 'Chat với nhân viên', 'bi-headset');
+                staffBtn.disabled = isHandingOff;
                 staffBtn.addEventListener('click', function () {
-                    document.dispatchEvent(new CustomEvent('cb:open-staff'));
+                    requestStaffHandoff(staffBtn);
                 });
+                handoffButtons.push(staffBtn);
                 wrapper.appendChild(staffBtn);
+            }
+
+            // Hiển thị chip gợi ý bấm nhanh cho tin nhắn mới nhất (tối đa 4)
+            var safeSuggestions = showSuggestions !== false ? sanitizeSuggestions(suggestions) : [];
+            if (safeSuggestions.length > 0) {
+                clearActiveSuggestions();
+                wrapper.appendChild(createSuggestionChips(safeSuggestions));
             }
 
             messagesEl.appendChild(wrapper);
             scrollToBottom();
         }
 
-        function appendErrorMessage(text) {
+        function appendErrorMessage(text, retryText) {
             var wrapper = document.createElement('div');
             wrapper.className = 'cb-msg cb-msg-assistant cb-msg-error';
 
             var bubble = document.createElement('div');
             bubble.className = 'cb-bubble';
             bubble.textContent = text;
-
             wrapper.appendChild(bubble);
+
+            if (typeof retryText === 'string' && retryText.trim()) {
+                var retryBtn = document.createElement('button');
+                retryBtn.type = 'button';
+                retryBtn.className = 'cb-retry-btn';
+                var retryIcon = document.createElement('i');
+                retryIcon.className = 'bi bi-arrow-clockwise';
+                retryIcon.setAttribute('aria-hidden', 'true');
+                var retryLabel = document.createElement('span');
+                retryLabel.textContent = 'Thử lại';
+                retryBtn.appendChild(retryIcon);
+                retryBtn.appendChild(retryLabel);
+                retryBtn.disabled = isLoading;
+                retryBtn.addEventListener('click', function () {
+                    if (isLoading) return;
+                    if (wrapper.parentNode) {
+                        wrapper.parentNode.removeChild(wrapper);
+                    }
+                    sendMessage(retryText, { skipAppendUser: true });
+                });
+                retryButtons.push(retryBtn);
+                wrapper.appendChild(retryBtn);
+            }
+
             messagesEl.appendChild(wrapper);
             scrollToBottom();
         }
 
-        // Hiển thị lời chào ban đầu và 3 chip gợi ý bấm nhanh
-        function appendWelcomeBlock() {
-            chipButtons = [];
-
+        // Hiển thị lời chào ban đầu; chỉ hiện chip gợi ý mở đầu khi đã đăng nhập và chưa có lịch sử
+        function appendWelcomeBlock(showOpeningChips) {
             var wrapper = document.createElement('div');
             wrapper.className = 'cb-msg cb-msg-assistant';
 
             var bubble = document.createElement('div');
             bubble.className = 'cb-bubble';
-            bubble.textContent = WELCOME_MESSAGE;
+            bubble.textContent = IS_AUTHENTICATED ? WELCOME_MESSAGE : WELCOME_GUEST_MESSAGE;
             wrapper.appendChild(bubble);
 
-            var chipsWrap = document.createElement('div');
-            chipsWrap.className = 'cb-chips';
-
-            for (var i = 0; i < QUICK_SUGGESTIONS.length; i++) {
-                (function (suggestionText) {
-                    var chip = document.createElement('button');
-                    chip.type = 'button';
-                    chip.className = 'cb-chip';
-                    chip.textContent = suggestionText;
-                    chip.disabled = isLoading;
-                    chip.addEventListener('click', function () {
-                        if (!isLoading) {
-                            sendMessage(suggestionText);
-                        }
-                    });
-                    chipButtons.push(chip);
-                    chipsWrap.appendChild(chip);
-                })(QUICK_SUGGESTIONS[i]);
+            if (IS_AUTHENTICATED && showOpeningChips) {
+                wrapper.appendChild(createSuggestionChips(QUICK_SUGGESTIONS));
             }
 
-            wrapper.appendChild(chipsWrap);
             messagesEl.appendChild(wrapper);
+
+            if (!IS_AUTHENTICATED) {
+                appendLoginPrompt();
+            }
         }
 
         // Vẽ lại toàn bộ vùng tin nhắn (lời chào + lịch sử đã lưu)
         function renderConversation() {
             clearChildren(messagesEl);
-            appendWelcomeBlock();
+            chipButtons = [];
+            retryButtons = [];
+            handoffButtons = [];
+
+            appendWelcomeBlock(history.length === 0);
 
             for (var i = 0; i < history.length; i++) {
                 var entry = history[i];
+                var isLastEntry = i === history.length - 1;
                 if (entry.role === 'user') {
                     appendUserMessage(entry.content);
                 } else if (entry.role === 'assistant') {
-                    appendAssistantMessage(entry.content, entry.source, entry.products);
+                    appendAssistantMessage(
+                        entry.content,
+                        entry.source,
+                        entry.products,
+                        entry.offerStaff,
+                        entry.links,
+                        entry.suggestions,
+                        isLastEntry
+                    );
                 }
             }
 
@@ -656,7 +960,7 @@
         }
 
         // Gửi tin nhắn đến POST /api/chat kèm timeout 30 giây
-        async function sendMessage(rawText) {
+        async function sendMessage(rawText, options) {
             if (isLoading) return;
 
             // chưa đăng nhập: không gọi API, giữ nguyên nội dung đã gõ để khách đăng nhập rồi gửi lại
@@ -670,12 +974,17 @@
                 : '';
             if (!text) return;
 
+            var skipAppendUser = Boolean(options && options.skipAppendUser);
+
             // Lấy tối đa 6 tin gần nhất trước lượt hiện tại để gửi làm history
             var historyPayload = buildHistoryPayload(history);
 
-            appendUserMessage(text);
-            input.value = '';
-            updateCounterAndResize();
+            clearActiveSuggestions();
+            if (!skipAppendUser) {
+                appendUserMessage(text);
+                input.value = '';
+                updateCounterAndResize();
+            }
 
             setLoadingState(true);
             showTypingIndicator();
@@ -724,7 +1033,10 @@
                 }
 
                 if (response.status === 429) {
-                    appendErrorMessage(RATE_LIMIT_MESSAGE);
+                    var rateErr = data && typeof data.error === 'string' && data.error.trim()
+                        ? data.error.trim()
+                        : RATE_LIMIT_MESSAGE;
+                    appendErrorMessage(rateErr);
                     return;
                 }
 
@@ -733,43 +1045,58 @@
                         ? data.error.trim()
                         : '';
                     if (serverErr) {
-                        appendErrorMessage(serverErr);
+                        appendErrorMessage(serverErr, response.status >= 500 ? text : null);
                     } else if (response.status >= 500) {
-                        appendErrorMessage('Hệ thống tư vấn đang tạm bận. Bạn vui lòng thử lại sau ít phút nhé.');
+                        appendErrorMessage('Hệ thống tư vấn đang tạm bận. Bạn vui lòng thử lại sau ít phút nhé.', text);
                     } else {
                         appendErrorMessage('Yêu cầu chưa thể xử lý lúc này. Bạn vui lòng kiểm tra lại và thử lại nhé.');
                     }
                     return;
                 }
 
-                var products = data && Array.isArray(data.products) ? sanitizeProducts(data.products) : [];
-                var source = data && data.source === 'fallback' ? 'fallback' : 'llm';
-                var replyText = data && typeof data.reply === 'string' ? data.reply.trim() : '';
+                var safeData = data && typeof data === 'object' ? data : {};
+                var products = sanitizeProducts(safeData.products);
+                var links = sanitizeLinks(safeData.links);
+                var suggestions = sanitizeSuggestions(safeData.suggestions);
+                var source = normalizeSource(safeData.source);
+                var replyText = typeof safeData.reply === 'string' ? safeData.reply.trim() : '';
 
                 if (!replyText) {
-                    replyText = products.length > 0
-                        ? 'Mình gợi ý một số mẫu túi phù hợp cho bạn:'
-                        : 'Xin lỗi, mình chưa nhận được nội dung trả lời phù hợp. Bạn vui lòng thử lại nhé.';
+                    if (products.length > 0) {
+                        replyText = 'Mình gợi ý một số mẫu túi phù hợp cho bạn:';
+                    } else if (links.length > 0) {
+                        replyText = 'Bạn có thể xem nhanh thông tin qua liên kết bên dưới:';
+                    } else {
+                        replyText = 'Xin lỗi, mình chưa nhận được nội dung trả lời phù hợp. Bạn vui lòng thử lại nhé.';
+                    }
                 }
 
-                appendAssistantMessage(replyText, source, products, source === 'fallback' || WANTS_HUMAN.test(text) || (data && data.offerStaff === true));
+                var hasExplicitOffer = typeof safeData.offerStaff === 'boolean';
+                var shouldOfferStaff = hasExplicitOffer
+                    ? (safeData.offerStaff || source === 'fallback')
+                    : (source === 'fallback' || WANTS_HUMAN.test(text));
 
-                // Cập nhật và lưu tối đa 6 tin gần nhất vào sessionStorage
+                // Cập nhật lịch sử trước khi render để nút chuyển nhân viên gửi đủ lượt mới nhất
                 history.push({ role: 'user', content: text });
                 history.push({
                     role: 'assistant',
                     content: replyText,
                     source: source,
-                    products: products
+                    products: products,
+                    links: links,
+                    suggestions: suggestions,
+                    offerStaff: shouldOfferStaff
                 });
                 history = history.slice(-MAX_HISTORY);
                 saveHistory(history);
+
+                appendAssistantMessage(replyText, source, products, shouldOfferStaff, links, suggestions, true);
             } catch (err) {
                 removeTypingIndicator();
                 if (err && err.name === 'AbortError') {
-                    appendErrorMessage('Yêu cầu mất quá nhiều thời gian (quá 30 giây). Bạn vui lòng thử lại nhé.');
+                    appendErrorMessage('Yêu cầu mất quá nhiều thời gian (quá 30 giây). Bạn vui lòng thử lại nhé.', text);
                 } else {
-                    appendErrorMessage('Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.');
+                    appendErrorMessage('Không thể kết nối tới máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.', text);
                 }
             } finally {
                 if (timeoutId !== null) {

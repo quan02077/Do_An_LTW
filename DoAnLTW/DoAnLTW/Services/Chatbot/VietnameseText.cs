@@ -11,13 +11,21 @@ public static class VietnameseText
     public static string RemoveDiacritics(string text)
     {
         var lower = text.ToLowerInvariant().Replace('đ', 'd');
-        var decomposed = lower.Normalize(NormalizationForm.FormD);
+        var decomposed = lower.Normalize(NormalizationForm.FormKD);
         var sb = new StringBuilder(decomposed.Length);
         foreach (var ch in decomposed)
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
+            var category = CharUnicodeInfo.GetUnicodeCategory(ch);
+            if (category is not UnicodeCategory.NonSpacingMark and not UnicodeCategory.Format)
             {
-                sb.Append(ch);
+                // Các ký tự nhìn giống Latin thường dùng để lách bộ kiểm tra phạm vi.
+                sb.Append(ch switch
+                {
+                    'с' or 'ϲ' => 'c', 'о' or 'ο' => 'o', 'а' or 'α' => 'a', 'е' or 'ε' => 'e',
+                    'р' or 'ρ' => 'p', 'у' or 'υ' => 'y', 'х' or 'χ' => 'x', 'і' or 'ι' => 'i',
+                    'к' or 'κ' => 'k', 'м' or 'μ' => 'm', 'т' or 'τ' => 't', 'н' or 'η' => 'h',
+                    _ => ch
+                });
             }
         }
         return sb.ToString().Normalize(NormalizationForm.FormC);

@@ -140,6 +140,43 @@ namespace DoAnLTW.Migrations
                     b.ToTable("CuocTroChuyens");
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.DanhGia", b =>
+                {
+                    b.Property<int>("maDG")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("maDG"));
+
+                    b.Property<int>("maKH")
+                        .HasColumnType("int");
+
+                    b.Property<int>("maTui")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ngayTao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("noiDung")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("soSao")
+                        .HasColumnType("int");
+
+                    b.HasKey("maDG");
+
+                    b.HasIndex("maTui");
+
+                    b.HasIndex("maKH", "maTui")
+                        .IsUnique();
+
+                    b.ToTable("DanhGias", t =>
+                        {
+                            t.HasCheckConstraint("CK_DanhGia_soSao", "[soSao] BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.DonHang", b =>
                 {
                     b.Property<int>("maDH")
@@ -542,6 +579,24 @@ namespace DoAnLTW.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.YeuThich", b =>
+                {
+                    b.Property<int>("maKH")
+                        .HasColumnType("int");
+
+                    b.Property<int>("maTui")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ngayThem")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("maKH", "maTui");
+
+                    b.HasIndex("maTui");
+
+                    b.ToTable("YeuThichs");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.ChiTietDonHang", b =>
                 {
                     b.HasOne("DoAnLTW.Models.DonHang", "DonHang")
@@ -589,6 +644,25 @@ namespace DoAnLTW.Migrations
                         .IsRequired();
 
                     b.Navigation("KhachHang");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.DanhGia", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.KhachHang", "KhachHang")
+                        .WithMany()
+                        .HasForeignKey("maKH")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DoAnLTW.Models.TuiXach", "TuiXach")
+                        .WithMany()
+                        .HasForeignKey("maTui")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("KhachHang");
+
+                    b.Navigation("TuiXach");
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.DonHang", b =>
@@ -674,6 +748,25 @@ namespace DoAnLTW.Migrations
                     b.Navigation("LoaiTui");
 
                     b.Navigation("ThuongHieu");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.YeuThich", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.KhachHang", "KhachHang")
+                        .WithMany()
+                        .HasForeignKey("maKH")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DoAnLTW.Models.TuiXach", "TuiXach")
+                        .WithMany()
+                        .HasForeignKey("maTui")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("KhachHang");
+
+                    b.Navigation("TuiXach");
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.CuocTroChuyen", b =>

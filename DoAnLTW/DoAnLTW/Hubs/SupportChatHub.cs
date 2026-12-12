@@ -71,8 +71,14 @@ public class SupportChatHub(ISupportChatService service, SupportChatRateGate gat
         if (!result.Success) throw new HubException(result.Error);
 
         var dto = result.Value!;
-        await Clients.Group(CustomerGroup(maKh)).SendAsync("supportMessage", dto);   // mọi tab của chính khách
+        await Clients.Group(CustomerGroup(maKh)).SendAsync("supportMessage", dto);
         await Clients.Group(StaffGroup).SendAsync("supportMessage", dto);
+    }
+
+    public static async Task BroadcastCustomerMessageAsync(IHubContext<SupportChatHub> hub, int maKh, SupportMessageDto dto, CancellationToken ct)
+    {
+        await hub.Clients.Group(CustomerGroup(maKh)).SendAsync("supportMessage", dto, ct);
+        await hub.Clients.Group(StaffGroup).SendAsync("supportMessage", dto, ct);
     }
 
     // nhân viên trả lời một khách

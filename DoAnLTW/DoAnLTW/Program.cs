@@ -64,6 +64,8 @@ builder.Services.AddScoped<IAdminOrderService, AdminOrderService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IAdminStatsService, AdminStatsService>();
 builder.Services.AddScoped<ICatalogService, CatalogService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IWishlistService, WishlistService>();
 builder.Services.AddScoped<IFlashSaleService, CatalogService>();
 builder.Services.AddScoped<IPromotionBannerService, PromotionBannerService>();
 builder.Services.AddScoped<ISaleCalendarService, SaleCalendarService>();
@@ -113,6 +115,9 @@ builder.Services.AddScoped<IChatModelClient>(sp => new ChatModelChain(
     [sp.GetRequiredService<GroqChatClient>(), sp.GetRequiredService<OpenRouterChatClient>()],
     sp.GetRequiredService<ILogger<ChatModelChain>>()));
 builder.Services.AddScoped<IChatProductSearch, ChatProductSearch>();
+builder.Services.AddScoped<IChatBusinessService, ChatBusinessService>();
+builder.Services.AddScoped<IChatHandoffService, ChatHandoffService>();
+builder.Services.AddSingleton<ChatHandoffGate>();
 builder.Services.AddScoped<IChatbotService, ChatbotService>();
 
 // giới hạn tốc độ riêng cho /api/chat (khách chưa đăng nhập cũng gọi được): theo tên người dùng, không có thì theo IP.
@@ -128,6 +133,12 @@ builder.Services.AddRateLimiter(limiter =>
             Window = TimeSpan.FromMinutes(1),
             SegmentsPerWindow = 6,
             QueueLimit = 0
+        }));
+    limiter.AddPolicy("chat-handoff", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 3, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
         }));
     limiter.OnRejected = async (context, token) =>
     {
@@ -264,10 +275,9 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.UseRouting();
 
-app.UseRateLimiter();
-
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // hub thông báo thời gian thực (yêu cầu đăng nhập bằng cookie, xem [Authorize] trong NotificationHub)
 app.MapHub<NotificationHub>("/hubs/notifications");
