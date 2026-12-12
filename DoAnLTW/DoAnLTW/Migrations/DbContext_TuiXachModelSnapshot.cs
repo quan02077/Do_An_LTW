@@ -507,6 +507,43 @@ namespace DoAnLTW.Migrations
                     b.ToTable("NgayLeCache", (string)null);
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.PasswordResetToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("HetHan")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("TaoLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("maTK")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HetHan");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("maTK");
+
+                    b.ToTable("PasswordResetTokens", (string)null);
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.TaiKhoan", b =>
                 {
                     b.Property<int>("maTK")
@@ -514,6 +551,11 @@ namespace DoAnLTW.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("maTK"));
+
+                    b.Property<int>("PhienQuyen")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
 
                     b.Property<string>("matKhau")
                         .IsRequired()
@@ -779,6 +821,17 @@ namespace DoAnLTW.Migrations
                     b.HasOne("DoAnLTW.Models.TaiKhoan", "TaiKhoan")
                         .WithOne("KhachHang")
                         .HasForeignKey("DoAnLTW.Models.KhachHang", "maTK")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TaiKhoan");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.PasswordResetToken", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.TaiKhoan", "TaiKhoan")
+                        .WithMany()
+                        .HasForeignKey("maTK")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

@@ -49,7 +49,7 @@ public class OrderTrackingTests
         {
             maDH = 1,
             maKH = 1,
-            ngayDat = DateTime.Now,
+            ngayDat = new DateTime(2026, 6, 15, 10, 0, 0),
             trangThai = OrderStatus.DangGiao,
             trangThaiThanhToan = PaymentStatus.DaThanhToan,
             tenNguoiNhan = "Nguyễn Văn A",
@@ -111,7 +111,7 @@ public class OrderTrackingTests
         {
             maDH = 2,
             maKH = 1,
-            ngayDat = DateTime.Now,
+            ngayDat = new DateTime(2026, 6, 15, 10, 0, 0),
             trangThai = OrderStatus.ChoDuyet,
             tenNguoiNhan = "Trần Thị B",
             sdtNguoiNhan = "0912345678",
@@ -140,11 +140,12 @@ public class OrderTrackingTests
         using var db = TestDbContextFactory.Create();
         db.KhachHangs.Add(new KhachHang { maKH = 1, maTK = 1, hoTen = "Khách thử", sdt = "0900000000" });
 
+        var clock = new MutableClock(new DateTimeOffset(2026, 6, 15, 3, 0, 0, TimeSpan.Zero));
         var order = new DonHang
         {
             maDH = 3,
             maKH = 1,
-            ngayDat = DateTime.Now.AddDays(-10),
+            ngayDat = new DateTime(2026, 6, 5, 10, 0, 0),
             trangThai = OrderStatus.HoanTat,
             tenNguoiNhan = "Lê Văn C",
             sdtNguoiNhan = "0987654321",
@@ -155,7 +156,7 @@ public class OrderTrackingTests
         db.DonHangs.Add(order);
         await db.SaveChangesAsync();
 
-        var service = new OrderTrackingService(db);
+        var service = new OrderTrackingService(db, clock);
 
         var result = await service.TrackOrderAsync(new OrderTrackingSearchViewModel
         {

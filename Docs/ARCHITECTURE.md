@@ -43,7 +43,7 @@ erDiagram
   TuiXach ||--o{ DanhGia : maTui
   KhachHang ||--o{ YeuThich : maKH
   TuiXach ||--o{ YeuThich : maTui
-  TaiKhoan { int maTK PK }
+  TaiKhoan { int maTK PK int PhienQuyen }
   KhachHang { int maKH PK int maTK FK }
   GioHang { int maGioHang PK int maKH FK }
   ChiTietGioHang { int maGioHang PK int maTui PK }
@@ -61,6 +61,7 @@ erDiagram
   NgayLeCache { int Id PK int Nam }
   BannerAnhCache { string Hash PK string Khoa }
   ApiCache { int Id PK string Khoa UK string Nguon datetime TaoLuc datetime HetHanLuc int KichThuoc }
+  PasswordResetTokens { int Id PK string TokenHash UK int maTK FK datetime TaoLuc datetime HetHan datetime UsedAt }
 ```
 
 ## Luồng đặt hàng và thanh toán
@@ -193,6 +194,8 @@ flowchart LR
 | **Thư viện & phông CDN** (Bootstrap 5.3.3, Icons 1.11.3, SweetAlert2 11.14.5, model-viewer 3.5.0, Leaflet, SignalR, Josefin Sans, Oswald, Inter) | Tệp tĩnh cục bộ trong `wwwroot/lib/` và `wwwroot/font/` (có `asp-append-version="true"`) | Cache trình duyệt 1 năm khi có `?v=`, 30 ngày cho `/lib` | **Hoàn toàn offline**, 0 request ra ngoài origin |
 | **SMTP Email** (Xác nhận đơn / đặt lại mật khẩu) | Không lưu cache (là tác vụ gửi đi); xếp hàng bất đồng bộ qua `OrderEmailQueue` (`System.Threading.Channels`) | Gửi nền không chặn thao tác đặt hàng | Lỗi mạng được ghi log trong `OrderEmailQueue`, không làm lỗi luồng đặt hàng |
 
+- **Đặt lại mật khẩu & thu hồi quyền tức thì:** Token đặt lại mật khẩu lưu vào bảng `PasswordResetTokens` chỉ dưới dạng băm SHA-256 (`TokenHash` unique, không lưu token thô) và tiêu thụ nguyên tử một lần bằng `UPDATE ... WHERE UsedAt IS NULL AND HetHan > @now` kiểm tra đúng 1 dòng ảnh hưởng (`AccountService`), dọn định kỳ trong vòng lặp hằng ngày của `NgayLeSyncService`. Cột `TaiKhoan.PhienQuyen` (mặc định `1`) tăng lên mỗi khi đổi vai trò (`RoleManagementService`), đổi mật khẩu hoặc đặt lại mật khẩu; cookie auth lưu claim `phien_quyen` và `OnValidatePrincipal` đối chiếu trực tiếp với DB để từ chối/đăng xuất ngay cookie lỗi thời, đồng thời `SupportChatHub`/`NotificationHub`/`SupportChatService` kiểm tra lại quyền và `PhienQuyen` trước khi cho phép nhân viên thao tác trên kết nối WebSocket đang mở. `AccountService.UpdateProfileAsync` chạy trong `ConcurrencyGuard.RunSerializableAsync` + `LockAccountAsync(maTK)` để tránh trùng `KhachHang` hoặc ghi đè `ngaySinh` khi 2 request gửi song song.
+
 ## Thành phần giao diện
 
 | Loại | Vị trí và cách dùng |
@@ -255,7 +258,7 @@ Các test SQL Server thật nằm trong `DoAnLTW.Tests/Services/*SqlServerTests.
 | Lỗi | Luồng có thể dính | Cách xử lý | Test (SQL Server thật) |
 |---|---|---|---|
 | Lost update | trừ/cộng kho (Checkout, hủy, tự hủy, Admin hủy), Admin sửa sản phẩm, thêm giỏ cùng dòng | đọc dưới khóa ghi (khóa dòng + Serializable), `rowversion` cho form Admin, khóa khách cho giỏ; `CHECK soLuong >= 0` là lưới cuối | `LostUpdate_TwoBuyersOfDifferentQuantities...` (50−10−20=20), `AdminSavesStaleForm...`, `Cart_ParallelAdds...` |
-| Dirty read | mọi luồng | không dùng `NOLOCK`/`READ UNCOMMITTED` (có test quét mã nguồn); mặc định EF/SQL Server là `READ COMMITTED`; không bật `READ_COMMITTED_SNAPSHOT` vì các luồng đặt hàng dựa vào khóa và cần đổi cấu hình CSDL dùng chung | `DirtyRead_UncommittedStockChangeIsInvisible...`, `DirtyRead_NoNolockOrReadUncommittedAnywhere...` |
+| Dirty read | mọi luồng | không dùng `NOLOCK`/`READ UNCOMMITTED` (có test quét mã nguồn); CSDL do EF tạo có thể bật `READ_COMMITTED_SNAPSHOT=ON`, còn `QL_TuiXach` đang `OFF`, hệ thống vẫn đúng ở cả hai chế độ vì các luồng ghi nhạy cảm dùng `Serializable` và `UPDLOCK` | `DirtyRead_UncommittedStockChangeIsInvisible...`, `DirtyRead_NoNolockOrReadUncommittedAnywhere...` |
 | Non-repeatable read | giá/tồn/khuyến mãi/VIP giữa trang Checkout và lúc đặt; tính tổng tiền | trong giao dịch đọc giỏ+sản phẩm đúng một lần dưới khóa ghi rồi dùng bản đọc đó để tính; so khớp giá đã thấy ở #9 | `PriceUpdateRacingCheckout...`, `PriceChangesBetweenCheckoutPageAndSubmit...` |
 | Phantom | mã dùng một lần theo khách, đăng ký trùng, tên loại/thương hiệu, tạo giỏ/cuộc chat lần đầu | Serializable (khóa khoảng) cho mã dùng một lần; chỉ số duy nhất ở CSDL cho các luồng còn lại | `OneTimeCodes_TwoTabs...`, `Phantom_TwoRegistrations...`, `CategoryAndBrand_SameName...` |
 | Deadlock | đơn nhiều sản phẩm thứ tự ngược; hủy×đặt cùng sản phẩm | khóa dòng theo `maTui` tăng dần, khóa ứng dụng theo đơn/khách, thử lại ≤3 lần với jitter 20–80 ms, hết lượt báo thân thiện | `Deadlock_OppositeProductOrder...` (A mua [1,2], B mua [2,1], tồn kho bảo toàn), `ConcurrencyGuardTests` (giả lập 1205) |

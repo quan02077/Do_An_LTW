@@ -68,11 +68,14 @@ public class OrderTrackingResultViewModel
     public bool IsCancelled => TrangThai == OrderStatus.DaHuy;
     public bool IsCompleted => TrangThai == OrderStatus.HoanTat;
 
+    internal DateTime? NowOverride { get; set; }
+    private DateTime CurrentTime => NowOverride ?? VietnamTime.Now;
+
     // Thông tin thẻ bảo hành điện tử (cho đơn hàng đã hoàn tất)
     public bool CoBaoHanh => IsCompleted;
     public DateTime? NgayHetHanBaoHanh => DoAnLTW.Constants.ShopInfo.WarrantyUntil(NgayDat);
-    public bool ConHanBaoHanh => CoBaoHanh && VietnamTime.Now <= NgayHetHanBaoHanh;
-    public int SoNgayConLai => NgayHetHanBaoHanh.HasValue ? Math.Max(0, (NgayHetHanBaoHanh.Value - VietnamTime.Now).Days) : 0;
+    public bool ConHanBaoHanh => CoBaoHanh && CurrentTime <= NgayHetHanBaoHanh;
+    public int SoNgayConLai => NgayHetHanBaoHanh.HasValue ? Math.Max(0, (NgayHetHanBaoHanh.Value - CurrentTime).Days) : 0;
 }
 
 /// <summary>

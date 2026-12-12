@@ -27,7 +27,7 @@ public class RoleManagementTests
         {
             maDH = 1,
             maKH = 1,
-            ngayDat = DateTime.Now,
+            ngayDat = new DateTime(2026, 6, 15, 10, 0, 0),
             tongTien = RoleManagementService.VipSpendingThreshold,
             trangThai = OrderStatus.HoanTat,
             diaChiNhan = "TP.HCM",
@@ -61,7 +61,7 @@ public class RoleManagementTests
             {
                 maDH = 10,
                 maKH = 10,
-                ngayDat = DateTime.Now,
+                ngayDat = new DateTime(2026, 6, 15, 10, 0, 0),
                 tongTien = 4_999_999m,
                 trangThai = OrderStatus.HoanTat,
                 diaChiNhan = "TP.HCM",
@@ -74,7 +74,7 @@ public class RoleManagementTests
             {
                 maDH = 11,
                 maKH = 10,
-                ngayDat = DateTime.Now,
+                ngayDat = new DateTime(2026, 6, 15, 10, 0, 0),
                 tongTien = 10_000_000m,
                 trangThai = OrderStatus.ChoDuyet,
                 diaChiNhan = "TP.HCM",

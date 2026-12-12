@@ -23,6 +23,10 @@ namespace DoAnLTW.Models
         [StringLength(20)]
         public string vaiTro { get; set; } = Roles.Customer;
 
+        public const string PermissionVersionClaim = "phien_quyen";
+
+        public int PhienQuyen { get; set; } = 1;
+
         public KhachHang? KhachHang { get; set; }
     }
 }

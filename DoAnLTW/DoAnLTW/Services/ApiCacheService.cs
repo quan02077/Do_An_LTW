@@ -81,6 +81,8 @@ public sealed class ApiCacheService(
 
     private readonly ConcurrentDictionary<string, KeyLock> _locks = new(StringComparer.Ordinal);
 
+    internal int ActiveLockCount => _locks.Count;
+
     public async Task<ApiCacheItem?> GetCachedAsync(
         string khoa,
         bool allowExpired = true,
@@ -124,9 +126,11 @@ public sealed class ApiCacheService(
         }
 
         var keyLock = AcquireLockObject(normalizedKey);
-        await keyLock.Semaphore.WaitAsync(ct);
+        var acquired = false;
         try
         {
+            await keyLock.Semaphore.WaitAsync(ct);
+            acquired = true;
             now = timeProvider.GetUtcNow().UtcDateTime;
             var latest = await ReadEntryAsync(normalizedKey, ct);
             if (latest is not null && !IsExpired(latest, now))
@@ -180,7 +184,8 @@ public sealed class ApiCacheService(
         }
         finally
         {
-            keyLock.Semaphore.Release();
+            if (acquired)
+                keyLock.Semaphore.Release();
             ReleaseLockObject(normalizedKey, keyLock);
         }
     }

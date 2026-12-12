@@ -17,25 +17,42 @@ public class NotificationHub(DbContext_TuiXach db) : Hub
 
     public override async Task OnConnectedAsync()
     {
-        if (Context.User?.IsInRole(Roles.Admin) == true || Context.User?.IsInRole(Roles.Staff) == true)
+        var accountValue = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(accountValue, out var maTk))
+        {
+            Context.Abort();
+            return;
+        }
+
+        var account = await db.TaiKhoans
+            .AsNoTracking()
+            .Where(x => x.maTK == maTk)
+            .Select(x => new { x.vaiTro, x.PhienQuyen })
+            .SingleOrDefaultAsync(Context.ConnectionAborted);
+
+        var versionClaim = Context.User?.FindFirst(TaiKhoan.PermissionVersionClaim)?.Value;
+        if (account is null
+            || (int.TryParse(versionClaim, out var parsedVersion) && parsedVersion != account.PhienQuyen))
+        {
+            Context.Abort();
+            return;
+        }
+
+        if (account.vaiTro is Roles.Admin or Roles.Staff)
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, AdminGroup, Context.ConnectionAborted);
         }
         else
         {
-            var accountValue = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (int.TryParse(accountValue, out var maTk))
-            {
-                var maKh = await db.KhachHangs
-                    .AsNoTracking()
-                    .Where(x => x.maTK == maTk)
-                    .Select(x => (int?)x.maKH)
-                    .SingleOrDefaultAsync(Context.ConnectionAborted);
+            var maKh = await db.KhachHangs
+                .AsNoTracking()
+                .Where(x => x.maTK == maTk)
+                .Select(x => (int?)x.maKH)
+                .SingleOrDefaultAsync(Context.ConnectionAborted);
 
-                if (maKh.HasValue)
-                {
-                    await Groups.AddToGroupAsync(Context.ConnectionId, CustomerGroup(maKh.Value), Context.ConnectionAborted);
-                }
+            if (maKh.HasValue)
+            {
+                await Groups.AddToGroupAsync(Context.ConnectionId, CustomerGroup(maKh.Value), Context.ConnectionAborted);
             }
         }
 

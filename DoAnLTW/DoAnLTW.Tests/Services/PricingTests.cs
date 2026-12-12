@@ -27,7 +27,7 @@ public class PricingTests
     public void GetPrice_WithActivePromotion_AppliesPercentageDiscount()
     {
         // Arrange: 20% discount on 1,000,000 item
-        var now = DateTime.Now;
+        var now = new DateTime(2026, 6, 15, 10, 0, 0);
         var km = new KhuyenMai
         {
             maKM = 1,

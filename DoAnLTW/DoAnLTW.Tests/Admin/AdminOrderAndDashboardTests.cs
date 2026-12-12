@@ -94,7 +94,8 @@ public class AdminOrderAndDashboardTests
     {
         // Arrange
         using var db = TestDbContextFactory.Create();
-        var now = DateTime.Now;
+        var clock = new MutableClock(new DateTimeOffset(2026, 6, 15, 3, 0, 0, TimeSpan.Zero));
+        var now = new DateTime(2026, 6, 15, 10, 0, 0);
         db.DonHangs.AddRange(
             new DonHang
             {
@@ -123,7 +124,7 @@ public class AdminOrderAndDashboardTests
         );
         await db.SaveChangesAsync();
 
-        var service = new AdminDashboardService(db);
+        var service = new AdminDashboardService(db, clock);
 
         // Act
         var stats = await service.GetStatsAsync(now.Year);

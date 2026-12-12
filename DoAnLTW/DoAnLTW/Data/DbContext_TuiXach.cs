@@ -27,6 +27,7 @@ namespace DoAnLTW.Data
         public DbSet<NgayLe> NgayLes { get; set; }
         public DbSet<BannerAnh> BannerAnhCaches { get; set; }
         public DbSet<ApiCacheEntry> ApiCaches { get; set; }
+        public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
         public DbSet<DanhGia> DanhGias { get; set; }
         public DbSet<YeuThich> YeuThichs { get; set; }
 
@@ -56,6 +57,7 @@ namespace DoAnLTW.Data
 
             // lưới an toàn cuối cho các luồng "kiểm tra rồi thêm": hai request song song không thể tạo trùng.
             modelBuilder.Entity<TaiKhoan>().HasIndex(x => x.tenDangNhap).IsUnique();
+            modelBuilder.Entity<TaiKhoan>().Property(x => x.PhienQuyen).HasDefaultValue(1);
             modelBuilder.Entity<KhachHang>().HasIndex(x => x.email).IsUnique().HasFilter("[email] IS NOT NULL");
             modelBuilder.Entity<LoaiTui>().HasIndex(x => x.tenLoai).IsUnique();
             modelBuilder.Entity<ThuongHieu>().HasIndex(x => x.tenThuongHieu).IsUnique();
@@ -178,6 +180,21 @@ namespace DoAnLTW.Data
                 .HasIndex(a => new { a.Nguon, a.HetHanLuc });
             modelBuilder.Entity<ApiCacheEntry>()
                 .HasIndex(a => new { a.Nguon, a.LanTruyCapCuoi });
+
+            modelBuilder.Entity<PasswordResetToken>()
+                .ToTable("PasswordResetTokens");
+            modelBuilder.Entity<PasswordResetToken>()
+                .HasIndex(t => t.TokenHash)
+                .IsUnique();
+            modelBuilder.Entity<PasswordResetToken>()
+                .HasIndex(t => t.HetHan);
+            modelBuilder.Entity<PasswordResetToken>()
+                .HasIndex(t => t.maTK);
+            modelBuilder.Entity<PasswordResetToken>()
+                .HasOne(t => t.TaiKhoan)
+                .WithMany()
+                .HasForeignKey(t => t.maTK)
+                .OnDelete(DeleteBehavior.Cascade);
         }
 
         // ràng buộc CHECK ở tầng CSDL: lớp bảo vệ cuối cùng, kể cả khi code C# có lỗi
