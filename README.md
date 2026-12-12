@@ -128,7 +128,7 @@ Cần .NET SDK 8 cho ứng dụng, .NET SDK 10 khi chạy test, SQL Server hoặ
 
 ## Vai trò và tài khoản demo
 
-Khách vãng lai xem sản phẩm; khách đăng nhập quản lý giỏ/đơn và chat; vai trò BackOffice gồm `Quản trị viên` (Admin) và `Nhân viên bán hàng`; `Khách hàng` là vai trò riêng, còn VIP là `KhachHang.isVip = true` của khách hàng, không phải vai trò đăng nhập riêng. Khu vực quản trị (`Areas/Admin`) yêu cầu `Quản trị viên` hoặc `Nhân viên bán hàng`; riêng quản lý quyền (`/Admin/RoleManagement`) chỉ dành cho Quản trị viên. Vai trò cũ `Người bán` (`Roles.LegacySeller`) chỉ còn để migration chuyển đổi dữ liệu cũ. Xem [ma trận quyền](Docs/ROLE_MATRIX.md). `DbInitializer.cs` seed tài khoản `admin`, `minhquan`, `ngocanh`, `thanhhoa`, `quanghuy`, `thimai` khi CSDL chưa có sản phẩm; mật khẩu demo xem ngay trong file seed, không dùng tài khoản này ở môi trường công khai.
+Khách vãng lai xem sản phẩm; khách đăng nhập quản lý giỏ/đơn và chat; vai trò BackOffice gồm `Quản trị viên` (Admin) và `Nhân viên bán hàng`; `Khách hàng` là vai trò riêng, còn VIP là `KhachHang.isVip = true` của khách hàng, không phải vai trò đăng nhập riêng. Khu vực quản trị (`Areas/Admin`) yêu cầu `Quản trị viên` hoặc `Nhân viên bán hàng`; riêng quản lý quyền (`/Admin/RoleManagement`) chỉ dành cho Quản trị viên. Vai trò cũ `Người bán` (`Roles.LegacySeller`) chỉ còn là hằng số tương thích cho dữ liệu cũ (migration `SplitBackOfficeRoles` đã chuyển các tài khoản này sang vai trò mới). Xem [ma trận quyền](Docs/ROLE_MATRIX.md). `DbInitializer.cs` seed tài khoản `admin`, `minhquan`, `ngocanh`, `thanhhoa`, `quanghuy`, `thimai` khi CSDL chưa có sản phẩm; mật khẩu demo xem ngay trong file seed, không dùng tài khoản này ở môi trường công khai.
 
 ## Cấu trúc thư mục
 
