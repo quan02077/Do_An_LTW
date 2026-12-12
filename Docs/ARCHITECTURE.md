@@ -17,7 +17,7 @@ flowchart LR
   BG[StartupWarmup NgayLeSyncService BannerImageSyncService OrderEmailQueue] --> S
 ```
 
-`Program.cs` chỉ bật ExceptionHandler và HSTS ngoài môi trường Development; Development chạy `DbInitializer` để áp migration và seed. Pipeline tiếp theo là HTTPS redirection, response compression, WebP negotiation, static files, routing, rate limiter, authentication, authorization và route hub/MVC. Các service khác có `AccountService`, `CatalogService`, `ProductPricingService`, `PromotionBannerService`, `VietnamHolidayService`, `SupportChatService`, `ChatbotService`.
+`Program.cs` chỉ bật ExceptionHandler và HSTS ngoài môi trường Development; Development chạy `DbInitializer` để áp migration và seed. Pipeline tiếp theo là HTTPS redirection, response compression, Swagger ở Development (hoặc khi bật `Swagger:Enabled`), StatusCodePages cho điều hướng HTML, WebP negotiation, static files, routing, rate limiter, authentication, authorization và route hub/MVC. API, hub và tệp tĩnh giữ phản hồi lỗi thô. Các service khác có `AccountService`, `CatalogService`, `ProductPricingService`, `PromotionBannerService`, `VietnamHolidayService`, `SupportChatService`, `ChatbotService`.
 
 ## Mô hình dữ liệu
 

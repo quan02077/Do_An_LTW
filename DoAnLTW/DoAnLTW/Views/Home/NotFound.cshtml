@@ -1,0 +1,12 @@
+@{
+    ViewData["Title"] = "Không tìm thấy trang";
+}
+<section class="empty-state container py-5 text-center" aria-labelledby="not-found-title">
+    <p class="display-1 fw-bold mb-2">404</p>
+    <h1 id="not-found-title">Không tìm thấy trang</h1>
+    <p>Đường dẫn bạn mở không tồn tại hoặc đã được thay đổi. Hãy khám phá những mẫu túi đang có tại BaSau.</p>
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-dark">Về trang chủ</a>
+        <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-dark">Xem danh mục túi</a>
+    </div>
+</section>

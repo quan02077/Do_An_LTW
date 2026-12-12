@@ -20,9 +20,14 @@ public class ChatApiController(
     IOptions<ChatbotOptions> options,
     ILogger<ChatApiController> logger) : ControllerBase
 {
+    /// <summary>Tư vấn túi xách theo câu hỏi và lịch sử chat của khách.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("chat")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Post([FromBody] ChatRequest? request, CancellationToken ct)
     {
         var o = options.Value;

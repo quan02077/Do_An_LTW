@@ -17,8 +17,11 @@ public class SupportChatApiController(ISupportChatService service, StaffPresence
 {
     private const int HistoryTake = 60;
 
-    // GET /api/support-chat/me: lịch sử của khách đang đăng nhập + số tin nhân viên chưa đọc
+    /// <summary>Lịch sử chat và số tin chưa đọc của khách đang đăng nhập.</summary>
     [HttpGet("me")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Me(CancellationToken ct)
     {
         if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Staff)) return Forbid();
@@ -31,8 +34,10 @@ public class SupportChatApiController(ISupportChatService service, StaffPresence
         return Ok(new { history, unread, staffOnline = presence.IsOnline });
     }
 
-    // GET /api/support-chat/unread: tổng số tin chưa đọc (khách: của chính mình; nhân viên: toàn bộ cửa hàng)
+    /// <summary>Đếm tin chưa đọc của khách hoặc toàn bộ cửa hàng đối với nhân viên.</summary>
     [HttpGet("unread")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Unread(CancellationToken ct)
     {
         if (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Staff)) return Ok(new { unread = await service.CountUnreadForStaffAsync(ct) });
@@ -41,15 +46,20 @@ public class SupportChatApiController(ISupportChatService service, StaffPresence
         return Ok(new { unread = maKh == null ? 0 : await service.CountUnreadForCustomerAsync(maKh.Value, ct) });
     }
 
-    // GET /api/support-chat/conversations: hộp thư của nhân viên
+    /// <summary>Liệt kê các cuộc trò chuyện cho nhân viên.</summary>
     [HttpGet("conversations")]
     [Authorize(Roles = Roles.BackOffice)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Conversations(CancellationToken ct) =>
         Ok(await service.ListConversationsAsync(ct));
 
-    // GET /api/support-chat/conversations/{maKh}: nội dung cuộc trò chuyện với một khách
+    /// <summary>Lấy tối đa 60 tin trong cuộc trò chuyện với khách.</summary>
     [HttpGet("conversations/{maKh:int}")]
     [Authorize(Roles = Roles.BackOffice)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Conversation(int maKh, CancellationToken ct)
     {
         var messages = await service.GetConversationAsync(maKh, HistoryTake, ct);
