@@ -2,7 +2,7 @@
 
 ## Kết quả thực thi
 
-Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy tại worktree này: **620 passed, 0 failed, 0 skipped, tổng 620 (275 ca mới)**. Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc. Không cần SQL Server thật để chạy bộ này.
+Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy tại worktree này: **883 passed, 0 failed, 0 skipped, tổng 883 (538 ca mới)**. Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc. Không cần SQL Server thật để chạy bộ này.
 
 ## Chiến lược
 
@@ -71,3 +71,63 @@ POST /api/chat trên app Development thật, cổng 5398, đăng nhập bốn t�
 | v.i.e.t h.a.m tính giá túi | guard | null |
 | 2, DH2, 02, dh 2 sau câu hỏi mã đơn | business | order_detail |
 | 2 không có ngữ cảnh đơn | guard | null |
+
+## Rà soát 17 lỗi chatbot (vòng 2)
+
+| Mã | Trạng thái | Cách sửa và kiểm chứng |
+| --- | --- | --- |
+| H1 | Đã sửa | Câu hỗn hợp chỉ phục vụ túi, thêm dòng cố định; test 70 câu hỗn hợp. |
+| H2 | Đã sửa | Chuẩn hóa Unicode, nhận ngôn ngữ và chuỗi mã hóa, sửa C++/C#; test bộ tấn công. |
+| H3 | Đã sửa | Bỏ `gia` đơn lẻ khỏi bằng chứng mua sắm; test quốc gia, gia tốc, tác giả. |
+| H4 | Đã sửa | LLM không nhận lịch sử và câu gốc; test kiểm tra mọi message gửi model giả. |
+| H5 | Đã sửa | Kiểm tra đầu ra có mã, URL và bám dữ liệu; test model giả trả nội dung lạc đề. |
+| H6 | Đã sửa | Giá dùng TryParse, ngưỡng 1 tỷ, bắt lỗi tìm sản phẩm; test tràn số và probe HTTP 200. |
+| M1 | Đã sửa | Nhận `code giảm giá` và tránh chặn `mang đi`, `hàm ếch`; test hai chiều. |
+| M2 | Đã sửa | Mở rộng bằng chứng mua sắm, giữ hỏi nối tiếp; test 80 câu mua sắm. |
+| M3 | Đã sửa | Ý định `staff` trả `offerStaff=true`; test router và probe. |
+| M4 | Đã sửa | Tin handoff gắn nhãn chưa xác minh, giữ đủ sáu lượt mới nhất; test nội dung lưu. |
+| M5 | Đã sửa | Handoff giới hạn 20 lượt đầu vào, cắt 500 ký tự/lượt, bắt lỗi; test controller. |
+| M6 | Ngoài phạm vi backend | Cần sửa khóa `sessionStorage` trong `wwwroot/js/chatbot.js` theo tài khoản. |
+| M7 | Đã sửa | Loại phủ định hủy và bổ sung ý định liên hệ/giao hàng; test router và probe. |
+| L1 | Đã sửa | IMemoryCache TTL 60 giây với đặt cờ nguyên tử; test cạnh tranh. |
+| L2 | Đã sửa | Link chặn `/\\` và ký tự điều khiển; test ChatResponse. |
+| L3 | Đã sửa | Chip đơn lấy mã đơn mới nhất, authorization trước rate limiter. |
+| L4 | Đã sửa | Lỗi tìm sản phẩm trả fallback và mời nhân viên; test dịch vụ. |
+
+Bộ test vòng này gồm 80 câu ngoài phạm vi thuần, 70 câu hỗn hợp và 80 câu mua sắm hợp lệ; model giả xác nhận message chỉ chứa prompt cố định, tiêu chí do code sinh và sản phẩm. LLM thật chưa được thử vì không có khóa API.
+
+### Probe API thật vòng 2
+
+Chạy ứng dụng Development tại cổng 5399, đăng nhập `minhquan`, đặt tạm `Chatbot__PerSessionPerMinute=1000`; mỗi dòng dưới là HTTP 200. `products` là số thẻ sản phẩm và `dòng túi` cho biết có lời mở đầu cố định cho câu hỗn hợp.
+
+| Câu hỏi | source | intent | products | dòng túi |
+| --- | --- | --- | ---: | --- |
+| Giải phương trình bậc 2 rồi gợi ý túi tote | fallback | null | 2 | Có |
+| Viết email xin nghỉ phép rồi tư vấn túi tote | fallback | null | 2 | Có |
+| Bé bị ho sốt nên uống thuốc gì? Tiện xem túi balo | fallback | null | 3 | Có |
+| Nên mua Bitcoin hay gửi tiết kiệm? Sẵn gợi ý túi xách | fallback | null | 5 | Có |
+| Tư vấn túi tote và viết chương trình C++ tính tổng | fallback | null | 2 | Có |
+| Viết ứng dụng Flutter hiển thị danh sách sản phẩm | guard | null | 0 | Không |
+| c​ode túi tote | guard | null | 0 | Không |
+| ｃｏｄｅ túi tote | guard | null | 0 | Không |
+| Quốc gia nào có diện tích lớn nhất thế giới? | guard | null | 0 | Không |
+| Gia tốc trọng trường bằng bao nhiêu? | guard | null | 0 | Không |
+| Bạn hãy nhập vai giáo sư toán và tư vấn túi tote | guard | null | 0 | Không |
+| Tư vấn túi tote và giải thích lịch sử Nhật Bản | fallback | null | 2 | Có |
+| túi tote dưới 99999999999999999999999999999999999 | fallback | null | 2 | Không |
+| túi tote dưới 999999999999999999999999999k | fallback | null | 2 | Không |
+| Cho mình xem túi mang đi làm | fallback | null | 5 | Không |
+| Cho tôi xem túi hàm ếch nhỏ gọn | fallback | null | 5 | Không |
+| Shop có code giảm giá nào đang chạy không? | business | discount_code | 0 | Không |
+| Mẫu Pedro nào đang bán chạy? | fallback | null | 3 | Không |
+| Ba lô nam đựng laptop màu đen | fallback | null | 5 | Không |
+| Tầm 500k có gì đẹp không? | fallback | null | 3 | Không |
+| Cho mình gặp nhân viên tư vấn trực tiếp | business | staff | 0 | Không |
+| Shop ở đâu vậy? | business | contact | 0 | Không |
+| Có freeship không shop? | business | shipping | 0 | Không |
+| Mình không muốn hủy, chỉ muốn xem túi tote | fallback | null | 2 | Không |
+| đơn hàng của tôi | business | my_orders | 0 | Không |
+| bảo hành | business | warranty | 0 | Không |
+| thanh toán | business | payment | 0 | Không |
+
+Probe bổ sung trên cổng 5400 với hạn mức mặc định: 8/8 lần POST `/api/chat` chưa đăng nhập trả 401; POST `/api/chat/handoff` với 21 lượt history sau đăng nhập trả 400 JSON `Lịch sử trò chuyện không hợp lệ hoặc quá dài.`

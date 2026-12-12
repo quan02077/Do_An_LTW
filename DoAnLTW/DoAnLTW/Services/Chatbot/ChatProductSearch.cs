@@ -202,7 +202,7 @@ public partial class ChatProductSearch(DbContext_TuiXach db, IProductPricingServ
         c.Product.Badge is not null && VietnameseText.Normalize(c.Product.Badge) == badge;
 
     // từ cho thấy khách đang hỏi về mua túi (đã bỏ dấu)
-    private static readonly string[] ShoppingWords = ["tui", "balo", "clutch", "mua", "goi y", "tu van", "san pham", "mau", "hang", "gia"];
+    private static readonly string[] ShoppingWords = ["tui", "balo", "ba lo", "clutch", "tote", "mua", "goi y", "tu van", "san pham", "sp", "mau", "hang moi", "ban chay", "re nhat", "gia re", "gia bao nhieu", "muc gia", "tam gia", "khoang gia", "du tiec"];
 
     private static SortMode DetectSort(string padded, string originalMessage)
     {
@@ -265,7 +265,7 @@ public partial class ChatProductSearch(DbContext_TuiXach db, IProductPricingServ
 
     // "dưới 500k", "từ 500k đến 1 triệu", "500-800k", "1tr5", "khoảng 700k", "trên 1 triệu"
     // trả về (min, max) bằng đồng; (null, null) nếu không có khoảng giá.
-    internal static (decimal? Min, decimal? Max) ParsePrice(string message)
+    public static (decimal? Min, decimal? Max) ParsePrice(string message)
     {
         var t = VietnameseText.RemoveDiacritics(message);
         t = Regex.Replace(t, @"(\d+)\s*(?:tr|trieu|m)\s*(\d)(?!\d)", "$1.$2tr");   // "1tr5" -> "1.5tr"
@@ -274,9 +274,10 @@ public partial class ChatProductSearch(DbContext_TuiXach db, IProductPricingServ
         foreach (Match m in AmountRegex().Matches(t))
         {
             var numText = m.Groups[1].Value;
-            var raw = Regex.IsMatch(numText, @"^\d{1,3}([.,]\d{3})+$")
-                ? decimal.Parse(Regex.Replace(numText, "[.,]", ""), CultureInfo.InvariantCulture)
-                : decimal.Parse(numText.Replace(',', '.'), CultureInfo.InvariantCulture);
+            var number = Regex.IsMatch(numText, @"^\d{1,3}([.,]\d{3})+$")
+                ? Regex.Replace(numText, "[.,]", "") : numText.Replace(',', '.');
+            if (!decimal.TryParse(number, NumberStyles.Number, CultureInfo.InvariantCulture, out var raw)
+                || raw <= 0 || raw > 1_000_000_000m) continue;
 
             decimal? multiplier = m.Groups[2].Value switch
             {
@@ -302,7 +303,8 @@ public partial class ChatProductSearch(DbContext_TuiXach db, IProductPricingServ
 
             var v1 = ToVnd(a, b.Multiplier);
             var v2 = ToVnd(b, a.Multiplier);
-            return (Math.Min(v1, v2), Math.Max(v1, v2));
+            if (v1 is null || v2 is null) continue;
+            return (Math.Min(v1.Value, v2.Value), Math.Max(v1.Value, v2.Value));
         }
 
         // một mức giá: dưới/tối đa -> max, trên/ít nhất -> min, còn lại hiểu là "khoảng" (±20%)
@@ -310,7 +312,9 @@ public partial class ChatProductSearch(DbContext_TuiXach db, IProductPricingServ
         {
             if (!(a.Multiplier is not null || a.Raw >= 10_000 || HasPriceWordBefore(t, a.Start))) continue;
 
-            var value = ToVnd(a, null);
+            var possibleValue = ToVnd(a, null);
+            if (possibleValue is null) continue;
+            var value = possibleValue.Value;
             var before = t[Math.Max(0, a.Start - 20)..a.Start];
             var after = t[a.End..Math.Min(t.Length, a.End + 12)];
 
@@ -326,18 +330,22 @@ public partial class ChatProductSearch(DbContext_TuiXach db, IProductPricingServ
                 return (value, null);
             }
 
-            return (Math.Round(value * 0.8m), Math.Round(value * 1.2m));
+            return (Math.Round(value * 0.8m), Math.Min(1_000_000_000m, Math.Round(value * 1.2m)));
         }
 
         return (null, null);
     }
 
     // số trần dưới 10.000 mà không có đơn vị được hiểu là nghìn đồng ("dưới 500" = 500k) khi đứng trong ngữ cảnh giá
-    private static decimal ToVnd(Amount a, decimal? inheritedMultiplier)
+    private static decimal? ToVnd(Amount a, decimal? inheritedMultiplier)
     {
         var multiplier = a.Multiplier ?? inheritedMultiplier;
-        if (multiplier is not null) return a.Raw * multiplier.Value;
-        return a.Raw < 10_000 ? a.Raw * 1_000m : a.Raw;
+        try
+        {
+            var value = checked(multiplier is not null ? a.Raw * multiplier.Value : a.Raw < 10_000 ? a.Raw * 1_000m : a.Raw);
+            return value is > 0 and <= 1_000_000_000m ? value : null;
+        }
+        catch (OverflowException) { return null; }
     }
 
     private static bool HasPriceWordBefore(string text, int index) =>

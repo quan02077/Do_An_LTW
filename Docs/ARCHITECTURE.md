@@ -127,8 +127,9 @@ flowchart TD
     C -->|Tư vấn túi| F[ChatProductSearch]
     F --> G{Có bằng chứng liên quan túi}
     G -->|Không| H[Trả lời guard]
-    G -->|Có| I[LLM]
-    I --> J{Kiểm tra đầu ra}
+    G -->|Có| M[Chỉ lấy tiêu chí do code sinh và dữ liệu sản phẩm]
+    M --> I[LLM]
+    I --> J{Kiểm tra đầu ra và bám dữ liệu}
     J -->|Hợp lệ| K[Trả lời tư vấn]
     J -->|Code hoặc URL ngoài| L[Fallback từ CSDL]
 ```
@@ -142,6 +143,8 @@ flowchart TD
 | `payment`, `shipping`, `returns`, `contact` | Hằng số hệ thống và thông tin cửa hàng | Khách đăng nhập |
 
 Bot nghiệp vụ chỉ đọc; không gửi dữ liệu đơn cho nhà cung cấp AI. `POST /api/chat/handoff` làm sạch tối đa sáu lượt và lưu một tin vào cuộc hỗ trợ của khách.
+
+LLM chỉ nhận tiêu chí sản phẩm do `ChatProductSearch` phân tích và dữ liệu sản phẩm giới hạn từ CSDL. Câu hỏi tự do và `history` từ trình duyệt không được đưa vào message gửi nhà cung cấp AI; câu hỗn hợp chỉ phục vụ phần túi và có lời nhắc cố định từ server. Thiết kế này giữ ranh giới ngay cả khi câu khách dùng ngôn ngữ hoặc cách viết chưa có trong bộ từ khóa chặn.
 
 ## Thành phần giao diện
 

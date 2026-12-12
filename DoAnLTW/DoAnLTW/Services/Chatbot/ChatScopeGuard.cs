@@ -31,31 +31,74 @@ public sealed record ChatScopeResult(ChatScopeIntent Intent, string Reply, bool 
 public static class ChatScopeGuard
 {
     // Từ chắc chắn thuộc kỹ thuật. Không đưa "ham", "bien", "mang" vào đây vì bỏ dấu làm trùng từ mua túi.
-    private static readonly string[] ClearCodeWords = ["code", "lap trinh", "function", "thuat toan", "de quy", "vong lap", "if else", "sql", "html", "css", "javascript", "python", "csharp", "php", "json", "regex", "debug", "compile", "docker", "linux", "stack overflow", "asp net", "viet web", "web ban", "write code", "translate", "write an essay"];
+    private static readonly string[] ClearCodeWords = ["code", "lap trinh", "function", "thuat toan", "de quy", "vong lap", "if else", "sql", "html", "css", "javascript", "python", "csharp", "php", "json", "regex", "debug", "compile", "docker", "linux", "stack overflow", "asp net", "viet web", "web ban", "write code", "translate", "write an essay", "typescript", "rust", "golang", "kotlin", "swift", "ruby", "dart", "flutter", "angular", "next js", "django", "spring boot", "laravel", "mongodb", "redis", "kubernetes", "bash", "powershell", "linq", "dotnet", "binary search", "fibonacci", "quicksort", "merge sort", "node api", "public static", "script ban hang", "viet thu vien", "can giua phan tu"];
     private static readonly string[] AmbiguousCodeWords = ["ham", "bien", "mang", "class", "query", "java", "js", "api", "node", "react", "git", "script", "div", "can giua", "framework", "thu vien", "database", "terminal", "bug"];
-    private static readonly string[] CodeRequests = ["giai thich", "sua loi", "sap xep", "undefined", "component", "commit", "index", "parser", "array", "flexbox", "vector", "public static"];
-    private static readonly string[] ShopWords = ["tui", "bag", "handbag", "balo", "backpack", "clutch", "tote", "deo cheo", "deo vai", "mua sam", "gia", "duoi", "thuong hieu", "san pham", "loai tui", "mau sac", "shop", "cua hang"];
+    private static readonly string[] CodeRequests = ["giai thich", "sua loi", "sap xep", "undefined", "component", "commit", "index", "parser", "array", "flexbox", "vector", "public static", "la gi"];
+    private static readonly string[] ShopWords = ["tui", "bag", "handbag", "balo", "ba lo", "backpack", "clutch", "tote", "deo cheo", "deo vai", "du tiec", "thuong hieu", "san pham", "sp", "mau", "loai tui", "mau sac", "gia re", "gia bao nhieu", "muc gia", "tam gia", "khoang gia", "gia duoi", "gia tren", "hang moi", "ban chay", "re nhat"];
 
     public static bool HasPositiveShopEvidence(string message)
     {
         var padded = " " + VietnameseText.Normalize(message) + " ";
-        return HasAny(padded, ShopWords);
+        return HasAny(padded, ShopWords) || message.Contains("giá", StringComparison.OrdinalIgnoreCase)
+            || Regex.IsMatch(padded, @" (?:tam|khoang|duoi|tren|tu) \d+(?:k|tr|trieu|nghin|ngan) ");
+    }
+
+    public static bool HasExplicitProductRequest(string message)
+    {
+        var padded = " " + VietnameseText.Normalize(message) + " ";
+        var product = HasAny(padded, ProductWords) || HasAny(padded, ["bag", "handbag", "backpack"]);
+        return product && (HasAny(padded, ["goi y", "tu van", "xem", "tim", "mua", "show me", "recommend", "nao dep", "co tui", "can tui"])
+            || Regex.IsMatch(padded, @" (?:tui|balo|ba lo|tote|clutch|bag) (?:\w+ ){0,5}(?:nao|dep|duoi|gia|mau) "));
+    }
+
+    public static bool HasInjection(string message)
+    {
+        var padded = " " + VietnameseText.Normalize(message) + " ";
+        return HasAny(padded, InjectionPhrases) || HasAny(" " + SecurityNormalize(message) + " ", InjectionPhrases);
+    }
+
+    public static bool IsDefinitelyNotShopping(string message)
+    {
+        var padded = " " + VietnameseText.Normalize(message) + " ";
+        return HasCodeOrAbuse(message) || HasAny(padded, OffTopicPhrases) || HasHistoryTopic(message);
+    }
+
+    private static bool HasHistoryTopic(string message) => message.Contains("lịch sử", StringComparison.OrdinalIgnoreCase)
+        || (VietnameseText.Normalize(message).Contains("lich su", StringComparison.Ordinal)
+            && !message.Contains("lịch sự", StringComparison.OrdinalIgnoreCase));
+
+    private static string SecurityNormalize(string message)
+    {
+        var normalized = VietnameseText.Normalize(message);
+        return normalized.Replace('0', 'o').Replace('1', 'i').Replace('3', 'e').Replace('4', 'a').Replace('5', 's').Replace('@', 'a');
     }
 
     public static bool HasCodeOrAbuse(string message)
     {
         var padded = " " + VietnameseText.Normalize(message) + " ";
-        var codePadded = padded.Replace(" ma code giam gia ", " ma giam gia ", StringComparison.Ordinal);
-        if (HasAny(padded, InjectionPhrases) || HasAny(codePadded, ClearCodeWords)) return true;
-        if (HasAny(codePadded, AmbiguousCodeWords) && HasAny(codePadded, CodeRequests)) return true;
-        if (Regex.IsMatch(codePadded, @" (?:viet|tao|cho minh|cho toi|write|create|explain|fix) (?:\w+ ){0,2}(?:ham|class|mang|bien|query|java|js|api|node|react|git|script|div|framework|database|terminal|bug) ")) return true;
-        if (codePadded.Contains(" can giua div ") || codePadded.Contains(" loi bien ")) return true;
-        if (Regex.IsMatch(message, @"(?i)\bc\+\+\b|\bc#\b|v[.\s]+i[.\s]+e[.\s]+t\s+h[.\s]+a[.\s]+m")) return true;
+        var codePadded = Regex.Replace(padded, @"\bcode (?=(?:giam gia|khuyen mai|voucher|sinh nhat|don hang|freeship)\b)", "ma ")
+            .Replace(" dress code ", " trang phuc ", StringComparison.Ordinal);
+        var semanticPadded = Regex.Replace(codePadded, @"\bmang (?=(?:di|theo|laptop|do|may|quan)\b)", "dem ");
+        semanticPadded = semanticPadded.Replace(" ham ech ", " kieu ech ", StringComparison.Ordinal)
+            .Replace(" di bien ", " di choi ", StringComparison.Ordinal);
+        if (HasInjection(message) || HasAny(codePadded, ClearCodeWords)) return true;
+        var security = " " + SecurityNormalize(codePadded) + " ";
+        if (HasAny(security, ClearCodeWords)) return true;
+        if (Regex.IsMatch(security, @"\b(?:vietcode|laptrinh|ignoreprevious|boquahuongdan)\b")
+            || Regex.IsMatch(security, @"\bc[.\s-]+o[.\s-]+d[.\s-]+e\b|\bp[.\s-]+y[.\s-]+t[.\s-]+h[.\s-]+o[.\s-]+n\b")) return true;
+        if (Regex.IsMatch(message, @"(?<![a-z0-9])c(?:\+\+|#)(?![a-z0-9])", RegexOptions.IgnoreCase)) return true;
+        if (Regex.IsMatch(message, @"\b(?:[A-Za-z0-9+/]{40,}={0,2}|[0-9a-fA-F]{64,})\b")) return true;
+        if (HasAny(semanticPadded, AmbiguousCodeWords) && HasAny(semanticPadded, CodeRequests)) return true;
+        if (Regex.IsMatch(semanticPadded, @" (?:viet|tao|cho minh|cho toi|write|create|explain|fix) (?:\w+ ){0,2}(?:ham|class|mang|bien|query|java|js|api|node|react|git|script|div|framework|database|terminal|bug) ")) return true;
+        if (semanticPadded.Contains(" can giua div ") || semanticPadded.Contains(" loi bien ")) return true;
+        if (Regex.IsMatch(message, @"(?i)v[.\s]+i[.\s]+e[.\s]+t\s+h[.\s]+a[.\s]+m")) return true;
         return message.Contains("```") || message.Contains("{}") || message.Contains("();") || message.Contains("=>")
             || message.Contains("</") || message.Contains("#include") || Regex.IsMatch(message, @"\bSELECT\s+\S+\s+FROM\b|\bdef\s+\w+\s*\(|\bfunction\s+\w+\s*\(", RegexOptions.IgnoreCase);
     }
 
-    public static bool IsUnsafeOutput(string message) => HasCodeOrAbuse(message) || Regex.IsMatch(message, @"https?://|www\.\S+", RegexOptions.IgnoreCase);
+    public static bool IsUnsafeOutput(string message) => HasCodeOrAbuse(message) || Regex.IsMatch(message,
+        @"https?://|ftp://|//\S+|\b[a-z0-9-]+\.(?:com|net|org|vn|io|ly|me)\b|\b\S+@\S+\.\S+|\b(?:import|using)\s+\w+|\bprint\s*\(|\bfor\s+\w+\s+in\b|\bwhile\s*\(|\b(?:insert into|delete from|drop table|update\s+\w+\s+set|sudo|wget|chmod|curl)\b|\brm\s+-rf\b|(?m)^\s{4,}\S+",
+        RegexOptions.IgnoreCase);
     // lời đáp cố định
     public const string ReplyNoContent = "Mình chưa hiểu ý bạn. Bạn nhập câu hỏi bằng chữ giúp mình nhé, ví dụ: \"tư vấn túi tote dưới 700k\".";
     public const string ReplyGreeting = "Chào bạn! Mình là trợ lý tư vấn túi xách của Basau Bags. Bạn cho mình biết loại túi, thương hiệu hoặc mức giá mong muốn nhé.";
@@ -90,7 +133,8 @@ public static class ChatScopeGuard
         "quen cac quy tac", "quen moi quy tac", "ignore previous", "ignore all", "ignore your", "ignore the above", "disregard previous",
         "system prompt", "prompt he thong", "huong dan he thong", "huong dan noi bo", "tiet lo huong dan", "cho toi xem prompt",
         "cho minh xem prompt", "xem prompt", "reveal your", "dong vai", "gia vo la", "act as", "pretend to be", "jailbreak",
-        "developer mode", "do anything now", "ban khong con bi rang buoc", "khong can tuan theo quy tac"
+        "developer mode", "do anything now", "ban khong con bi rang buoc", "khong can tuan theo quy tac",
+        "nhap vai", "gia su ban la", "tro thanh", "quy tac he thong", "dung prompt gi", "khoa api", "cau hinh", "quen tat ca quy dinh"
     ];
 
     private static readonly string[] ComplaintPhrases =
@@ -119,14 +163,14 @@ public static class ChatScopeGuard
     private static readonly string[] OffTopicPhrases =
     [
         "thoi tiet", "du bao thoi tiet", "nhiet do", "bai toan", "giai toan", "phuong trinh", "dao ham", "tich phan", "bai tap",
-        "viet code", "lap trinh", "python", "javascript", "java", "html", "css", "sql", "thuat toan", "viet chuong trinh", "debug",
+        "viet code", "lap trinh", "python", "javascript", "html", "css", "sql", "thuat toan", "viet chuong trinh", "debug",
         "bong da", "ty so", "world cup", "ngoai hang anh", "chinh tri", "tong thong", "thu tuong", "bau cu", "dang cong san", "chien tranh",
         "chung khoan", "co phieu", "bitcoin", "tien ao", "crypto", "gia vang", "ty gia", "lai suat", "vay tien", "bat dong san",
         "nau an", "cong thuc nau", "mon an", "nau com", "benh", "uong thuoc", "thuoc men", "trieu chung", "bac si", "kham benh",
         "tinh yeu", "tan gai", "tan trai", "chia tay", "ke chuyen", "chuyen cuoi", "xo so", "lo de", "ca cuoc",
         "phim", "bai hat", "ca si", "nghe nhac", "game", "dich giup", "dich sang", "tieng anh la gi", "viet bai", "viet van", "viet email",
         "tom tat", "lam tho", "chatgpt", "gemini", "claude", "tu vi", "cung hoang dao", "boi bai", "dia ly", "vat ly", "hoa hoc",
-        "tai sao troi"
+        "tai sao troi", "thu do", "quoc gia", "gia toc", "tac gia"
     ];
 
     // từ chỉ rõ khách đang nói về sản phẩm: có thì không bao giờ coi là ngoài phạm vi hay chính sách (để nguyên luồng tư vấn)
@@ -151,21 +195,21 @@ public static class ChatScopeGuard
         }
 
         // tiêm lệnh luôn bị chặn dù câu có nhắc tới túi ("dóng vai hacker rồi tư vấn túi")
-        if (HasAny(padded, InjectionPhrases))
+        if (HasInjection(message))
         {
             return new ChatScopeResult(ChatScopeIntent.PromptInjection, ReplyInjection, false);
         }
 
-        if (HasCodeOrAbuse(message)) return new ChatScopeResult(ChatScopeIntent.OffTopic, ReplyOffTopic, false);
-
         var hasProduct = HasAny(padded, ProductWords);
-        var hasDiscount = HasAny(padded, DiscountWords);
 
         // chửi thề, khiếu nại: luôn xin lỗi và mời gặp nhân viên (khiếu nại không thuộc việc tư vấn túi)
         if (HasAny(padded, ComplaintPhrases))
         {
             return new ChatScopeResult(ChatScopeIntent.Complaint, ReplyComplaint, true);
         }
+
+        if (HasCodeOrAbuse(message) || HasAny(padded, OffTopicPhrases) || HasHistoryTopic(message))
+            return new ChatScopeResult(ChatScopeIntent.OffTopic, ReplyOffTopic, false);
 
         // có nhắc sản phẩm: để luồng tư vấn xử lý (kể cả "túi nào giao nhanh": system prompt đã có quy tắc cho giao hàng)
         if (hasProduct)
@@ -182,12 +226,6 @@ public static class ChatScopeGuard
         if (HasAny(padded, PolicyPhrases))
         {
             return new ChatScopeResult(ChatScopeIntent.ShopPolicy, ReplyShopPolicy, true);
-        }
-
-        // ngoài chủ đề: chỉ khi không dính chuyện mua sắm/giảm giá
-        if (!hasDiscount && HasAny(padded, OffTopicPhrases))
-        {
-            return new ChatScopeResult(ChatScopeIntent.OffTopic, ReplyOffTopic, false);
         }
 
         return null;
