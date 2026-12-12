@@ -49,13 +49,15 @@ public class ChatbotService(
         // kiểm tra phạm vi trước (không tốn lượt gọi AI, không truy vấn CSDL): ngoài chủ đề, tiêm lệnh, chửi thề, hỏi chính sách
         // cửa hàng, chào hỏi... trả lời cố định. Câu hỏi về mua túi (hoặc mơ hồ) trả null và chạy luồng tư vấn bên dưới.
         var scope = ChatScopeGuard.Evaluate(message);
-        if (scope is not null && scope.Intent is ChatScopeIntent.PromptInjection or ChatScopeIntent.Complaint or ChatScopeIntent.NoContent or ChatScopeIntent.OffTopic)
+        var route = ChatBusinessRouter.Route(message, history);
+        var contextualOrderCode = scope?.Intent == ChatScopeIntent.NoContent && route?.Intent == "order_detail"
+            && history.LastOrDefault()?.Role == "assistant";
+        if (!contextualOrderCode && scope is not null && scope.Intent is ChatScopeIntent.PromptInjection or ChatScopeIntent.Complaint or ChatScopeIntent.NoContent or ChatScopeIntent.OffTopic)
         {
             logger.LogInformation("Chatbot chặn theo phạm vi: {Intent}.", scope.Intent);
             return new ChatResponse(scope.Reply, "guard", [], scope.OfferStaff, null, [], ["Tư vấn túi tote", "Đơn hàng của tôi"]);
         }
 
-        var route = ChatBusinessRouter.Route(message, history);
         if (route is not null && business is not null)
         {
             logger.LogInformation("Chatbot nghiệp vụ: {Intent}.", route.Intent);
