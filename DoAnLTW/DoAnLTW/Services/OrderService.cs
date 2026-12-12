@@ -1,4 +1,3 @@
-using System.Data;
 using DoAnLTW.Data;
 using DoAnLTW.Constants;
 using DoAnLTW.Models;
@@ -62,10 +61,39 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
 {
     public async Task<OrderViewModel> CheckoutAsync(int maKh, CheckoutViewModel request, CancellationToken ct = default)
     {
-        DonHang order;
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var order = await ConcurrencyGuard.RunSerializableAsync(db, () => CheckoutCoreAsync(maKh, request, ct),
+            ConcurrencyMessages.CheckoutBusy, ct: ct);
+
+        // gửi thông báo sau khi đã commit giao dịch đặt hàng
+        await notificationService.NotifyOrderCreatedAsync(ToNotification(order), ct);
+
         try
         {
+            var khachHang = await db.KhachHangs.AsNoTracking().SingleOrDefaultAsync(x => x.maKH == maKh, ct);
+            if (khachHang != null && !string.IsNullOrWhiteSpace(khachHang.email))
+            {
+                emailQueue.TryEnqueue(khachHang.email, khachHang.hoTen, Map(order));
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Không thể đưa email xác nhận đơn {MaDH} vào hàng đợi.", order.maDH);
+        }
+
+        return Map(order);
+    }
+
+    private async Task<DonHang> CheckoutCoreAsync(int maKh, CheckoutViewModel request, CancellationToken ct)
+    {
+        DonHang order;
+        {
+            // xếp hàng các lần đặt của cùng một khách (bấm đúp, hai tab) rồi khóa ghi các sản phẩm trong giỏ
+            // theo thứ tự mã tăng dần: người đến sau chờ, đọc lại tồn kho thật sau khi người trước commit.
+            await ConcurrencyGuard.LockCustomerAsync(db, maKh, ct);
+            var cartProductIds = await db.GioHangs.Where(x => x.maKH == maKh)
+                .SelectMany(x => x.ChiTietGioHangs).Select(x => x.maTui).ToListAsync(ct);
+            await ConcurrencyGuard.LockProductsAsync(db, cartProductIds, ct);
+
             var cart = await db.GioHangs
                 .Include(x => x.ChiTietGioHangs)
                     .ThenInclude(x => x.TuiXach)
@@ -97,12 +125,18 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 throw new InvalidOperationException("Phương thức thanh toán không hợp lệ.");
             }
 
-            foreach (var item in selectedItems)
+            var shortages = selectedItems
+                .Where(item => item.TuiXach is null || item.soLuong > item.TuiXach.soLuong)
+                .Select(item => item.TuiXach is null
+                    ? "một sản phẩm đã ngừng bán"
+                    : item.TuiXach.soLuong <= 0
+                        ? $"«{item.TuiXach.tenTui}» đã hết hàng"
+                        : $"«{item.TuiXach.tenTui}» chỉ còn {item.TuiXach.soLuong}")
+                .ToList();
+            if (shortages.Count > 0)
             {
-                if (item.TuiXach is null || item.soLuong > item.TuiXach.soLuong)
-                {
-                    throw new InvalidOperationException("Một hoặc nhiều sản phẩm không đủ số lượng tồn kho.");
-                }
+                throw new InvalidOperationException(
+                    $"Sản phẩm vừa được người khác mua hoặc không đủ số lượng: {string.Join("; ", shortages)}. Vui lòng kiểm tra lại giỏ hàng.");
             }
 
             var orderTime = (timeProvider ?? TimeProvider.System).GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime;
@@ -166,32 +200,9 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             // chỉ xóa khỏi giỏ những sản phẩm đã đặt; sản phẩm không chọn vẫn nằm lại trong giỏ
             db.ChiTietGioHangs.RemoveRange(selectedItems);
             await db.SaveChangesAsync(ct);
-
-            await transaction.CommitAsync(ct);
-        }
-        catch
-        {
-            await transaction.RollbackAsync(ct);
-            throw;
         }
 
-        // gửi thông báo sau khi đã commit giao dịch đặt hàng
-        await notificationService.NotifyOrderCreatedAsync(ToNotification(order), ct);
-
-        try
-        {
-            var khachHang = await db.KhachHangs.AsNoTracking().SingleOrDefaultAsync(x => x.maKH == maKh, ct);
-            if (khachHang != null && !string.IsNullOrWhiteSpace(khachHang.email))
-            {
-                emailQueue.TryEnqueue(khachHang.email, khachHang.hoTen, Map(order));
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogWarning(ex, "Không thể đưa email xác nhận đơn {MaDH} vào hàng đợi.", order.maDH);
-        }
-
-        return Map(order);
+        return order;
     }
 
     private async Task<decimal> GetDiscountCodePercentAsync(
@@ -272,54 +283,52 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
 
     public async Task ConfirmTransferredAsync(int maKh, int maDh, CancellationToken ct = default)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var order = await DonChoChuyenKhoan(maKh, maDh).SingleOrDefaultAsync(ct);
-        if (order is null || !PaymentViewModel.SoTienHopLe(order.tongTien))
-            throw new InvalidOperationException("Đơn hàng không còn đủ điều kiện báo chuyển khoản.");
+        var order = await ConcurrencyGuard.RunSerializableAsync(db, async () =>
+        {
+            await ConcurrencyGuard.LockOrderAsync(db, maDh, ct);
+            var current = await db.DonHangs.SingleOrDefaultAsync(d => d.maDH == maDh && d.maKH == maKh, ct);
+            if (current is null)
+                throw new InvalidOperationException("Không tìm thấy đơn hàng.");
+            if (current.trangThai == OrderStatus.DaHuy)
+                throw new InvalidOperationException(current.ghiChu?.Contains(OrderMessages.AutoCancelNote) == true
+                    ? OrderMessages.ExpiredTransferConfirm
+                    : "Đơn hàng đã được hủy nên không thể báo chuyển khoản. Nếu bạn đã chuyển tiền, hãy liên hệ shop.");
+            if (current.phuongThucThanhToan != PaymentMethod.ChuyenKhoan ||
+                current.trangThai != OrderStatus.ChoDuyet ||
+                current.trangThaiThanhToan != PaymentStatus.ChuaThanhToan ||
+                !PaymentViewModel.SoTienHopLe(current.tongTien))
+                throw new InvalidOperationException("Đơn hàng không còn đủ điều kiện báo chuyển khoản.");
 
-        order.trangThaiThanhToan = PaymentStatus.ChoXacNhan;
-        await db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
+            current.trangThaiThanhToan = PaymentStatus.ChoXacNhan;
+            await db.SaveChangesAsync(ct);
+            return current;
+        }, ConcurrencyMessages.OrderBusy, ct: ct);
 
         await notificationService.NotifyTransferReportedAsync(ToNotification(order), ct);
     }
 
     public async Task CancelAsync(int maKh, int maDh, CancellationToken ct = default)
     {
-        DonHang order;
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        try
+        var order = await ConcurrencyGuard.RunSerializableAsync(db, async () =>
         {
-            order = await db.DonHangs
-                .Include(x => x.ChiTietDonHangs).ThenInclude(x => x.TuiXach)
+            await ConcurrencyGuard.LockOrderAsync(db, maDh, ct);
+            var current = await db.DonHangs
+                .Include(x => x.ChiTietDonHangs)
                 .SingleOrDefaultAsync(x => x.maDH == maDh && x.maKH == maKh, ct)
                 ?? throw new KeyNotFoundException("Không tìm thấy đơn hàng.");
 
-            if (order.trangThai != OrderStatus.ChoDuyet)
-            {
+            if (current.trangThai == OrderStatus.DaHuy)
+                throw new InvalidOperationException("Đơn hàng đã được hủy trước đó.");
+            if (current.trangThai != OrderStatus.ChoDuyet)
                 throw new InvalidOperationException("Chỉ có thể hủy đơn đang chờ duyệt.");
-            }
-
-            if (order.trangThaiThanhToan != PaymentStatus.ChuaThanhToan)
+            if (current.trangThaiThanhToan != PaymentStatus.ChuaThanhToan)
                 throw new InvalidOperationException("Đơn đã báo chuyển khoản hoặc đã thanh toán. Vui lòng liên hệ shop để hủy.");
 
-            order.trangThai = OrderStatus.DaHuy;
-            foreach (var detail in order.ChiTietDonHangs)
-            {
-                if (detail.TuiXach is not null)
-                {
-                    detail.TuiXach.soLuong += detail.soLuong;
-                }
-            }
-
+            current.trangThai = OrderStatus.DaHuy;
+            await StockRestorer.RestoreAsync(db, current.ChiTietDonHangs, ct);
             await db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-        }
-        catch
-        {
-            await transaction.RollbackAsync(ct);
-            throw;
-        }
+            return current;
+        }, ConcurrencyMessages.OrderBusy, ct: ct);
 
         // gửi thông báo sau khi đã commit giao dịch hủy đơn
         await notificationService.NotifyOrderCancelledByCustomerAsync(ToNotification(order), ct);
