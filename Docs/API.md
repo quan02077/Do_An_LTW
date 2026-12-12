@@ -4,7 +4,8 @@ Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trư�
 
 | Method | Đường dẫn | Quyền | Tham số và phản hồi |
 | --- | --- | --- | --- |
-| POST | `/api/chat` | Đăng nhập, anti-forgery, rate limit | JSON `message`, `history`; thành công trả đối tượng từ `ChatbotService.AskAsync`; lỗi đầu vào `{"error":"Vui lòng nhập câu hỏi."}` |
+| POST | `/api/chat` | Đăng nhập, anti-forgery, rate limit | JSON `message`, `history`; phản hồi gồm `reply`, `source`, `products`, `offerStaff`, `intent`, `links`, `suggestions` |
+| POST | `/api/chat/handoff` | Đăng nhập, anti-forgery, rate limit 3 lần/10 phút | JSON `history:[{role,content}]`; lưu một tin mở đầu trong chat nhân viên và đẩy SignalR; `{"ok":true}`, lặp trong 60 giây `{"ok":true,"duplicate":true}`; history rỗng hoặc thiếu hồ sơ: 400; chưa đăng nhập: 401; quá hạn mức: 429 |
 | GET | `/api/support-chat/me` | Khách đăng nhập | Trả `history`, `unread`, `staffOnline`; không có hồ sơ trả 404 |
 | GET | `/api/support-chat/unread` | Đăng nhập | `{"unread":0}` khi khách không có hồ sơ; nhân viên nhận tổng chưa đọc |
 | GET | `/api/support-chat/conversations` | BackOffice | Danh sách cuộc trò chuyện từ `SupportChatService` |

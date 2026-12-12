@@ -10,7 +10,7 @@ namespace DoAnLTW.Areas.Admin.Services
 {
     public interface IProductService
     {
-        Task<ProductIndexViewModel> GetAllAsync(string? keyword, CancellationToken cancellationToken = default);
+        Task<ProductIndexViewModel> GetAllAsync(string? keyword, CancellationToken cancellationToken = default, int page = 1);
         Task<ProductFormViewModel?> GetByIdAsync(int maTui, CancellationToken cancellationToken = default);
         Task<ServiceResult> AddAsync(ProductFormViewModel model, CancellationToken cancellationToken = default);
         Task<ServiceResult> UpdateAsync(int maTui, ProductFormViewModel model, CancellationToken cancellationToken = default);
@@ -29,7 +29,7 @@ namespace DoAnLTW.Areas.Admin.Services
         private static readonly Regex UploadedFileName = new("^[0-9a-f]{32}", RegexOptions.Compiled);
 
         // 1. danh sách sản phẩm (có tìm theo tên)
-        public async Task<ProductIndexViewModel> GetAllAsync(string? keyword, CancellationToken cancellationToken = default)
+        public async Task<ProductIndexViewModel> GetAllAsync(string? keyword, CancellationToken cancellationToken = default, int page = 1)
         {
             keyword = SearchText.Clean(keyword);   // từ khóa quá dài từng làm trang trả lỗi 500
             var query = db.TuiXachs.AsNoTracking();
@@ -39,8 +39,11 @@ namespace DoAnLTW.Areas.Admin.Services
                 query = query.Where(p => p.tenTui.Contains(kw));
             }
 
+            var total = await query.CountAsync(cancellationToken);
+            page = Math.Clamp(page, 1, Math.Max(1, (total + 14) / 15));
             var items = await query
                 .OrderBy(p => p.maTui)
+                .Skip((page - 1) * 15).Take(15)
                 .Select(p => new ProductViewModel
             {
                 MaTui = p.maTui,
@@ -56,6 +59,8 @@ namespace DoAnLTW.Areas.Admin.Services
             return new ProductIndexViewModel
             {
                 SanPhams = items,
+                TotalResults = total,
+                Page = page,
                 Keyword = keyword
             };
         }

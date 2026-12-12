@@ -158,7 +158,7 @@ Các thư mục HTML tĩnh giai đoạn đầu đã được dọn khỏi cây h
 1. Khách xem danh mục, đăng ký hoặc đăng nhập qua `AccountController`; cookie xác thực được dùng cho giỏ hàng, đơn và chat.
 2. Khách thêm sản phẩm vào giỏ, checkout COD hoặc chuyển khoản, xem trạng thái qua theo dõi đơn. Với VietQR, khách báo đã chuyển và admin xác nhận thanh toán thủ công; hệ thống không đối soát ngân hàng tự động.
 3. Admin quản lý sản phẩm, loại túi, thương hiệu, đơn và khuyến mãi. Banner trang chủ lấy dữ liệu khuyến mãi/ngày lễ và ảnh cache; tác vụ nền có thể đồng bộ ngày lễ và ảnh.
-4. Khách và nhân viên chat hỗ trợ qua SignalR, lịch sử lưu trong DB; chatbot tư vấn sản phẩm dùng endpoint riêng, có cơ chế dự phòng khi AI ngoài không sẵn sàng.
+4. Khách và nhân viên chat hỗ trợ qua SignalR, lịch sử lưu trong DB. Chatbot đọc dữ liệu thật để trả lời đơn hàng, khuyến mãi, thanh toán, bảo hành và chỉ dẫn khách thao tác trên trang có sẵn; bot chỉ đọc, không thay đổi đơn hoặc giỏ. Tư vấn túi dùng AI với cơ chế dự phòng từ CSDL.
 
 ## Giới hạn đã biết
 

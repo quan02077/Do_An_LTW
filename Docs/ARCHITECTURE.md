@@ -116,6 +116,36 @@ sequenceDiagram
 
 Chatbot độc lập ở `POST /api/chat`: `ChatbotService` tìm sản phẩm qua `ChatProductSearch`, thử Groq rồi OpenRouter khi có cấu hình và có phương án gợi ý từ CSDL.
 
+## Chatbot nghiệp vụ
+
+```mermaid
+flowchart TD
+    A[POST api/chat] --> B[Chặn injection và câu ngoài phạm vi]
+    B --> C{Router ý định xác định}
+    C -->|Nghiệp vụ| D[Handler đọc CSDL theo khách đăng nhập]
+    D --> E[Mẫu câu cố định]
+    C -->|Tư vấn túi| F[ChatProductSearch]
+    F --> G{Có bằng chứng liên quan túi}
+    G -->|Không| H[Trả lời guard]
+    G -->|Có| M[Chỉ lấy tiêu chí do code sinh và dữ liệu sản phẩm]
+    M --> I[LLM]
+    I --> J{Kiểm tra đầu ra và bám dữ liệu}
+    J -->|Hợp lệ| K[Trả lời tư vấn]
+    J -->|Code hoặc URL ngoài| L[Fallback từ CSDL]
+```
+
+| Ý định | Nguồn dữ liệu | Quyền |
+| --- | --- | --- |
+| `order_detail`, `my_orders`, `cancel_order` | Đơn hàng lọc theo mã khách trong phiên | Khách đăng nhập, chỉ đơn của mình |
+| `promotions`, `discount_code` | Khuyến mãi đang hiệu lực, luật mã từ OrderService | Khách đăng nhập |
+| `vip` | Cờ VIP qua OrderService | Khách đăng nhập |
+| `warranty` | Đơn Hoàn tất và ShopInfo | Khách đăng nhập, chỉ đơn của mình |
+| `payment`, `shipping`, `returns`, `contact` | Hằng số hệ thống và thông tin cửa hàng | Khách đăng nhập |
+
+Bot nghiệp vụ chỉ đọc; không gửi dữ liệu đơn cho nhà cung cấp AI. `POST /api/chat/handoff` làm sạch tối đa sáu lượt và lưu một tin vào cuộc hỗ trợ của khách.
+
+LLM chỉ nhận tiêu chí sản phẩm do `ChatProductSearch` phân tích và dữ liệu sản phẩm giới hạn từ CSDL. Câu hỏi tự do và `history` từ trình duyệt không được đưa vào message gửi nhà cung cấp AI; câu hỗn hợp chỉ phục vụ phần túi và có lời nhắc cố định từ server. Thiết kế này giữ ranh giới ngay cả khi câu khách dùng ngôn ngữ hoặc cách viết chưa có trong bộ từ khóa chặn.
+
 ## Thành phần giao diện
 
 | Loại | Vị trí và cách dùng |
@@ -132,3 +162,9 @@ Chatbot độc lập ở `POST /api/chat`: `ChatbotService` tìm sản phẩm qu
 ## Đánh giá và yêu thích
 
 `DanhGia` liên kết `KhachHang` và `TuiXach`, khóa `maDG`, chỉ mục duy nhất `(maKH, maTui)` và chỉ mục `maTui`. `YeuThich` liên kết cùng hai bảng, khóa chính ghép `(maKH, maTui)`. `ReviewService` kiểm tra lịch sử đơn Hoàn tất; `WishlistService` luôn lọc theo mã khách do `ICurrentCustomerService` xác định. Migration `AddReviewsAndWishlist` chỉ tạo hai bảng mới. DbInitializer nạp ba đơn Hoàn tất đã thanh toán và sáu đánh giá mẫu một lần, nhận diện bằng ghi chú `SEED-DEMO-REVIEW`; đơn demo không làm thay đổi tồn kho.
+
+# Thống kê và phân trang quản trị
+
+`AdminStatsService` đọc đơn hàng, chi tiết và sản phẩm bằng `AsNoTracking`, rồi tổng hợp doanh thu của đơn hoàn tất và đã xác nhận thanh toán chuyển khoản. `HomeController` kế thừa `AdminBaseController`, bảo vệ dashboard và CSV cho Admin/Staff. CSV thêm dấu nháy đơn vào ô bắt đầu bằng ký tự công thức.
+
+Catalog dùng `CountAsync` rồi `Skip/Take` sau thứ tự ổn định (`maTui` làm khóa phụ). Đơn hàng và sản phẩm quản trị cũng phân trang ở DB. `_Pager` dùng chung cho ba màn hình.

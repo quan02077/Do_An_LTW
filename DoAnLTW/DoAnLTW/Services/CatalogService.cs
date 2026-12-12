@@ -13,7 +13,8 @@ public interface ICatalogService
         string? q,
         string? priceRange,
         string? sort,
-        CancellationToken ct = default);
+        CancellationToken ct = default,
+        int page = 1);
 
     Task<ProductDetailViewModel?> GetDetailAsync(int id, CancellationToken ct = default);
 }
@@ -70,7 +71,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         string? q,
         string? priceRange,
         string? sort,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        int page = 1)
     {
         q = SearchText.Clean(q);   // từ khóa quá dài (vài nghìn ký tự) từng làm trang trả lỗi 500
         var now = VietnamNow;
@@ -132,19 +134,24 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         // sap xep
         query = sort switch
         {
-            "price-asc" => query.OrderBy(t => t.donGia),
-            "price-desc" => query.OrderByDescending(t => t.donGia),
-            "stock-desc" => query.OrderByDescending(t => t.soLuong),
+            "price-asc" => query.OrderBy(t => t.donGia).ThenBy(t => t.maTui),
+            "price-desc" => query.OrderByDescending(t => t.donGia).ThenBy(t => t.maTui),
+            "stock-desc" => query.OrderByDescending(t => t.soLuong).ThenBy(t => t.maTui),
             _ => query.OrderByDescending(t => t.maTui)
         };
 
-        var list = await query.ToListAsync(ct);
+        var total = await query.CountAsync(ct);
+        var totalPages = Math.Max(1, (total + 11) / 12);
+        page = Math.Clamp(page, 1, totalPages);
+        var list = await query.Skip((page - 1) * 12).Take(12).ToListAsync(ct);
 
         var productCards = list.Select(productItem => BuildProductCard(productItem, now)).ToList();
 
         return new CatalogIndexViewModel
         {
             Products = productCards,
+            TotalResults = total,
+            Page = page,
             Brands = brands,
             Categories = categories,
             SelectedBrand = brand,

@@ -185,7 +185,7 @@
     }
 
     // ---------- Chuyển tab ----------
-    function switchTab(next) {
+    function switchTab(next, forceReload) {
         if (!ui) return;
         tab = next;
         var staff = next === 'staff';
@@ -202,7 +202,7 @@
         renderPresence();
 
         if (staff) {
-            if (!loaded) {
+            if (!loaded || forceReload) {
                 loadHistory();
             } else {
                 markReadIfVisible();
@@ -377,16 +377,21 @@
         document.addEventListener('cb:toggle', function (e) {
             if (e.detail && e.detail.open) markReadIfVisible();
         });
-        document.addEventListener('cb:open-staff', function () {
+        document.addEventListener('cb:open-staff', function (e) {
             ctx.setOpen(true);
-            switchTab('staff');
+            var shouldReload = !(e.detail && e.detail.reload === false);
+            switchTab('staff', shouldReload);
         });
         switchTab('ai');
         startConnection(0);
     }
 
-    // mở từ nút "Chat với nhân viên" của chatbot (chatbot.js kiểm tra window.BasauSupportChat)
-    window.BasauSupportChat = { open: function () { document.dispatchEvent(new CustomEvent('cb:open-staff')); } };
+    // mở từ nút "Chat với nhân viên" của chatbot (tải lại lịch sử để thấy tin handoff ngay)
+    window.BasauSupportChat = {
+        open: function (options) {
+            document.dispatchEvent(new CustomEvent('cb:open-staff', { detail: options || { reload: true } }));
+        }
+    };
 
     if (window.BasauChatbot) {
         init(window.BasauChatbot);

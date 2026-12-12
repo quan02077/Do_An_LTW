@@ -15,7 +15,6 @@ public class ChatbotOptions
     // giới hạn đầu vào (client gửi lên, không tin)
     public int MaxMessageChars { get; set; } = 500;
     public int MaxHistoryAccepted { get; set; } = 6;     // số tin lịch sử server chấp nhận
-    public int MaxHistoryToModel { get; set; } = 4;      // số tin thật sự gửi cho AI (tiết kiệm token)
 
     // truy xuất sản phẩm đưa vào ngữ cảnh
     public int MaxProducts { get; set; } = 5;
