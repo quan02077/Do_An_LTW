@@ -3,7 +3,8 @@
 
     var API_URL = '/api/chat';
     var HANDOFF_API_URL = '/api/chat/handoff';
-    var STORAGE_KEY = 'basau_chatbot_history_v1';
+    var LEGACY_STORAGE_KEY = 'basau_chatbot_history_v1';
+    var STORAGE_KEY_PREFIX = 'basau_chatbot_history_v2_';
     var MAX_MESSAGE_LENGTH = 500;
     var MAX_HISTORY = 6;
     var MAX_LINKS = 3;
@@ -12,13 +13,15 @@
     var REQUEST_TIMEOUT_MS = 30000;
     var HANDOFF_TIMEOUT_MS = 15000;
 
-    // chatbot chỉ dành cho khách đã đăng nhập: trang (layout) báo trạng thái đăng nhập, token CSRF và đường dẫn đăng nhập qua thẻ meta
+    // chatbot chỉ dành cho khách đã đăng nhập: trang (layout) báo trạng thái đăng nhập, mã tài khoản, token CSRF và đường dẫn đăng nhập qua thẻ meta
     function readMeta(name) {
         var el = document.querySelector('meta[name="' + name + '"]');
         return el ? (el.getAttribute('content') || '') : '';
     }
     var IS_AUTHENTICATED = readMeta('chat-auth') === '1';
     var IS_STAFF = readMeta('chat-staff') === '1';
+    var CHAT_USER_ID = IS_AUTHENTICATED ? readMeta('chat-user').trim() : '';
+    var STORAGE_KEY = CHAT_USER_ID ? (STORAGE_KEY_PREFIX + CHAT_USER_ID) : '';
     var CSRF_TOKEN = readMeta('csrf-token');
     var LOGIN_URL = readMeta('chat-login-url');
     var LOGIN_REQUIRED_MESSAGE = 'Bạn cần đăng nhập để trò chuyện với trợ lý tư vấn.';
@@ -135,8 +138,29 @@
         return result;
     }
 
-    // Đọc lịch sử hội thoại gần nhất từ sessionStorage (tối đa 6 tin)
+    // Xóa lịch sử cũ không gắn tài khoản hoặc thuộc tài khoản khác trên cùng tab (kể cả khi đã đăng xuất)
+    function purgeForeignHistory() {
+        try {
+            sessionStorage.removeItem(LEGACY_STORAGE_KEY);
+            var keysToRemove = [];
+            for (var i = 0; i < sessionStorage.length; i++) {
+                var key = sessionStorage.key(i);
+                if (key && key.indexOf(STORAGE_KEY_PREFIX) === 0 && key !== STORAGE_KEY) {
+                    keysToRemove.push(key);
+                }
+            }
+            for (var j = 0; j < keysToRemove.length; j++) {
+                sessionStorage.removeItem(keysToRemove[j]);
+            }
+        } catch (_) {
+            // Bỏ qua lỗi quyền truy cập storage
+        }
+    }
+
+    // Đọc lịch sử hội thoại gần nhất từ sessionStorage (gắn theo mã tài khoản hiện tại, tối đa 6 tin)
     function loadHistory() {
+        purgeForeignHistory();
+        if (!STORAGE_KEY) return [];
         try {
             var raw = sessionStorage.getItem(STORAGE_KEY);
             if (!raw) return [];
@@ -172,8 +196,9 @@
         }
     }
 
-    // Lưu tối đa 6 tin gần nhất vào sessionStorage
+    // Lưu tối đa 6 tin gần nhất vào sessionStorage theo mã tài khoản hiện tại
     function saveHistory(items) {
+        if (!STORAGE_KEY) return;
         try {
             var trimmed = Array.isArray(items) ? items.slice(-MAX_HISTORY) : [];
             sessionStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
@@ -183,6 +208,7 @@
     }
 
     function clearHistoryStorage() {
+        if (!STORAGE_KEY) return;
         try {
             sessionStorage.removeItem(STORAGE_KEY);
         } catch (_) {
