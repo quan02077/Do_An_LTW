@@ -46,6 +46,19 @@ public class HttpPagesTests
     }
 
     [Fact]
+    public async Task Html_antiforgery_error_remains_400_instead_of_not_found()
+    {
+        using var factory = Factory("Testing");
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/Account/Login");
+        request.Headers.Accept.ParseAdd("text/html");
+        request.Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["username"] = "test" });
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.DoesNotContain("Không tìm thấy trang", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Enabled_swagger_contains_only_json_api()
     {
         using var factory = Factory("Testing", swagger: true);

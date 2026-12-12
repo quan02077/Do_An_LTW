@@ -13,6 +13,7 @@ using System.Security.Claims;
 using DoAnLTW.Models;
 using DoAnLTW.Middleware;
 using Microsoft.OpenApi.Models;
+using Microsoft.AspNetCore.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -225,7 +226,20 @@ app.UseWhen(context =>
     return context.Request.Headers.Accept.Any(value => value?.Contains("text/html", StringComparison.OrdinalIgnoreCase) == true)
         && !new[] { "/api", "/hubs", "/lib", "/css", "/js", "/HinhAnh", "/images", "/models", "/font", "/icon", "/swagger" }
             .Any(segment => path.StartsWithSegments(segment, StringComparison.OrdinalIgnoreCase));
-}, branch => branch.UseStatusCodePagesWithReExecute("/Home/NotFoundPage"));
+}, branch =>
+{
+    branch.UseStatusCodePagesWithReExecute("/Home/NotFoundPage");
+    branch.Use(async (context, next) =>
+    {
+        await next();
+        // Middleware phía trên chỉ được chạy lại cho 404; giữ nguyên 400/403/405/429/500.
+        if (context.Response.StatusCode != StatusCodes.Status404NotFound)
+        {
+            var feature = context.Features.Get<IStatusCodePagesFeature>();
+            if (feature != null) feature.Enabled = false;
+        }
+    });
+});
 app.UseMiddleware<WebpNegotiationMiddleware>();
 // mô hình 3D (.glb/.gltf) dùng cho khung xem túi xoay 360° ở trang chủ: mặc định ASP.NET không biết kiểu file này nên trả 404.
 var staticFileTypes = new FileExtensionContentTypeProvider();
