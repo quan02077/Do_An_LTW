@@ -141,6 +141,7 @@ Probe bổ sung trên cổng 5400 với hạn mức mặc định: 8/8 lần POS
 
 - Chỉ đơn Hoàn tất chứa sản phẩm cho phép gửi đánh giá; đơn chờ duyệt, đã hủy và khách chưa mua bị từ chối.
 - Cập nhật đánh giá không tạo hàng thứ hai; sao ngoài 1–5 và nội dung trên 1000 ký tự bị từ chối; khách khác không thể xóa.
+- Rate limit đánh giá (`ReviewServiceTests` dùng `TimeProvider` giả): tối đa 5 lần/phút/khách, mở lại sau 61 giây, độc lập giữa các khách, an toàn khi gọi song song và tự dọn khóa cũ hết hạn.
 - Kiểm tra điểm trung bình, phân bố sao và tên khách rút gọn.
 - Bật/tắt yêu thích, kiểm tra khách B không thấy dữ liệu khách A; `/Wishlist` chuyển tới đăng nhập khi chưa xác thực.
 - Thử form đánh giá, tim yêu thích, trang danh sách và thêm vào giỏ trên trình duyệt; kiểm tra màn hình rộng 480px.
