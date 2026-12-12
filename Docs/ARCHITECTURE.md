@@ -1,0 +1,130 @@
+# Kiến trúc hệ thống
+
+Sơ đồ Mermaid render trên GitHub; nếu cần ảnh để nộp báo cáo thì xuất bằng mermaid.live.
+
+## Phân lớp và tiến trình yêu cầu
+
+```mermaid
+flowchart LR
+  B[Trình duyệt] --> M[Middleware HTTPS nén phản hồi WebP tệp tĩnh routing rate limit xác thực phân quyền]
+  M --> C[Controllers MVC và Admin Area]
+  C --> S[Services giỏ hàng đơn hàng danh mục khuyến mãi chat]
+  S --> D[DbContext_TuiXach EF Core]
+  D --> SQL[(SQL Server)]
+  C --> V[Views và ViewComponents]
+  B <--> H[SignalR SupportChatHub NotificationHub]
+  H --> S
+  BG[StartupWarmup NgayLeSyncService BannerImageSyncService OrderEmailQueue] --> S
+```
+
+`Program.cs` chỉ bật ExceptionHandler và HSTS ngoài môi trường Development; Development chạy `DbInitializer` để áp migration và seed. Pipeline tiếp theo là HTTPS redirection, response compression, WebP negotiation, static files, routing, rate limiter, authentication, authorization và route hub/MVC. Các service khác có `AccountService`, `CatalogService`, `ProductPricingService`, `PromotionBannerService`, `VietnamHolidayService`, `SupportChatService`, `ChatbotService`.
+
+## Mô hình dữ liệu
+
+Tên dưới đây chủ yếu là tên entity trong `DbContext_TuiXach`; `NgayLe` và `BannerAnh` ánh xạ lần lượt sang bảng `NgayLeCache` và `BannerAnhCache`. Khóa ghép của hai bảng chi tiết được cấu hình trong DbContext.
+
+```mermaid
+erDiagram
+  TaiKhoan ||--o| KhachHang : maTK
+  KhachHang ||--o| GioHang : maKH
+  GioHang ||--o{ ChiTietGioHang : maGioHang
+  TuiXach ||--o{ ChiTietGioHang : maTui
+  KhachHang ||--o{ DonHang : maKH
+  DonHang ||--o{ ChiTietDonHang : maDH
+  TuiXach ||--o{ ChiTietDonHang : maTui
+  ThuongHieu ||--o{ TuiXach : maThuongHieu
+  LoaiTui ||--o{ TuiXach : maLoai
+  KhuyenMai |o--o{ TuiXach : maKM
+  TuiXach ||--o{ HinhAnhTui : maTui
+  KhachHang ||--o| CuocTroChuyen : maKH
+  CuocTroChuyen ||--o{ TinNhan : maCTC
+  TaiKhoan |o--o{ TinNhan : maTKNhanVien
+  TaiKhoan { int maTK PK }
+  KhachHang { int maKH PK int maTK FK }
+  GioHang { int maGioHang PK int maKH FK }
+  ChiTietGioHang { int maGioHang PK int maTui PK }
+  DonHang { int maDH PK int maKH FK }
+  ChiTietDonHang { int maDH PK int maTui PK }
+  TuiXach { int maTui PK }
+  ThuongHieu { int maThuongHieu PK }
+  LoaiTui { int maLoai PK }
+  KhuyenMai { int maKM PK }
+  HinhAnhTui { int maHinhAnh PK int maTui FK }
+  CuocTroChuyen { int maCTC PK int maKH FK }
+  TinNhan { int maTN PK int maCTC FK int maTKNhanVien FK }
+  NgayLeCache { int Id PK int Nam }
+  BannerAnhCache { string Hash PK string Khoa }
+```
+
+## Luồng đặt hàng và thanh toán
+
+```mermaid
+sequenceDiagram
+  actor K as Khách hàng
+  participant O as OrdersController
+  participant S as OrderService
+  participant DB as SQL Server
+  participant Q as OrderEmailQueue
+  participant A as AdminOrderController
+  K->>O: Checkout COD hoặc chuyển khoản
+  O->>S: CheckoutAsync
+  S->>DB: Lưu đơn và chi tiết
+  S->>Q: Xếp email xác nhận
+  alt Chuyển khoản VietQR
+    K->>O: ConfirmTransferred
+    O->>S: ConfirmTransferredAsync
+    A->>S: ConfirmPaymentAsync
+  end
+```
+
+Việc khách nhấn xác nhận chuyển khoản không tự kiểm chứng giao dịch ngân hàng; admin xác nhận thanh toán qua `AdminOrderController`.
+
+## Luồng banner và ngày lễ
+
+```mermaid
+flowchart LR
+  N[NgayLeSyncService] --> NC[(NgayLeCache)]
+  NC --> VH[VietnamHolidayService]
+  CH[CommercialHolidays] --> PB[PromotionBannerService]
+  VH --> PB
+  KM[(KhuyenMai)] --> PB
+  BI[BannerImageSyncService và BannerImageService] --> BA[(BannerAnhCaches)]
+  PB --> API[PromotionBannerApiController]
+  BA --> IMG[BannerImagesController]
+  API --> UI[Trang chủ]
+  IMG --> UI
+```
+
+## Luồng hỗ trợ
+
+```mermaid
+sequenceDiagram
+  actor K as Khách
+  participant API as SupportChatApiController
+  participant H as SupportChatHub
+  participant S as SupportChatService
+  actor NV as Nhân viên
+  K->>API: GET me
+  API->>S: Lấy lịch sử
+  K->>H: SendToStaff
+  H->>S: Lưu tin
+  H-->>NV: Tin mới qua SignalR
+  NV->>H: SendToCustomer
+  H->>S: Lưu tin
+  H-->>K: Tin mới qua SignalR
+```
+
+Chatbot độc lập ở `POST /api/chat`: `ChatbotService` tìm sản phẩm qua `ChatProductSearch`, thử Groq rồi OpenRouter khi có cấu hình và có phương án gợi ý từ CSDL.
+
+## Thành phần giao diện
+
+| Loại | Vị trí và cách dùng |
+| --- | --- |
+| Layout khách | `Views/Shared/_Layout_user.cshtml` |
+| Layout quản trị | `Areas/Admin/Views/Shared/_Layout_admin.cshtml` |
+| ViewComponent | `CartSummary`, `VipBadge`, `Menu`, `FlashSaleBanner` trong `ViewComponents/`; view ở `Views/Shared/Components/<Tên>/Default.cshtml` |
+| Partial | `_Header`, `_Footer`, `_OrderCard`, `_ProductTags`, `_ValidationScriptsPartial` trong `Views/Shared/` |
+
+## Quyết định trong mã
+
+`WebpNegotiationMiddleware` chọn ảnh WebP theo yêu cầu trình duyệt; `CachedHomeRender` chỉ cache view model trang chủ cho GET ẩn danh không cookie, TTL mặc định 45 giây và chặn tối đa 60 giây; `StartupWarmup` gọi trang chủ sau khi server sẵn sàng nếu kết nối DB được. Email đơn hàng đi qua `OrderEmailQueue` nền. Chi tiết tối ưu tại [PERFORMANCE.md](PERFORMANCE.md).
