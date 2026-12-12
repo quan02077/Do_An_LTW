@@ -87,6 +87,9 @@ public class ProductFormViewModel
     // tránh ghi đè bằng con số cũ.
     public int? SoLuongGoc { get; set; }
 
+    // mã phiên bản dòng (rowversion, base64) lúc mở form: lần lưu bị từ chối nếu dòng đã đổi (ví dụ có đơn vừa trừ kho).
+    public string? RowVersion { get; set; }
+
     [Display(Name = "Mô tả sản phẩm")]
     public string? MoTa { get; set; }
 

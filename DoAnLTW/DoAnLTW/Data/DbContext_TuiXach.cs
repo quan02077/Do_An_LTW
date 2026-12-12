@@ -53,6 +53,19 @@ namespace DoAnLTW.Data
             modelBuilder.Entity<KhuyenMai>()
                 .HasIndex(k => k.maGiamGia).IsUnique().HasFilter("[maGiamGia] IS NOT NULL");
 
+            // lưới an toàn cuối cho các luồng "kiểm tra rồi thêm": hai request song song không thể tạo trùng.
+            modelBuilder.Entity<TaiKhoan>().HasIndex(x => x.tenDangNhap).IsUnique();
+            modelBuilder.Entity<KhachHang>().HasIndex(x => x.email).IsUnique().HasFilter("[email] IS NOT NULL");
+            modelBuilder.Entity<LoaiTui>().HasIndex(x => x.tenLoai).IsUnique();
+            modelBuilder.Entity<ThuongHieu>().HasIndex(x => x.tenThuongHieu).IsUnique();
+            modelBuilder.Entity<DonHang>().HasIndex(x => x.khoaDatHang).IsUnique().HasFilter("[khoaDatHang] IS NOT NULL");
+
+            // lưới an toàn cuối: xóa loại/thương hiệu/sản phẩm đua với thao tác thêm KHÔNG được tự xóa dây chuyền sản phẩm
+            // mới hoặc dòng chi tiết đơn hàng (chứng từ bán hàng); CSDL từ chối bằng khóa ngoại thay vì mất dữ liệu.
+            modelBuilder.Entity<TuiXach>().HasOne(x => x.LoaiTui).WithMany(x => x.TuiXachs).HasForeignKey(x => x.maLoai).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<TuiXach>().HasOne(x => x.ThuongHieu).WithMany(x => x.TuiXachs).HasForeignKey(x => x.maThuongHieu).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<ChiTietDonHang>().HasOne(x => x.TuiXach).WithMany(x => x.ChiTietDonHangs).HasForeignKey(x => x.maTui).OnDelete(DeleteBehavior.Restrict);
+
             // tài khoản - khách hàng: 1-1
             modelBuilder.Entity<KhachHang>()
                 .HasOne(kh => kh.TaiKhoan)

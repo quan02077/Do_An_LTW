@@ -99,6 +99,9 @@ internal static class ConcurrencyGuard
     public static Task LockCustomerAsync(DbContext_TuiXach db, int maKh, CancellationToken ct) =>
         AppLockAsync(db, $"basau:customer:{maKh}", ct);
 
+    public static Task LockAccountAsync(DbContext_TuiXach db, int maTk, CancellationToken ct) =>
+        AppLockAsync(db, $"basau:account:{maTk}", ct);
+
     public static Task LockOrderAsync(DbContext_TuiXach db, int maDh, CancellationToken ct) =>
         AppLockAsync(db, $"basau:order:{maDh}", ct);
 
@@ -150,3 +153,6 @@ internal static class StockRestorer
         }
     }
 }
+
+/// <summary>Giá/ưu đãi đã đổi so với lúc khách mở trang thanh toán: khách phải xác nhận lại số mới.</summary>
+public sealed class PriceChangedException(string message) : InvalidOperationException(message);

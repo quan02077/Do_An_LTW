@@ -32,6 +32,11 @@ namespace DoAnLTW.Models
 
         public string? moTa { get; set; }
 
+        // mã phiên bản dòng do SQL Server tự tăng mỗi lần dòng đổi: form Admin mang theo giá trị này để
+        // lần lưu bị từ chối nếu giữa chừng có đơn đặt/hủy làm tồn kho đổi (chống ghi đè mất cập nhật).
+        [Timestamp]
+        public byte[]? RowVersion { get; set; }
+
         [StringLength(50)]
         public string? badge { get; set; }
 

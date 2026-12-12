@@ -26,7 +26,11 @@ namespace DoAnLTW.Areas.Admin.Controllers
             }
 
             if (!ModelState.IsValid) return View(loaiTui);
-            await categoryService.AddLoaiTuiAsync(loaiTui, cancellationToken);
+            if (!await categoryService.AddLoaiTuiAsync(loaiTui, cancellationToken))
+            {
+                ModelState.AddModelError(nameof(loaiTui.TenLoai), "Tên loại túi này đã tồn tại.");
+                return View(loaiTui);
+            }
             return RedirectToAction("Index");
         }
 
@@ -43,7 +47,11 @@ namespace DoAnLTW.Areas.Admin.Controllers
             }
 
             if (!ModelState.IsValid) return View(thuongHieu);
-            await categoryService.AddThuongHieuAsync(thuongHieu, cancellationToken);
+            if (!await categoryService.AddThuongHieuAsync(thuongHieu, cancellationToken))
+            {
+                ModelState.AddModelError(nameof(thuongHieu.TenThuongHieu), "Tên thương hiệu này đã tồn tại.");
+                return View(thuongHieu);
+            }
             return RedirectToAction("Index");
         }
 
@@ -65,7 +73,11 @@ namespace DoAnLTW.Areas.Admin.Controllers
             }
 
             if (!ModelState.IsValid) return View(loaiTui);
-            await categoryService.UpdateLoaiTuiAsync(maLoai, loaiTui, cancellationToken);
+            if (!await categoryService.UpdateLoaiTuiAsync(maLoai, loaiTui, cancellationToken))
+            {
+                ModelState.AddModelError(nameof(loaiTui.TenLoai), "Tên loại túi này đã tồn tại hoặc loại túi không còn.");
+                return View(loaiTui);
+            }
             return RedirectToAction("Index");
         }
 
@@ -87,7 +99,11 @@ namespace DoAnLTW.Areas.Admin.Controllers
             }
 
             if (!ModelState.IsValid) return View(thuongHieu);
-            await categoryService.UpdateThuongHieuAsync(maThuongHieu, thuongHieu, cancellationToken);
+            if (!await categoryService.UpdateThuongHieuAsync(maThuongHieu, thuongHieu, cancellationToken))
+            {
+                ModelState.AddModelError(nameof(thuongHieu.TenThuongHieu), "Tên thương hiệu này đã tồn tại hoặc thương hiệu không còn.");
+                return View(thuongHieu);
+            }
             return RedirectToAction("Index");
         }
 

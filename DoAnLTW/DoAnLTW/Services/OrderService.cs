@@ -65,8 +65,11 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
 
     public async Task<OrderViewModel> CheckoutAsync(int maKh, CheckoutViewModel request, CancellationToken ct = default)
     {
-        var order = await ConcurrencyGuard.RunSerializableAsync(db, () => CheckoutCoreAsync(maKh, request, ct),
+        var (order, created) = await ConcurrencyGuard.RunSerializableAsync(db, () => CheckoutCoreAsync(maKh, request, ct),
             ConcurrencyMessages.CheckoutBusy, ct: ct);
+
+        // gửi lại cùng khóa đặt hàng (bấm đúp, F5): trả đơn đã tạo, không thông báo/email lần hai.
+        if (!created) return Map(order);
 
         // gửi thông báo sau khi đã commit giao dịch đặt hàng
         await notificationService.NotifyOrderCreatedAsync(ToNotification(order), ct);
@@ -87,7 +90,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         return Map(order);
     }
 
-    private async Task<DonHang> CheckoutCoreAsync(int maKh, CheckoutViewModel request, CancellationToken ct)
+    private async Task<(DonHang Order, bool Created)> CheckoutCoreAsync(int maKh, CheckoutViewModel request, CancellationToken ct)
     {
         DonHang order;
         {
@@ -97,6 +100,18 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             var cartProductIds = await db.GioHangs.Where(x => x.maKH == maKh)
                 .SelectMany(x => x.ChiTietGioHangs).Select(x => x.maTui).ToListAsync(ct);
             await ConcurrencyGuard.LockProductsAsync(db, cartProductIds, ct);
+
+            if (request.KhoaDatHang is { } key)
+            {
+                var existing = await db.DonHangs.Include(d => d.ChiTietDonHangs).ThenInclude(d => d.TuiXach).ThenInclude(t => t!.HinhAnhTuis)
+                    .SingleOrDefaultAsync(d => d.khoaDatHang == key, ct);
+                if (existing is not null)
+                {
+                    if (existing.maKH != maKh)
+                        throw new InvalidOperationException("Phiên đặt hàng không hợp lệ, vui lòng tải lại trang thanh toán.");
+                    return (existing, false);
+                }
+            }
 
             var cart = await db.GioHangs
                 .Include(x => x.ChiTietGioHangs)
@@ -177,6 +192,15 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             }
 
             var subTotal = order.ChiTietDonHangs.Sum(x => x.thanhTien);
+            // giá khách thấy lúc mở trang thanh toán khác giá thật bây giờ (Admin đổi giá, khuyến mãi hết/bắt đầu,
+            // VIP bị gỡ/cấp): không đặt, để khách xác nhận lại số mới thay vì âm thầm tính khác.
+            if ((request.TongTamTinhDaXem is { } seenTotal && seenTotal != subTotal) ||
+                (request.DaXemUuDaiVip is { } seenVip && seenVip != isVip))
+            {
+                throw new PriceChangedException(
+                    $"Giá đã thay đổi kể từ lúc bạn mở trang thanh toán (tạm tính mới: {subTotal:N0} đ{(isVip ? ", có ưu đãi VIP" : "")}). Vui lòng kiểm tra lại và xác nhận đặt hàng.");
+            }
+            order.khoaDatHang = request.KhoaDatHang;
             if (!string.IsNullOrEmpty(code))
             {
                 order.soTienGiamGia = Math.Round(subTotal * codePercent / 100m, 0, MidpointRounding.AwayFromZero);
@@ -206,7 +230,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             await db.SaveChangesAsync(ct);
         }
 
-        return order;
+        return (order, true);
     }
 
     private async Task<decimal> GetDiscountCodePercentAsync(

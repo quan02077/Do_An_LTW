@@ -60,6 +60,9 @@ namespace DoAnLTW.Models
         [StringLength(500)]
         public string? ghiChu { get; set; }
 
+        // khóa chống đặt trùng: sinh ở trang Checkout, cùng khóa chỉ tạo đúng một đơn (có chỉ số duy nhất lọc).
+        public Guid? khoaDatHang { get; set; }
+
         public ICollection<ChiTietDonHang> ChiTietDonHangs { get; set; } = new List<ChiTietDonHang>();
     }
 }
