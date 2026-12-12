@@ -47,3 +47,7 @@ Lần chạy CLI trên không có Fail. Các kịch bản thủ công chưa có 
 - `AdminStatsServiceTests`: dữ liệu rỗng, điều kiện doanh thu, biên 00:00, top bán chạy, ngưỡng tồn kho, CSV injection.
 - `CatalogPagingTests`: 30 sản phẩm đồng giá, ba trang không trùng hoặc mất bản ghi, clamp trang âm và quá lớn, giữ bộ lọc.
 - Kiểm tra thủ công: Admin xem 7/30/90 ngày và tải CSV; Catalog trang 2/999/abc và lọc thương hiệu; khách chưa đăng nhập vào Admin chuyển đến Login.
+
+## Tồn kho và giao dịch đồng thời
+
+`CartOrderServiceTests` bổ sung ba ca rõ ràng: lượng trong giỏ vượt tồn hiện tại bị từ chối, đặt thành công trừ đúng số lượng, hủy đơn hoàn đúng số lượng. `ConcurrentCheckoutSqlServerTests` tạo một database tạm duy nhất, hai DbContext đặt 4/5 sản phẩm đồng thời, rồi xác nhận chỉ một đơn thành công và kho còn 1; database tạm được xóa sau test. Chạy ca này với `BASAU_TEST_SQLSERVER_MASTER` chứa connection string tới SQL Server có quyền tạo database; nếu không đặt biến, ca được đánh dấu **skipped** và không kiểm chứng tính đồng thời. EF Core InMemory không có khóa giao dịch Serializable nên không dùng làm bằng chứng chống bán lố. Ca SQL Server đã chạy trên LocalDB ngày 12/12/2026 và pass.

@@ -41,4 +41,14 @@ Dùng Chrome DevTools → Network, bật Disable cache cho lần cache lạnh; g
 <!-- TODO: nhóm chụp màn hình DevTools và lưu tại docs/img/performance-*.png, rồi thay chú thích bằng liên kết ảnh thật. -->
 # Đo phân trang tại máy phát triển (12/12/2026)
 
-Catalog trả tối đa 12 sản phẩm mỗi trang, Admin trả 15 dòng mỗi trang. Với 15 sản phẩm trong LocalDB, trang Catalog đầu trả khoảng 67 KB HTML; trang cuối trả khoảng 34 KB. Sau khởi động, `GET /Catalog?page=999` mất 36 ms, `?page=abc` 65 ms, `?sort=price-asc&brand=Chanel&page=2` 50 ms (Invoke-WebRequest, localhost). Lần tải đầu mất 1839 ms do khởi động ban đầu. Chưa có số đo trước thay đổi trên cùng dữ liệu.
+Catalog trả tối đa 12 sản phẩm mỗi trang, Admin trả 15 dòng mỗi trang. Đo trên cùng LocalDB có 15 sản phẩm, hai bản `Release` chạy song song trên localhost: nhánh `main` tại `fd6d0a1` ở port 5413 và bản phân trang tại `2412ad4` ở port 5412. Mỗi URL gọi `Invoke-WebRequest` 11 lần, bỏ lần đầu, lấy trung vị 10 lần tiếp theo; `RawContentLength` là kích thước HTML không nén, không gồm ảnh/CSS/JS.
+
+| Bản / URL | HTML (byte) | Trung vị (ms) | Min–max (ms) |
+| --- | ---: | ---: | ---: |
+| `main` `/Catalog` | 77.761 | 46,6 | 43,5–63,2 |
+| Phân trang `/Catalog` (trang 1) | 66.823 | 42,7 | 41,3–47,6 |
+| Phân trang `/Catalog?page=2` | 33.574 | 28,7 | 26,8–32,8 |
+
+So với `main`, trang 1 giảm 10.938 byte (14,1%); trang 2 giảm 44.187 byte (56,8%). Chênh lệch thời gian 3,9 ms và 17,9 ms chỉ phản ánh phép đo localhost nhỏ, không đại diện mạng thật. Kiểm tra trước đó: `GET /Catalog?page=999` mất 36 ms, `?page=abc` 65 ms, `?sort=price-asc&brand=Chanel&page=2` 50 ms; lần tải đầu mất 1.839 ms do khởi động/JIT.
+
+Orca browser ở 390px và 480px: `/Catalog?page=2`, `/Admin/Home?days=30`, `/Admin/AdminOrder`, `/Admin/Product` đều có `document.documentElement.scrollWidth == innerWidth`, không tràn ngang toàn trang. Bảng Admin cuộn ngang trong vùng bảng; màn hình nhỏ có hướng dẫn vuốt. Đã xem ảnh chụp Catalog (gồm pager), dashboard, đơn hàng và sản phẩm ở 390px. Biểu đồ dashboard trước đó có tọa độ SVG dạng dấu phẩy theo locale Việt Nam; đã đổi sang `InvariantCulture`.

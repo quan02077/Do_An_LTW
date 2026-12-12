@@ -42,7 +42,7 @@
                 var point = Model.DailyRevenue[i];
                 var width = 880.0 / Model.DailyRevenue.Count;
                 var height = (double)(point.Revenue / maxRevenue) * 170;
-                <rect x="@(10 + i * width)" y="@(180 - height)" width="@Math.Max(2, width - 2)" height="@height" fill="#18181b"><title>@point.Date.ToString("dd/MM/yyyy"): @point.Revenue.ToString("N0") ₫</title></rect>
+                <rect x="@((10 + i * width).ToString(System.Globalization.CultureInfo.InvariantCulture))" y="@((180 - height).ToString(System.Globalization.CultureInfo.InvariantCulture))" width="@(Math.Max(2, width - 2).ToString(System.Globalization.CultureInfo.InvariantCulture))" height="@(height.ToString(System.Globalization.CultureInfo.InvariantCulture))" fill="#18181b"><title>@point.Date.ToString("dd/MM/yyyy"): @point.Revenue.ToString("N0") ₫</title></rect>
             }
         </svg></div>
         @if (Model.DailyRevenue.All(x => x.Revenue == 0)) { <p>Chưa có doanh thu trong khoảng thời gian này.</p> }
