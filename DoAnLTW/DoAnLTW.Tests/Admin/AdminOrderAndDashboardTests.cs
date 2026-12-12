@@ -1,5 +1,6 @@
 using DoAnLTW.Areas.Admin.Services;
 using DoAnLTW.Models;
+using DoAnLTW.Constants;
 using DoAnLTW.Services;
 using DoAnLTW.Tests.TestHelpers;
 using Moq;
@@ -40,6 +41,52 @@ public class AdminOrderAndDashboardTests
         var updated = await db.DonHangs.FindAsync(order.maDH);
         Assert.NotNull(updated);
         Assert.Equal(OrderStatus.DangGiao, updated.trangThai);
+        Assert.Equal(PaymentStatus.ChuaThanhToan, updated.trangThaiThanhToan);
+        Assert.True((await service.UpdateStatusAsync(order.maDH, OrderStatus.HoanTat)).Success);
+        Assert.Equal(PaymentStatus.DaThanhToan, updated.trangThaiThanhToan);
+        Assert.NotNull(updated.ngayThanhToan);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.ChoDuyet, PaymentStatus.ChoXacNhan, OrderStatus.DangGiao)]
+    [InlineData(OrderStatus.ChoDuyet, PaymentStatus.ChuaThanhToan, OrderStatus.DangGiao)]
+    [InlineData(OrderStatus.DangGiao, PaymentStatus.ChuaThanhToan, OrderStatus.HoanTat)]
+    public async Task BankTransfer_RequiresReconciliation_RecordsVietnamTimeOnce(
+        string status, string payment, string next)
+    {
+        using var db = TestDbContextFactory.Create();
+        db.DonHangs.Add(new DonHang { maDH = 9, maKH = 1, phuongThucThanhToan = PaymentMethod.ChuyenKhoan,
+            tongTien = 350_000, trangThai = status, trangThaiThanhToan = payment });
+        await db.SaveChangesAsync();
+        var clock = new Mock<TimeProvider>();
+        var utc = new DateTimeOffset(2026, 12, 10, 18, 30, 0, TimeSpan.Zero);
+        clock.Setup(c => c.GetUtcNow()).Returns(utc);
+        var service = new AdminOrderService(db, _mockNoti.Object, clock.Object);
+
+        Assert.False((await service.UpdateStatusAsync(9, next)).Success);
+        Assert.True((await service.ConfirmPaymentAsync(9)).Success);
+        clock.Setup(c => c.GetUtcNow()).Returns(utc.AddHours(1));
+        Assert.False((await service.ConfirmPaymentAsync(9)).Success);
+        db.ChangeTracker.Clear();
+        var saved = Assert.Single(db.DonHangs);
+        Assert.Equal(status, saved.trangThai);
+        Assert.Equal(PaymentStatus.DaThanhToan, saved.trangThaiThanhToan);
+        Assert.Equal(new DateTime(2026, 12, 11, 1, 30, 0), saved.ngayThanhToan);
+        Assert.True((await service.UpdateStatusAsync(9, next)).Success);
+    }
+
+    [Theory]
+    [InlineData(PaymentMethod.COD, OrderStatus.ChoDuyet, 1)]
+    [InlineData(PaymentMethod.ChuyenKhoan, OrderStatus.DaHuy, 1)]
+    [InlineData(PaymentMethod.ChuyenKhoan, OrderStatus.ChoDuyet, 999)]
+    public async Task ConfirmPayment_RejectsCodCancelledOrMissingOrder(string method, string status, int id)
+    {
+        using var db = TestDbContextFactory.Create();
+        db.DonHangs.Add(new DonHang { maDH = 1, maKH = 1, phuongThucThanhToan = method, trangThai = status });
+        await db.SaveChangesAsync();
+        var service = new AdminOrderService(db, _mockNoti.Object);
+        Assert.False((await service.ConfirmPaymentAsync(id)).Success);
+        Assert.Null(db.DonHangs.Single().ngayThanhToan);
     }
 
     [Fact]

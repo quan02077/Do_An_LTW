@@ -78,3 +78,18 @@ public static class AppConstants
         public const string Chat = "chat";
     }
 }
+
+public static class PaymentStatus
+{
+    public const string ChuaThanhToan = "ChuaThanhToan";
+    public const string ChoXacNhan = "ChoXacNhan";
+    public const string DaThanhToan = "DaThanhToan";
+
+    public static string GetLabel(string status) => status switch
+    {
+        ChuaThanhToan => "Chưa thanh toán",
+        ChoXacNhan => "Chờ xác nhận",
+        DaThanhToan => "Đã thanh toán",
+        _ => "Không rõ"
+    };
+}

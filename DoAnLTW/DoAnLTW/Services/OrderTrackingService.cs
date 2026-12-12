@@ -54,6 +54,7 @@ public class OrderTrackingService(DbContext_TuiXach db) : IOrderTrackingService
             SdtNguoiNhan = order.sdtNguoiNhan,
             DiaChiNhan = order.diaChiNhan,
             PhuongThucThanhToan = order.phuongThucThanhToan,
+            TrangThaiThanhToan = order.trangThaiThanhToan,
             TongTien = order.tongTien,
             GhiChu = order.ghiChu,
             ChiTietDonHangs = order.ChiTietDonHangs.Select(item => new OrderTrackingItemViewModel

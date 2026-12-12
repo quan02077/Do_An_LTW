@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using DoAnLTW.Services;
+using DoAnLTW.Constants;
 
 namespace DoAnLTW.ViewModels;
 
@@ -45,6 +46,7 @@ public class OrderTrackingResultViewModel
     public string SdtNguoiNhan { get; set; } = string.Empty;
     public string DiaChiNhan { get; set; } = string.Empty;
     public string PhuongThucThanhToan { get; set; } = string.Empty;
+    public string TrangThaiThanhToan { get; set; } = PaymentStatus.ChuaThanhToan;
     public string PhuongThucThanhToanHienThi => PaymentMethod.GetLabel(PhuongThucThanhToan);
     public decimal TongTien { get; set; }
     public string? GhiChu { get; set; }

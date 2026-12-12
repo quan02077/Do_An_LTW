@@ -1,5 +1,6 @@
 @model DoAnLTW.ViewModels.OrderTrackingResultViewModel
 @using DoAnLTW.Services
+@using DoAnLTW.Constants
 
 @functions {
     string ResolveImage(string? path)
@@ -100,6 +101,10 @@
                     <li class="mb-2"><strong>Số điện thoại:</strong> @Model.SdtNguoiNhan</li>
                     <li class="mb-2"><strong>Địa chỉ giao:</strong> @Model.DiaChiNhan</li>
                     <li class="mb-2"><strong>Phương thức thanh toán:</strong> @Model.PhuongThucThanhToanHienThi</li>
+                    <li class="mb-2">
+                        <strong>Thanh toán:</strong>
+                        <span class="badge bg-secondary">@PaymentStatus.GetLabel(Model.TrangThaiThanhToan)</span>
+                    </li>
                     @if (!string.IsNullOrWhiteSpace(Model.GhiChu))
                     {
                         <li class="mb-2"><strong>Ghi chú:</strong> @Model.GhiChu</li>
@@ -187,9 +192,24 @@
             </table>
         </div>
 
-        @if (ViewData["ShowCancelButton"] as bool? == true && Model.TrangThai == OrderStatus.ChoDuyet)
+        @if (ViewData["ShowOrderActions"] is true && Model.TrangThai == OrderStatus.ChoDuyet &&
+             Model.PhuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
+             Model.TrangThaiThanhToan == PaymentStatus.ChoXacNhan)
+        {
+            <p class="alert alert-info mt-3 mb-0">
+                Shop đang đối soát đơn @Model.MaHienThi. Nếu bạn đã bấm báo nhưng chưa chuyển tiền,
+                vui lòng liên hệ trực tiếp với shop.
+            </p>
+        }
+        @if (ViewData["ShowOrderActions"] is true && Model.TrangThai == OrderStatus.ChoDuyet &&
+             Model.TrangThaiThanhToan == PaymentStatus.ChuaThanhToan)
         {
             <div class="mt-3 text-end pt-3 border-top">
+                @if (Model.PhuongThucThanhToan == PaymentMethod.ChuyenKhoan)
+                {
+                    <a asp-controller="Orders" asp-action="Payment" asp-route-id="@Model.MaDH"
+                       class="btn btn-dark btn-sm">Thanh toán ngay (QR)</a>
+                }
                 <form asp-controller="Orders" asp-action="Cancel" method="post" onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này?');" class="d-inline-block">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="maDh" value="@Model.MaDH" />

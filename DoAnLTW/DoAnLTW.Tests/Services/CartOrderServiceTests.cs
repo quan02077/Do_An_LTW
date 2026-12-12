@@ -2,6 +2,7 @@ using DoAnLTW.Models;
 using DoAnLTW.Services;
 using DoAnLTW.ViewModels;
 using Microsoft.EntityFrameworkCore;
+using DoAnLTW.Constants;
 
 namespace DoAnLTW.Tests;
 
@@ -127,6 +128,29 @@ public class CartOrderServiceTests
         }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(99.5)]
+    public async Task Checkout_BankTransferRejectsInvalidQrAmount(decimal amount)
+    {
+        var (db, cart, orders) = Create();
+        using (db)
+        {
+            var product = (await db.TuiXachs.FindAsync(1))!;
+            product.donGia = amount;
+            await db.SaveChangesAsync();
+            await cart.AddAsync(1, new() { MaTui = 1, SoLuong = 1 });
+            var request = Request(1);
+            request.PhuongThucThanhToan = PaymentMethod.ChuyenKhoan;
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => orders.CheckoutAsync(1, request));
+            db.ChangeTracker.Clear();
+            Assert.Empty(db.DonHangs);
+            Assert.Equal(5, (await db.TuiXachs.FindAsync(1))!.soLuong);
+            Assert.Single(db.ChiTietGioHangs);
+        }
+    }
+
     [Fact]
     public async Task Cancel_OtherCustomerOrNonPendingOrderIsRejected()
     {
@@ -143,6 +167,27 @@ public class CartOrderServiceTests
             await db.SaveChangesAsync();
             await Assert.ThrowsAsync<InvalidOperationException>(() => orders.CancelAsync(1, order.MaDonHang));
             Assert.Equal(4, (await db.TuiXachs.FindAsync(1))!.soLuong);
+        }
+    }
+
+    [Theory]
+    [InlineData(PaymentStatus.ChoXacNhan)]
+    [InlineData(PaymentStatus.DaThanhToan)]
+    public async Task Cancel_ReportedOrPaidTransfer_PreservesStock(string payment)
+    {
+        var (db, cart, orders) = Create();
+        using (db)
+        {
+            await cart.AddAsync(1, new() { MaTui = 1, SoLuong = 2 });
+            var request = Request(1);
+            request.PhuongThucThanhToan = PaymentMethod.ChuyenKhoan;
+            var order = await orders.CheckoutAsync(1, request);
+            db.DonHangs.Single().trangThaiThanhToan = payment;
+            await db.SaveChangesAsync();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => orders.CancelAsync(1, order.MaDonHang));
+            db.ChangeTracker.Clear();
+            Assert.Equal(OrderStatus.ChoDuyet, db.DonHangs.Single().trangThai);
+            Assert.Equal(3, (await db.TuiXachs.FindAsync(1))!.soLuong);
         }
     }
 

@@ -271,6 +271,11 @@
         statusBadge.className = 'badge px-3 py-2 rounded-pill ' + getStatusBadgeClass(orderStatus);
         statusBadge.textContent = orderStatus;
         tdStatus.appendChild(statusBadge);
+        const paymentLabel = document.createElement('div');
+        paymentLabel.className = 'small mt-1';
+        paymentLabel.setAttribute('data-payment-label', '');
+        paymentLabel.textContent = 'Chưa thanh toán';
+        tdStatus.appendChild(paymentLabel);
 
         // Cột 7: Thao tác
         const tdAction = document.createElement('td');
@@ -486,6 +491,21 @@
                 url: url
             });
             handleAdminOrderList(order);
+        });
+
+        connection.on('transferReported', function (raw) {
+            const order = normalizeOrder(raw);
+            if (!order || !Number.isInteger(order.maDh) || order.maDh <= 0) return;
+
+            const title = 'Khách báo chuyển khoản ' + order.maHienThi;
+            const message = 'Cần đối soát ' + formatCurrency(order.tongTien);
+            const url = '/Admin/AdminOrder/Detail/' + order.maDh;
+            showToast('info', title, message);
+            pushNotification({ title, message, url, timeText: formatDateTime(new Date()) });
+
+            const label = document.querySelector(
+                '#adminOrderTableBody tr[data-order-id="' + order.maDh + '"] [data-payment-label]');
+            if (label) label.textContent = 'Chờ xác nhận';
         });
 
         connection.on('orderCancelled', function (raw) {

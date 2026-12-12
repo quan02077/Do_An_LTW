@@ -1,5 +1,6 @@
 using System.Data;
 using DoAnLTW.Data;
+using DoAnLTW.Constants;
 using DoAnLTW.Models;
 using DoAnLTW.ViewModels;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +53,8 @@ public interface IOrderService
     Task<CheckoutViewModel> GetCheckoutDefaultsAsync(int maKh, IEnumerable<int> selectedMaTui, CancellationToken cancellationToken = default);
     Task<IReadOnlyCollection<OrderViewModel>> GetHistoryAsync(int maKh, CancellationToken cancellationToken = default);
     Task CancelAsync(int maKh, int maDh, CancellationToken cancellationToken = default);
+    Task<PaymentViewModel?> GetPaymentAsync(int maKh, int maDh, CancellationToken ct = default);
+    Task ConfirmTransferredAsync(int maKh, int maDh, CancellationToken ct = default);
     Task<bool> IsVipAsync(int maKh, CancellationToken ct = default);
 }
 
@@ -143,6 +146,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 tenNguoiNhan = request.TenNguoiNhan.Trim(),
                 sdtNguoiNhan = request.SdtNguoiNhan.Trim(),
                 phuongThucThanhToan = request.PhuongThucThanhToan,
+                trangThaiThanhToan = PaymentStatus.ChuaThanhToan,
                 ghiChu = string.IsNullOrWhiteSpace(request.GhiChu) ? null : request.GhiChu.Trim()
             };
 
@@ -175,6 +179,13 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             else
             {
                 order.tongTien = subTotal;
+            }
+
+            if (order.phuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
+                !PaymentViewModel.SoTienHopLe(order.tongTien))
+            {
+                throw new InvalidOperationException(
+                    "Số tiền của đơn không phù hợp để chuyển khoản qua QR. Vui lòng chọn COD.");
             }
 
             db.DonHangs.Add(order);
@@ -233,6 +244,31 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         return orders.Select(Map).ToList();
     }
 
+    private IQueryable<DonHang> DonChoChuyenKhoan(int maKh, int maDh) =>
+        db.DonHangs.Where(d => d.maDH == maDh && d.maKH == maKh &&
+            d.phuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
+            d.trangThai == OrderStatus.ChoDuyet &&
+            d.trangThaiThanhToan == PaymentStatus.ChuaThanhToan);
+
+    public Task<PaymentViewModel?> GetPaymentAsync(int maKh, int maDh, CancellationToken ct = default) =>
+        DonChoChuyenKhoan(maKh, maDh).AsNoTracking()
+            .Select(d => new PaymentViewModel(d.maDH, d.tongTien))
+            .SingleOrDefaultAsync(ct);
+
+    public async Task ConfirmTransferredAsync(int maKh, int maDh, CancellationToken ct = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var order = await DonChoChuyenKhoan(maKh, maDh).SingleOrDefaultAsync(ct);
+        if (order is null || !PaymentViewModel.SoTienHopLe(order.tongTien))
+            throw new InvalidOperationException("Đơn hàng không còn đủ điều kiện báo chuyển khoản.");
+
+        order.trangThaiThanhToan = PaymentStatus.ChoXacNhan;
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+
+        await notificationService.NotifyTransferReportedAsync(ToNotification(order), ct);
+    }
+
     public async Task CancelAsync(int maKh, int maDh, CancellationToken ct = default)
     {
         DonHang order;
@@ -248,6 +284,9 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             {
                 throw new InvalidOperationException("Chỉ có thể hủy đơn đang chờ duyệt.");
             }
+
+            if (order.trangThaiThanhToan != PaymentStatus.ChuaThanhToan)
+                throw new InvalidOperationException("Đơn đã báo chuyển khoản hoặc đã thanh toán. Vui lòng liên hệ shop để hủy.");
 
             order.trangThai = OrderStatus.DaHuy;
             foreach (var detail in order.ChiTietDonHangs)
@@ -296,7 +335,8 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         order.tenNguoiNhan,
         order.sdtNguoiNhan,
         order.phuongThucThanhToan,
-        order.ghiChu);
+        order.ghiChu,
+        order.trangThaiThanhToan);
 
     public async Task<bool> IsVipAsync(int maKh, CancellationToken ct = default)
     {

@@ -52,6 +52,9 @@ public class OrdersController(
         {
             var order = await orderService.CheckoutAsync(maKh, request, ct);
             TempData["OrderSuccess"] = $"Đã tạo đơn hàng #{order.MaHienThi}.";
+            if (order.PhuongThucThanhToan == PaymentMethod.ChuyenKhoan)
+                return RedirectToAction(nameof(Payment), new { id = order.MaDonHang });
+
             return RedirectToAction(nameof(History));
         }
         catch (InvalidOperationException ex)
@@ -72,6 +75,38 @@ public class OrdersController(
     [HttpGet]
     public async Task<IActionResult> History(CancellationToken ct) =>
         View(await orderService.GetHistoryAsync(await currentCustomer.GetRequiredCustomerIdAsync(ct), ct));
+
+    [HttpGet]
+    public async Task<IActionResult> Payment(int id, CancellationToken ct)
+    {
+        var maKh = await currentCustomer.GetRequiredCustomerIdAsync(ct);
+        var model = await orderService.GetPaymentAsync(maKh, id, ct);
+        if (model is null) return NotFound();
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmTransferred(int id, [FromForm] bool xacNhanDaChuyen, CancellationToken ct)
+    {
+        if (!xacNhanDaChuyen)
+        {
+            TempData["OrderError"] = "Chưa gửi thông báo chuyển khoản. Bạn có thể mở lại mã QR trong lịch sử đơn.";
+            return RedirectToAction(nameof(History));
+        }
+
+        var maKh = await currentCustomer.GetRequiredCustomerIdAsync(ct);
+        try
+        {
+            await orderService.ConfirmTransferredAsync(maKh, id, ct);
+            TempData["OrderSuccess"] = "Đã báo chuyển khoản. Shop sẽ kiểm tra giao dịch.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["OrderError"] = ex.Message;
+        }
+        return RedirectToAction(nameof(History));
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]

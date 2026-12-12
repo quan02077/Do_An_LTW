@@ -167,6 +167,9 @@ namespace DoAnLTW.Migrations
                     b.Property<DateTime>("ngayDat")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("ngayThanhToan")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("phuongThucThanhToan")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -193,6 +196,13 @@ namespace DoAnLTW.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("trangThaiThanhToan")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("ChuaThanhToan");
+
                     b.HasKey("maDH");
 
                     b.HasIndex("maKH", "maGiamGia", "ngayDat");
@@ -204,6 +214,8 @@ namespace DoAnLTW.Migrations
                             t.HasCheckConstraint("CK_DonHang_tongTien", "[tongTien] >= 0");
 
                             t.HasCheckConstraint("CK_DonHang_trangThai", "[trangThai] IN (N'Chờ duyệt', N'Đang giao', N'Hoàn tất', N'Đã hủy')");
+
+                            t.HasCheckConstraint("CK_DonHang_trangThaiThanhToan", "[trangThaiThanhToan] IN (N'ChuaThanhToan', N'ChoXacNhan', N'DaThanhToan')");
                         });
                 });
 

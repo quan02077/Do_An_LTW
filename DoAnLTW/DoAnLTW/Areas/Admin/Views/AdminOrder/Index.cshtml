@@ -1,4 +1,5 @@
 @model DoAnLTW.Areas.Admin.ViewModels.AdminOrderIndexViewModel
+@using DoAnLTW.Constants
 @{
     ViewData["Title"] = "Quản lý Đơn hàng";
 
@@ -116,6 +117,7 @@
                                         <span class="badge px-3 py-2 rounded-pill @GetStatusBadgeClass(item.TrangThai)">
                                             @item.TrangThai
                                         </span>
+                                        <div class="small mt-1" data-payment-label>@PaymentStatus.GetLabel(item.TrangThaiThanhToan)</div>
                                     </td>
                                     <td class="text-center">
                                         <div class="list-icon-function justify-content-center">

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using DoAnLTW.Constants;
 
 namespace DoAnLTW.ViewModels;
 
@@ -58,7 +59,8 @@ public record OrderViewModel(
     string TenNguoiNhan = "",
     string SdtNguoiNhan = "",
     string PhuongThucThanhToan = "",
-    string? GhiChu = null)
+    string? GhiChu = null,
+    string TrangThaiThanhToan = PaymentStatus.ChuaThanhToan)
 {
     public string MaHienThi => $"DH{MaDonHang:D2}";
 
@@ -72,6 +74,7 @@ public record OrderViewModel(
         TenNguoiNhan = TenNguoiNhan,
         SdtNguoiNhan = SdtNguoiNhan,
         PhuongThucThanhToan = PhuongThucThanhToan,
+        TrangThaiThanhToan = TrangThaiThanhToan,
         GhiChu = GhiChu,
         ChiTietDonHangs = Items.Select(i => new OrderTrackingItemViewModel
         {
@@ -86,3 +89,12 @@ public record OrderViewModel(
 }
 
 public record CheckoutPageViewModel(CartViewModel Cart, CheckoutViewModel Checkout, bool IsVip = false);
+
+public record PaymentViewModel(int MaDH, decimal TongTien)
+{
+    public string MaHienThi => $"DH{MaDH:D2}";
+    public string NoiDung => $"BASAU {MaHienThi}";
+
+    public static bool SoTienHopLe(decimal amount) =>
+        amount > 0 && amount <= 9_999_999_999_999m && amount == decimal.Truncate(amount);
+}

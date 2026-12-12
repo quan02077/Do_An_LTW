@@ -1,5 +1,6 @@
 using DoAnLTW.Data;
 using DoAnLTW.Models;
+using DoAnLTW.Constants;
 using DoAnLTW.Services;
 using DoAnLTW.Tests.TestHelpers;
 using DoAnLTW.ViewModels;
@@ -116,6 +117,9 @@ public class OrderTests
         Assert.NotNull(order);
         Assert.Equal(2_000_000, order.TongTien);
         Assert.Equal(OrderStatus.ChoDuyet, order.TrangThai);
+        Assert.Equal(PaymentStatus.ChuaThanhToan, order.TrangThaiThanhToan);
+        Assert.Null(db.DonHangs.Single().ngayThanhToan);
+        Assert.Null(await service.GetPaymentAsync(customer.maKH, order.MaDonHang));
     }
 
     [Fact]
@@ -150,6 +154,67 @@ public class OrderTests
         Assert.NotNull(order);
         Assert.Equal(1_900_000, order.TongTien);
         Assert.Equal(100_000m, db.DonHangs.Select(x => x.soTienGiamGia).Single());
+        Assert.Equal(PaymentStatus.ChuaThanhToan, order.TrangThaiThanhToan);
+        Assert.Null(db.DonHangs.Single().ngayThanhToan);
+        var qr = await service.GetPaymentAsync(customer.maKH, order.MaDonHang);
+        Assert.NotNull(qr);
+        Assert.Equal(order.TongTien, qr.TongTien);
+    }
+
+    [Fact]
+    public async Task ConfirmTransferred_UpdatesOnlyTheOwnersSelectedOrder_AndNotifiesOnce()
+    {
+        using var db = TestDbContextFactory.Create();
+        foreach (var id in new[] { 7, 123 })
+            db.DonHangs.Add(new DonHang
+            {
+                maDH = id, maKH = 1, tongTien = id * 1000m,
+                phuongThucThanhToan = PaymentMethod.ChuyenKhoan, trangThai = OrderStatus.ChoDuyet
+            });
+        await db.SaveChangesAsync();
+        var service = CreateOrderService(db);
+
+        Assert.Equal(new PaymentViewModel(123, 123000), await service.GetPaymentAsync(1, 123));
+        Assert.Equal("BASAU DH123", (await service.GetPaymentAsync(1, 123))!.NoiDung);
+        Assert.Equal("BASAU DH07", (await service.GetPaymentAsync(1, 7))!.NoiDung);
+        Assert.Null(await service.GetPaymentAsync(2, 7));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ConfirmTransferredAsync(2, 7));
+
+        await service.ConfirmTransferredAsync(1, 7);
+        db.ChangeTracker.Clear();
+        var saved = db.DonHangs.Single(d => d.maDH == 7);
+        Assert.Equal(PaymentStatus.ChoXacNhan, saved.trangThaiThanhToan);
+        Assert.Equal(OrderStatus.ChoDuyet, saved.trangThai);
+        Assert.Null(saved.ngayThanhToan);
+        var history = await service.GetHistoryAsync(1);
+        Assert.Equal(PaymentStatus.ChoXacNhan, history.Single(d => d.MaDonHang == 7).ToTrackingResult().TrangThaiThanhToan);
+        Assert.Equal(PaymentStatus.ChuaThanhToan, history.Single(d => d.MaDonHang == 123).TrangThaiThanhToan);
+        Assert.Null(await service.GetPaymentAsync(1, 7));
+        Assert.Null(await service.GetPaymentAsync(2, 7));
+        Assert.NotNull(await service.GetPaymentAsync(1, 123));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ConfirmTransferredAsync(1, 7));
+        _mockNoti.Verify(n => n.NotifyTransferReportedAsync(
+            It.Is<OrderNotification>(o => o.MaDh == 7), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(PaymentMethod.COD, OrderStatus.ChoDuyet, PaymentStatus.ChuaThanhToan)]
+    [InlineData(PaymentMethod.ChuyenKhoan, OrderStatus.DangGiao, PaymentStatus.ChuaThanhToan)]
+    [InlineData(PaymentMethod.ChuyenKhoan, OrderStatus.DaHuy, PaymentStatus.ChuaThanhToan)]
+    [InlineData(PaymentMethod.ChuyenKhoan, OrderStatus.ChoDuyet, PaymentStatus.DaThanhToan)]
+    public async Task ConfirmTransferred_RejectsIneligibleOrders(string method, string status, string payment)
+    {
+        using var db = TestDbContextFactory.Create();
+        db.DonHangs.Add(new DonHang { maDH = 1, maKH = 1, tongTien = 100, phuongThucThanhToan = method,
+            trangThai = status, trangThaiThanhToan = payment });
+        await db.SaveChangesAsync();
+        var service = CreateOrderService(db);
+
+        Assert.Null(await service.GetPaymentAsync(1, 1));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ConfirmTransferredAsync(1, 1));
+        Assert.Equal(payment, db.DonHangs.Single().trangThaiThanhToan);
+        _mockNoti.Verify(n => n.NotifyTransferReportedAsync(
+            It.IsAny<OrderNotification>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

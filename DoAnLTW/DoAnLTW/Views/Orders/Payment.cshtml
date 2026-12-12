@@ -1,0 +1,73 @@
+@model DoAnLTW.ViewModels.PaymentViewModel
+@using System.Globalization
+@using DoAnLTW.ViewModels
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+
+@{
+    ViewData["Title"] = $"Thanh toán {Model.MaHienThi}";
+    var bankId = Config["BankTransfer:BankId"]?.Trim();
+    var stk = Config["BankTransfer:AccountNo"]?.Trim();
+    var ten = Config["BankTransfer:AccountName"]?.Trim();
+    string? qrUrl = null;
+    if (!string.IsNullOrWhiteSpace(bankId) && !string.IsNullOrWhiteSpace(stk) &&
+        !string.IsNullOrWhiteSpace(ten) && PaymentViewModel.SoTienHopLe(Model.TongTien))
+    {
+        var amount = Model.TongTien.ToString("0", CultureInfo.InvariantCulture);
+        qrUrl = $"https://img.vietqr.io/image/{Uri.EscapeDataString(bankId)}-{Uri.EscapeDataString(stk)}-compact2.svg" +
+                $"?amount={amount}&addInfo={Uri.EscapeDataString(Model.NoiDung)}&accountName={Uri.EscapeDataString(ten)}";
+    }
+}
+
+<section class="shop-page">
+    <h1>Thanh toán đơn @Model.MaHienThi</h1>
+    @if (TempData["OrderSuccess"] is string success)
+    {
+        <p class="alert alert-success">@success</p>
+    }
+    @if (qrUrl is null)
+    {
+        <p class="alert alert-warning">Chưa thể hiển thị mã QR. Vui lòng liên hệ shop để được hỗ trợ.</p>
+    }
+    else
+    {
+        <div class="row g-4 align-items-center">
+            <div class="col-md-auto">
+                <img src="@qrUrl" alt="Mã VietQR cho đơn @Model.MaHienThi" width="270" class="img-fluid" />
+            </div>
+            <div class="col-md">
+                <p>Mã ngân hàng: <strong>@bankId</strong></p>
+                <p>Chủ tài khoản: <strong>@ten</strong></p>
+                <p>Số tài khoản: <strong>@stk</strong>
+                    <button type="button" class="btn btn-outline-dark btn-sm" data-copy="@stk">Copy STK</button>
+                </p>
+                <p>Số tiền: <strong>@Model.TongTien.ToString("N0") ₫</strong></p>
+                <p>Nội dung: <strong>@Model.NoiDung</strong>
+                    <button type="button" class="btn btn-outline-dark btn-sm" data-copy="@Model.NoiDung">Copy nội dung</button>
+                </p>
+                <p id="copy-result" class="small" role="status"></p>
+                <form asp-action="ConfirmTransferred" asp-route-id="@Model.MaDH" method="post">
+                    <p>Nếu ngân hàng đã báo chuyển thành công, chỉ cần bấm nút bên dưới.
+                       Nếu chưa chuyển, bạn có thể quay lại đơn này để thanh toán sau.</p>
+                    <button type="submit" name="xacNhanDaChuyen" value="true" class="btn btn-dark">Tôi đã chuyển khoản</button>
+                </form>
+            </div>
+        </div>
+    }
+    <a asp-action="History" class="btn btn-link mt-3">Về lịch sử đơn hàng</a>
+</section>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('[data-copy]').forEach(button => {
+            button.addEventListener('click', async () => {
+                const result = document.getElementById('copy-result');
+                try {
+                    await navigator.clipboard.writeText(button.dataset.copy);
+                    result.textContent = 'Đã sao chép.';
+                } catch {
+                    result.textContent = 'Bạn có thể chọn và sao chép phần chữ bên cạnh.';
+                }
+            });
+        });
+    </script>
+}

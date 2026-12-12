@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using DoAnLTW.Models;
+using DoAnLTW.Constants;
 using DoAnLTW.Services;
 
 namespace DoAnLTW.Data
@@ -31,6 +32,9 @@ namespace DoAnLTW.Data
             base.OnModelCreating(modelBuilder);
 
             ConfigureCheckConstraints(modelBuilder);
+            modelBuilder.Entity<DonHang>()
+                .Property(d => d.trangThaiThanhToan)
+                .HasDefaultValue(PaymentStatus.ChuaThanhToan);
             modelBuilder.Entity<BannerAnh>().HasIndex(x => x.Khoa).IsUnique().HasFilter("[Khoa] IS NOT NULL");
 
             modelBuilder.Entity<DonHang>()
@@ -166,6 +170,8 @@ namespace DoAnLTW.Data
                 t.HasCheckConstraint("CK_DonHang_trangThai", $"[trangThai] IN ({trangThaiHopLe})");
                 t.HasCheckConstraint("CK_DonHang_phuongThucThanhToan",
                     $"[phuongThucThanhToan] IN (N'{PaymentMethod.COD}', N'{PaymentMethod.ChuyenKhoan}')");
+                t.HasCheckConstraint("CK_DonHang_trangThaiThanhToan",
+                    $"[trangThaiThanhToan] IN (N'{PaymentStatus.ChuaThanhToan}', N'{PaymentStatus.ChoXacNhan}', N'{PaymentStatus.DaThanhToan}')");
             });
 
             // tin nhắn không được rỗng (chỉ khoảng trắng) ở tầng CSDL

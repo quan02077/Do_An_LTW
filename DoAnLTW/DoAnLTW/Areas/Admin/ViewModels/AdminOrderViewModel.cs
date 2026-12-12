@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using DoAnLTW.Constants;
 
 namespace DoAnLTW.Areas.Admin.ViewModels
 {
@@ -16,6 +17,8 @@ namespace DoAnLTW.Areas.Admin.ViewModels
     // 2. Hien thi tung don hang tren bang danh sach
     public class AdminOrderViewModel
     {
+        public string TrangThaiThanhToan { get; set; } = PaymentStatus.ChuaThanhToan;
+
         public int MaDH { get; set; }
         [Display(Name = "Mã đơn hàng")]
         public string MaHienThi => $"DH{MaDH:D2}";
@@ -49,6 +52,10 @@ namespace DoAnLTW.Areas.Admin.ViewModels
     // 3. Dung cho trang xem chi tiet va cap nhat trang thai
     public class AdminOrderFormViewModel
     {
+        public string PhuongThucThanhToan { get; set; } = string.Empty;
+        public string TrangThaiThanhToan { get; set; } = PaymentStatus.ChuaThanhToan;
+        public DateTime? NgayThanhToan { get; set; }
+
         public int MaDH { get; set; }
         [Display(Name = "Mã đơn hàng")]
         public string MaHienThi => $"DH{MaDH:D2}";

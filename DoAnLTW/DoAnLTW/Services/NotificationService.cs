@@ -10,6 +10,7 @@ public record OrderNotification(
 public interface INotificationService
 {
     Task NotifyOrderCreatedAsync(OrderNotification order, CancellationToken ct = default);
+    Task NotifyTransferReportedAsync(OrderNotification order, CancellationToken ct = default);
     Task NotifyOrderCancelledByCustomerAsync(OrderNotification order, CancellationToken ct = default);
     Task NotifyOrderStatusChangedAsync(OrderNotification order, CancellationToken ct = default);
 }
@@ -23,6 +24,9 @@ public class NotificationService(
 
     public Task NotifyOrderCancelledByCustomerAsync(OrderNotification order, CancellationToken ct = default) =>
         SendSafeAsync(NotificationHub.AdminGroup, "orderCancelled", order, ct);
+
+    public Task NotifyTransferReportedAsync(OrderNotification order, CancellationToken ct = default) =>
+        SendSafeAsync(NotificationHub.AdminGroup, "transferReported", order, ct);
 
     public Task NotifyOrderStatusChangedAsync(OrderNotification order, CancellationToken ct = default) =>
         SendSafeAsync(NotificationHub.CustomerGroup(order.MaKh), "orderStatusChanged", order, ct);

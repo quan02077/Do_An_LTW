@@ -1,4 +1,5 @@
 @model DoAnLTW.Areas.Admin.ViewModels.AdminOrderFormViewModel
+@using DoAnLTW.Constants
 @{
     ViewData["Title"] = $"Chi tiết Đơn hàng #{Model.MaHienThi}";
 
@@ -124,6 +125,31 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <div class="wg-box mb-24">
+        <h5>Thanh toán</h5>
+        <p>@PaymentMethod.GetLabel(Model.PhuongThucThanhToan)
+            <span class="badge bg-secondary">@PaymentStatus.GetLabel(Model.TrangThaiThanhToan)</span>
+        </p>
+        @if (Model.NgayThanhToan is DateTime ngay)
+        {
+            <p>Ghi nhận lúc @ngay.ToString("dd/MM/yyyy HH:mm") (giờ Việt Nam)</p>
+        }
+        @if (Model.PhuongThucThanhToan == PaymentMethod.ChuyenKhoan)
+        {
+            <h6>Đối soát chuyển khoản</h6>
+            <p>Số tiền cần khớp: <strong>@Model.TongTien.ToString("N0") ₫</strong></p>
+            <p>Nội dung cần khớp: <strong>BASAU @Model.MaHienThi</strong></p>
+            @if (User.IsInRole(Roles.Admin) && Model.TrangThai != OrderStatus.DaHuy &&
+                 Model.TrangThaiThanhToan != PaymentStatus.DaThanhToan)
+            {
+                <form asp-action="ConfirmPayment" asp-route-id="@Model.MaDH" method="post"
+                      onsubmit="return confirm('Đã kiểm tra đúng số tiền và nội dung trên sao kê?');">
+                    <button type="submit" class="tf-button">Xác nhận đã nhận tiền</button>
+                </form>
+            }
+        }
     </div>
 
     <!-- danh sách sản phẩm trong đơn -->
