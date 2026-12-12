@@ -91,12 +91,13 @@ public class OrderRaceSqlServerTests
     public async Task OneTimeCodes_TwoTabsSameCustomer_CodeUsedOnce()
     {
         await using var env = await SqlServerRaceDb.CreateAsync();
+        var clock = new MutableClock(new DateTimeOffset(2026, 6, 15, 3, 0, 0, TimeSpan.Zero));
         await using (var setup = env.NewContext())
         {
             setup.KhuyenMais.Add(new KhuyenMai
             {
                 tenKM = "Mã chiến dịch", phanTramGiam = 10, maGiamGia = "RACE10", trangThai = true,
-                ngayBatDau = DateTime.Today.AddDays(-30), ngayKetThuc = DateTime.Today.AddDays(30)
+                ngayBatDau = new DateTime(2026, 6, 1), ngayKetThuc = new DateTime(2026, 6, 30)
             });
             await setup.SaveChangesAsync();
         }
@@ -105,7 +106,7 @@ public class OrderRaceSqlServerTests
         {
             for (var round = 0; round < Rounds; round++)
             {
-                var customer = await env.AddCustomerAsync(birthday: new DateTime(1995, DateTime.UtcNow.AddHours(7).Month, 1));
+                var customer = await env.AddCustomerAsync(birthday: new DateTime(1995, 6, 1));
                 var p1 = await env.AddProductAsync(stock: 5);
                 var p2 = await env.AddProductAsync(stock: 5);
                 await env.AddToCartAsync(customer, p1);
@@ -113,8 +114,8 @@ public class OrderRaceSqlServerTests
 
                 // hai tab, mỗi tab đặt một sản phẩm khác nhau trong giỏ nhưng cùng mã dùng một lần
                 var results = await SqlServerRaceDb.RaceAsync(
-                    () => env.CheckoutAsync(customer, SqlServerRaceDb.Request([p1], code: code)),
-                    () => env.CheckoutAsync(customer, SqlServerRaceDb.Request([p2], code: code)));
+                    () => env.CheckoutAsync(customer, SqlServerRaceDb.Request([p1], code: code), time: clock),
+                    () => env.CheckoutAsync(customer, SqlServerRaceDb.Request([p2], code: code), time: clock));
 
                 Assert.Single(results, r => r.Order is not null);
                 Assert.IsType<InvalidOperationException>(Assert.Single(results, r => r.Order is null).Error);

@@ -43,7 +43,7 @@ public class ChatHandoffServiceTests
         string? saved = null;
         support.Setup(x => x.CustomerSendAsync(1, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Callback<int, string, CancellationToken>((_, text, _) => saved = text)
-            .ReturnsAsync(ServiceResult<SupportMessageDto>.Ok(new SupportMessageDto(1, 1, "Khách", true, "tin", DateTime.Now, null)));
+            .ReturnsAsync(ServiceResult<SupportMessageDto>.Ok(new SupportMessageDto(1, 1, "Khách", true, "tin", new DateTime(2026, 6, 15, 10, 0, 0), null)));
         var proxy = new Mock<IClientProxy>();
         proxy.Setup(x => x.SendCoreAsync(It.IsAny<string>(), It.IsAny<object?[]>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         var clients = new Mock<IHubClients>();

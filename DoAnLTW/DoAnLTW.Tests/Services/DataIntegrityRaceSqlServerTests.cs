@@ -160,7 +160,7 @@ public class DataIntegrityRaceSqlServerTests
                     await new PromotionService(ctx).AddAsync(new PromotionFormViewModel
                     {
                         TenKM = "KM", MaGiamGia = $"DUP{round}", PhanTramGiam = 10, TrangThai = true,
-                        NgayBatDau = DateTime.Today, NgayKetThuc = DateTime.Today.AddDays(5)
+                        NgayBatDau = new DateTime(2026, 6, 15), NgayKetThuc = new DateTime(2026, 6, 20)
                     });
                     return null;
                 }
@@ -193,15 +193,16 @@ public class DataIntegrityRaceSqlServerTests
                 var km = new KhuyenMai
                 {
                     tenKM = $"Sale {round}", phanTramGiam = 10, trangThai = true,
-                    ngayBatDau = DateTime.Today.AddDays(-1), ngayKetThuc = DateTime.Today.AddDays(5)
+                    ngayBatDau = new DateTime(2026, 6, 14), ngayKetThuc = new DateTime(2026, 6, 20)
                 };
                 setup.KhuyenMais.Add(km);
                 await setup.SaveChangesAsync();
                 maKm = km.maKM;
             }
 
+            var clock = new MutableClock(new DateTimeOffset(2026, 6, 15, 3, 0, 0, TimeSpan.Zero));
             var updateRace = await SqlServerRaceDb.RaceAsync<Exception?>(
-                async () => (await env.CheckoutAsync(c1, SqlServerRaceDb.Request([product]))).Error,
+                async () => (await env.CheckoutAsync(c1, SqlServerRaceDb.Request([product]), time: clock)).Error,
                 async () =>
                 {
                     await using var ctx = env.NewContext();
@@ -210,7 +211,7 @@ public class DataIntegrityRaceSqlServerTests
                         await new PromotionService(ctx).UpdateAsync(maKm, new PromotionFormViewModel
                         {
                             TenKM = $"Sale {round}", PhanTramGiam = 15, TrangThai = true,
-                            NgayBatDau = DateTime.Today.AddDays(-1), NgayKetThuc = DateTime.Today.AddDays(5),
+                            NgayBatDau = new DateTime(2026, 6, 14), NgayKetThuc = new DateTime(2026, 6, 20),
                             SelectedMaTui = [product]
                         });
                         return null;
@@ -220,7 +221,7 @@ public class DataIntegrityRaceSqlServerTests
             Assert.All(updateRace, err => Assert.Null(err));
 
             var deleteRace = await SqlServerRaceDb.RaceAsync<Exception?>(
-                async () => (await env.CheckoutAsync(c2, SqlServerRaceDb.Request([product]))).Error,
+                async () => (await env.CheckoutAsync(c2, SqlServerRaceDb.Request([product]), time: clock)).Error,
                 async () =>
                 {
                     await using var ctx = env.NewContext();
@@ -248,7 +249,7 @@ public class DataIntegrityRaceSqlServerTests
                 var km = new KhuyenMai
                 {
                     tenKM = $"Del {round}", phanTramGiam = 10, trangThai = true,
-                    ngayBatDau = DateTime.Today, ngayKetThuc = DateTime.Today.AddDays(5)
+                    ngayBatDau = new DateTime(2026, 6, 15), ngayKetThuc = new DateTime(2026, 6, 20)
                 };
                 setup.KhuyenMais.Add(km);
                 await setup.SaveChangesAsync();

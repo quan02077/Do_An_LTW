@@ -9,7 +9,7 @@ public interface IOrderTrackingService
     Task<OrderTrackingResultViewModel?> TrackOrderAsync(OrderTrackingSearchViewModel request, CancellationToken ct = default);
 }
 
-public class OrderTrackingService(DbContext_TuiXach db) : IOrderTrackingService
+public class OrderTrackingService(DbContext_TuiXach db, TimeProvider? timeProvider = null) : IOrderTrackingService
 {
     public async Task<OrderTrackingResultViewModel?> TrackOrderAsync(OrderTrackingSearchViewModel request, CancellationToken ct = default)
     {
@@ -57,6 +57,7 @@ public class OrderTrackingService(DbContext_TuiXach db) : IOrderTrackingService
             TrangThaiThanhToan = order.trangThaiThanhToan,
             TongTien = order.tongTien,
             GhiChu = order.ghiChu,
+            NowOverride = timeProvider is null ? null : VietnamTime.GetNow(timeProvider),
             ChiTietDonHangs = order.ChiTietDonHangs.Select(item => new OrderTrackingItemViewModel
             {
                 MaTui = item.maTui,

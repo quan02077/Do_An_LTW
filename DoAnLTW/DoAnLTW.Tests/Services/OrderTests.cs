@@ -224,20 +224,21 @@ public class OrderTests
     public void EWarranty_Calculation_ValidatesTwelveMonthsPeriod()
     {
         // Arrange
-        var orderDate = DateTime.Now.AddMonths(-3);
+        var now = new DateTime(2026, 6, 15, 10, 0, 0);
+        var orderDate = now.AddMonths(-3);
         var ngayHetHan = orderDate.AddMonths(12);
 
         // Act
-        var conHan = DateTime.Now <= ngayHetHan;
-        var soNgayConLai = (ngayHetHan - DateTime.Now).Days;
+        var conHan = now <= ngayHetHan;
+        var soNgayConLai = (ngayHetHan - now).Days;
 
         // Assert: Order placed 3 months ago still has approx 9 months left
         Assert.True(conHan);
         Assert.True(soNgayConLai > 250);
 
         // Expired order placed 14 months ago
-        var expiredOrderDate = DateTime.Now.AddMonths(-14);
+        var expiredOrderDate = now.AddMonths(-14);
         var expiredNgayHetHan = expiredOrderDate.AddMonths(12);
-        Assert.False(DateTime.Now <= expiredNgayHetHan);
+        Assert.False(now <= expiredNgayHetHan);
     }
 }
