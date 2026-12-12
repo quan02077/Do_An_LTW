@@ -1,6 +1,8 @@
 # API và kênh thời gian thực
 
-Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trường Development; tài liệu JSON tại `/swagger/v1/swagger.json`. Có thể bật riêng bằng cấu hình `Swagger:Enabled=true` (ví dụ biến môi trường `Swagger__Enabled=true`); production mặc định tắt. Swagger chỉ liệt kê endpoint `/api/`. Ảnh chụp Swagger UI chưa có trong repo: **NHÓM ĐIỀN** — chụp ảnh thật, lưu vào `Docs/img/` rồi thêm liên kết tại đây.
+Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trường Development; tài liệu JSON tại `/swagger/v1/swagger.json`. Có thể bật riêng bằng cấu hình `Swagger:Enabled=true` (ví dụ biến môi trường `Swagger__Enabled=true`); production mặc định tắt. Swagger chỉ liệt kê endpoint `/api/`. Ảnh chụp Swagger UI (chụp từ ứng dụng đang chạy):
+
+![Swagger UI](img/swagger-ui.png)
 
 | Method | Đường dẫn | Quyền | Tham số và phản hồi |
 | --- | --- | --- | --- |
