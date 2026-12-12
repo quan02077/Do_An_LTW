@@ -42,3 +42,8 @@ Lần chạy CLI trên không có Fail. Các kịch bản thủ công chưa có 
 | Mã ca | Trạng thái | Nguyên nhân | Người chịu trách nhiệm | Xử lý |
 | --- | --- | --- | --- | --- |
 | | | | | |
+# Kiểm tra thống kê và phân trang
+
+- `AdminStatsServiceTests`: dữ liệu rỗng, điều kiện doanh thu, biên 00:00, top bán chạy, ngưỡng tồn kho, CSV injection.
+- `CatalogPagingTests`: 30 sản phẩm đồng giá, ba trang không trùng hoặc mất bản ghi, clamp trang âm và quá lớn, giữ bộ lọc.
+- Kiểm tra thủ công: Admin xem 7/30/90 ngày và tải CSV; Catalog trang 2/999/abc và lọc thương hiệu; khách chưa đăng nhập vào Admin chuyển đến Login.

@@ -27,7 +27,7 @@
     <div class="wg-box">
         <div class="flex items-center justify-between gap10 flex-wrap">
             <div class="wg-filter flex-grow">
-                <h5>Danh sách Túi xách <span class="tb-count">@Model.SanPhams.Count</span></h5>
+                <h5>Danh sách Túi xách <span class="tb-count">@Model.TotalResults</span></h5>
                 <form method="get" asp-action="Index" class="d-flex gap-2 mt-10" style="max-width: 420px;">
                     <input type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="Tìm theo tên túi..." />
                     <button type="submit" class="tf-button style-1">Tìm</button>
@@ -123,4 +123,6 @@
             </div>
         </div>
     </div>
+    @{ var pager = new DoAnLTW.ViewModels.PagerViewModel(Model.Page, Model.TotalPages, Url.Action("Index", "Product", new { area = "Admin", keyword = Model.Keyword, page = "__PAGE__" }) ?? ""); }
+    <partial name="_Pager" model="pager" />
 </div>

@@ -142,4 +142,6 @@
             </div>
         </div>
     </div>
+    @{ var pager = new DoAnLTW.ViewModels.PagerViewModel(Model.Page, Model.TotalPages, Url.Action("Index", "AdminOrder", new { area = "Admin", keyword = Model.Keyword, trangThai = Model.SelectedTrangThai, page = "__PAGE__" }) ?? ""); }
+    <partial name="_Pager" model="pager" />
 </div>

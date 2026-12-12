@@ -39,3 +39,6 @@ Số đo cache lạnh bằng trình duyệt thật từ phiên trước, **khôn
 Dùng Chrome DevTools → Network, bật Disable cache cho lần cache lạnh; ghi rõ URL, thiết bị, mạng, thời điểm, TTFB, DOMContentLoaded và tải hoàn tất. Lặp lại với cache ấm, chụp ảnh màn hình cùng thông số. Khi phát triển, có thể bật `EnableSensitiveDataLogging` và log SQL **chỉ ở môi trường local**, tránh ghi dữ liệu nhạy cảm vào log công khai.
 
 <!-- TODO: nhóm chụp màn hình DevTools và lưu tại docs/img/performance-*.png, rồi thay chú thích bằng liên kết ảnh thật. -->
+# Đo phân trang tại máy phát triển (12/12/2026)
+
+Catalog trả tối đa 12 sản phẩm mỗi trang, Admin trả 15 dòng mỗi trang. Với 15 sản phẩm trong LocalDB, trang Catalog đầu trả khoảng 67 KB HTML; trang cuối trả khoảng 34 KB. Sau khởi động, `GET /Catalog?page=999` mất 36 ms, `?page=abc` 65 ms, `?sort=price-asc&brand=Chanel&page=2` 50 ms (Invoke-WebRequest, localhost). Lần tải đầu mất 1839 ms do khởi động ban đầu. Chưa có số đo trước thay đổi trên cùng dữ liệu.

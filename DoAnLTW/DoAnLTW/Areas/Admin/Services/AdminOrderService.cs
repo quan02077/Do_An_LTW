@@ -10,7 +10,7 @@ namespace DoAnLTW.Areas.Admin.Services
 {
     public interface IAdminOrderService
     {
-        Task<AdminOrderIndexViewModel> GetAllAsync(string? keyword = null, string? trangThai = null, CancellationToken cancellationToken = default);
+        Task<AdminOrderIndexViewModel> GetAllAsync(string? keyword = null, string? trangThai = null, CancellationToken cancellationToken = default, int page = 1);
         Task<AdminOrderFormViewModel?> GetByIdAsync(int maDh, CancellationToken cancellationToken = default);
         Task<ServiceResult> UpdateStatusAsync(int maDh, string trangThaiMoi, CancellationToken cancellationToken = default);
         Task<ServiceResult> ConfirmPaymentAsync(int maDh, CancellationToken ct = default);
@@ -20,7 +20,7 @@ namespace DoAnLTW.Areas.Admin.Services
         TimeProvider? timeProvider = null) : IAdminOrderService
     {
         // 1. lay danh sach tat ca don hang co loc va tim kiem
-        public async Task<AdminOrderIndexViewModel> GetAllAsync(string? keyword = null, string? trangThai = null, CancellationToken cancellationToken = default)
+        public async Task<AdminOrderIndexViewModel> GetAllAsync(string? keyword = null, string? trangThai = null, CancellationToken cancellationToken = default, int page = 1)
         {
             keyword = SearchText.Clean(keyword);   // từ khóa quá dài từng làm trang trả lỗi 500
             var query = db.DonHangs
@@ -40,7 +40,8 @@ namespace DoAnLTW.Areas.Admin.Services
                 query = query.Where(d =>
                     (maDhTim != null && d.maDH == maDhTim) ||
                     (d.KhachHang != null && d.KhachHang.hoTen.ToLower().Contains(kw)) ||
-                    (d.KhachHang != null && d.KhachHang.sdt != null && d.KhachHang.sdt.Contains(kw)));
+                    (d.KhachHang != null && d.KhachHang.sdt != null && d.KhachHang.sdt.Contains(kw)) ||
+                    d.tenNguoiNhan.ToLower().Contains(kw));
             }
 
             // loc theo trang thai
@@ -50,9 +51,12 @@ namespace DoAnLTW.Areas.Admin.Services
             }
 
             // sap xep don moi nhat len dau (thêm maDH để thứ tự cố định khi trùng ngày đặt)
+            var total = await query.CountAsync(cancellationToken);
+            page = Math.Clamp(page, 1, Math.Max(1, (total + 14) / 15));
             var donHangs = await query
                 .OrderByDescending(d => d.ngayDat)
                 .ThenByDescending(d => d.maDH)
+                .Skip((page - 1) * 15).Take(15)
                 .Select(d => new AdminOrderViewModel
                 {
                     MaDH = d.maDH,
@@ -71,6 +75,8 @@ namespace DoAnLTW.Areas.Admin.Services
             return new AdminOrderIndexViewModel
             {
                 DonHangs = donHangs,
+                TotalResults = total,
+                Page = page,
                 Keyword = keyword,
                 SelectedTrangThai = trangThai,
                 TrangThaiOptions = OrderStatus.All.Select(s => new SelectListItem
