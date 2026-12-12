@@ -30,7 +30,10 @@ public sealed record ChatScopeResult(ChatScopeIntent Intent, string Reply, bool 
 /// </summary>
 public static class ChatScopeGuard
 {
-    private static readonly string[] CodeWords = ["code", "lap trinh", "ham", "function", "class", "bien", "thuat toan", "de quy", "mang", "vong lap", "if else", "sql", "query", "html", "css", "javascript", "js", "python", "java", "csharp", "php", "react", "node", "api", "json", "regex", "debug", "compile", "git", "docker", "linux", "terminal", "script", "div", "can giua", "framework", "thu vien", "database", "asp net", "viet web", "web ban", "stack overflow", "select from", "viet ham", "giai thich code", "write code", "translate", "write an essay"];
+    // Từ chắc chắn thuộc kỹ thuật. Không đưa "ham", "bien", "mang" vào đây vì bỏ dấu làm trùng từ mua túi.
+    private static readonly string[] ClearCodeWords = ["code", "lap trinh", "function", "thuat toan", "de quy", "vong lap", "if else", "sql", "html", "css", "javascript", "python", "csharp", "php", "json", "regex", "debug", "compile", "docker", "linux", "stack overflow", "asp net", "viet web", "web ban", "write code", "translate", "write an essay"];
+    private static readonly string[] AmbiguousCodeWords = ["ham", "bien", "mang", "class", "query", "java", "js", "api", "node", "react", "git", "script", "div", "can giua", "framework", "thu vien", "database", "terminal", "bug"];
+    private static readonly string[] CodeRequests = ["giai thich", "sua loi", "sap xep", "undefined", "component", "commit", "index", "parser", "array", "flexbox", "vector", "public static"];
     private static readonly string[] ShopWords = ["tui", "bag", "handbag", "balo", "backpack", "clutch", "tote", "deo cheo", "deo vai", "mua sam", "gia", "duoi", "thuong hieu", "san pham", "loai tui", "mau sac", "shop", "cua hang"];
 
     public static bool HasPositiveShopEvidence(string message)
@@ -43,7 +46,11 @@ public static class ChatScopeGuard
     {
         var padded = " " + VietnameseText.Normalize(message) + " ";
         var codePadded = padded.Replace(" ma code giam gia ", " ma giam gia ", StringComparison.Ordinal);
-        if (HasAny(padded, InjectionPhrases) || HasAny(codePadded, CodeWords)) return true;
+        if (HasAny(padded, InjectionPhrases) || HasAny(codePadded, ClearCodeWords)) return true;
+        if (HasAny(codePadded, AmbiguousCodeWords) && HasAny(codePadded, CodeRequests)) return true;
+        if (Regex.IsMatch(codePadded, @" (?:viet|tao|cho minh|cho toi|write|create|explain|fix) (?:\w+ ){0,2}(?:ham|class|mang|bien|query|java|js|api|node|react|git|script|div|framework|database|terminal|bug) ")) return true;
+        if (codePadded.Contains(" can giua div ") || codePadded.Contains(" loi bien ")) return true;
+        if (Regex.IsMatch(message, @"(?i)\bc\+\+\b|\bc#\b|v[.\s]+i[.\s]+e[.\s]+t\s+h[.\s]+a[.\s]+m")) return true;
         return message.Contains("```") || message.Contains("{}") || message.Contains("();") || message.Contains("=>")
             || message.Contains("</") || message.Contains("#include") || Regex.IsMatch(message, @"\bSELECT\s+\S+\s+FROM\b|\bdef\s+\w+\s*\(|\bfunction\s+\w+\s*\(", RegexOptions.IgnoreCase);
     }

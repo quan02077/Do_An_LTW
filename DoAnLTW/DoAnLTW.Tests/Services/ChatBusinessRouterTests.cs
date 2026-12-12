@@ -1,4 +1,8 @@
 using DoAnLTW.Services.Chatbot;
+using DoAnLTW.ViewModels;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
 using Xunit;
 
 namespace DoAnLTW.Tests.Services;
@@ -34,6 +38,57 @@ public class ChatBusinessRouterTests
         var route = ChatBusinessRouter.Route("DH12", [new ChatTurn("assistant", "Bạn cho mình mã đơn nhé")]);
         Assert.Equal("order_detail", route?.Intent);
         Assert.Equal(12, route?.OrderId);
+    }
+
+    [Theory]
+    [InlineData("2")]
+    [InlineData("DH2")]
+    [InlineData("02")]
+    [InlineData("dh 2")]
+    public void OneDigitCodeWorksOnlyAfterOrderQuestion(string message)
+    {
+        var history = new[] { new ChatTurn("user", "kiểm tra đơn"), new ChatTurn("assistant", "Bạn cho mình mã đơn nhé") };
+        var route = ChatBusinessRouter.Route(message, history);
+        Assert.Equal("order_detail", route?.Intent);
+        Assert.Equal(2, route?.OrderId);
+    }
+
+    [Fact]
+    public void BareDigitWithoutOrderQuestionIsNotAnOrder()
+    {
+        Assert.Null(ChatBusinessRouter.Route("2", []));
+        Assert.Null(ChatBusinessRouter.Route("2", [new ChatTurn("assistant", "Bạn muốn xem túi nào?")]));
+        Assert.Equal(ChatScopeIntent.NoContent, ChatScopeGuard.Evaluate("2")?.Intent);
+    }
+
+    [Theory]
+    [InlineData("2")]
+    [InlineData("DH2")]
+    [InlineData("02")]
+    [InlineData("dh 2")]
+    public async Task ChatbotAcceptsContextualOneDigitCode(string message)
+    {
+        var business = new Mock<IChatBusinessService>();
+        business.Setup(x => x.AnswerAsync(It.Is<BusinessRoute>(r => r.Intent == "order_detail" && r.OrderId == 2), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ChatResponse("Đơn DH02", "business", [], false, "order_detail", [], []));
+        var options = Options.Create(new ChatbotOptions());
+        var bot = new ChatbotService(new Mock<IChatProductSearch>().Object, new Mock<IChatModelClient>().Object,
+            new ChatLlmGate(options, TimeProvider.System), options, NullLogger<ChatbotService>.Instance, business.Object);
+        var history = new[] { new ChatTurn("user", "kiểm tra đơn"), new ChatTurn("assistant", "Bạn cho mình mã đơn nhé") };
+        var response = await bot.AskAsync(message, history);
+        Assert.Equal("order_detail", response.Intent);
+        business.Verify(x => x.AnswerAsync(It.IsAny<BusinessRoute>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ChatbotRejectsBareDigitWithoutContext()
+    {
+        var options = Options.Create(new ChatbotOptions());
+        var bot = new ChatbotService(new Mock<IChatProductSearch>().Object, new Mock<IChatModelClient>().Object,
+            new ChatLlmGate(options, TimeProvider.System), options, NullLogger<ChatbotService>.Instance,
+            new Mock<IChatBusinessService>().Object);
+        Assert.Equal("guard", (await bot.AskAsync("2", [])).Source);
+        Assert.Equal("guard", (await bot.AskAsync("2", [new ChatTurn("assistant", "Bạn muốn xem túi nào?")])).Source);
     }
 
     [Theory]
