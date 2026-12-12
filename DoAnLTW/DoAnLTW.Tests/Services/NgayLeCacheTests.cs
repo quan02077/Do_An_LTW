@@ -153,7 +153,7 @@ public class NgayLeCacheTests
         // Dữ liệu cũ trong DB vẫn nguyên vẹn
         using var verifyScope = sp.CreateScope();
         var reader = new VietnamHolidayService(verifyScope.ServiceProvider.GetRequiredService<DbContext_TuiXach>(), cache);
-        var holiday = Assert.Single(await reader.GetAsync(2026));
+        var holiday = Assert.Single(await reader.GetAsync(2026), x => x.Name == "Quốc khánh");
         Assert.Equal(new DateOnly(2026, 9, 2), holiday.Date);
         Assert.Equal("Quốc khánh", holiday.Name);
     }
@@ -179,16 +179,16 @@ public class NgayLeCacheTests
         {
             var reader = new VietnamHolidayService(readScope.ServiceProvider.GetRequiredService<DbContext_TuiXach>(), cache);
             var y2026 = await reader.GetAsync(2026);
-            Assert.Equal(2, y2026.Count);
+            Assert.Equal(11, y2026.Count);
             Assert.Equal(new DateOnly(2026, 1, 1), y2026[0].Date);
-            Assert.Equal(new DateOnly(2026, 9, 2), y2026[1].Date);
+            Assert.Contains(y2026, x => x.Date == new DateOnly(2026, 9, 2));
 
             var y2027 = await reader.GetAsync(2027);
-            Assert.Single(y2027);
+            Assert.Equal(10, y2027.Count);
             Assert.Equal(new DateOnly(2027, 1, 1), y2027[0].Date);
 
-            // Năm 2028 chưa có dữ liệu trong DB -> trả rỗng
-            Assert.Empty(await reader.GetAsync(2028));
+            // Năm 2028 chưa có dữ liệu trong DB -> chỉ còn ngày thương mại.
+            Assert.Equal(9, (await reader.GetAsync(2028)).Count);
         }
 
         // Khi tác vụ nền đồng bộ năm 2028 xong, cache RAM được xóa để lần đọc tiếp thấy dữ liệu mới ngay
@@ -205,7 +205,7 @@ public class NgayLeCacheTests
 
         using var afterScope = sp.CreateScope();
         var readerAfter = new VietnamHolidayService(afterScope.ServiceProvider.GetRequiredService<DbContext_TuiXach>(), cache);
-        Assert.Equal("Quốc khánh", Assert.Single(await readerAfter.GetAsync(2028)).Name);
+        Assert.Contains(await readerAfter.GetAsync(2028), x => x.Name == "Quốc khánh");
     }
 
     [Theory]

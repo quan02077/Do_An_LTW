@@ -29,28 +29,39 @@ public class VietnamHolidayService(DbContext_TuiXach db, IMemoryCache cache, ILo
             return cached;
 
         IReadOnlyList<VietnamHoliday> holidays;
+        var commercial = CommercialHolidays.ForYear(year);
         try
         {
-            holidays = await db.NgayLes
+            var stored = await db.NgayLes
             .AsNoTracking()
             .Where(x => x.Nam == year)
             .OrderBy(x => x.Ngay)
             .ThenBy(x => x.Ten)
             .Select(x => new VietnamHoliday(x.Ngay, x.Ten))
                 .ToArrayAsync(ct);
+            holidays = Merge(stored, commercial);
         }
         catch (Exception ex) when (ex is not OperationCanceledException && !ct.IsCancellationRequested)
         {
-            // Bảng cache có thể chưa được tạo khi ứng dụng vừa triển khai; ghi log và nhớ kết quả rỗng ngắn để không truy vấn lỗi ở mỗi request.
-            logger?.LogWarning(ex, "Không đọc được lịch ngày lễ năm {Year} từ CSDL, tạm dùng danh sách rỗng.", year);
-            IReadOnlyList<VietnamHoliday> empty = [];
-            cache.Set(key, empty, TimeSpan.FromSeconds(30));
-            return empty;
+            // Bảng cache có thể chưa được tạo; ngày tính tại chỗ vẫn dùng được và truy vấn lại DB sau 30 giây.
+            logger?.LogWarning(ex, "Không đọc được lịch ngày lễ năm {Year} từ CSDL, tạm dùng ngày lễ tính tại chỗ.", year);
+            cache.Set(key, commercial, TimeSpan.FromSeconds(30));
+            return commercial;
         }
 
         // Cache ngắn trong RAM để giảm truy vấn DB lặp lại; khi DB đang trống thì hết hạn sớm hơn để nhận dữ liệu mới đồng bộ.
-        var ttl = holidays.Count > 0 ? TimeSpan.FromMinutes(5) : TimeSpan.FromSeconds(30);
+        var ttl = holidays.Count > commercial.Count ? TimeSpan.FromMinutes(5) : TimeSpan.FromSeconds(30);
         cache.Set(key, holidays, ttl);
         return holidays;
+    }
+
+    private static IReadOnlyList<VietnamHoliday> Merge(IEnumerable<VietnamHoliday> stored,
+        IReadOnlyList<VietnamHoliday> commercial)
+    {
+        var result = stored.ToList();
+        var existing = result.Select(x => (x.Date, Key: BannerImageService.KeyFor(x.Name))).ToHashSet();
+        foreach (var holiday in commercial)
+            if (existing.Add((holiday.Date, BannerImageService.KeyFor(holiday.Name)))) result.Add(holiday);
+        return result.OrderBy(x => x.Date).ThenBy(x => x.Name, StringComparer.Ordinal).ToArray();
     }
 }

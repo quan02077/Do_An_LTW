@@ -100,8 +100,8 @@ public class EventPromotionTests
 
         using var scope = sp.CreateScope();
         var reader = new VietnamHolidayService(scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>(), cache);
-        Assert.Equal("Quốc khánh", Assert.Single(await reader.GetAsync(2026)).Name);
-        Assert.Single(await reader.GetAsync(2026));
+        Assert.Contains(await reader.GetAsync(2026), x => x.Date == new DateOnly(2026, 9, 2) && x.Name == "Quốc khánh");
+        Assert.Equal(10, (await reader.GetAsync(2026)).Count);
         Assert.Equal(1, requests);
     }
 
@@ -122,8 +122,8 @@ public class EventPromotionTests
 
         using var scope = sp.CreateScope();
         var reader = new VietnamHolidayService(scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>(), cache);
-        Assert.Empty(await reader.GetAsync(2026));
-        Assert.Empty(await reader.GetAsync(2026));
+        Assert.Equal(9, (await reader.GetAsync(2026)).Count);
+        Assert.Equal(9, (await reader.GetAsync(2026)).Count);
     }
 
     [Theory]

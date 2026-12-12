@@ -75,12 +75,12 @@ public class FlashSaleRegressionTests
     }
 
     [Fact]
-    public async Task HolidayReader_ReturnsEmptyWhenDatabaseFails()
+    public async Task HolidayReader_ReturnsCommercialDatesWhenDatabaseFails()
     {
         using var db = TestDbContextFactory.Create();
         await db.DisposeAsync();
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        Assert.Empty(await new VietnamHolidayService(db, cache).GetAsync(2026));
+        Assert.Equal(9, (await new VietnamHolidayService(db, cache).GetAsync(2026)).Count);
     }
 
     [Fact]
