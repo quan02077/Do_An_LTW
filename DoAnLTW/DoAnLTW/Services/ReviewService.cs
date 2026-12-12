@@ -34,13 +34,14 @@ public class ReviewService(DbContext_TuiXach db) : IReviewService
 
     public async Task<ReviewPage> GetPageAsync(int maTui, int page, int pageSize = 5, CancellationToken ct = default)
     {
-        page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 20);
         var query = db.DanhGias.AsNoTracking().Where(x => x.maTui == maTui);
         var count = await query.CountAsync(ct);
+        var totalPages = Math.Max(1, (count + pageSize - 1) / pageSize);
+        page = Math.Clamp(page, 1, totalPages);
         var rows = await query.Include(x => x.KhachHang).OrderByDescending(x => x.ngayTao).ThenByDescending(x => x.maDG)
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-        return new(rows.Select(x => new ReviewItem(x.maDG, x.maKH, ShortName(x.KhachHang?.hoTen), x.soSao, x.noiDung, x.ngayTao)).ToList(), page, Math.Max(1, (count + pageSize - 1) / pageSize));
+        return new(rows.Select(x => new ReviewItem(x.maDG, x.maKH, ShortName(x.KhachHang?.hoTen), x.soSao, x.noiDung, x.ngayTao)).ToList(), page, totalPages);
     }
 
     private static string ShortName(string? name)
@@ -69,9 +70,23 @@ public class ReviewService(DbContext_TuiXach db) : IReviewService
         }
         var clean = Regex.Replace(noiDung?.Trim() ?? "", "<[^>]*>", "").Trim();
         var review = await db.DanhGias.FirstOrDefaultAsync(x => x.maKH == maKH && x.maTui == maTui, ct);
-        if (review == null) db.DanhGias.Add(new DanhGia { maKH = maKH, maTui = maTui, soSao = soSao, noiDung = clean, ngayTao = VietnamTime.Now });
+        DanhGia? added = null;
+        if (review == null)
+        {
+            added = new DanhGia { maKH = maKH, maTui = maTui, soSao = soSao, noiDung = clean, ngayTao = VietnamTime.Now };
+            db.DanhGias.Add(added);
+        }
         else { review.soSao = soSao; review.noiDung = clean; }
-        await db.SaveChangesAsync(ct);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException) when (added != null)
+        {
+            db.Entry(added).State = EntityState.Detached;
+            var existing = await db.DanhGias.FirstOrDefaultAsync(x => x.maKH == maKH && x.maTui == maTui, ct);
+            if (existing == null) throw;
+            existing.soSao = soSao;
+            existing.noiDung = clean;
+            await db.SaveChangesAsync(ct);
+        }
         return ServiceResult.Ok();
     }
 

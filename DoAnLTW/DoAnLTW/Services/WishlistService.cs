@@ -19,13 +19,31 @@ public class WishlistService(DbContext_TuiXach db) : IWishlistService
     {
         if (!await db.TuiXachs.AnyAsync(x => x.maTui == maTui, ct)) return ServiceResult<WishlistToggle>.Fail("Sản phẩm không tồn tại.");
         var item = await db.YeuThichs.FindAsync([maKH, maTui], ct);
-        if (item == null) db.YeuThichs.Add(new YeuThich { maKH = maKH, maTui = maTui, ngayThem = VietnamTime.Now });
+        YeuThich? added = null;
+        if (item == null)
+        {
+            added = new YeuThich { maKH = maKH, maTui = maTui, ngayThem = VietnamTime.Now };
+            db.YeuThichs.Add(added);
+        }
         else db.YeuThichs.Remove(item);
-        await db.SaveChangesAsync(ct);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException) when (added != null)
+        {
+            db.Entry(added).State = EntityState.Detached;
+            if (!await db.YeuThichs.AsNoTracking().AnyAsync(x => x.maKH == maKH && x.maTui == maTui, ct)) throw;
+            return ServiceResult<WishlistToggle>.Ok(new(true, await CountAsync(maKH, ct)));
+        }
+        catch (DbUpdateConcurrencyException) when (item != null)
+        {
+            db.Entry(item).State = EntityState.Detached;
+            if (await db.YeuThichs.AsNoTracking().AnyAsync(x => x.maKH == maKH && x.maTui == maTui, ct)) throw;
+            return ServiceResult<WishlistToggle>.Ok(new(false, await CountAsync(maKH, ct)));
+        }
         return ServiceResult<WishlistToggle>.Ok(new(item == null, await CountAsync(maKH, ct)));
     }
     public async Task<IReadOnlyList<YeuThich>> GetListAsync(int maKH, CancellationToken ct = default) =>
         await db.YeuThichs.AsNoTracking().Include(x => x.TuiXach).ThenInclude(x => x!.HinhAnhTuis)
+            .Include(x => x.TuiXach).ThenInclude(x => x!.KhuyenMai)
             .Where(x => x.maKH == maKH).OrderByDescending(x => x.ngayThem).ToListAsync(ct);
     public Task<bool> IsFavoriteAsync(int maKH, int maTui, CancellationToken ct = default) =>
         db.YeuThichs.AnyAsync(x => x.maKH == maKH && x.maTui == maTui, ct);
