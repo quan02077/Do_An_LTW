@@ -26,6 +26,47 @@ public class CartOrderServiceTests
     };
 
     [Fact]
+    public async Task Checkout_QuantityAboveCurrentStock_IsRejected()
+    {
+        var (db, cart, orders) = Create();
+        using (db)
+        {
+            await cart.AddAsync(1, new() { MaTui = 1, SoLuong = 4 });
+            (await db.TuiXachs.FindAsync(1))!.soLuong = 3;
+            await db.SaveChangesAsync();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => orders.CheckoutAsync(1, Request(1)));
+            Assert.Empty(db.DonHangs);
+            Assert.Equal(3, (await db.TuiXachs.FindAsync(1))!.soLuong);
+        }
+    }
+
+    [Fact]
+    public async Task Checkout_Success_DeductsExactQuantity()
+    {
+        var (db, cart, orders) = Create();
+        using (db)
+        {
+            await cart.AddAsync(1, new() { MaTui = 1, SoLuong = 3 });
+            await orders.CheckoutAsync(1, Request(1));
+            Assert.Equal(2, (await db.TuiXachs.FindAsync(1))!.soLuong);
+            Assert.Single(db.DonHangs);
+        }
+    }
+
+    [Fact]
+    public async Task Cancel_Success_RestoresExactQuantity()
+    {
+        var (db, cart, orders) = Create();
+        using (db)
+        {
+            await cart.AddAsync(1, new() { MaTui = 1, SoLuong = 3 });
+            var order = await orders.CheckoutAsync(1, Request(1));
+            await orders.CancelAsync(1, order.MaDonHang);
+            Assert.Equal(5, (await db.TuiXachs.FindAsync(1))!.soLuong);
+        }
+    }
+
+    [Fact]
     public async Task Cart_AddUpdateRemove_ChangesOnlyRequestedItem()
     {
         var (db, cart, _) = Create(); using (db)

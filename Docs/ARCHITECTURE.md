@@ -162,3 +162,9 @@ LLM chỉ nhận tiêu chí sản phẩm do `ChatProductSearch` phân tích và 
 ## Đánh giá và yêu thích
 
 `DanhGia` liên kết `KhachHang` và `TuiXach`, khóa `maDG`, chỉ mục duy nhất `(maKH, maTui)` và chỉ mục `maTui`. `YeuThich` liên kết cùng hai bảng, khóa chính ghép `(maKH, maTui)`. `ReviewService` kiểm tra lịch sử đơn Hoàn tất; `WishlistService` luôn lọc theo mã khách do `ICurrentCustomerService` xác định. Migration `AddReviewsAndWishlist` chỉ tạo hai bảng mới. DbInitializer nạp ba đơn Hoàn tất đã thanh toán và sáu đánh giá mẫu một lần, nhận diện bằng ghi chú `SEED-DEMO-REVIEW`; đơn demo không làm thay đổi tồn kho.
+
+# Thống kê và phân trang quản trị
+
+`AdminStatsService` đọc đơn hàng, chi tiết và sản phẩm bằng `AsNoTracking`, rồi tổng hợp doanh thu của đơn hoàn tất và đã xác nhận thanh toán chuyển khoản. `HomeController` kế thừa `AdminBaseController`, bảo vệ dashboard và CSV cho Admin/Staff. CSV thêm dấu nháy đơn vào ô bắt đầu bằng ký tự công thức.
+
+Catalog dùng `CountAsync` rồi `Skip/Take` sau thứ tự ổn định (`maTui` làm khóa phụ). Đơn hàng và sản phẩm quản trị cũng phân trang ở DB. `_Pager` dùng chung cho ba màn hình.

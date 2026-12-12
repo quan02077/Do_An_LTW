@@ -9,9 +9,9 @@ namespace DoAnLTW.Areas.Admin.Controllers
     {
         // 1. Danh sách đơn hàng
         // GET: /Admin/AdminOrder?keyword=...&trangThai=...
-        public async Task<IActionResult> Index(string? keyword, string? trangThai, CancellationToken cancellationToken)
+        public async Task<IActionResult> Index(string? keyword, string? trangThai, CancellationToken cancellationToken, int page = 1)
         {
-            var model = await orderService.GetAllAsync(keyword, trangThai, cancellationToken);
+            var model = await orderService.GetAllAsync(keyword, trangThai, cancellationToken, page);
             return View(model);
         }
 

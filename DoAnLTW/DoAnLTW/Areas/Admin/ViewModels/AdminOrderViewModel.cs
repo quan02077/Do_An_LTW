@@ -9,6 +9,9 @@ namespace DoAnLTW.Areas.Admin.ViewModels
     public class AdminOrderIndexViewModel
     {
         public List<AdminOrderViewModel> DonHangs { get; set; } = new();
+        public int TotalResults { get; set; }
+        public int Page { get; set; } = 1;
+        public int TotalPages => Math.Max(1, (TotalResults + 14) / 15);
         public string? Keyword { get; set; }
         public string? SelectedTrangThai { get; set; }
         public List<SelectListItem> TrangThaiOptions { get; set; } = new();
