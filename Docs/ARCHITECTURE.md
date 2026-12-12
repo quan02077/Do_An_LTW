@@ -60,6 +60,7 @@ erDiagram
   YeuThich { int maKH PK int maTui PK datetime ngayThem }
   NgayLeCache { int Id PK int Nam }
   BannerAnhCache { string Hash PK string Khoa }
+  ApiCache { int Id PK string Khoa UK string Nguon datetime TaoLuc datetime HetHanLuc int KichThuoc }
 ```
 
 ## Luồng đặt hàng và thanh toán
@@ -162,6 +163,35 @@ Bot nghiệp vụ chỉ đọc; không gửi dữ liệu đơn cho nhà cung c�
 Phản hồi `/api/chat` có `source` (`llm`, `fallback`, `guard`, `business`), `intent`, `links`, `suggestions`, `offerStaff`; xem [API.md](API.md).
 
 LLM chỉ nhận tiêu chí sản phẩm do `ChatProductSearch` phân tích và dữ liệu sản phẩm giới hạn từ CSDL. Câu hỏi tự do và `history` từ trình duyệt không được đưa vào message gửi nhà cung cấp AI; câu hỗn hợp chỉ phục vụ phần túi và có lời nhắc cố định từ server. Thiết kế này giữ ranh giới ngay cả khi câu khách dùng ngôn ngữ hoặc cách viết chưa có trong bộ từ khóa chặn.
+
+## Lưu đệm API bên ngoài và vận hành ngoại tuyến (`ApiCache`)
+
+```mermaid
+flowchart LR
+  UI[Trình duyệt<br/>Chỉ gọi cùng origin] --> Static[wwwroot/lib & wwwroot/font<br/>Bootstrap, Icons, SweetAlert2, Leaflet, SignalR, model-viewer, Google/Inter woff2]
+  UI --> QR[/Orders/PaymentQr/maDH<br/>VietQrService + QRCoder/]
+  UI --> Geo[/api/geo/tile & /api/geo/reverse<br/>GeoController + GeoProxyService/]
+  UI --> Chat[/api/chat<br/>ChatbotService/]
+  QR --> Cache[ApiCacheService<br/>Single-flight + Stale-while-error + Quota]
+  Geo --> Cache
+  Chat --> Cache
+  Cache --> DB[(Bảng ApiCache<br/>Unique Khoa)]
+  Geo -. Miss .-> OSM[OSM Tile / Nominatim<br/>Rate limit + User-Agent]
+  Chat -. Miss .-> LLM[Groq / OpenRouter]
+  BG[NgayLeSyncService / BannerImageSyncService] --> Legacy[(NgayLeCache / BannerAnhCache)]
+  BG -. Dọn định kỳ .-> Cache
+```
+
+| Dịch vụ / API bên ngoài | Nơi lưu | Chính sách hết hạn & dung lượng | Hành vi khi mất mạng / lỗi API |
+| --- | --- | --- | --- |
+| **Tallyfy** (Lịch ngày lễ VN) | Bảng `NgayLeCache` + `IMemoryCache` mỏng (`NgayLeSyncService`, đồng bộ 2026–2030) | Đồng bộ nền hằng ngày (năm hiện tại + kế tiếp); unique `(Ngay, Ten)` | Giữ nguyên dữ liệu trong `NgayLeCache` + `CommercialHolidays` tính tại chỗ; không gọi mạng khi mở trang |
+| **Pixabay** (Ảnh banner lễ) | Bảng `BannerAnhCache` (29 ảnh seed sẵn `Khoa` + cache theo `Hash`) + đĩa cục bộ | Vĩnh viễn trong DB; chỉ gọi Pixabay khi thiếu và có API key; `BannerImagesController` trả kèm ETag | Phục vụ ảnh seed/đã lưu từ DB; nếu thiếu dùng ảnh `mac-dinh` hoặc `/images/holiday-banner-fallback.png` |
+| **VietQR** (QR chuyển khoản) | Tự sinh EMVCo NAPAS 247 (CRC16-CCITT) ở server bằng `QRCoder`, lưu PNG vào bảng `ApiCache` (`Nguon = vietqr`) | TTL 7 ngày, khóa gồm `maDH` + hash(BIN, STK, số tiền, nội dung), quota nguồn 16 MB; `Cache-Control: private` | **Hoàn toàn offline** (không gọi `img.vietqr.io`); lỗi render thì hiện fallback hướng dẫn chuyển khoản thủ công |
+| **OpenStreetMap Tile** (Ảnh nền bản đồ) | Proxy tải theo nhu cầu `/api/geo/tile/{z}/{x}/{y}.png` → bảng `ApiCache` (`Nguon = osm-tile`) | TTL 14 ngày, mỗi mục ≤ 512 KB, tổng nguồn ≤ 64 MB (dọn hết hạn/LRU), rate limit 120 req/phút, `Cache-Control: public, max-age=86400` + ETag | Phục vụ tile đã lưu (kể cả bản stale); tile chưa lưu trả `204 No Content`, giao diện thông báo nhẹ và vẫn cho nhập địa chỉ tay |
+| **Nominatim Reverse** (Tọa độ → địa chỉ) | Proxy `/api/geo/reverse` (`[Authorize]`, làm tròn 4 chữ số thập phân) → bảng `ApiCache` (`Nguon = nominatim`) | TTL 30 ngày, tổng nguồn ≤ 16 MB, cổng toàn cục ≤ 1 req/giây (`NominatimRateGate`), rate limit 20 req/phút/người dùng | Trả bản đã lưu (kể cả stale) nếu có; chưa có trả `503` kèm thông báo thân thiện để nhập địa chỉ tay, không chặn đặt hàng |
+| **LLM (Groq / OpenRouter)** (Tư vấn túi) | Lưu câu tư vấn đã làm sạch & kiểm bám dữ liệu vào `ApiCache` (`Nguon = llm`) theo hash(tiêu chí cấu trúc + `MaTui`/giá/tồn kho) | TTL 20 phút, tổng nguồn ≤ 8 MB; tự vô hiệu khi giá/tồn kho/danh sách sản phẩm thay đổi; **không lưu văn bản tự do hay PII** | Trả bản đã lưu nếu trùng tiêu chí + trạng thái sản phẩm; nếu không tự chuyển `Fallback` gợi ý trực tiếp từ CSDL |
+| **Thư viện & phông CDN** (Bootstrap 5.3.3, Icons 1.11.3, SweetAlert2 11.14.5, model-viewer 3.5.0, Leaflet, SignalR, Josefin Sans, Oswald, Inter) | Tệp tĩnh cục bộ trong `wwwroot/lib/` và `wwwroot/font/` (có `asp-append-version="true"`) | Cache trình duyệt 1 năm khi có `?v=`, 30 ngày cho `/lib` | **Hoàn toàn offline**, 0 request ra ngoài origin |
+| **SMTP Email** (Xác nhận đơn / đặt lại mật khẩu) | Không lưu cache (là tác vụ gửi đi); xếp hàng bất đồng bộ qua `OrderEmailQueue` (`System.Threading.Channels`) | Gửi nền không chặn thao tác đặt hàng | Lỗi mạng được ghi log trong `OrderEmailQueue`, không làm lỗi luồng đặt hàng |
 
 ## Thành phần giao diện
 

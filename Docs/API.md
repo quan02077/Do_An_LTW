@@ -18,6 +18,8 @@ Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trư�
 | GET | `/api/banner-images/{khoa}` | Công khai | Trả bytes ảnh với Content-Type, ETag; 304 nếu If-None-Match khớp, 404 nếu thiếu |
 | POST | `/api/banner-images/{khoa}` | Admin, anti-forgery | Multipart `file` JPEG tối đa 6 MB, khóa slug chữ thường; thành công 204, sai đầu vào 400 |
 | DELETE | `/api/banner-images/{khoa}` | Admin, anti-forgery | Trả JSON `message` khi xóa; 404 nếu thiếu. Ảnh seed có thể nạp lại khi khởi động |
+| GET | `/api/geo/reverse?lat=&lon=` | Đăng nhập (`[Authorize]`), rate limit `geo-reverse` (20 lần/phút/người dùng) | Proxy Nominatim làm tròn tọa độ 4 chữ số thập phân, chỉ nhận tọa độ trong biên Việt Nam (`lat` 8–23,5; `lon` 102–110), cổng toàn cục ≤ 1 req/giây, lưu `ApiCache` 30 ngày. Trả 200 `{display_name, cached, stale}` kèm `X-Cache` (`MISS`/`HIT`/`STALE`); tham số sai/ngoài biên: 400; chưa đăng nhập: 401; quá hạn mức: 429; lỗi mạng và chưa có cache: 503 `{error}` |
+| GET | `/api/geo/tile/{z}/{x}/{y}.png` | Công khai, rate limit `geo-tile` (120 lần/phút) | Proxy tải lười ô bản đồ OSM (`z` nguyên trong `5..18`, `0 <= x,y < 2^z`), lưu `ApiCache` 14 ngày (quota nguồn 64 MB). Trả 200 `image/png` kèm `Cache-Control: public, max-age=86400`, `ETag`, `X-Cache`; `If-None-Match` khớp trả 304; tham số xấu trả 400; lỗi mạng/chưa có cache trả 204 |
 
 `BackOffice` là tập vai trò khai báo trong `Models/Roles.cs`. Cookie authentication trong `Program.cs` trả HTTP 401/403 cho đường dẫn `/api` và `/hubs`, thay vì chuyển hướng HTML.
 
@@ -38,3 +40,4 @@ Các API quản trị dạng MVC trong `Areas/Admin/Controllers/` và các actio
 - `POST /Wishlist/Toggle`: thay đổi yêu thích (`maTui`, anti-forgery), trả JSON `{ok, isFavorite, count}`; lỗi nghiệp vụ 400 `{ok:false, error}`.
 - `GET /Admin/Review?page=`, `POST /Admin/Review/Delete` (`id`, anti-forgery): Admin/Staff xem (20 dòng/trang) và xóa đánh giá.
 - `GET /Admin/Home?days=` (thống kê) và `GET /Admin/Home/RevenueCsv?from=&to=` (tải `doanh-thu.csv`, khoảng tối đa 366 ngày, sai khoảng: 400): Admin/Staff.
+- `GET /Orders/PaymentQr/{maDH}`: khách đăng nhập (`[Authorize]`, `[KhachHangOnly]`), chỉ chủ đơn chuyển khoản đang `Chờ duyệt` và `Chưa thanh toán` mới nhận được ảnh PNG mã VietQR chuẩn EMVCo NAPAS 247 do server tự sinh và lưu `ApiCache`, kèm `Cache-Control: private, max-age=300`. Đơn của khách khác (IDOR), đơn COD hoặc đơn đã hủy/đã xác nhận đều trả `404`.

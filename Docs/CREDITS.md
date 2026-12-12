@@ -11,12 +11,13 @@ Danh sách dựa trên file đang có trong repo và khai báo dependency. Giấ
 | Leaflet | `wwwroot/lib/leaflet`; thêm local theo commit `2434b32` |
 | SignalR client | `wwwroot/lib/signalr/signalr.min.js` |
 | Bootstrap Select, ApexCharts | `wwwroot/js/bootstrap-select.min.js`, `wwwroot/js/apexcharts/apexcharts.js`; nạp trong layout Admin |
-| Bootstrap 5.3.3 và Bootstrap Icons 1.11.3 (CDN) | `Views/Shared/_Layout_user.cshtml` nạp CSS từ jsDelivr (song song với bản `wwwroot/lib/bootstrap`) |
-| SweetAlert, SweetAlert2 | `wwwroot/js/sweetalert.min.js`; SweetAlert2 v11 nạp từ jsDelivr trong `_Layout_user.cshtml` và `_Layout_admin.cshtml` |
-| model-viewer 3.5.0 | CDN jsDelivr trong `Views/Shared/Components/FlashSaleBanner/Default.cshtml` |
-| Google Fonts Josefin Sans và Oswald | `Views/Shared/_Layout_user.cshtml` |
+| Bootstrap 5.3.3 (cục bộ) | `wwwroot/lib/bootstrap/css/bootstrap.min.css`, `wwwroot/lib/bootstrap/js/bootstrap.bundle.min.js`, `wwwroot/lib/bootstrap/LICENSE` (đã thay CDN trong `_Layout_user.cshtml`) |
+| Bootstrap Icons 1.11.3 (cục bộ) | `wwwroot/lib/bootstrap-icons/font/bootstrap-icons.min.css`, `fonts/bootstrap-icons.woff2/.woff`, `LICENSE` |
+| SweetAlert2 11.14.5 (cục bộ) | `wwwroot/lib/sweetalert2/sweetalert2.all.min.js`, `LICENSE` (dùng trong `_Layout_user.cshtml` và `_Layout_admin.cshtml`; `wwwroot/js/sweetalert.min.js` là bản cũ từ template Admin) |
+| `@google/model-viewer` 3.5.0 (cục bộ) | `wwwroot/lib/model-viewer/model-viewer.min.js`, `LICENSE` (nạp từ `Views/Shared/Components/FlashSaleBanner/Default.cshtml`) |
+| Google Fonts Josefin Sans, Oswald, Inter (cục bộ) | `wwwroot/font/google-fonts.css`, `wwwroot/font/google/*.woff2`, `wwwroot/font/fonts.css`, `wwwroot/font/inter/*.woff2` (subset `vietnamese`, `latin-ext`, `latin`) |
 
-Bản đồ dùng Leaflet với ô nền `tile.openstreetmap.org` và tra địa chỉ ngược qua `nominatim.openstreetmap.org` (`wwwroot/js/map.js`); dữ liệu © OpenStreetMap contributors.
+Bản đồ dùng Leaflet (`wwwroot/lib/leaflet`) với proxy nội bộ `/api/geo/tile/{z}/{x}/{y}.png` (lấy ô nền từ `tile.openstreetmap.org`) và `/api/geo/reverse` (tra địa chỉ ngược qua `nominatim.openstreetmap.org`), lưu đệm trong bảng `ApiCache` (`wwwroot/js/map.js`); dữ liệu © OpenStreetMap contributors.
 
 Các file có giấy phép nằm cạnh thư viện trong `wwwroot/lib` nếu được nhà cung cấp đóng gói. Phiên bản thư viện JS chưa đối chiếu đầy đủ với header/minified source.
 
@@ -30,6 +31,7 @@ Nguồn: `DoAnLTW/DoAnLTW.csproj`.
 | Microsoft.EntityFrameworkCore | 8.0.1 |
 | Microsoft.EntityFrameworkCore.SqlServer | 8.0.1 |
 | Microsoft.EntityFrameworkCore.Tools | 8.0.1 |
+| QRCoder | 1.6.0 (sinh mã PNG VietQR chuẩn EMVCo NAPAS 247 ở server) |
 | Swashbuckle.AspNetCore | 6.6.2 (Swagger UI cho `/api/`) |
 
 Gói test (`DoAnLTW.Tests.csproj`): xunit 2.9.3, Moq 4.21.0, Microsoft.EntityFrameworkCore.InMemory 8.0.1, Microsoft.AspNetCore.Mvc.Testing 8.0.11, Microsoft.NET.Test.Sdk 17.14.1, coverlet.collector 6.0.4.
@@ -40,12 +42,12 @@ Bảng dưới ghi giấy phép mà dự án gốc công bố công khai theo hi
 
 | Thành phần | Giấy phép công khai (cần xác minh) |
 |---|---|
-| Bootstrap, Bootstrap Icons, jQuery, jQuery Validation, SweetAlert2, ApexCharts, Bootstrap Select, SignalR client, Swashbuckle, MailKit, EF Core | MIT |
+| Bootstrap, Bootstrap Icons, jQuery, jQuery Validation, SweetAlert2, ApexCharts, Bootstrap Select, SignalR client, Swashbuckle, MailKit, EF Core, QRCoder | MIT |
 | Leaflet | BSD-2-Clause |
 | model-viewer | Apache-2.0 |
 | xunit, Microsoft.AspNetCore.Mvc.Testing | Apache-2.0 / MIT (cần xác minh từng gói) |
 | Moq | BSD-3-Clause |
-| Josefin Sans, Oswald (Google Fonts) | SIL Open Font License |
+| Josefin Sans, Oswald, Inter (Google Fonts, tự host `.woff2`) | SIL Open Font License 1.1 |
 | Dữ liệu và ô nền OpenStreetMap | ODbL; cần ghi công © OpenStreetMap contributors và tuân thủ chính sách dùng tile/Nominatim |
 | `SweetAlert` bản cũ (`sweetalert.min.js`), một số thư viện trong `wwwroot/js` | **Chưa xác minh** nguồn và phiên bản |
 
@@ -54,7 +56,8 @@ Bảng dưới ghi giấy phép mà dự án gốc công bố công khai theo hi
 | Dịch vụ | Cách dùng trong mã |
 |---|---|
 | Tallyfy | Lịch ngày lễ qua `NgayLeSyncService` và `VietnamHolidayService` |
-| VietQR | Ảnh QR từ `img.vietqr.io` trong `Views/Orders/Payment.cshtml` |
+| VietQR | Tự sinh payload EMVCo NAPAS 247 + ảnh PNG ở server (`Services/VietQrService.cs`, `/Orders/PaymentQr/{maDH}`), không còn gọi `img.vietqr.io` |
+| OpenStreetMap / Nominatim | Proxy phía server có lưu đệm `ApiCache`, rate limit và `User-Agent` định danh (`Controllers/GeoController.cs`, `Services/GeoProxyService.cs`) |
 | SMTP | Email xác nhận đơn và đặt lại mật khẩu qua `Services/EmailService.cs` |
 | Groq, OpenRouter | Chatbot qua `Services/Chatbot/`; chỉ dùng khi cấu hình khóa riêng |
 

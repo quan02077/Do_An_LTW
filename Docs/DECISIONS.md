@@ -50,6 +50,18 @@ Các mục dưới đây mô tả quyết định có dấu vết trong mã ho�
 - **Hệ quả:** Mọi phản hồi (trang HTML, chuyển hướng 302, file tĩnh, API) đều có lớp phòng vệ clickjacking/MIME-sniffing/referrer leak mà không làm hỏng SignalR, Checkout hay Swagger; muốn áp CSP sau này cần loại bỏ inline script hoặc gắn nonce.
 - **Nguồn:** `DoAnLTW/DoAnLTW/Program.cs`, `DoAnLTW/DoAnLTW.Tests/Controllers/HttpPagesTests.cs`.
 
+## 7. Lưu đệm API bên ngoài trong SQL Server (`ApiCache`) và proxy tải lười cho OSM/Nominatim
+
+- **Bối cảnh:** Trước đây trình duyệt gọi trực tiếp `img.vietqr.io`, `tile.openstreetmap.org`, `nominatim.openstreetmap.org` và tải thư viện/phông từ `cdn.jsdelivr.net`, `fonts.googleapis.com`, `fonts.gstatic.com`. Khi mất mạng hoặc CDN/API chậm, giao diện mất kiểu dáng/biểu tượng, bản đồ và mã QR không hiện; đồng thời gọi trực tiếp Nominatim/OSM từ nhiều trình duyệt khó kiểm soát tốc độ và chính sách nhà cung cấp.
+- **Quyết định:**
+  1. Thêm bảng `ApiCache` (`ApiCacheService`) dùng chung với cơ chế **single-flight theo khóa** (khóa `SemaphoreSlim` đếm tham chiếu trong tiến trình + chỉ mục duy nhất `IX_ApiCache_Khoa` bắt lỗi SQL 2601/2627 khi nhiều tiến trình cùng ghi), **stale-while-error** (ưu tiên trả bản cũ khi API ngoài lỗi), giới hạn kích thước mỗi mục (≤ 512 KB) và hạn mức dung lượng theo nguồn (dọn mục hết hạn rồi LRU theo `LanTruyCapCuoi`). Tác vụ dọn mục hết hạn ghép vào vòng lặp hằng ngày sẵn có của `NgayLeSyncService` bằng `ExecuteDeleteAsync` có điều kiện (an toàn nhiều instance, không tạo thêm timer nền).
+  2. **OSM Tile & Nominatim dùng proxy tải theo nhu cầu (lazy proxy), KHÔNG prefetch hàng loạt:** Chính sách sử dụng tile của OpenStreetMap và Nominatim nghiêm cấm cào dữ liệu/tải trước số lượng lớn, yêu cầu `User-Agent` định danh không chứa dữ liệu cá nhân, Nominatim tối đa 1 request/giây và bắt buộc giữ ghi công `© OpenStreetMap contributors`. Server kiểm chặt tham số (`z` trong `5..18`, `0 <= x,y < 2^z`, tọa độ trong khung Việt Nam, tuyệt đối không nhận URL/host từ client để chống SSRF), áp rate limit riêng (`geo-tile` 120/phút, `geo-reverse` 20/phút + `NominatimRateGate` toàn cục 1,1 giây/lượt) và giới hạn kho tile ≤ 64 MB.
+  3. **VietQR tự sinh ở server (EMVCo NAPAS 247 + CRC16-CCITT + `QRCoder`):** Loại bỏ hoàn toàn phụ thuộc `img.vietqr.io`; endpoint `/Orders/PaymentQr/{maDH}` yêu cầu `[Authorize]`, chỉ trả mã QR cho chủ đơn chuyển khoản còn hiệu lực (chống IDOR) kèm `Cache-Control: private` và lưu ảnh PNG vào `ApiCache`.
+  4. **LLM cache chỉ cho phần tư vấn an toàn (`ChatbotService`):** Chỉ tạo khóa từ hash tiêu chí cấu trúc do `ChatProductSearch` sinh + danh sách sản phẩm/giá/tồn kho (TTL 20 phút). Không lưu văn bản tự do của khách, mã đơn hay thông tin cá nhân; tự vô hiệu ngay khi giá hoặc tồn kho thay đổi.
+  5. **Thư viện & phông CDN chuyển hoàn toàn sang tệp cục bộ** (`wwwroot/lib/`, `wwwroot/font/`) để 0 request ra ngoài origin khi chạy trang.
+- **Hệ quả:** Ứng dụng hoạt động ổn định khi ngoại tuyến (các tài nguyên tĩnh, VietQR, ngày lễ, banner, tile/địa chỉ đã truy cập trước đều phục vụ từ local/DB), giảm độ trễ và tránh vi phạm chính sách OSM/Nominatim. Đổi lại dung lượng repo tăng thêm ~1,9 MB cho thư viện/phông cục bộ và DB tăng tối đa theo hạn mức cấu hình của `ApiCache`.
+- **Nguồn:** `Services/ApiCacheService.cs`, `Services/VietQrService.cs`, `Services/GeoProxyService.cs`, `Controllers/GeoController.cs`, `Controllers/OrdersController.cs`, `Services/Chatbot/ChatbotService.cs`.
+
 ## Bài học có chứng cứ
 
 - PR #52–#55 cho thấy workflow phụ thuộc khóa cần xử lý trường hợp thiếu khóa trước khi dựa vào nó; PR #55 chuyển cơ chế review sang Orca. Trạng thái bot hiện tại cần kiểm tra ngoài repo.
