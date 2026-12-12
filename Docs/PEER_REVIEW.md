@@ -2,7 +2,7 @@
 
 Thang 1–5: 1 = cần cải thiện nhiều, 2 = cần cải thiện, 3 = đạt yêu cầu, 4 = tốt, 5 = rất tốt. Mỗi người tự chấm và người đánh giá ghi nhận xét dựa trên việc cụ thể, ví dụ PR số, module, lỗi đã xử lý, kiểm thử hoặc hỗ trợ gộp nhánh. Không suy điểm từ số commit. Danh sách dưới đây suy từ Git và GitHub; **cần thành viên xác nhận danh tính và danh sách chính thức**.
 
-<!-- TODO: nhóm điền -->
+**NHÓM ĐIỀN:** mọi cột điểm và nhận xét dưới đây do từng thành viên tự điền và đánh giá lẫn nhau; không ghi thay. Cột đầu chỉ là danh tính suy đoán từ Git, thành viên cần xác nhận hoặc sửa tên và vai trò chính thức.
 
 | Thành viên / tài khoản suy đoán | Điểm tự đánh giá (1–5) | Dẫn chứng tự đánh giá | Điểm đồng đội (1–5) | Người đánh giá | Nhận xét cụ thể |
 |---|---|---|---|---|---|
@@ -23,3 +23,5 @@ Nguồn: `git log --all --format="%ae" --no-merges | Group-Object`. Đếm commi
 | `Quandztv` / `quam100506@gmail.co` | 4 | 0 | Email có đuôi `.co` như trong lịch sử Git; cần xác nhận |
 
 Không tính dòng thêm/xóa vì chưa đối chiếu được tác động của merge, file sinh và nội dung nhị phân. Số lượng commit/PR không đồng nghĩa mức đóng góp hay chất lượng công việc.
+
+Đối chiếu ngày 2026-12-13 trên nhánh tích hợp (`git log --no-merges --format=%an`, chỉ lịch sử của nhánh hiện tại, không gồm nhánh khác): `quoczai22` 103 + `Trịnh Hữu Kiến Quốc` 13, `quan02077` 14 + `Quan Nguyen` 23 + `quan` 2, `Quandztv` 4, `nguyhaonhien123-lab` 3 + `Kai` 1. Tên tác giả Git chưa được thành viên xác nhận là cùng một người; một phần commit của `quoczai22` có công cụ AI hỗ trợ (xem [CREDITS.md](CREDITS.md)).
