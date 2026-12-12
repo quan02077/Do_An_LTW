@@ -17,10 +17,10 @@ Nguồn: `git log --all --format="%ae" --no-merges | Group-Object`. Đếm commi
 
 | Tài khoản / email Git | Commit không merge | PR mở | Ghi chú |
 |---|---:|---:|---|
-| `quoczai22` / `kienquoctrinhfacebook@gmail.com` | 123 | 55 | Có commit merge với email trường, nên tổng commit theo người sẽ khác |
-| `quan02077` / `quan02077@gmail.com` | 39 | 9 |  |
-| `nguyhaonhien123-lab` / `nguyhaonhien123@gmail.com` | 4 | 1 |  |
-| `Quandztv` / `quam100506@gmail.co` | 4 | 0 | Email có đuôi `.co` như trong lịch sử Git; cần xác nhận |
+| `quoczai22` | 123 | 55 | Có commit merge dưới email khác, nên tổng commit theo người sẽ khác |
+| `quan02077` | 39 | 9 |  |
+| `nguyhaonhien123-lab` | 4 | 1 |  |
+| `Quandztv` | 4 | 0 | Cần xác nhận danh tính |
 
 Không tính dòng thêm/xóa vì chưa đối chiếu được tác động của merge, file sinh và nội dung nhị phân. Số lượng commit/PR không đồng nghĩa mức đóng góp hay chất lượng công việc.
 
