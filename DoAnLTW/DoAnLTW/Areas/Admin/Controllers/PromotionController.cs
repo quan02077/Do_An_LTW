@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DoAnLTW.Areas.Admin.Controllers
 {
-    public class PromotionController(IPromotionService promotionService, DoAnLTW.Services.IVietnamHolidayService holidays) : AdminBaseController
+    public class PromotionController(IPromotionService promotionService, DoAnLTW.Services.IVietnamHolidayService holidays, TimeProvider? timeProvider = null) : AdminBaseController
     {
         [HttpGet]
         public async Task<IActionResult> Holidays(int year, CancellationToken cancellationToken)
@@ -23,10 +23,11 @@ namespace DoAnLTW.Areas.Admin.Controllers
         // 2. Thêm mới khuyến mãi
         public async Task<IActionResult> Add(CancellationToken cancellationToken)
         {
+            var today = VietnamTime.GetNow(timeProvider).Date;
             var model = new PromotionFormViewModel
             {
-                NgayBatDau = DateTime.Today,
-                NgayKetThuc = DateTime.Today.AddMonths(1),
+                NgayBatDau = today,
+                NgayKetThuc = today.AddMonths(1),
                 TrangThai = true
             };
             await promotionService.PopulateProductOptionsAsync(model, cancellationToken);

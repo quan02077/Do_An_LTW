@@ -11,6 +11,23 @@ namespace DoAnLTW.Tests.Controllers;
 
 public class HttpPagesTests
 {
+    [Theory]
+    [InlineData("/", HttpStatusCode.OK)]
+    [InlineData("/Catalog", HttpStatusCode.OK)]
+    [InlineData("/Admin", HttpStatusCode.Redirect)]
+    [InlineData("/css/catalog.css", HttpStatusCode.OK)]
+    public async Task Security_headers_cover_pages_redirects_and_static_files(string path, HttpStatusCode expected)
+    {
+        using var factory = Factory("Testing");
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
+        using var response = await client.GetAsync(path);
+        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.Equal("SAMEORIGIN", response.Headers.GetValues("X-Frame-Options").Single());
+        Assert.Equal("strict-origin-when-cross-origin", response.Headers.GetValues("Referrer-Policy").Single());
+        Assert.Equal("camera=(), microphone=(), geolocation=(self)", response.Headers.GetValues("Permissions-Policy").Single());
+    }
+
     [Fact]
     public async Task Wishlist_requires_login()
     {

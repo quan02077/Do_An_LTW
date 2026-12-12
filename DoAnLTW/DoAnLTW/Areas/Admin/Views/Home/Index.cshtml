@@ -1,6 +1,8 @@
 @model DoAnLTW.ViewModels.AdminStatsViewModel
+@inject TimeProvider TimeProvider
 @{
     ViewData["Title"] = "Thống kê quản trị";
+    var today = VietnamTime.GetNow(TimeProvider).Date;
     var maxRevenue = Math.Max(1m, Model.DailyRevenue.Max(x => x.Revenue));
 }
 <div class="main-content-wrap">
@@ -17,7 +19,7 @@
                         }
                     </select>
                 </form>
-                <a asp-action="RevenueCsv" asp-route-from="@DateTime.Today.AddDays(1 - Model.Days).ToString("yyyy-MM-dd")" asp-route-to="@DateTime.Today.ToString("yyyy-MM-dd")" class="tf-button style-2">Tải CSV</a>
+                <a asp-action="RevenueCsv" asp-route-from="@today.AddDays(1 - Model.Days).ToString("yyyy-MM-dd")" asp-route-to="@today.ToString("yyyy-MM-dd")" class="tf-button style-2">Tải CSV</a>
             </div>
         </div>
     </div>
@@ -54,11 +56,11 @@
         </tbody></table></div>
     </div>
     <div class="row g-3">
-        <div class="col-12 col-xl-4"><div class="wg-box h-100"><h5>Top 5 sản phẩm bán chạy</h5>
+        <div class="col-12 col-xl-4"><div class="wg-box h-100"><h5>Top 5 sản phẩm được đặt nhiều</h5><p class="text-muted small mb-2">Tính trên đơn không hủy</p>
             @if (Model.TopProducts.Count == 0) { <p>Chưa có dữ liệu.</p> }
             @foreach (var item in Model.TopProducts) { <div class="d-flex justify-content-between"><span>@item.Name</span><strong>@item.Quantity</strong></div> }
         </div></div>
-        <div class="col-12 col-xl-4"><div class="wg-box h-100"><h5>Top 5 khách chi tiêu nhiều</h5>
+        <div class="col-12 col-xl-4"><div class="wg-box h-100"><h5>Top 5 khách chi tiêu nhiều</h5><p class="text-muted small mb-2">Tính trên đơn hoàn tất đã thanh toán</p>
             @if (Model.TopCustomers.Count == 0) { <p>Chưa có dữ liệu.</p> }
             @foreach (var item in Model.TopCustomers) { <div class="d-flex justify-content-between"><span>@item.Name</span><strong>@item.Spending.ToString("N0") ₫</strong></div> }
         </div></div>

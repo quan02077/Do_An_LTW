@@ -217,6 +217,20 @@ if (app.Environment.IsDevelopment())
 }
 
 // configure the http request pipeline.
+app.Use(async (context, next) =>
+{
+    // Gắn trước cả tệp tĩnh và chuyển hướng, giữ giá trị nếu middleware khác đã đặt.
+    context.Response.OnStarting(() =>
+    {
+        var headers = context.Response.Headers;
+        headers.TryAdd("X-Content-Type-Options", "nosniff");
+        headers.TryAdd("X-Frame-Options", "SAMEORIGIN");
+        headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+        headers.TryAdd("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
+        return Task.CompletedTask;
+    });
+    await next();
+});
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

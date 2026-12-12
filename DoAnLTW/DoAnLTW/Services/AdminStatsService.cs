@@ -15,52 +15,76 @@ public interface IAdminStatsService
 public class AdminStatsService(DbContext_TuiXach db, TimeProvider? timeProvider = null) : IAdminStatsService
 {
     private DateTime Now => VietnamTime.GetNow(timeProvider);
-    private static bool Eligible(Models.DonHang order) => order.trangThai == OrderStatus.HoanTat &&
-        (order.phuongThucThanhToan != PaymentMethod.ChuyenKhoan || order.trangThaiThanhToan == PaymentStatus.DaThanhToan);
 
     public async Task<AdminStatsViewModel> GetAsync(int days, CancellationToken ct = default)
     {
         days = days is 7 or 30 or 90 ? days : 30;
         var today = Now.Date;
+        var tomorrow = today.AddDays(1);
         var start = today.AddDays(1 - days);
         var monthStart = new DateTime(today.Year, today.Month, 1);
+        var nextMonthStart = monthStart.AddMonths(1);
         var yearStart = monthStart.AddMonths(-11);
-        var orders = await db.DonHangs.AsNoTracking()
-            .Select(d => new { d.maDH, d.maKH, d.ngayDat, d.trangThai, d.trangThaiThanhToan, d.phuongThucThanhToan, d.tongTien,
-                Customer = d.KhachHang != null ? d.KhachHang.hoTen : "Khách hàng" })
-            .ToListAsync(ct);
-        var products = await db.TuiXachs.AsNoTracking().Select(p => new { p.maTui, p.tenTui, p.soLuong }).ToListAsync(ct);
-        var details = await db.ChiTietDonHangs.AsNoTracking().Select(d => new { d.maDH, d.maTui, d.soLuong }).ToListAsync(ct);
+        var paidOrders = db.DonHangs.AsNoTracking().Where(d => d.trangThai == OrderStatus.HoanTat &&
+            (d.phuongThucThanhToan != PaymentMethod.ChuyenKhoan || d.trangThaiThanhToan == PaymentStatus.DaThanhToan));
+        var summary = await db.DonHangs.AsNoTracking().GroupBy(_ => 1).Select(g => new
+        {
+            Revenue = g.Sum(d => d.trangThai == OrderStatus.HoanTat &&
+                (d.phuongThucThanhToan != PaymentMethod.ChuyenKhoan || d.trangThaiThanhToan == PaymentStatus.DaThanhToan)
+                ? (decimal?)d.tongTien : 0m) ?? 0m,
+            Today = g.Sum(d => d.ngayDat >= today && d.ngayDat < tomorrow ? 1 : 0),
+            Month = g.Sum(d => d.ngayDat >= monthStart && d.ngayDat < nextMonthStart ? 1 : 0),
+            Pending = g.Sum(d => d.trangThai == OrderStatus.ChoDuyet ? 1 : 0),
+            Shipping = g.Sum(d => d.trangThai == OrderStatus.DangGiao ? 1 : 0),
+            Completed = g.Sum(d => d.trangThai == OrderStatus.HoanTat ? 1 : 0),
+            Cancelled = g.Sum(d => d.trangThai == OrderStatus.DaHuy ? 1 : 0)
+        }).FirstOrDefaultAsync(ct);
+        var stock = await db.TuiXachs.AsNoTracking().GroupBy(_ => 1).Select(g => new
+        {
+            Low = g.Sum(p => p.soLuong > 0 && p.soLuong <= 5 ? 1 : 0),
+            Empty = g.Sum(p => p.soLuong <= 0 ? 1 : 0)
+        }).FirstOrDefaultAsync(ct);
+        var daily = await paidOrders.Where(d => d.ngayDat >= start && d.ngayDat < tomorrow)
+            .GroupBy(d => d.ngayDat.Date)
+            .Select(g => new { Date = g.Key, Revenue = g.Sum(d => d.tongTien) }).ToListAsync(ct);
+        var monthly = await paidOrders.Where(d => d.ngayDat >= yearStart && d.ngayDat < nextMonthStart)
+            .GroupBy(d => new { d.ngayDat.Year, d.ngayDat.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Revenue = g.Sum(d => d.tongTien) }).ToListAsync(ct);
+        var lowStock = await db.TuiXachs.AsNoTracking().Where(p => p.soLuong > 0 && p.soLuong <= 5)
+            .OrderBy(p => p.soLuong).ThenBy(p => p.maTui).Take(10)
+            .Select(p => new { p.maTui, p.tenTui, p.soLuong }).ToListAsync(ct);
         var model = new AdminStatsViewModel
         {
             Days = days,
-            OrdersToday = orders.Count(d => d.ngayDat >= today && d.ngayDat < today.AddDays(1)),
-            OrdersThisMonth = orders.Count(d => d.ngayDat >= monthStart && d.ngayDat < monthStart.AddMonths(1)),
-            Pending = orders.Count(d => d.trangThai == OrderStatus.ChoDuyet),
-            Shipping = orders.Count(d => d.trangThai == OrderStatus.DangGiao),
-            Completed = orders.Count(d => d.trangThai == OrderStatus.HoanTat),
-            Cancelled = orders.Count(d => d.trangThai == OrderStatus.DaHuy),
+            TotalRevenue = summary?.Revenue ?? 0,
+            OrdersToday = summary?.Today ?? 0,
+            OrdersThisMonth = summary?.Month ?? 0,
+            Pending = summary?.Pending ?? 0,
+            Shipping = summary?.Shipping ?? 0,
+            Completed = summary?.Completed ?? 0,
+            Cancelled = summary?.Cancelled ?? 0,
             CustomerCount = await db.KhachHangs.AsNoTracking().CountAsync(ct),
-            LowStockCount = products.Count(p => p.soLuong > 0 && p.soLuong <= 5),
-            OutOfStockCount = products.Count(p => p.soLuong <= 0),
-            LowStockProducts = products.Where(p => p.soLuong > 0 && p.soLuong <= 5).OrderBy(p => p.soLuong)
-                .ThenBy(p => p.maTui).Take(10).Select(p => new LowStockProduct(p.maTui, p.tenTui, p.soLuong)).ToList()
+            LowStockCount = stock?.Low ?? 0,
+            OutOfStockCount = stock?.Empty ?? 0,
+            LowStockProducts = lowStock.Select(p => new LowStockProduct(p.maTui, p.tenTui, p.soLuong)).ToList()
         };
-        var paid = orders.Where(d => d.trangThai == OrderStatus.HoanTat &&
-            (d.phuongThucThanhToan != PaymentMethod.ChuyenKhoan || d.trangThaiThanhToan == PaymentStatus.DaThanhToan)).ToList();
-        model.TotalRevenue = paid.Sum(d => d.tongTien);
+        var dailyByDate = daily.ToDictionary(x => x.Date, x => x.Revenue);
         model.DailyRevenue = Enumerable.Range(0, days).Select(i => start.AddDays(i))
-            .Select(date => new RevenuePoint(date, paid.Where(d => d.ngayDat.Date == date).Sum(d => d.tongTien))).ToList();
+            .Select(date => new RevenuePoint(date, dailyByDate.GetValueOrDefault(date))).ToList();
+        var monthlyByDate = monthly.ToDictionary(x => (x.Year, x.Month), x => x.Revenue);
         model.MonthlyRevenue = Enumerable.Range(0, 12).Select(i => yearStart.AddMonths(i))
-            .Select(date => new RevenuePoint(date, paid.Where(d => d.ngayDat.Year == date.Year && d.ngayDat.Month == date.Month).Sum(d => d.tongTien))).ToList();
-        var validOrderIds = orders.Where(d => d.trangThai != OrderStatus.DaHuy).Select(d => d.maDH).ToHashSet();
-        var productNames = products.ToDictionary(p => p.maTui, p => p.tenTui);
-        model.TopProducts = details.Where(d => validOrderIds.Contains(d.maDH)).GroupBy(d => d.maTui)
-            .Select(g => new RankedProduct(g.Key, productNames.GetValueOrDefault(g.Key, "Sản phẩm"), g.Sum(d => d.soLuong)))
-            .OrderByDescending(p => p.Quantity).ThenBy(p => p.Id).Take(5).ToList();
-        model.TopCustomers = paid.GroupBy(d => new { d.maKH, d.Customer })
-            .Select(g => new RankedCustomer(g.Key.maKH, g.Key.Customer, g.Sum(d => d.tongTien)))
-            .OrderByDescending(c => c.Spending).ThenBy(c => c.Id).Take(5).ToList();
+            .Select(date => new RevenuePoint(date, monthlyByDate.GetValueOrDefault((date.Year, date.Month)))).ToList();
+        var topProducts = await db.ChiTietDonHangs.AsNoTracking()
+            .Where(d => d.DonHang != null && d.DonHang.trangThai != OrderStatus.DaHuy)
+            .GroupBy(d => new { d.maTui, Name = d.TuiXach != null && d.TuiXach.tenTui != null ? d.TuiXach.tenTui : "Sản phẩm" })
+            .Select(g => new { g.Key.maTui, g.Key.Name, Quantity = g.Sum(d => d.soLuong) })
+            .OrderByDescending(p => p.Quantity).ThenBy(p => p.maTui).Take(5).ToListAsync(ct);
+        model.TopProducts = topProducts.Select(p => new RankedProduct(p.maTui, p.Name, p.Quantity)).ToList();
+        var topCustomers = await paidOrders
+            .GroupBy(d => new { d.maKH, Name = d.KhachHang != null && d.KhachHang.hoTen != null ? d.KhachHang.hoTen : "Khách hàng" })
+            .Select(g => new { g.Key.maKH, g.Key.Name, Spending = g.Sum(d => d.tongTien) })
+            .OrderByDescending(c => c.Spending).ThenBy(c => c.maKH).Take(5).ToListAsync(ct);
+        model.TopCustomers = topCustomers.Select(c => new RankedCustomer(c.maKH, c.Name, c.Spending)).ToList();
         return model;
     }
 
@@ -73,9 +97,13 @@ public class AdminStatsService(DbContext_TuiXach db, TimeProvider? timeProvider 
             (d.phuongThucThanhToan != PaymentMethod.ChuyenKhoan || d.trangThaiThanhToan == PaymentStatus.DaThanhToan))
             .Select(d => new { d.maDH, d.ngayDat, d.tongTien, Name = d.KhachHang != null ? d.KhachHang.hoTen : "Khách hàng" })
             .OrderBy(d => d.ngayDat).ThenBy(d => d.maDH).ToListAsync(ct);
-        static string Cell(string value)
+        static string Cell(string? value)
         {
-            if (value.Length > 0 && "=+-@".Contains(value[0])) value = "'" + value;
+            value ??= "";
+            var trimmedSpaces = value.TrimStart(' ');
+            var trimmed = value.TrimStart();
+            if (trimmedSpaces.Length > 0 && "=+-@\t\r\n".Contains(trimmedSpaces[0]) ||
+                trimmed.Length > 0 && "=+-@".Contains(trimmed[0])) value = "'" + value;
             return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
         var csv = new StringBuilder("Mã đơn,Ngày đặt,Khách hàng,Doanh thu\r\n");
