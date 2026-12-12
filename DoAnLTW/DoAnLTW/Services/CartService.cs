@@ -32,7 +32,8 @@ public class CartService(DbContext_TuiXach db, IProductPricingService pricingSer
                 x.soLuong,
                 gia.DonGiaApDung,
                 gia.DonGiaApDung * x.soLuong,
-                x.TuiXach.HinhAnhTuis.OrderBy(a => a.thuTu).FirstOrDefault()?.tenHinhAnh);
+                x.TuiXach.HinhAnhTuis.OrderBy(a => a.thuTu).FirstOrDefault()?.tenHinhAnh,
+                x.TuiXach.soLuong);
         }).ToList();
         return new CartViewModel(items, items.Sum(x => x.SoLuong), items.Sum(x => x.ThanhTien));
     }

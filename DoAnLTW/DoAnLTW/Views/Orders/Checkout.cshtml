@@ -106,6 +106,12 @@
             @foreach (var item in Model.Cart.Items)
             {
                 <div class="summary-line"><span>@item.TenTui × @item.SoLuong</span><strong>@item.ThanhTien.ToString("N0") đ</strong></div>
+                @if (item.VuotTonKho)
+                {
+                    <p class="small text-danger mb-2" role="alert">
+                        «@item.TenTui» @(item.TonKho <= 0 ? "đã hết hàng" : $"chỉ còn {item.TonKho}"). Vui lòng giảm số lượng hoặc bỏ sản phẩm này trong giỏ hàng trước khi đặt.
+                    </p>
+                }
             }
             <hr />
             <p class="small text-secondary">Tổng tạm tính; mã giảm giá được kiểm tra và trừ khi đặt hàng.</p>

@@ -125,6 +125,7 @@ Cần .NET SDK 8 cho ứng dụng, .NET SDK 10 khi chạy test, SQL Server hoặ
 - `run.bat`: chạy bản local trên máy; có thể mở `DoAnLTW/DoAnLTW.sln` trong Visual Studio.
 - `chay-lan.bat`/`chay-lan.ps1`: khởi chạy cho thiết bị cùng LAN; đọc địa chỉ IP/cổng do script in ra. Máy và điện thoại cần cùng mạng, firewall phải cho phép kết nối.
 - CLI: `dotnet run --project DoAnLTW/DoAnLTW/DoAnLTW.csproj`.
+- Giữ hàng cho đơn chuyển khoản chưa báo: mặc định 30 phút rồi đơn tự hủy và hoàn kho. Đổi bằng biến môi trường `Orders__BankTransferHoldMinutes` (số phút; `0` tắt tự hủy), không cần sửa `appsettings.json`.
 
 ## Vai trò và tài khoản demo
 
@@ -171,7 +172,7 @@ Các thư mục HTML tĩnh giai đoạn đầu đã được dọn khỏi cây h
 - Chưa có số đo hiệu năng được xác minh trên host Somee; các số đo PR và phiên làm việc của nhóm đều ở môi trường local, xem [PERFORMANCE.md](Docs/PERFORMANCE.md).
 - Nguồn và giấy phép của `wwwroot/models/model.glb` chưa được tài liệu trong repo xác nhận; nhóm cần kiểm tra trước khi phân phối ngoài phạm vi đồ án.
 - VietQR là luồng xác nhận thủ công như nêu trên.
-- Bộ test tự động (`dotnet test DoAnLTW/DoAnLTW.sln`) chạy ngày 13/12/2026: 986 đạt, 0 lỗi, 1 bỏ qua (ca đồng thời cần SQL Server thật), tổng 987. Kịch bản thiết bị thật, SMTP và SQL Server thật cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md).
+- Bộ test tự động (`dotnet test DoAnLTW/DoAnLTW.sln`) chạy ngày 13/12/2026: 1029 đạt, 0 lỗi, 33 bỏ qua (các ca đua cần SQL Server thật), tổng 1062; đặt `BASAU_TEST_SQLSERVER_MASTER` thì cả 1062 đều đạt. Kịch bản thiết bị thật và SMTP cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md). Chiến lược xử lý đồng thời: [ARCHITECTURE.md](Docs/ARCHITECTURE.md).
 
 Tài liệu API tương tác mở tại `/swagger` trong Development; xem [API.md](Docs/API.md) để bật bằng cấu hình khi cần.
 

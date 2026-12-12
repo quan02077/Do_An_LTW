@@ -58,6 +58,10 @@
                                 <label class="form-check-label small text-secondary" for="select-@item.MaTui">Chọn mua</label>
                             </div>
                             <h2>@item.TenTui</h2>
+                        @if (item.VuotTonKho)
+                        {
+                            <p class="small text-danger mb-1" role="alert">@(item.TonKho <= 0 ? "Đã hết hàng." : $"Chỉ còn {item.TonKho} sản phẩm.") Vui lòng giảm số lượng.</p>
+                        }
                             <p class="price">@item.DonGia.ToString("N0") đ</p>
                         </div>
                         <form asp-action="Update" method="post" class="quantity-form">

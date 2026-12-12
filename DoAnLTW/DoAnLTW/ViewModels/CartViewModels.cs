@@ -17,8 +17,11 @@ public class UpdateCartItemViewModel
     public int SoLuong { get; set; }
 }
 
-public record CartItemViewModel(int MaTui, string TenTui, int SoLuong, decimal DonGia, decimal ThanhTien, string? Anh)
+public record CartItemViewModel(int MaTui, string TenTui, int SoLuong, decimal DonGia, decimal ThanhTien, string? Anh, int? TonKho = null)
 {
+    /// <summary>true khi số lượng trong giỏ vượt tồn kho thật lúc mở trang (đặt hàng sẽ bị từ chối).</summary>
+    public bool VuotTonKho => TonKho is { } stock && SoLuong > stock;
+
     public string MaHienThi => $"TX{MaTui:D2}";
 }
 
