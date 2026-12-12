@@ -11,7 +11,8 @@ namespace DoAnLTW.Controllers;
 public class OrdersController(
     ICartService cartService,
     IOrderService orderService,
-    ICurrentCustomerService currentCustomer) : Controller
+    ICurrentCustomerService currentCustomer,
+    IVietQrService? vietQrService = null) : Controller
 {
     [HttpGet]
     // GET: /Orders/Checkout?selected=1&selected=4 (danh sách sản phẩm khách tick chọn trong giỏ)
@@ -83,6 +84,24 @@ public class OrdersController(
         var model = await orderService.GetPaymentAsync(maKh, id, ct);
         if (model is null) return NotFound();
         return View(model);
+    }
+
+    [HttpGet("/Orders/PaymentQr/{maDH:int}")]
+    public async Task<IActionResult> PaymentQr(int maDH, CancellationToken ct)
+    {
+        if (vietQrService is null) return NotFound();
+
+        var maKh = await currentCustomer.GetRequiredCustomerIdAsync(ct);
+        var model = await orderService.GetPaymentAsync(maKh, maDH, ct);
+        if (model is null || !PaymentViewModel.SoTienHopLe(model.TongTien))
+            return NotFound();
+
+        var png = await vietQrService.GetPaymentQrPngAsync(model, ct);
+        if (png is null || png.Length == 0)
+            return NotFound();
+
+        Response.Headers.CacheControl = "private, max-age=300";
+        return File(png, "image/png");
     }
 
     [HttpPost]

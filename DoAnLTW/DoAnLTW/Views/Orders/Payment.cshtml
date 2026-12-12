@@ -8,14 +8,11 @@
     var bankId = Config["BankTransfer:BankId"]?.Trim();
     var stk = Config["BankTransfer:AccountNo"]?.Trim();
     var ten = Config["BankTransfer:AccountName"]?.Trim();
-    string? qrUrl = null;
-    if (!string.IsNullOrWhiteSpace(bankId) && !string.IsNullOrWhiteSpace(stk) &&
-        !string.IsNullOrWhiteSpace(ten) && PaymentViewModel.SoTienHopLe(Model.TongTien))
-    {
-        var amount = Model.TongTien.ToString("0", CultureInfo.InvariantCulture);
-        qrUrl = $"https://img.vietqr.io/image/{Uri.EscapeDataString(bankId)}-{Uri.EscapeDataString(stk)}-compact2.svg" +
-                $"?amount={amount}&addInfo={Uri.EscapeDataString(Model.NoiDung)}&accountName={Uri.EscapeDataString(ten)}";
-    }
+    var hasBankInfo = !string.IsNullOrWhiteSpace(bankId) && !string.IsNullOrWhiteSpace(stk) &&
+        !string.IsNullOrWhiteSpace(ten) && PaymentViewModel.SoTienHopLe(Model.TongTien);
+    var qrUrl = hasBankInfo
+        ? Url.Action("PaymentQr", "Orders", new { maDH = Model.MaDH })
+        : null;
 }
 
 <section class="shop-page">
@@ -32,7 +29,10 @@
     {
         <div class="row g-4 align-items-center">
             <div class="col-md-auto">
-                <img src="@qrUrl" alt="Mã VietQR cho đơn @Model.MaHienThi" width="270" class="img-fluid" />
+                <img id="vietqr-img" src="@qrUrl" alt="Mã VietQR cho đơn @Model.MaHienThi" width="270" class="img-fluid border p-2 bg-white" />
+                <p id="vietqr-fallback" class="alert alert-warning small mt-2 d-none">
+                    Không tải được hình mã QR. Bạn vẫn có thể chuyển khoản thủ công theo thông tin bên cạnh.
+                </p>
             </div>
             <div class="col-md">
                 <p>Mã ngân hàng: <strong>@bankId</strong></p>
@@ -58,6 +58,10 @@
 
 @section Scripts {
     <script>
+        document.getElementById('vietqr-img')?.addEventListener('error', function () {
+            this.classList.add('d-none');
+            document.getElementById('vietqr-fallback')?.classList.remove('d-none');
+        });
         document.querySelectorAll('[data-copy]').forEach(button => {
             button.addEventListener('click', async () => {
                 const result = document.getElementById('copy-result');
