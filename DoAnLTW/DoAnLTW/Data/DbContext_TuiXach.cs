@@ -26,6 +26,7 @@ namespace DoAnLTW.Data
         public DbSet<TinNhan> TinNhans { get; set; }
         public DbSet<NgayLe> NgayLes { get; set; }
         public DbSet<BannerAnh> BannerAnhCaches { get; set; }
+        public DbSet<ApiCacheEntry> ApiCaches { get; set; }
         public DbSet<DanhGia> DanhGias { get; set; }
         public DbSet<YeuThich> YeuThichs { get; set; }
 
@@ -154,6 +155,16 @@ namespace DoAnLTW.Data
                 .IsUnique();
             modelBuilder.Entity<NgayLe>()
                 .HasIndex(n => n.Nam);
+
+            modelBuilder.Entity<ApiCacheEntry>()
+                .ToTable("ApiCache");
+            modelBuilder.Entity<ApiCacheEntry>()
+                .HasIndex(a => a.Khoa)
+                .IsUnique();
+            modelBuilder.Entity<ApiCacheEntry>()
+                .HasIndex(a => new { a.Nguon, a.HetHanLuc });
+            modelBuilder.Entity<ApiCacheEntry>()
+                .HasIndex(a => new { a.Nguon, a.LanTruyCapCuoi });
         }
 
         // ràng buộc CHECK ở tầng CSDL: lớp bảo vệ cuối cùng, kể cả khi code C# có lỗi

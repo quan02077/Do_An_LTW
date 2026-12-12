@@ -16,7 +16,9 @@ public sealed class NgayLeSyncService(
     IServiceScopeFactory scopeFactory,
     IMemoryCache cache,
     TimeProvider timeProvider,
-    ILogger<NgayLeSyncService> logger) : BackgroundService
+    ILogger<NgayLeSyncService> logger,
+    IApiCacheService? apiCache = null,
+    Microsoft.Extensions.Options.IOptions<ApiCacheOptions>? apiCacheOptions = null) : BackgroundService
 {
     public const string HttpClientName = "TallyfyHolidays";
     public const string SourceName = "Tallyfy";
@@ -75,7 +77,10 @@ public sealed class NgayLeSyncService(
 
                 var afterSyncUtc = timeProvider.GetUtcNow();
                 if (shouldRunDailyRefresh)
+                {
                     nextDailyRefreshUtc = afterSyncUtc + SyncInterval;
+                    await TryCleanupApiCacheAsync(stoppingToken);
+                }
 
                 var remainingUntilDaily = nextDailyRefreshUtc - afterSyncUtc;
                 if (remainingUntilDaily < TimeSpan.Zero)
@@ -114,6 +119,26 @@ public sealed class NgayLeSyncService(
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
             // Ứng dụng đang tắt, dừng tác vụ nền gọn gàng.
+        }
+    }
+
+    private async Task TryCleanupApiCacheAsync(CancellationToken ct)
+    {
+        if (apiCache is null) return;
+        try
+        {
+            var grace = apiCacheOptions?.Value.BackgroundGracePeriod ?? TimeSpan.FromDays(7);
+            var removed = await apiCache.CleanupExpiredAsync(grace, ct);
+            if (removed > 0)
+                logger.LogInformation("Đã dọn {Count} mục hết hạn trong ApiCache.", removed);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Không dọn được mục hết hạn trong ApiCache; sẽ thử lại ở lượt sau.");
         }
     }
 
