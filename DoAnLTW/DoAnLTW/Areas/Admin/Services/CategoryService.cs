@@ -1,6 +1,7 @@
 using DoAnLTW.Data;
 using DoAnLTW.ViewModels;
 using DoAnLTW.Models;
+using DoAnLTW.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace DoAnLTW.Areas.Admin.Services
@@ -78,8 +79,7 @@ namespace DoAnLTW.Areas.Admin.Services
             if (await LoaiTuiNameExistsAsync(loaiTui.TenLoai, null, cancellationToken)) return false;
 
             db.LoaiTuis.Add(new LoaiTui { tenLoai = loaiTui.TenLoai.Trim() });
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
+            return await TrySaveUniqueAsync(cancellationToken);
         }
 
         public async Task<bool> AddThuongHieuAsync(BrandViewModel thuongHieu, CancellationToken cancellationToken = default)
@@ -87,8 +87,7 @@ namespace DoAnLTW.Areas.Admin.Services
             if (await ThuongHieuNameExistsAsync(thuongHieu.TenThuongHieu, null, cancellationToken)) return false;
 
             db.ThuongHieus.Add(new ThuongHieu { tenThuongHieu = thuongHieu.TenThuongHieu.Trim() });
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
+            return await TrySaveUniqueAsync(cancellationToken);
         }
 
         // 4. cập nhật
@@ -99,8 +98,7 @@ namespace DoAnLTW.Areas.Admin.Services
             if (await LoaiTuiNameExistsAsync(loaiTui.TenLoai, maLoai, cancellationToken)) return false;
 
             entity.tenLoai = loaiTui.TenLoai.Trim();
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
+            return await TrySaveUniqueAsync(cancellationToken);
         }
 
         public async Task<bool> UpdateThuongHieuAsync(int maThuongHieu, BrandViewModel thuongHieu, CancellationToken cancellationToken = default)
@@ -110,8 +108,7 @@ namespace DoAnLTW.Areas.Admin.Services
             if (await ThuongHieuNameExistsAsync(thuongHieu.TenThuongHieu, maThuongHieu, cancellationToken)) return false;
 
             entity.tenThuongHieu = thuongHieu.TenThuongHieu.Trim();
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
+            return await TrySaveUniqueAsync(cancellationToken);
         }
 
         public async Task<bool> LoaiTuiNameExistsAsync(string tenLoai, int? excludeId = null, CancellationToken cancellationToken = default)
@@ -126,31 +123,56 @@ namespace DoAnLTW.Areas.Admin.Services
             return await db.ThuongHieus.AnyAsync(x => x.tenThuongHieu.ToLower() == ten && (excludeId == null || x.maThuongHieu != excludeId), cancellationToken);
         }
 
-        // 5. xóa (kiểm tra an toàn khóa ngoại)
-        public async Task<bool> DeleteLoaiTuiAsync(int maLoai, CancellationToken cancellationToken = default)
+        // hai Admin thêm/sửa cùng một tên song song: chỉ số duy nhất ở CSDL chặn bản thứ hai -> trả false như "tên đã tồn tại".
+        private async Task<bool> TrySaveUniqueAsync(CancellationToken ct)
         {
-            var loaiTui = await db.LoaiTuis.FindAsync([maLoai], cancellationToken);
-            if (loaiTui == null) return false;
-
-            var coSanPham = await db.TuiXachs.AnyAsync(tx => tx.maLoai == maLoai, cancellationToken);
-            if (coSanPham) return false;
-
-            db.LoaiTuis.Remove(loaiTui);
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return true;
+            }
+            catch (DbUpdateException ex) when (ConcurrencyGuard.IsDuplicateKey(ex))
+            {
+                db.ChangeTracker.Clear();
+                return false;
+            }
         }
 
-        public async Task<bool> DeleteThuongHieuAsync(int maThuongHieu, CancellationToken cancellationToken = default)
+        // 5. xóa: kiểm tra "còn sản phẩm" và xóa nằm trong CÙNG một giao dịch Serializable (khóa khoảng trên chỉ số
+        // maLoai/maThuongHieu), nên Admin khác không thể chèn sản phẩm vào giữa; khóa ngoại Restrict là lưới an toàn cuối.
+        public Task<bool> DeleteLoaiTuiAsync(int maLoai, CancellationToken cancellationToken = default) =>
+            DeleteCategoryAsync(async () =>
+            {
+                var loaiTui = await db.LoaiTuis.FindAsync([maLoai], cancellationToken);
+                if (loaiTui == null) return false;
+                if (await db.TuiXachs.AnyAsync(tx => tx.maLoai == maLoai, cancellationToken)) return false;
+                db.LoaiTuis.Remove(loaiTui);
+                await db.SaveChangesAsync(cancellationToken);
+                return true;
+            });
+
+        public Task<bool> DeleteThuongHieuAsync(int maThuongHieu, CancellationToken cancellationToken = default) =>
+            DeleteCategoryAsync(async () =>
+            {
+                var thuongHieu = await db.ThuongHieus.FindAsync([maThuongHieu], cancellationToken);
+                if (thuongHieu == null) return false;
+                if (await db.TuiXachs.AnyAsync(tx => tx.maThuongHieu == maThuongHieu, cancellationToken)) return false;
+                db.ThuongHieus.Remove(thuongHieu);
+                await db.SaveChangesAsync(cancellationToken);
+                return true;
+            });
+
+        private async Task<bool> DeleteCategoryAsync(Func<Task<bool>> work)
         {
-            var thuongHieu = await db.ThuongHieus.FindAsync([maThuongHieu], cancellationToken);
-            if (thuongHieu == null) return false;
-
-            var coSanPham = await db.TuiXachs.AnyAsync(tx => tx.maThuongHieu == maThuongHieu, cancellationToken);
-            if (coSanPham) return false;
-
-            db.ThuongHieus.Remove(thuongHieu);
-            await db.SaveChangesAsync(cancellationToken);
-            return true;
+            try
+            {
+                return await ConcurrencyGuard.RunSerializableAsync(db, work, "Danh mục đang được cập nhật ở nơi khác, vui lòng thử lại.");
+            }
+            catch (DbUpdateException ex) when (ConcurrencyGuard.IsForeignKeyViolation(ex))
+            {
+                db.ChangeTracker.Clear();
+                return false;
+            }
         }
     }
 }

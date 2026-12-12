@@ -2,7 +2,7 @@ using DoAnLTW.Areas.Admin.ViewModels;
 using DoAnLTW.Data;
 using DoAnLTW.Constants;
 using DoAnLTW.Services;
-using System.Data;
+using DoAnLTW.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
@@ -134,75 +134,94 @@ namespace DoAnLTW.Areas.Admin.Services
 
         public async Task<ServiceResult> ConfirmPaymentAsync(int maDh, CancellationToken ct = default)
         {
-            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-            var order = await db.DonHangs.SingleOrDefaultAsync(d => d.maDH == maDh, ct);
-            if (order is null)
-                return ServiceResult.Fail("Không tìm thấy đơn hàng.");
-            if (order.phuongThucThanhToan != PaymentMethod.ChuyenKhoan)
-                return ServiceResult.Fail("Chỉ đối soát chuyển khoản cho đơn chuyển khoản.");
-            if (order.trangThai == OrderStatus.DaHuy)
-                return ServiceResult.Fail("Đơn đã hủy.");
-            if (order.trangThaiThanhToan == PaymentStatus.DaThanhToan)
-                return ServiceResult.Fail("Đơn đã được xác nhận thanh toán.");
+            try
+            {
+                return await ConcurrencyGuard.RunSerializableAsync(db, async () =>
+                {
+                    await ConcurrencyGuard.LockOrderAsync(db, maDh, ct);
+                    var order = await db.DonHangs.SingleOrDefaultAsync(d => d.maDH == maDh, ct);
+                    if (order is null)
+                        return ServiceResult.Fail("Không tìm thấy đơn hàng.");
+                    if (order.phuongThucThanhToan != PaymentMethod.ChuyenKhoan)
+                        return ServiceResult.Fail("Chỉ đối soát chuyển khoản cho đơn chuyển khoản.");
+                    if (order.trangThai == OrderStatus.DaHuy)
+                        return ServiceResult.Fail(order.ghiChu?.Contains(OrderMessages.AutoCancelNote) == true
+                            ? "Đơn đã tự hủy do quá hạn thanh toán và kho đã được hoàn lại nên không thể xác nhận đã nhận tiền. Nếu khách đã chuyển tiền, hãy hoàn tiền hoặc nhờ khách đặt lại đơn."
+                            : "Đơn đã hủy nên không thể xác nhận thanh toán.");
+                    if (order.trangThaiThanhToan == PaymentStatus.DaThanhToan)
+                        return ServiceResult.Fail("Đơn đã được xác nhận thanh toán.");
 
-            order.trangThaiThanhToan = PaymentStatus.DaThanhToan;
-            order.ngayThanhToan = VietnamTime.GetNow(timeProvider);
-            await db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-            return ServiceResult.Ok();
+                    order.trangThaiThanhToan = PaymentStatus.DaThanhToan;
+                    order.ngayThanhToan = VietnamTime.GetNow(timeProvider);
+                    await db.SaveChangesAsync(ct);
+                    return ServiceResult.Ok();
+                }, ConcurrencyMessages.OrderBusy, ct: ct);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return ServiceResult.Fail(ex.Message);
+            }
         }
 
         // 3. cap nhat trang thai don hang
         public async Task<ServiceResult> UpdateStatusAsync(int maDh, string trangThaiMoi, CancellationToken cancellationToken = default)
         {
-            // cùng mức cô lập với OrderService của khách hàng: tránh admin và khách cùng hủy một đơn
-            // rồi hoàn kho hai lần.
-            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-
-            var donHang = await db.DonHangs
-                .Include(d => d.ChiTietDonHangs)
-                    .ThenInclude(ct => ct.TuiXach)
-                .FirstOrDefaultAsync(d => d.maDH == maDh, cancellationToken);
-
-            if (donHang == null) return ServiceResult.Fail("Không tìm thấy đơn hàng.");
-
-            if (!OrderStatus.CanTransition(donHang.trangThai, trangThaiMoi))
+            DonHang? donHang = null;
+            string? trangThaiCu = null;
+            ServiceResult result;
+            try
             {
-                var next = OrderStatus.GetNextStatuses(donHang.trangThai);
-                return ServiceResult.Fail(next.Count == 0
-                    ? $"Đơn hàng đang ở trạng thái '{donHang.trangThai}' nên không thể thay đổi nữa."
-                    : $"Không thể chuyển từ '{donHang.trangThai}' sang '{trangThaiMoi}'. Chỉ được chuyển sang: {string.Join(", ", next)}.");
-            }
-
-            if (donHang.phuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
-                donHang.trangThaiThanhToan != PaymentStatus.DaThanhToan &&
-                (trangThaiMoi == OrderStatus.DangGiao || trangThaiMoi == OrderStatus.HoanTat))
-            {
-                return ServiceResult.Fail("Phải xác nhận đã nhận tiền chuyển khoản trước khi giao hoặc hoàn tất đơn.");
-            }
-
-            // chuyển sang 'Đã hủy' thì hoàn trả số lượng tồn kho
-            if (trangThaiMoi == OrderStatus.DaHuy)
-            {
-                foreach (var item in donHang.ChiTietDonHangs)
+                // cùng khóa đơn với OrderService của khách hàng: admin và khách (hoặc hai admin) cùng thao tác một đơn
+                // sẽ xếp hàng, người đến sau thấy trạng thái mới và nhận thông báo rõ ràng thay vì hoàn kho hai lần.
+                result = await ConcurrencyGuard.RunSerializableAsync(db, async () =>
                 {
-                    if (item.TuiXach != null)
+                    donHang = null;
+                    await ConcurrencyGuard.LockOrderAsync(db, maDh, cancellationToken);
+                    donHang = await db.DonHangs
+                        .Include(d => d.ChiTietDonHangs)
+                        .FirstOrDefaultAsync(d => d.maDH == maDh, cancellationToken);
+
+                    if (donHang == null) return ServiceResult.Fail("Không tìm thấy đơn hàng.");
+
+                    if (!OrderStatus.CanTransition(donHang.trangThai, trangThaiMoi))
                     {
-                        item.TuiXach.soLuong += item.soLuong;
+                        var next = OrderStatus.GetNextStatuses(donHang.trangThai);
+                        return ServiceResult.Fail(next.Count == 0
+                            ? $"Đơn hàng đã được cập nhật bởi người khác và đang ở trạng thái '{donHang.trangThai}' nên không thể thay đổi nữa. Vui lòng tải lại trang."
+                            : $"Không thể chuyển từ '{donHang.trangThai}' sang '{trangThaiMoi}'. Chỉ được chuyển sang: {string.Join(", ", next)}. Nếu đơn vừa được người khác cập nhật, vui lòng tải lại trang.");
                     }
-                }
+
+                    if (donHang.phuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
+                        donHang.trangThaiThanhToan != PaymentStatus.DaThanhToan &&
+                        (trangThaiMoi == OrderStatus.DangGiao || trangThaiMoi == OrderStatus.HoanTat))
+                    {
+                        return ServiceResult.Fail("Phải xác nhận đã nhận tiền chuyển khoản trước khi giao hoặc hoàn tất đơn.");
+                    }
+
+                    // chuyển sang 'Đã hủy' thì hoàn trả số lượng tồn kho
+                    if (trangThaiMoi == OrderStatus.DaHuy)
+                    {
+                        await StockRestorer.RestoreAsync(db, donHang.ChiTietDonHangs, cancellationToken);
+                    }
+
+                    trangThaiCu = donHang.trangThai;
+                    if (donHang.phuongThucThanhToan == PaymentMethod.COD && trangThaiMoi == OrderStatus.HoanTat &&
+                        donHang.trangThaiThanhToan != PaymentStatus.DaThanhToan)
+                    {
+                        donHang.trangThaiThanhToan = PaymentStatus.DaThanhToan;
+                        donHang.ngayThanhToan = VietnamTime.GetNow(timeProvider);
+                    }
+                    donHang.trangThai = trangThaiMoi;
+                    await db.SaveChangesAsync(cancellationToken);
+                    return ServiceResult.Ok();
+                }, ConcurrencyMessages.OrderBusy, ct: cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return ServiceResult.Fail(ex.Message);
             }
 
-            var trangThaiCu = donHang.trangThai;
-            if (donHang.phuongThucThanhToan == PaymentMethod.COD && trangThaiMoi == OrderStatus.HoanTat &&
-                donHang.trangThaiThanhToan != PaymentStatus.DaThanhToan)
-            {
-                donHang.trangThaiThanhToan = PaymentStatus.DaThanhToan;
-                donHang.ngayThanhToan = VietnamTime.GetNow(timeProvider);
-            }
-            donHang.trangThai = trangThaiMoi;
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+            if (!result.Success || donHang is null) return result;
 
             // gửi thông báo cho khách hàng sau khi đã commit trạng thái mới
             await notificationService.NotifyOrderStatusChangedAsync(new OrderNotification(

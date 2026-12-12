@@ -81,6 +81,7 @@ namespace DoAnLTW.Areas.Admin.Services
                     MoTa = p.moTa,
                     Badge = p.badge,
                     SoLuongGoc = p.soLuong,
+                    RowVersion = p.RowVersion == null ? null : Convert.ToBase64String(p.RowVersion),
                     HinhAnhHienTai = p.HinhAnhTuis.Where(i => i.laAnhChinh).Select(i => i.tenHinhAnh).FirstOrDefault()
                 })
                 .FirstOrDefaultAsync(cancellationToken);
@@ -119,6 +120,13 @@ namespace DoAnLTW.Areas.Admin.Services
                 db.TuiXachs.Add(p);
                 await db.SaveChangesAsync(cancellationToken);
             }
+            catch (DbUpdateException ex) when (ConcurrencyGuard.IsForeignKeyViolation(ex))
+            {
+                // loại túi/thương hiệu vừa bị Admin khác xóa: khóa ngoại từ chối thay vì để sản phẩm mồ côi.
+                DeleteUploadedImage(savedFile);
+                db.ChangeTracker.Clear();
+                return ServiceResult.Fail("Loại túi hoặc thương hiệu vừa bị xóa bởi người khác. Vui lòng chọn lại.", nameof(model.MaLoai));
+            }
             catch
             {
                 // ghi CSDL thất bại thì dọn file vừa lưu để không để rác trên ổ đĩa.
@@ -140,6 +148,16 @@ namespace DoAnLTW.Areas.Admin.Services
 
             var p = await db.TuiXachs.Include(x => x.HinhAnhTuis).FirstOrDefaultAsync(x => x.maTui == maTui, cancellationToken);
             if (p == null) return ServiceResult.Fail("Không tìm thấy sản phẩm.");
+
+            // khóa lạc quan: dòng đã đổi kể từ lúc admin mở form (khách đặt/hủy đơn, người khác sửa) thì từ chối lưu.
+            if (TryDecodeRowVersion(model.RowVersion) is { } formVersion)
+            {
+                if (p.RowVersion is not null && !p.RowVersion.AsSpan().SequenceEqual(formVersion))
+                {
+                    return ServiceResult.Fail(ProductConflictMessage);
+                }
+                db.Entry(p).Property(x => x.RowVersion).OriginalValue = formVersion;
+            }
 
             // chống ghi đè tồn kho: giữa lúc admin mở form và bấm lưu, khách có thể đã đặt/hủy đơn làm tồn kho đổi.
             // - admin KHÔNG sửa ô tồn kho (giá trị gửi lên = giá trị lúc mở form): giữ nguyên tồn kho hiện tại trong CSDL.
@@ -187,6 +205,18 @@ namespace DoAnLTW.Areas.Admin.Services
             {
                 await db.SaveChangesAsync(cancellationToken);
             }
+            catch (DbUpdateException ex) when (ConcurrencyGuard.IsForeignKeyViolation(ex))
+            {
+                DeleteUploadedImage(savedFile);
+                db.ChangeTracker.Clear();
+                return ServiceResult.Fail("Loại túi hoặc thương hiệu vừa bị xóa bởi người khác. Vui lòng chọn lại.", nameof(model.MaLoai));
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // có đơn vừa đặt/hủy ngay giữa lúc đọc và lưu: không ghi đè, báo admin tải lại trang.
+                DeleteUploadedImage(savedFile);
+                return ServiceResult.Fail(ProductConflictMessage);
+            }
             catch
             {
                 DeleteUploadedImage(savedFile);
@@ -198,34 +228,67 @@ namespace DoAnLTW.Areas.Admin.Services
             return ServiceResult.Ok();
         }
 
+        internal const string ProductConflictMessage =
+            "Sản phẩm vừa được thay đổi bởi người khác (ví dụ có đơn vừa đặt), vui lòng tải lại trang rồi sửa lại.";
+
+        private static byte[]? TryDecodeRowVersion(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return null;
+            try { return Convert.FromBase64String(value); }
+            catch (FormatException) { return null; }
+        }
+
         // 5. xóa sản phẩm
         public async Task<ServiceResult> DeleteAsync(int maTui, CancellationToken cancellationToken = default)
         {
-            var p = await db.TuiXachs.Include(x => x.HinhAnhTuis).FirstOrDefaultAsync(x => x.maTui == maTui, cancellationToken);
-            if (p == null) return ServiceResult.Fail("Không tìm thấy sản phẩm.");
-
-            // chi tiết đơn hàng là chứng từ bán hàng: không được xóa, nên sản phẩm cũng không được xóa
-            // (nếu xóa sẽ vi phạm khóa ngoại ChiTietDonHang -> TuiXach).
-            if (await db.ChiTietDonHangs.AnyAsync(x => x.maTui == maTui, cancellationToken))
+            // kiểm tra "đã có đơn" và xóa nằm trong CÙNG một giao dịch Serializable (và khóa ghi dòng sản phẩm, cùng thứ tự khóa với
+            // đặt hàng): khách không thể đặt đơn chứa sản phẩm này giữa chừng. Khóa ngoại Restrict của chi tiết đơn là lưới an toàn cuối.
+            List<string> imageFiles = [];
+            ServiceResult result;
+            try
             {
-                return ServiceResult.Fail("Sản phẩm đã phát sinh đơn hàng, không thể xóa.");
+                result = await ConcurrencyGuard.RunSerializableAsync(db, async () =>
+                {
+                    await ConcurrencyGuard.LockProductsAsync(db, [maTui], cancellationToken);
+                    var p = await db.TuiXachs.Include(x => x.HinhAnhTuis).FirstOrDefaultAsync(x => x.maTui == maTui, cancellationToken);
+                    if (p == null) return ServiceResult.Fail("Không tìm thấy sản phẩm.");
+
+                    // chi tiết đơn hàng là chứng từ bán hàng: không được xóa, nên sản phẩm cũng không được xóa.
+                    if (await db.ChiTietDonHangs.AnyAsync(x => x.maTui == maTui, cancellationToken))
+                    {
+                        return ServiceResult.Fail("Sản phẩm đã phát sinh đơn hàng, không thể xóa.");
+                    }
+
+                    imageFiles = p.HinhAnhTuis.Select(i => i.tenHinhAnh).ToList();
+
+                    // giỏ hàng chỉ là dữ liệu tạm: gỡ sản phẩm khỏi mọi giỏ rồi mới xóa sản phẩm.
+                    var cartItems = await db.ChiTietGioHangs.Where(x => x.maTui == maTui).ToListAsync(cancellationToken);
+                    db.ChiTietGioHangs.RemoveRange(cartItems);
+                    db.HinhAnhTuis.RemoveRange(p.HinhAnhTuis);
+                    db.TuiXachs.Remove(p);
+                    await db.SaveChangesAsync(cancellationToken);
+                    return ServiceResult.Ok();
+                }, "Sản phẩm đang được cập nhật ở nơi khác, vui lòng thử lại.", ct: cancellationToken);
+            }
+            catch (DbUpdateException ex) when (ConcurrencyGuard.IsForeignKeyViolation(ex))
+            {
+                db.ChangeTracker.Clear();
+                return ServiceResult.Fail("Sản phẩm vừa phát sinh đơn hàng hoặc đang được sử dụng, không thể xóa.");
+            }
+            catch (InvalidOperationException ex) when (ex.InnerException is not null && ConcurrencyGuard.IsTransient(ex.InnerException))
+            {
+                return ServiceResult.Fail(ex.Message);
             }
 
-            var imageFiles = p.HinhAnhTuis.Select(i => i.tenHinhAnh).ToList();
-
-            // giỏ hàng chỉ là dữ liệu tạm: gỡ sản phẩm khỏi mọi giỏ rồi mới xóa sản phẩm.
-            var cartItems = await db.ChiTietGioHangs.Where(x => x.maTui == maTui).ToListAsync(cancellationToken);
-            db.ChiTietGioHangs.RemoveRange(cartItems);
-            db.HinhAnhTuis.RemoveRange(p.HinhAnhTuis);
-            db.TuiXachs.Remove(p);
-            await db.SaveChangesAsync(cancellationToken);
-
-            foreach (var file in imageFiles)
+            if (result.Success)
             {
-                DeleteUploadedImage(file);
+                foreach (var file in imageFiles)
+                {
+                    DeleteUploadedImage(file);
+                }
             }
 
-            return ServiceResult.Ok();
+            return result;
         }
 
         // 6. nap danh sach loai tui va thuong hieu cho form them / sua

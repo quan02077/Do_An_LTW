@@ -19,6 +19,8 @@ public interface IAccountService
 
 public class AccountService(DbContext_TuiXach db, IPasswordService passwordService, IEmailService emailService, IMemoryCache cache) : IAccountService
 {
+    private static readonly object ResetTokenLock = new();
+
     public async Task<TaiKhoan?> ValidateCredentialsAsync(string tenDangNhap, string matKhau, CancellationToken ct = default)
     {
         var account = await db.TaiKhoans.SingleOrDefaultAsync(x => x.tenDangNhap == tenDangNhap, ct);
@@ -42,6 +44,22 @@ public class AccountService(DbContext_TuiXach db, IPasswordService passwordServi
 
         // 3 bảng phải cùng thành công hoặc cùng thất bại -> transaction.
         // nếu có exception, await using sẽ dispose transaction và tự rollback.
+        try
+        {
+            return await CreateAccountAsync(request, tenDangNhap, email, ct);
+        }
+        catch (DbUpdateException ex) when (ConcurrencyGuard.IsDuplicateKey(ex))
+        {
+            // hai yêu cầu đăng ký song song cùng tên/email: chỉ số duy nhất ở CSDL chặn bản thứ hai (giao dịch đã rollback).
+            db.ChangeTracker.Clear();
+            return await db.TaiKhoans.AnyAsync(x => x.tenDangNhap == tenDangNhap, ct)
+                ? ServiceResult<TaiKhoan>.Fail("Tên đăng nhập này đã được sử dụng. Vui lòng chọn tên khác.", nameof(request.TenDangNhap))
+                : ServiceResult<TaiKhoan>.Fail("Địa chỉ email này đã được đăng ký. Vui lòng chọn email khác hoặc đăng nhập.", nameof(request.Email));
+        }
+    }
+
+    private async Task<ServiceResult<TaiKhoan>> CreateAccountAsync(RegisterViewModel request, string tenDangNhap, string email, CancellationToken ct)
+    {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         // vai trò luôn là khách hàng: tài khoản người bán chỉ được tạo bởi quản trị (seed/CSDL),
@@ -137,7 +155,15 @@ public class AccountService(DbContext_TuiXach db, IPasswordService passwordServi
         customer.diaChi = string.IsNullOrWhiteSpace(request.DiaChi) ? null : request.DiaChi.Trim();
         customer.ngaySinh ??= request.NgaySinh?.Date;
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ConcurrencyGuard.IsDuplicateKey(ex))
+        {
+            db.ChangeTracker.Clear();
+            return ServiceResult.Fail("Địa chỉ email này đã được sử dụng bởi một tài khoản khác.", nameof(request.Email));
+        }
         return ServiceResult.Ok();
     }
 
@@ -185,9 +211,17 @@ public class AccountService(DbContext_TuiXach db, IPasswordService passwordServi
 
     public async Task<ServiceResult> ResetPasswordWithTokenAsync(string token, string matKhauMoi, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(token) || !cache.TryGetValue($"{DoAnLTW.Constants.AppConstants.CacheKeys.PasswordResetPrefix}{token}", out int maTk))
+        // nhận token một cách nguyên tử: kiểm tra và xóa trong cùng một khóa, nên hai yêu cầu song song cùng token
+        // chỉ có đúng một yêu cầu lấy được (token chỉ dùng một lần).
+        int maTk;
+        var tokenKey = $"{DoAnLTW.Constants.AppConstants.CacheKeys.PasswordResetPrefix}{token}";
+        lock (ResetTokenLock)
         {
-            return ServiceResult.Fail("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (chỉ có hiệu lực trong 15 phút). Vui lòng yêu cầu lại.");
+            if (string.IsNullOrWhiteSpace(token) || !cache.TryGetValue(tokenKey, out maTk))
+            {
+                return ServiceResult.Fail("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (chỉ có hiệu lực trong 15 phút). Vui lòng yêu cầu lại.");
+            }
+            cache.Remove(tokenKey);
         }
 
         var account = await db.TaiKhoans.FindAsync([maTk], ct);
@@ -200,8 +234,6 @@ public class AccountService(DbContext_TuiXach db, IPasswordService passwordServi
         account.matKhau = passwordService.Hash(account, matKhauMoi);
         await db.SaveChangesAsync(ct);
 
-        // Xóa token khỏi cache để không dùng lại được nữa
-        cache.Remove($"pwd_reset_{token}");
         return ServiceResult.Ok();
     }
 }

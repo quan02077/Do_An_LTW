@@ -1,6 +1,7 @@
 ﻿using DoAnLTW.Areas.Admin.ViewModels;
 using DoAnLTW.Data;
 using DoAnLTW.Models;
+using DoAnLTW.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace DoAnLTW.Areas.Admin.Services
@@ -84,7 +85,7 @@ namespace DoAnLTW.Areas.Admin.Services
             }
 
             db.KhuyenMais.Add(promotion);
-            await db.SaveChangesAsync(cancellationToken);
+            await SaveAsync(cancellationToken);
             return selectedBags.Count;
         }
 
@@ -124,7 +125,7 @@ namespace DoAnLTW.Areas.Admin.Services
             }
 
             // một lần SaveChanges = một transaction: thông tin khuyến mãi và danh sách sản phẩm cùng thành công hoặc cùng thất bại
-            await db.SaveChangesAsync(cancellationToken);
+            await SaveAsync(cancellationToken);
             return selectedBags.Count;
         }
 
@@ -144,8 +145,28 @@ namespace DoAnLTW.Areas.Admin.Services
             }
 
             db.KhuyenMais.Remove(promotion);
-            await db.SaveChangesAsync(cancellationToken);
+            await SaveAsync(cancellationToken);
             return true;
+        }
+
+        // hai Admin cùng tạo một mã, hoặc gán sản phẩm đúng lúc khuyến mãi bị xóa: CSDL (chỉ số duy nhất, khóa ngoại) chặn bản
+        // thua cuộc, ta đổi thành thông báo thân thiện thay vì lỗi 500.
+        private async Task SaveAsync(CancellationToken ct)
+        {
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException ex) when (ConcurrencyGuard.IsDuplicateKey(ex))
+            {
+                db.ChangeTracker.Clear();
+                throw new InvalidOperationException("Mã giảm giá đã tồn tại.");
+            }
+            catch (DbUpdateException ex) when (ConcurrencyGuard.IsForeignKeyViolation(ex))
+            {
+                db.ChangeTracker.Clear();
+                throw new InvalidOperationException("Khuyến mãi hoặc sản phẩm vừa được thay đổi bởi người khác. Vui lòng tải lại trang rồi thử lại.");
+            }
         }
 
         // nạp danh sách túi xách cho checkbox; gọi lại mỗi khi hiển thị form (kể cả khi validate lỗi)

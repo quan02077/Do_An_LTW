@@ -12,7 +12,7 @@ public interface IChatBusinessService
 }
 
 public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService current, IOrderService orders,
-    ILogger<ChatBusinessService> logger, TimeProvider? timeProvider = null) : IChatBusinessService
+    ILogger<ChatBusinessService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null) : IChatBusinessService
 {
     private static ChatResponse Answer(string intent, string reply, bool staff = false, ChatLink[]? links = null, string[]? suggestions = null) =>
         new(reply, "business", [], staff, intent, links ?? [], suggestions ?? []);
@@ -42,7 +42,7 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
                 "promotions" => await Promotions(false, ct),
                 "discount_code" => await Promotions(true, ct),
                 "vip" => Answer("vip", $"Bạn {(await orders.IsVipAsync(maKh.Value, ct) ? "đã là" : "chưa là")} khách VIP. VIP được giảm 5% khi thanh toán; ưu đãi này không cộng dồn với mã giảm giá. Quyền VIP do quản trị viên cấp.", false, [Link("Xem sản phẩm", "/Catalog")]),
-                "payment" => Answer("payment", "Cửa hàng hỗ trợ COD và chuyển khoản VietQR. Với chuyển khoản, bạn quét mã VietQR rồi bấm 'Tôi đã chuyển khoản'; nhân viên xác nhận thủ công. Hiện chưa hỗ trợ Momo, VNPay, thẻ hoặc trả góp.", false, [History]),
+                "payment" => Answer("payment", "Cửa hàng hỗ trợ COD và chuyển khoản VietQR. Với chuyển khoản, bạn quét mã VietQR rồi bấm 'Tôi đã chuyển khoản'; nhân viên xác nhận thủ công. " + PendingPayment.Describe(PendingPayment.GetHoldMinutes(configuration)) + " Hiện chưa hỗ trợ Momo, VNPay, thẻ hoặc trả góp.", false, [History]),
                 "warranty" => await Warranty(maKh.Value, ct),
                 "shipping" => Answer("shipping", "Mình chưa có dữ liệu phí hoặc thời gian giao hàng chính xác. Nhân viên sẽ hỗ trợ bạn kiểm tra theo địa chỉ nhận hàng.", true),
                 "returns" => Answer("returns", $"{ShopInfo.ReturnsContact} {ShopInfo.Hotline}. Nhân viên sẽ tư vấn điều kiện đổi trả cụ thể cho bạn.", true),

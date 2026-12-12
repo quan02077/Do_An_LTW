@@ -174,7 +174,10 @@ public class OrderTests
         await db.SaveChangesAsync();
         var service = CreateOrderService(db);
 
-        Assert.Equal(new PaymentViewModel(123, 123000), await service.GetPaymentAsync(1, 123));
+        var payment = (await service.GetPaymentAsync(1, 123))!;
+        Assert.Equal(123, payment.MaDH);
+        Assert.Equal(123000m, payment.TongTien);
+        Assert.NotNull(payment.GiuHangDen);
         Assert.Equal("BASAU DH123", (await service.GetPaymentAsync(1, 123))!.NoiDung);
         Assert.Equal("BASAU DH07", (await service.GetPaymentAsync(1, 7))!.NoiDung);
         Assert.Null(await service.GetPaymentAsync(2, 7));

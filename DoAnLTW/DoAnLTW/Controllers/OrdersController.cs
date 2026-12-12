@@ -36,6 +36,10 @@ public class OrdersController(
 
         var form = await orderService.GetCheckoutDefaultsAsync(maKh, selectedCart.Items.Select(x => x.MaTui), ct);
         var isVip = await orderService.IsVipAsync(maKh, ct);
+        // khóa chống đặt trùng + giá khách đang thấy (để phát hiện giá đổi trước khi bấm Đặt hàng)
+        form.KhoaDatHang = Guid.NewGuid();
+        form.TongTamTinhDaXem = selectedCart.TongTien;
+        form.DaXemUuDaiVip = isVip;
         return View(new CheckoutPageViewModel(selectedCart, form, isVip));
     }
 
@@ -58,6 +62,14 @@ public class OrdersController(
 
             return RedirectToAction(nameof(History));
         }
+        catch (PriceChangedException ex)
+        {
+            // hiện lại trang với giá mới: khách xem số mới rồi bấm đặt lần nữa (giữ nguyên lựa chọn và khóa đặt hàng).
+            ModelState.AddModelError(string.Empty, ex.Message);
+            ModelState.Remove("Checkout.TongTamTinhDaXem");
+            ModelState.Remove("Checkout.DaXemUuDaiVip");
+            return await CheckoutViewAsync(maKh, request, ct, refreshSeenPrice: true);
+        }
         catch (InvalidOperationException ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
@@ -66,11 +78,17 @@ public class OrdersController(
     }
 
     // hiển thị lại trang thanh toán với đúng các sản phẩm đã chọn và dữ liệu khách vừa nhập
-    private async Task<IActionResult> CheckoutViewAsync(int maKh, CheckoutViewModel request, CancellationToken ct)
+    private async Task<IActionResult> CheckoutViewAsync(int maKh, CheckoutViewModel request, CancellationToken ct, bool refreshSeenPrice = false)
     {
         var cart = await cartService.GetAsync(maKh, ct);
         var isVip = await orderService.IsVipAsync(maKh, ct);
-        return View(nameof(Checkout), new CheckoutPageViewModel(cart.Only(request.SelectedMaTui), request, isVip));
+        var selected = cart.Only(request.SelectedMaTui);
+        if (refreshSeenPrice)
+        {
+            request.TongTamTinhDaXem = selected.TongTien;
+            request.DaXemUuDaiVip = isVip;
+        }
+        return View(nameof(Checkout), new CheckoutPageViewModel(selected, request, isVip));
     }
 
     [HttpGet]
