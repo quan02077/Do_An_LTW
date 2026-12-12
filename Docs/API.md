@@ -27,3 +27,11 @@ Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trư�
 | `/hubs/notifications` | Đăng nhập | Hub dùng để đăng ký nhóm thông báo theo vai trò/tài khoản khi kết nối; xem `NotificationHub.cs` |
 
 Các API quản trị dạng MVC trong `Areas/Admin/Controllers/` và các action HTML trong `Controllers/` dùng route MVC; không được mô tả như JSON API ở bảng trên.
+
+## Đánh giá và yêu thích
+
+- `POST /Wishlist/ReviewUpsert`: khách đăng nhập gửi hoặc sửa đánh giá (`maTui`, `soSao` 1–5, `noiDung` tối đa 1000 ký tự, anti-forgery). Chỉ đơn Hoàn tất chứa sản phẩm mới đủ điều kiện.
+- `POST /Wishlist/ReviewDelete`: khách xóa đánh giá của mình (`maDG`, `maTui`, anti-forgery).
+- `GET /Wishlist`: danh sách yêu thích, yêu cầu đăng nhập.
+- `POST /Wishlist/Toggle`: thay đổi yêu thích (`maTui`, anti-forgery), trả JSON `{ok, isFavorite, count}`.
+- `GET /Admin/Review`, `POST /Admin/Review/Delete`: nhân viên xem phân trang và xóa đánh giá.

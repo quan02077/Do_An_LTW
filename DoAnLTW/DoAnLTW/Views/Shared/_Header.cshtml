@@ -1,7 +1,9 @@
+@inject DoAnLTW.Services.IWishlistService Wishlist
+@inject DoAnLTW.Services.ICurrentCustomerService Customer
 <header id="main-header" class="site-header">
     <div class="rowHeader bg-light py-1 px-3 border-bottom">
         <div class="container-fluid px-4 d-flex justify-content-end align-items-center gap-4">
-            @* tài khoản quản trị không có hồ sơ khách nên không có giỏ hàng/đơn hàng *@
+@* tài khoản quản trị không có hồ sơ khách nên không có giỏ hàng/đơn hàng *@
             @if (!User.IsInRole(DoAnLTW.Models.Roles.Admin) && !User.IsInRole(DoAnLTW.Models.Roles.Staff))
             {
                 <div class="tienich">
@@ -11,6 +13,10 @@
                     <a asp-controller="Orders" asp-action="History" class="text-secondary text-decoration-none">
                         <i class="bi bi-clock-history me-1"></i><span>Đơn hàng</span>
                     </a>
+                </div>
+                <div class="tienich">
+                    @{ var wishlistCustomerId = await Customer.GetCustomerIdAsync(); }
+                    <a asp-controller="Wishlist" asp-action="Index" class="text-secondary text-decoration-none">♥ Yêu thích (<span id="wishlistCount">@(wishlistCustomerId.HasValue ? await Wishlist.CountAsync(wishlistCustomerId.Value) : 0)</span>)</a>
                 </div>
             }
             @if (User.Identity?.IsAuthenticated == true)
