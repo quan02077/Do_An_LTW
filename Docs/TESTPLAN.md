@@ -316,4 +316,16 @@ Admin tạo mã tạm `TESTTOTAL1213` giảm 10%, mỗi khách tối đa 1 lư�
 - HTTP app thật trên `127.0.0.1:5581`, LocalDB `QL_TuiXach`: đăng nhập `minhquan` và `admin` đều 302 đúng trang dù `ReturnUrl=https://evil.example/`; khách đọc `/Orders/PrintSlip/6`, `/Orders/Payment/6`, `/Orders/PaymentStatus/6`, `/Warranty/MyOrder/6` của khách khác nhận 404; design/thu cũ mã không có nhận 404. Đăng ký, email quên mật khẩu, OTP, địa chỉ, thiết kế upload với dữ liệu sai trả 200 kèm lỗi; Admin sản phẩm giá/tồn âm và khuyến mãi 101%/ngày kết thúc trước ngày bắt đầu trả form lỗi; đổi mật khẩu sai chuyển về Profile với TempData lỗi. Bản build cuối bằng SDK 8: trang Login 200, 404 thật, search suggest chuỗi 500 ký tự trả 200/`[]`, shipping zoneId âm trả 400, Admin tên chỉ khoảng trắng trả form 200, webhook thiếu chữ ký trả 503 vì khóa webhook chưa cấu hình trong môi trường chạy.
 - Test cuối: SDK 8.0.428 build app Razor 0 lỗi; test project target .NET 10 dùng SDK 11 và `-p:BuildProjectReferences=false` sau khi app build bằng SDK 8: mặc định 1.172 đạt, 59 bỏ qua; SQL thật 1.231 đạt, 0 bỏ qua. SDK 11 trực tiếp build Razor của project .NET 8 báo nhiều lỗi cú pháp ở các view có sẵn, vì vậy không dùng SDK 11 để biên dịch app. Không còn DB `BaSau_*` tạm; các POST thử đều không hợp lệ, không tạo bản ghi thử trong DB dev. Đã khôi phục `appsettings.json` từ Git sau khi chạy.
 
-Chưa hoàn thành kiểm thử HTTP của checkout thành công, upload ảnh hợp lệ/sai magic bytes, phân quyền IDOR trên bản ghi thiết kế/thu cũ có thật, sổ kho, trạng thái đơn và role management. Webhook HMAC không thể thử nhánh chữ ký hợp lệ khi môi trường chạy chưa có khóa; các trường hợp này còn test xUnit/service tương ứng và cần một lượt kiểm thử môi trường đầy đủ.
+Chưa hoàn thành kiểm thử HTTP của checkout thành công, upload ảnh hợp lệ, sổ kho, trạng thái đơn và role management. Webhook HMAC không thể thử nhánh chữ ký hợp lệ khi môi trường chạy chưa có khóa; các trường hợp này còn test xUnit/service tương ứng và cần một lượt kiểm thử môi trường đầy đủ.
+
+### Bổ sung HTTP checkout và upload
+
+Trên app thật, khách `minhquan` thêm tạm sản phẩm `maTui=1` vào giỏ (302), mở checkout chọn sản phẩm (200), rồi POST dữ liệu người nhận trắng, SĐT `abc`, ngày hẹn giao 2020 và lời nhắn quà 201 ký tự: form trả 200 kèm lỗi validation, không tạo đơn. Đã xóa sản phẩm khỏi giỏ bằng POST `/Cart/Remove`; SQL xác nhận giỏ khách còn 0 dòng. POST `/CustomDesign/Create` với `fake.jpg` khai MIME `image/jpeg` nhưng bytes `not-an-image` trả form 200; SQL xác nhận 0 yêu cầu thiết kế, không còn dữ liệu thử. Chưa chạy checkout thành công trong lượt này vì cần dọn liên quan tồn kho/sổ kho/đơn.
+
+### Bổ sung IDOR thiết kế có bản ghi thật
+
+Khách `minhquan` tạo yêu cầu thiết kế tạm không kèm ảnh (Id 3, MaKH 1). Chủ xem `/CustomDesign/Detail/3` được 200; khách `ngocanh` xem cùng URL và POST `/CustomDesign/Decide` với antiforgery hợp lệ đều nhận 404. Đã xóa chính xác bản ghi `Id=3`, `MaKH=1`, nhãn `AUDIT_TEMP_20261213`, trạng thái `Mới` trong giao dịch SQL; kiểm tra còn 0 dòng, và khôi phục `appsettings.json`.
+
+### Bổ sung IDOR thu cũ có bản ghi thật
+
+Khách `minhquan` tạo yêu cầu thu cũ tạm (Id 1, MaKH 1, mã tra `559D692F94048709`); chủ tra cứu được 200, khách `ngocanh` tra cùng mã nhận 404. Đã xóa đúng bản ghi thử theo Id/MaKH/mã/nhãn/trạng thái trong giao dịch SQL, kiểm tra còn 0 dòng và khôi phục `appsettings.json`. Lệnh xóa đầu tiên bị SQL từ chối do thiếu `QUOTED_IDENTIFIER`; lệnh thứ hai đặt đúng SET options và xóa thành công.
