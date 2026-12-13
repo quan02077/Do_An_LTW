@@ -43,8 +43,11 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
                 "promotions" => await Promotions(false, ct),
                 "discount_code" => await Promotions(true, ct),
                 "vip" => Answer("vip", $"Bạn {(await orders.IsVipAsync(maKh.Value, ct) ? "đã là" : "chưa là")} khách VIP. VIP được giảm 5% khi thanh toán; ưu đãi này không cộng dồn với mã giảm giá. Quyền VIP do quản trị viên cấp.", false, [Link("Xem sản phẩm", "/Catalog")]),
-                "payment" => Answer("payment", "Cửa hàng hỗ trợ COD và chuyển khoản VietQR. Với chuyển khoản, bạn quét mã VietQR rồi bấm 'Tôi đã chuyển khoản'; nhân viên xác nhận thủ công. " + PendingPayment.Describe(PendingPayment.GetHoldMinutes(configuration)) + " Hiện chưa hỗ trợ Momo, VNPay, thẻ hoặc trả góp.", false, [History]),
+                "payment" => Answer("payment", "Cửa hàng hỗ trợ COD và chuyển khoản VietQR. Với chuyển khoản, bạn quét mã VietQR rồi bấm 'Tôi đã chuyển khoản'; hệ thống tự xác nhận khi ngân hàng báo đã nhận đúng số tiền và nội dung chuyển khoản, nếu chưa thấy cập nhật thì nhân viên sẽ đối soát thủ công. " + PendingPayment.Describe(PendingPayment.GetHoldMinutes(configuration)) + " Hiện chưa hỗ trợ Momo, VNPay, thẻ; trả góp chỉ có máy tính tham khảo ở trang sản phẩm.", false, [History]),
                 "warranty" => await Warranty(maKh.Value, ct),
+                "trade_in" => await TradeIn(ct),
+                "installment" => await Installment(ct),
+                "bag_finder" => Answer("bag_finder", "Bạn trả lời 4 câu ngắn (dịp, ngân sách, phong cách, đồ cần mang) ở trang Tìm túi hợp bạn, mình sẽ chấm điểm các mẫu còn hàng và nói rõ lý do.", false, [Link("Tìm túi hợp bạn", "/Catalog/Quiz")]),
                 "shipping" => await Shipping(route.RawQuery, ct),
                 "returns" => await Returns(ct),
                 "contact" => await Contact(ct),
@@ -129,6 +132,24 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
         var personal = latest is null ? "" : $"\nĐơn DH{latest.MaDH:D2} có serial bảo hành đến {latest.HanBaoHanh:dd/MM/yyyy}.";
         return Answer("warranty", $"Bảo hành điện tử {settings?.WarrantyMonths ?? 12} tháng, cấp serial khi đơn Hoàn tất. Hotline: {hotline}.{personal}", false,
             [Link("Tra cứu bảo hành", "/Warranty"), History]);
+    }
+
+    // trả lời từ bảng giá thu cũ trong CSDL, không để mô hình ngôn ngữ tự nghĩ ra số tiền
+    private async Task<ChatResponse> TradeIn(CancellationToken ct)
+    {
+        var prices = await db.BangGiaThuCus.AsNoTracking().OrderBy(x => x.Hang).ThenBy(x => x.TinhTrang).ToListAsync(ct);
+        var table = prices.Count == 0 ? "Cửa hàng chưa công bố bảng giá thu." :
+            string.Join("; ", prices.GroupBy(x => x.Hang).Select(g => $"{g.Key}: " + string.Join(", ", g.Select(x => $"loại {x.TinhTrang} {Money(x.GiaThu)}"))));
+        return Answer("trade_in", $"Cửa hàng thu túi cũ đổi mới. Giá ước tính theo hạng và tình trạng (A rất mới, B dùng nhẹ, C cũ): {table}. Giá thật do cửa hàng chốt sau khi xem ảnh, sau đó bạn nhận mã giảm giá dùng một lần.", false,
+            [Link("Gửi yêu cầu thu cũ", "/TradeIn/Create"), Link("Yêu cầu thu cũ của tôi", "/TradeIn")]);
+    }
+
+    private async Task<ChatResponse> Installment(CancellationToken ct)
+    {
+        var plans = await db.GoiTraGops.AsNoTracking().Where(x => x.KichHoat).OrderBy(x => x.SoThang).ToListAsync(ct);
+        var text = plans.Count == 0 ? "Hiện chưa có gói trả góp tham khảo." :
+            string.Join("; ", plans.Select(x => $"{x.SoThang} tháng (lãi {x.LaiSuatNamPhanTram:0.##}%/năm, phí {x.PhiPhanTram:0.##}%)"));
+        return Answer("installment", $"Với sản phẩm từ {Money(InstallmentService.MinPrice)}, trang chi tiết có máy tính trả góp tham khảo: {text}. Đây chỉ là tham khảo, cửa hàng chưa nhận thanh toán trả góp trực tuyến.", false, [Link("Xem sản phẩm", "/Catalog")]);
     }
 
     private async Task<ChatResponse> Returns(CancellationToken ct)
