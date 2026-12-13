@@ -392,3 +392,110 @@ body,
     font-size: 18px;
     line-height: 1;
 }
+
+/* ===== Form quản trị dùng chung (.bs-form) =====
+   Thay cho form-style-1: nhãn nằm TRÊN ô nhập, không có cột nhãn hẹp.
+   Mỗi ô: nhãn -> ô nhập -> gợi ý (xám) -> lỗi (đỏ). Lưới 2-3 cột ở desktop, 1 cột ở mobile. */
+.bs-form {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+.bs-form > .bs-section {
+    display: block;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+.bs-section + .bs-section {
+    border-top: 1px solid var(--Stroke);
+    padding-top: 24px;
+}
+.bs-section-title {
+    margin: 0 0 4px;
+    padding: 0;
+    font-family: var(--font-heading);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+    letter-spacing: .02em;
+    color: var(--Heading);
+}
+.bs-section-desc {
+    margin: 0 0 16px;
+    font-size: 13px;
+    line-height: 20px;
+    color: #52525b;
+}
+.bs-section-title + .bs-grid,
+.bs-section-title + .bs-field {
+    margin-top: 12px;
+}
+.bs-grid {
+    display: grid;
+    gap: 20px 24px;
+    grid-template-columns: 1fr;
+}
+@media (min-width: 768px) {
+    .bs-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bs-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.bs-grid .bs-span-all { grid-column: 1 / -1; }
+.bs-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+.bs-label {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    color: var(--Heading);
+}
+.bs-req { color: #b91c1c; margin-left: 2px; }
+.bs-field input:not([type=radio]):not([type=checkbox]),
+.bs-field select,
+.bs-field textarea {
+    width: 100%;
+    max-width: 100%;
+}
+.bs-hint {
+    font-size: 13px;
+    line-height: 18px;
+    color: #52525b;
+}
+.bs-error {
+    display: block;
+    font-size: 13px;
+    line-height: 18px;
+    color: #b91c1c;
+}
+.bs-error:empty { display: none; }
+.bs-form input:focus-visible,
+.bs-form select:focus-visible,
+.bs-form textarea:focus-visible,
+.bs-form .form-check-input:focus-visible {
+    outline: 2px solid #18181b;
+    outline-offset: 2px;
+}
+.bs-form .input-validation-error { border-color: #b91c1c; }
+.bs-inline { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.bs-inline .form-check { margin: 0; display: flex; align-items: center; gap: 8px; }
+.bs-form .bs-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+@media (max-width: 767px) {
+    .bs-form .bs-actions .tf-button { width: 100%; }
+    .bs-form .bs-actions > div { width: 100%; }
+}
+.bs-holiday { display: grid; gap: 8px; grid-template-columns: 1fr; }
+@media (min-width: 768px) { .bs-holiday { grid-template-columns: 140px minmax(0, 1fr); } }
+.bs-form .bs-holiday select { font-size: 14px; min-height: 44px; }
+.bs-form .table-responsive > .table { min-width: 640px; }

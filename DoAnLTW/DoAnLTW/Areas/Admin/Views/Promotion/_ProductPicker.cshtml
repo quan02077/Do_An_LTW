@@ -4,12 +4,12 @@
 }
 
 <!-- danh sách checkbox chọn túi xách áp dụng khuyến mãi (dùng chung cho Add và Edit) -->
-<fieldset class="mb-24">
-    <div class="body-title mb-10">
+<fieldset class="bs-section">
+    <legend class="bs-section-title">
         Sản phẩm áp dụng
         <span class="text-muted small fw-normal">(đã chọn <span id="pickedCount">@selected.Count</span> / @Model.SanPhamOptions.Count)</span>
-    </div>
-    <p class="text-muted small mb-10">
+    </legend>
+    <p class="bs-section-desc">
         Mỗi túi chỉ thuộc một khuyến mãi. Tick túi đang thuộc khuyến mãi khác sẽ <strong>chuyển</strong> túi đó sang khuyến mãi này.
     </p>
 
