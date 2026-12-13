@@ -52,7 +52,7 @@
                     <span class="text-muted me-2">|</span>
                     <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline" onsubmit="try { localStorage.removeItem('currentUser'); } catch(e) {}">
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-link text-danger text-decoration-none p-0 small fw-bold">Đăng xuất</button>
+                        <button type="submit" class="btn btn-link text-danger text-decoration-none p-0">Đăng xuất</button>
                     </form>
                 }
                 else
