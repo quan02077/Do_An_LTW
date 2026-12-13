@@ -16,6 +16,8 @@ public class ShippingApiController(IShippingFeeService shippingFees) : Controlle
     {
         if (subTotal < 0 || subTotal > 1_000_000_000m)
             return BadRequest(new { error = "Tổng tiền tạm tính không hợp lệ." });
+        if (zoneId is <= 0 || province is { Length: > 100 } || district is { Length: > 100 })
+            return BadRequest(new { error = "Khu vực vận chuyển không hợp lệ." });
 
         var quote = await shippingFees.CalculateAsync(zoneId, province, district, subTotal, ct);
         if (quote is null)
