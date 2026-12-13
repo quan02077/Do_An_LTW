@@ -43,6 +43,7 @@ public static class DbInitializer
             await SeedTradeInPricesAsync(db);
             await SeedInstallmentPlansAsync(db);
             await SeedProductSpecsAsync(db);
+            await SeedInstallmentDemoPriceAsync(db);
 
             if (await db.TuiXachs.AnyAsync())
             {
@@ -136,6 +137,7 @@ public static class DbInitializer
             await SeedTradeInPricesAsync(db);
             await SeedInstallmentPlansAsync(db);
             await SeedProductSpecsAsync(db);
+            await SeedInstallmentDemoPriceAsync(db);
 
             // nạp 45 hình ảnh túi (3 góc ảnh / túi)
             var hinhAnhs = new List<HinhAnhTui>();
@@ -229,6 +231,15 @@ public static class DbInitializer
             db.ThongSoTuis.Add(new ThongSoTui { MaTui = product.maTui, ChatLieu = item.Material,
                 MauSac = item.Color, RongCm = item.Width, CaoCm = item.Height, SauCm = item.Depth, TrongLuongGram = item.Weight });
         }
+        await db.SaveChangesAsync();
+    }
+
+    // Chỉ nâng giá mẫu gốc; giữ nguyên nếu quản trị viên đã chỉnh giá.
+    public static async Task SeedInstallmentDemoPriceAsync(DbContext_TuiXach db)
+    {
+        var product = await db.TuiXachs.FirstOrDefaultAsync(x => x.tenTui == "Túi đeo vai nữ CHARLES & KEITH");
+        if (product is null || product.donGia != 1899000m) return;
+        product.donGia = 3500000m;
         await db.SaveChangesAsync();
     }
 
