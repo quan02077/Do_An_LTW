@@ -53,7 +53,7 @@ public class ProductViewModel
 }
 
 // 3. Dùng chung cho Form Thêm mới và Chỉnh sửa sản phẩm
-public class ProductFormViewModel
+public class ProductFormViewModel : IValidatableObject
 {
     [StringLength(100)] public string? ChatLieu { get; set; }
     [StringLength(80)] public string? MauSac { get; set; }
@@ -74,10 +74,12 @@ public class ProductFormViewModel
     public string TenTui { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Vui lòng chọn loại túi.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn loại túi hợp lệ.")]
     [Display(Name = "Loại túi")]
     public int MaLoai { get; set; }
 
     [Required(ErrorMessage = "Vui lòng chọn thương hiệu.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn thương hiệu hợp lệ.")]
     [Display(Name = "Thương hiệu")]
     public int MaThuongHieu { get; set; }
 
@@ -115,4 +117,10 @@ public class ProductFormViewModel
     // danh sách chọn cho dropdown (select box)
     public List<SelectListItem> LoaiTuiOptions { get; set; } = new();
     public List<SelectListItem> ThuongHieuOptions { get; set; } = new();
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (string.IsNullOrWhiteSpace(TenTui))
+            yield return new ValidationResult("Vui lòng nhập tên túi xách.", [nameof(TenTui)]);
+    }
 }
