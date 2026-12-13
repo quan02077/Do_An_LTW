@@ -104,6 +104,9 @@ namespace DoAnLTW.Areas.Admin.ViewModels
         public DateTime? NgayHenGiao { get; set; }
         public string? KhungGioGiao { get; set; }
         public string KhungGioGiaoHienThi => DeliverySchedule.GetSlotLabel(KhungGioGiao);
+        public decimal PhiVanChuyen { get; set; }
+        public string? KhuVucGiao { get; set; }
+        public string? ThoiGianGiaoDuKien { get; set; }
 
         public List<SelectListItem> TrangThaiOptions { get; set; } = new();
         public List<AdminOrderItemViewModel> ChiTietDonHangs { get; set; } = new();

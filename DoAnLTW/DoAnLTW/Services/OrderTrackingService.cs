@@ -64,6 +64,9 @@ public class OrderTrackingService(DbContext_TuiXach db, TimeProvider? timeProvid
             LoiNhanThiep = order.loiNhanThiep,
             NgayHenGiao = order.ngayHenGiao,
             KhungGioGiao = order.khungGioGiao,
+            PhiVanChuyen = order.phiVanChuyen,
+            KhuVucGiao = order.khuVucGiao,
+            ThoiGianGiaoDuKien = order.thoiGianGiaoDuKien,
             NowOverride = timeProvider is null ? null : VietnamTime.GetNow(timeProvider),
             ChiTietDonHangs = order.ChiTietDonHangs.Select(item => new OrderTrackingItemViewModel
             {

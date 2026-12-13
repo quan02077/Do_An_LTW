@@ -13,7 +13,8 @@ public class OrdersController(
     IOrderService orderService,
     ICurrentCustomerService currentCustomer,
     IVietQrService? vietQrService = null,
-    IStoreSettingsService? storeSettings = null) : Controller
+    IStoreSettingsService? storeSettings = null,
+    IShippingFeeService? shippingFeeService = null) : Controller
 {
     [HttpGet]
     // GET: /Orders/Checkout?selected=1&selected=4 (danh sách sản phẩm khách tick chọn trong giỏ)
@@ -41,8 +42,11 @@ public class OrdersController(
         form.KhoaDatHang = Guid.NewGuid();
         form.TongTamTinhDaXem = selectedCart.TongTien;
         form.DaXemUuDaiVip = isVip;
-        var giftFee = storeSettings is not null ? (await storeSettings.GetAsync(ct)).GiftWrapFee : StoreSettingKeys.DefaultGiftWrapFee;
-        return View(new CheckoutPageViewModel(selectedCart, form, isVip, giftFee));
+        var cfg = storeSettings is not null ? await storeSettings.GetAsync(ct) : null;
+        var giftFee = cfg?.GiftWrapFee ?? StoreSettingKeys.DefaultGiftWrapFee;
+        var freeShipThreshold = cfg?.FreeShippingThreshold ?? StoreSettingKeys.DefaultFreeShippingThreshold;
+        var zones = shippingFeeService is not null ? await shippingFeeService.GetActiveZonesAsync(ct) : [];
+        return View(new CheckoutPageViewModel(selectedCart, form, isVip, giftFee, zones, freeShipThreshold));
     }
 
     [HttpPost]
@@ -92,8 +96,11 @@ public class OrdersController(
             request.TongTamTinhDaXem = selected.TongTien;
             request.DaXemUuDaiVip = isVip;
         }
-        var giftFee = storeSettings is not null ? (await storeSettings.GetAsync(ct)).GiftWrapFee : StoreSettingKeys.DefaultGiftWrapFee;
-        return View(nameof(Checkout), new CheckoutPageViewModel(selected, request, isVip, giftFee));
+        var cfg = storeSettings is not null ? await storeSettings.GetAsync(ct) : null;
+        var giftFee = cfg?.GiftWrapFee ?? StoreSettingKeys.DefaultGiftWrapFee;
+        var freeShipThreshold = cfg?.FreeShippingThreshold ?? StoreSettingKeys.DefaultFreeShippingThreshold;
+        var zones = shippingFeeService is not null ? await shippingFeeService.GetActiveZonesAsync(ct) : [];
+        return View(nameof(Checkout), new CheckoutPageViewModel(selected, request, isVip, giftFee, zones, freeShipThreshold));
     }
 
     [HttpGet]

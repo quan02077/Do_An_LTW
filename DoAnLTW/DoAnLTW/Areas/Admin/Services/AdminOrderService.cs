@@ -137,6 +137,9 @@ namespace DoAnLTW.Areas.Admin.Services
                 LoiNhanThiep = donHang.loiNhanThiep,
                 NgayHenGiao = donHang.ngayHenGiao,
                 KhungGioGiao = donHang.khungGioGiao,
+                PhiVanChuyen = donHang.phiVanChuyen,
+                KhuVucGiao = donHang.khuVucGiao,
+                ThoiGianGiaoDuKien = donHang.thoiGianGiaoDuKien,
                 // chỉ đưa ra các trạng thái được phép chuyển tới từ trạng thái hiện tại
                 TrangThaiOptions = OrderStatus.GetNextStatuses(donHang.trangThai)
                     .Select(s => new SelectListItem { Value = s, Text = s })

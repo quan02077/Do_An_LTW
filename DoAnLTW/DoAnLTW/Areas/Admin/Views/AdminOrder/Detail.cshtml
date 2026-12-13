@@ -87,6 +87,13 @@
                             <div class="fw-bold text-dark">@Model.TenNguoiNhan — @Model.SdtNguoiNhan</div>
                         </div>
                     }
+                    @if (!string.IsNullOrWhiteSpace(Model.KhuVucGiao))
+                    {
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Khu vực & giao dự kiến:</div>
+                            <div class="fw-bold text-dark">@Model.KhuVucGiao @(!string.IsNullOrWhiteSpace(Model.ThoiGianGiaoDuKien) ? $"({Model.ThoiGianGiaoDuKien})" : "")</div>
+                        </div>
+                    }
                     @if (Model.NgayHenGiao.HasValue)
                     {
                         <div class="col-sm-6">
@@ -242,6 +249,13 @@
                         <tr>
                             <td colspan="4" class="text-end py-2">Phí gói quà:</td>
                             <td class="text-center py-2"><span class="tb-price">@Model.PhiGoiQua.ToString("N0")<small>đ</small></span></td>
+                        </tr>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.KhuVucGiao) || Model.PhiVanChuyen > 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="text-end py-2">Phí vận chuyển:</td>
+                            <td class="text-center py-2"><span class="tb-price">@(Model.PhiVanChuyen == 0 ? "Miễn phí" : $"{Model.PhiVanChuyen:N0}đ")</span></td>
                         </tr>
                     }
                     <tr class="table-light">

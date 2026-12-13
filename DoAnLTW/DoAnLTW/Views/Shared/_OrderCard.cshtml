@@ -112,6 +112,10 @@
                     <li class="mb-2"><strong>Người nhận:</strong> @Model.TenNguoiNhan</li>
                     <li class="mb-2"><strong>Số điện thoại:</strong> @Model.SdtNguoiNhan</li>
                     <li class="mb-2"><strong>Địa chỉ giao:</strong> @Model.DiaChiNhan</li>
+                    @if (!string.IsNullOrWhiteSpace(Model.KhuVucGiao))
+                    {
+                        <li class="mb-2"><strong>Khu vực giao:</strong> @Model.KhuVucGiao @(!string.IsNullOrWhiteSpace(Model.ThoiGianGiaoDuKien) ? $"(Dự kiến: {Model.ThoiGianGiaoDuKien})" : "")</li>
+                    }
                     <li class="mb-2"><strong>Phương thức thanh toán:</strong> @Model.PhuongThucThanhToanHienThi</li>
                     <li class="mb-2">
                         <strong>Thanh toán:</strong>
@@ -223,6 +227,13 @@
                         <tr>
                             <td colspan="4" class="text-end">Phí gói quà:</td>
                             <td class="text-end">@Model.PhiGoiQua.ToString("N0") ₫</td>
+                        </tr>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.KhuVucGiao) || Model.PhiVanChuyen > 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="text-end">Phí vận chuyển:</td>
+                            <td class="text-end">@(Model.PhiVanChuyen == 0 ? "Miễn phí" : $"{Model.PhiVanChuyen:N0} ₫")</td>
                         </tr>
                     }
                     <tr>

@@ -290,6 +290,10 @@ namespace DoAnLTW.Migrations
                     b.Property<Guid?>("khoaDatHang")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("khuVucGiao")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
                     b.Property<string>("khungGioGiao")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -320,6 +324,9 @@ namespace DoAnLTW.Migrations
                     b.Property<decimal>("phiGoiQua")
                         .HasColumnType("decimal(15,2)");
 
+                    b.Property<decimal>("phiVanChuyen")
+                        .HasColumnType("decimal(15,2)");
+
                     b.Property<string>("phuongThucThanhToan")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -337,6 +344,10 @@ namespace DoAnLTW.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("thoiGianGiaoDuKien")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.Property<decimal>("tongTien")
                         .HasColumnType("decimal(15,2)");
@@ -366,6 +377,8 @@ namespace DoAnLTW.Migrations
                             t.HasCheckConstraint("CK_DonHang_khungGioGiao", "[khungGioGiao] IS NULL OR [khungGioGiao] IN (N'08-12', N'13-17', N'18-21')");
 
                             t.HasCheckConstraint("CK_DonHang_phiGoiQua", "[phiGoiQua] >= 0");
+
+                            t.HasCheckConstraint("CK_DonHang_phiVanChuyen", "[phiVanChuyen] >= 0");
 
                             t.HasCheckConstraint("CK_DonHang_phuongThucThanhToan", "[phuongThucThanhToan] IN (N'COD', N'ChuyenKhoan')");
 
@@ -648,6 +661,65 @@ namespace DoAnLTW.Migrations
                     b.HasIndex("maTK");
 
                     b.ToTable("PasswordResetTokens", (string)null);
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.PhiVanChuyenKhuVuc", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("HoatDong")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MaKhuVuc")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<decimal?>("NguongMienPhi")
+                        .HasColumnType("decimal(15,2)");
+
+                    b.Property<decimal>("PhiShip")
+                        .HasColumnType("decimal(15,2)");
+
+                    b.Property<string>("QuanHuyen")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("TenKhuVuc")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("ThoiGianGiaoDuKien")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("ThuTu")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TinhThanh")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaKhuVuc")
+                        .IsUnique();
+
+                    b.HasIndex("TinhThanh", "QuanHuyen");
+
+                    b.ToTable("PhiVanChuyenKhuVuc", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PhiVanChuyenKhuVuc_NguongMienPhi", "[NguongMienPhi] IS NULL OR [NguongMienPhi] >= 0");
+
+                            t.HasCheckConstraint("CK_PhiVanChuyenKhuVuc_PhiShip", "[PhiShip] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.TaiKhoan", b =>

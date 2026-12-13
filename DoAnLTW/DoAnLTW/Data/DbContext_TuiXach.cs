@@ -32,6 +32,7 @@ namespace DoAnLTW.Data
         public DbSet<YeuThich> YeuThichs { get; set; }
         public DbSet<CauHinhCuaHang> CauHinhCuaHangs { get; set; }
         public DbSet<NhatKyCauHinh> NhatKyCauHinhs { get; set; }
+        public DbSet<PhiVanChuyenKhuVuc> PhiVanChuyenKhuVucs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -218,6 +219,18 @@ namespace DoAnLTW.Data
                 .WithMany()
                 .HasForeignKey(x => x.NguoiSuaId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<PhiVanChuyenKhuVuc>()
+                .ToTable("PhiVanChuyenKhuVuc", t =>
+                {
+                    t.HasCheckConstraint("CK_PhiVanChuyenKhuVuc_PhiShip", "[PhiShip] >= 0");
+                    t.HasCheckConstraint("CK_PhiVanChuyenKhuVuc_NguongMienPhi", "[NguongMienPhi] IS NULL OR [NguongMienPhi] >= 0");
+                });
+            modelBuilder.Entity<PhiVanChuyenKhuVuc>()
+                .HasIndex(x => x.MaKhuVuc)
+                .IsUnique();
+            modelBuilder.Entity<PhiVanChuyenKhuVuc>()
+                .HasIndex(x => new { x.TinhThanh, x.QuanHuyen });
         }
 
         // ràng buộc CHECK ở tầng CSDL: lớp bảo vệ cuối cùng, kể cả khi code C# có lỗi
@@ -243,6 +256,7 @@ namespace DoAnLTW.Data
             {
                 t.HasCheckConstraint("CK_DonHang_tongTien", "[tongTien] >= 0");
                 t.HasCheckConstraint("CK_DonHang_phiGoiQua", "[phiGoiQua] >= 0");
+                t.HasCheckConstraint("CK_DonHang_phiVanChuyen", "[phiVanChuyen] >= 0");
                 t.HasCheckConstraint("CK_DonHang_khungGioGiao",
                     $"[khungGioGiao] IS NULL OR [khungGioGiao] IN (N'{DeliverySchedule.Morning}', N'{DeliverySchedule.Afternoon}', N'{DeliverySchedule.Evening}')");
                 t.HasCheckConstraint("CK_DonHang_trangThai", $"[trangThai] IN ({trangThaiHopLe})");

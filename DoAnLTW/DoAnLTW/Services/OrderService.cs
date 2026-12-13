@@ -60,7 +60,7 @@ public interface IOrderService
     Task<int> ExpireUnpaidTransferOrdersAsync(DateTime now, CancellationToken ct = default);
 }
 
-public class OrderService(DbContext_TuiXach db, IProductPricingService pricingService, INotificationService notificationService, IOrderEmailQueue emailQueue, ILogger<OrderService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null, IStoreSettingsService? storeSettings = null) : IOrderService
+public class OrderService(DbContext_TuiXach db, IProductPricingService pricingService, INotificationService notificationService, IOrderEmailQueue emailQueue, ILogger<OrderService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null, IStoreSettingsService? storeSettings = null, IShippingFeeService? shippingFeeService = null) : IOrderService
 {
     private int HoldMinutes => PendingPayment.GetHoldMinutes(configuration);
 
@@ -269,7 +269,16 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             {
                 order.tongTien = subTotal;
             }
-            order.tongTien += order.phiGoiQua;
+            var afterDiscount = order.tongTien;
+            if (shippingFeeService is not null && (request.KhuVucGiaoId.HasValue || !string.IsNullOrWhiteSpace(request.TinhThanhGiao)))
+            {
+                var quote = await shippingFeeService.CalculateAsync(request.KhuVucGiaoId, request.TinhThanhGiao, request.QuanHuyenGiao, afterDiscount, ct)
+                    ?? throw new InvalidOperationException("Khu vực giao hàng không hợp lệ hoặc đã ngừng hỗ trợ. Vui lòng chọn lại.");
+                order.phiVanChuyen = quote.PhiApDung;
+                order.khuVucGiao = quote.KhuVucGiao;
+                order.thoiGianGiaoDuKien = quote.ThoiGianGiaoDuKien;
+            }
+            order.tongTien = afterDiscount + order.phiGoiQua + order.phiVanChuyen;
 
             if (order.phuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
                 !PaymentViewModel.SoTienHopLe(order.tongTien))
@@ -531,7 +540,10 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         order.anGiaTrenPhieu,
         order.loiNhanThiep,
         order.ngayHenGiao,
-        order.khungGioGiao);
+        order.khungGioGiao,
+        order.phiVanChuyen,
+        order.khuVucGiao,
+        order.thoiGianGiaoDuKien);
 
     public async Task<bool> IsVipAsync(int maKh, CancellationToken ct = default)
     {

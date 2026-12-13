@@ -49,6 +49,10 @@
                 <div class="fw-bold">@Model.TenNguoiNhan</div>
                 <div>SĐT: @Model.SdtNguoiNhan</div>
                 <div>Địa chỉ: @Model.DiaChiNhan</div>
+                @if (!string.IsNullOrWhiteSpace(Model.KhuVucGiao))
+                {
+                    <div class="small text-muted">Khu vực: @Model.KhuVucGiao @(!string.IsNullOrWhiteSpace(Model.ThoiGianGiaoDuKien) ? $"({Model.ThoiGianGiaoDuKien})" : "")</div>
+                }
             </div>
             <div class="col-md-6">
                 <div class="small text-uppercase text-muted fw-bold">Giao hàng & Thanh toán</div>
@@ -110,6 +114,13 @@
                         <tr>
                             <td colspan="3" class="text-end">Phí gói quà:</td>
                             <td class="text-end">@Model.PhiGoiQua.ToString("N0") đ</td>
+                        </tr>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.KhuVucGiao) || Model.PhiVanChuyen > 0)
+                    {
+                        <tr>
+                            <td colspan="3" class="text-end">Phí vận chuyển:</td>
+                            <td class="text-end">@(Model.PhiVanChuyen == 0 ? "Miễn phí" : $"{Model.PhiVanChuyen:N0} đ")</td>
                         </tr>
                     }
                     <tr>

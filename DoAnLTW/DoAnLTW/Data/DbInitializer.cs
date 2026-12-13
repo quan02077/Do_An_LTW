@@ -43,6 +43,7 @@ public static class DbInitializer
             if (await db.TuiXachs.AnyAsync())
             {
                 await SeedReviewDemoAsync(db);
+                await SeedShippingZonesAsync(db);
                 Console.WriteLine("[DbInitializer] CSDL đã có sẵn dữ liệu, bỏ qua bước Seed.");
                 return;
             }
@@ -142,6 +143,7 @@ public static class DbInitializer
             await db.SaveChangesAsync();
 
             await SeedReviewDemoAsync(db);
+            await SeedShippingZonesAsync(db);
 
             Console.WriteLine("[DbInitializer] Nạp dữ liệu mẫu Seeder thành công!");
         }
@@ -217,5 +219,13 @@ public static class DbInitializer
 
         await db.SaveChangesAsync();
         Console.WriteLine($"[DbInitializer] Đã chuyển {legacy.Count} mật khẩu plaintext sang dạng hash.");
+    }
+
+    private static async Task SeedShippingZonesAsync(DbContext_TuiXach db)
+    {
+        if (await db.PhiVanChuyenKhuVucs.AnyAsync()) return;
+        db.PhiVanChuyenKhuVucs.AddRange(ShippingFeeService.BuildDefaultSeedZones());
+        await db.SaveChangesAsync();
+        Console.WriteLine("[DbInitializer] Đã nạp bảng phí vận chuyển mặc định.");
     }
 }

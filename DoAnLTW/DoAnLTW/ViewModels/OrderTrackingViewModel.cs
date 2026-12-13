@@ -58,6 +58,9 @@ public class OrderTrackingResultViewModel
     public DateTime? NgayHenGiao { get; set; }
     public string? KhungGioGiao { get; set; }
     public string KhungGioGiaoHienThi => DeliverySchedule.GetSlotLabel(KhungGioGiao);
+    public decimal PhiVanChuyen { get; set; }
+    public string? KhuVucGiao { get; set; }
+    public string? ThoiGianGiaoDuKien { get; set; }
 
     /// <summary>Hạn giữ hàng của đơn chuyển khoản chưa thanh toán (giờ Việt Nam); null nếu không áp dụng.</summary>
     public DateTime? GiuHangDen { get; set; }

@@ -77,6 +77,15 @@ namespace DoAnLTW.Models
         [StringLength(20)]
         public string? khungGioGiao { get; set; }
 
+        [Column(TypeName = "decimal(15,2)")]
+        public decimal phiVanChuyen { get; set; }
+
+        [StringLength(160)]
+        public string? khuVucGiao { get; set; }
+
+        [StringLength(60)]
+        public string? thoiGianGiaoDuKien { get; set; }
+
         // khóa chống đặt trùng: sinh ở trang Checkout, cùng khóa chỉ tạo đúng một đơn (có chỉ số duy nhất lọc).
         public Guid? khoaDatHang { get; set; }
 

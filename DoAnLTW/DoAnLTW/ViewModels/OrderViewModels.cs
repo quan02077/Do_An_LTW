@@ -71,6 +71,15 @@ public class CheckoutViewModel
     [Display(Name = "Khung giờ giao")]
     public string? KhungGioGiao { get; set; }
 
+    [Display(Name = "Khu vực giao hàng")]
+    public int? KhuVucGiaoId { get; set; }
+
+    [StringLength(100)]
+    public string? TinhThanhGiao { get; set; }
+
+    [StringLength(100)]
+    public string? QuanHuyenGiao { get; set; }
+
     // khóa chống đặt trùng, sinh ở trang thanh toán: bấm đúp, F5 sau POST, hai tab... chỉ tạo đúng một đơn.
     public Guid? KhoaDatHang { get; set; }
 
@@ -110,7 +119,10 @@ public record OrderViewModel(
     bool AnGiaTrenPhieu = false,
     string? LoiNhanThiep = null,
     DateTime? NgayHenGiao = null,
-    string? KhungGioGiao = null)
+    string? KhungGioGiao = null,
+    decimal PhiVanChuyen = 0m,
+    string? KhuVucGiao = null,
+    string? ThoiGianGiaoDuKien = null)
 {
     public string MaHienThi => $"DH{MaDonHang:D2}";
 
@@ -134,6 +146,9 @@ public record OrderViewModel(
         LoiNhanThiep = LoiNhanThiep,
         NgayHenGiao = NgayHenGiao,
         KhungGioGiao = KhungGioGiao,
+        PhiVanChuyen = PhiVanChuyen,
+        KhuVucGiao = KhuVucGiao,
+        ThoiGianGiaoDuKien = ThoiGianGiaoDuKien,
         ChiTietDonHangs = Items.Select(i => new OrderTrackingItemViewModel
         {
             MaTui = i.MaTui,
@@ -146,7 +161,13 @@ public record OrderViewModel(
     };
 }
 
-public record CheckoutPageViewModel(CartViewModel Cart, CheckoutViewModel Checkout, bool IsVip = false, decimal GiftWrapFee = StoreSettingKeys.DefaultGiftWrapFee);
+public record CheckoutPageViewModel(
+    CartViewModel Cart,
+    CheckoutViewModel Checkout,
+    bool IsVip = false,
+    decimal GiftWrapFee = StoreSettingKeys.DefaultGiftWrapFee,
+    IReadOnlyList<ShippingZoneDto>? ShippingZones = null,
+    decimal FreeShippingThreshold = StoreSettingKeys.DefaultFreeShippingThreshold);
 
 public record PaymentViewModel(int MaDH, decimal TongTien, DateTime? GiuHangDen = null)
 {

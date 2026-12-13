@@ -47,6 +47,9 @@ namespace DoAnLTW.Areas.Admin.Controllers
                 LoiNhanThiep = model.LoiNhanThiep,
                 NgayHenGiao = model.NgayHenGiao,
                 KhungGioGiao = model.KhungGioGiao,
+                PhiVanChuyen = model.PhiVanChuyen,
+                KhuVucGiao = model.KhuVucGiao,
+                ThoiGianGiaoDuKien = model.ThoiGianGiaoDuKien,
                 ChiTietDonHangs = model.ChiTietDonHangs.Select(i => new DoAnLTW.ViewModels.OrderTrackingItemViewModel
                 {
                     MaTui = i.MaTui,

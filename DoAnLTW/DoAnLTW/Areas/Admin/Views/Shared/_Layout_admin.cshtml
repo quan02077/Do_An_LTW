@@ -116,6 +116,12 @@
                                             <div class="text">Cấu hình cửa hàng</div>
                                         </a>
                                     </li>
+                                    <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/ShippingFee") ? "active" : "")">
+                                        <a asp-area="Admin" asp-controller="ShippingFee" asp-action="Index">
+                                            <div class="icon"><i class="icon-truck"></i></div>
+                                            <div class="text">Phí vận chuyển</div>
+                                        </a>
+                                    </li>
                                 }
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/SupportChat") ? "active" : "")">
                                     <a asp-area="Admin" asp-controller="SupportChat" asp-action="Index" class="">

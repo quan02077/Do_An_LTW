@@ -13,7 +13,7 @@ public interface IChatBusinessService
 
 public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService current, IOrderService orders,
     ILogger<ChatBusinessService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null,
-    IStoreSettingsService? storeSettings = null) : IChatBusinessService
+    IStoreSettingsService? storeSettings = null, IShippingFeeService? shippingFees = null) : IChatBusinessService
 {
     private static ChatResponse Answer(string intent, string reply, bool staff = false, ChatLink[]? links = null, string[]? suggestions = null) =>
         new(reply, "business", [], staff, intent, links ?? [], suggestions ?? []);
@@ -45,7 +45,7 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
                 "vip" => Answer("vip", $"Bạn {(await orders.IsVipAsync(maKh.Value, ct) ? "đã là" : "chưa là")} khách VIP. VIP được giảm 5% khi thanh toán; ưu đãi này không cộng dồn với mã giảm giá. Quyền VIP do quản trị viên cấp.", false, [Link("Xem sản phẩm", "/Catalog")]),
                 "payment" => Answer("payment", "Cửa hàng hỗ trợ COD và chuyển khoản VietQR. Với chuyển khoản, bạn quét mã VietQR rồi bấm 'Tôi đã chuyển khoản'; nhân viên xác nhận thủ công. " + PendingPayment.Describe(PendingPayment.GetHoldMinutes(configuration)) + " Hiện chưa hỗ trợ Momo, VNPay, thẻ hoặc trả góp.", false, [History]),
                 "warranty" => await Warranty(maKh.Value, ct),
-                "shipping" => Answer("shipping", "Mình chưa có dữ liệu phí hoặc thời gian giao hàng chính xác. Nhân viên sẽ hỗ trợ bạn kiểm tra theo địa chỉ nhận hàng.", true),
+                "shipping" => await Shipping(route.RawQuery, ct),
                 "returns" => await Returns(ct),
                 "contact" => await Contact(ct),
                 _ => Answer(route.Intent, "Mình chưa có thông tin phù hợp.", true)
@@ -143,6 +143,53 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
         var emailPart = string.IsNullOrWhiteSpace(s.Email) ? "" : $"\nEmail: {Safe(s.Email, 100)}";
         return Answer("contact",
             $"Thông tin liên hệ Basau Bags:\nHotline: {Safe(s.Hotline, 60)}\nĐịa chỉ: {Safe(s.Address, 200)}\nGiờ mở cửa: {Safe(s.OpeningHours, 120)}{emailPart}",
+            false, [Link("Xem sản phẩm", "/Catalog")]);
+    }
+
+    private async Task<ChatResponse> Shipping(string? rawQuery, CancellationToken ct)
+    {
+        if (shippingFees is null)
+            return Answer("shipping", "Mình chưa có dữ liệu phí hoặc thời gian giao hàng chính xác. Nhân viên sẽ hỗ trợ bạn kiểm tra theo địa chỉ nhận hàng.", true);
+
+        var zones = await shippingFees.GetActiveZonesAsync(ct);
+        if (zones.Count == 0)
+            return Answer("shipping", "Bảng phí vận chuyển hiện đang cập nhật. Nhân viên sẽ hỗ trợ bạn kiểm tra theo địa chỉ nhận hàng.", true);
+
+        var threshold = storeSettings is not null
+            ? (await storeSettings.GetAsync(ct)).FreeShippingThreshold
+            : StoreSettingKeys.DefaultFreeShippingThreshold;
+
+        var freeNote = threshold > 0 ? $"Miễn phí vận chuyển cho đơn từ {Money(threshold)}." : "";
+
+        if (!string.IsNullOrWhiteSpace(rawQuery))
+        {
+            var matched = zones.FirstOrDefault(z =>
+                (!string.IsNullOrWhiteSpace(z.QuanHuyen) && rawQuery.Contains(VietnameseText.Normalize(z.QuanHuyen), StringComparison.Ordinal)) ||
+                (string.IsNullOrWhiteSpace(z.QuanHuyen) && rawQuery.Contains(VietnameseText.Normalize(z.TinhThanh), StringComparison.Ordinal)));
+            if (matched is not null)
+            {
+                var zoneFree = matched.NguongMienPhi ?? threshold;
+                var zoneFreeText = zoneFree > 0 ? $" Miễn phí cho đơn từ {Money(zoneFree)}." : "";
+                return Answer("shipping",
+                    $"Phí vận chuyển khu vực {Safe(matched.NhanHienThi, 80)}: {Money(matched.PhiShip)}, thời gian giao dự kiến: {Safe(matched.ThoiGianGiaoDuKien, 60)}.{zoneFreeText}",
+                    false, [Link("Xem sản phẩm", "/Catalog")]);
+            }
+        }
+
+        var grouped = zones
+            .GroupBy(z => z.TenKhuVuc)
+            .Take(5)
+            .Select(g =>
+            {
+                var first = g.First();
+                var minFee = g.Min(x => x.PhiShip);
+                var maxFee = g.Max(x => x.PhiShip);
+                var feeText = minFee == maxFee ? Money(minFee) : $"{Money(minFee)} – {Money(maxFee)}";
+                return $"- {Safe(g.Key, 60)}: {feeText} ({Safe(first.ThoiGianGiaoDuKien, 40)})";
+            });
+
+        return Answer("shipping",
+            $"Bảng phí vận chuyển hiện tại:\n{string.Join("\n", grouped)}\n{freeNote}".Trim(),
             false, [Link("Xem sản phẩm", "/Catalog")]);
     }
 }
