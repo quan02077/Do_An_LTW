@@ -387,3 +387,5 @@ Chạy app thật `ASPNETCORE_ENVIRONMENT=Production` (cổng 5733, LocalDB `QL_
 **Dữ liệu thử đã dọn**: 3 đơn (hủy để hoàn tồn rồi xóa cùng sổ kho/lịch sử), 3 mã `ZZ_R3_*`, dòng giỏ của `minhquan`; tồn sản phẩm 1 trở lại 10.
 
 Test sau vòng 3: suite mặc định 1.212 đạt, 59 bỏ qua; với `BASAU_TEST_SQLSERVER_MASTER` (LocalDB): 1.271 đạt, 0 bỏ qua, không còn DB `BaSau_*` tạm.
+
+F8b: `CatalogCompareTests.GetCompareAsync_ReturnsMainImageFallbackAndKeepsOrder` kiểm tra trang So sánh có ảnh đại diện (ảnh chính trước), fallback `tui1_1.png` khi chưa có ảnh, giữ thứ tự và lấy dữ liệu bằng 1 truy vấn; thủ công: ảnh vuông 160px ở 1280px và cuộn ngang cột nhãn cố định ở 390px (`Docs/minh-chung/so-sanh-*.png`).

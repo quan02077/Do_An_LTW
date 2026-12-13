@@ -1,5 +1,17 @@
 @model List<DoAnLTW.ViewModels.ProductDetailViewModel>
-@{ ViewData["Title"] = "So sánh túi xách"; }
+@{
+    ViewData["Title"] = "So sánh túi xách";
+    string Dim(DoAnLTW.Models.ThongSoTui? t) => t?.RongCm is null ? "Đang cập nhật" : t.RongCm + " × " + t.CaoCm + " × " + t.SauCm;
+    string Wt(DoAnLTW.Models.ThongSoTui? t) => t?.TrongLuongGram is null ? "Đang cập nhật" : t.TrongLuongGram.ToString()!;
+    string Img(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return Url.Content("~/HinhAnh/tui1_1.png");
+        if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || path.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return path;
+        if (path.StartsWith("~")) return Url.Content(path);
+        if (path.StartsWith("/")) return Url.Content("~" + path);
+        return Url.Content("~/HinhAnh/" + path);
+    }
+}
 <div class="container my-5">
     <h1 class="h3 fw-bold mb-4">So sánh túi xách</h1>
     <p class="text-muted">Chọn tối đa ba sản phẩm để xem thông số cạnh nhau.</p>
@@ -9,17 +21,50 @@
     }
     else
     {
-        <div class="table-responsive" role="region" aria-label="Bảng so sánh sản phẩm" tabindex="0">
-            <table class="table table-bordered align-middle">
-                <thead><tr><th scope="col">Tiêu chí</th>@foreach (var item in Model) { <th scope="col"><a asp-action="Detail" asp-route-id="@item.Product.maTui">@item.Product.tenTui</a><br/><a class="small text-danger" asp-action="Compare" asp-route-remove="@item.Product.maTui">Bỏ so sánh</a></th> }</tr></thead>
+        <div class="table-responsive compare-wrap" role="region" aria-label="Bảng so sánh sản phẩm" tabindex="0">
+            <table class="table table-bordered align-middle compare-table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="compare-label">Tiêu chí</th>
+                        @foreach (var item in Model)
+                        {
+                            <th scope="col" class="compare-head">
+                                <a asp-action="Detail" asp-route-id="@item.Product.maTui" class="compare-thumb-link">
+                                    <img src="@Img(item.HinhAnhs.FirstOrDefault())" alt="@item.Product.tenTui" width="160" height="160" loading="lazy" decoding="async" class="compare-thumb"
+                                         onerror="this.onerror=null;this.src='@Url.Content("~/HinhAnh/tui1_1.png")'">
+                                </a>
+                                <a asp-action="Detail" asp-route-id="@item.Product.maTui" class="compare-name">@item.Product.tenTui</a>
+                                <div class="compare-price">@item.DonGiaHienTai.ToString("N0") ₫</div>
+                                <a class="compare-remove" asp-action="Compare" asp-route-remove="@item.Product.maTui" aria-label="Xóa @item.Product.tenTui khỏi so sánh">Xóa khỏi so sánh</a>
+                            </th>
+                        }
+                    </tr>
+                </thead>
                 <tbody>
-                    <tr><th scope="row">Giá</th>@foreach (var item in Model) { <td>@item.DonGiaHienTai.ToString("N0") ₫</td> }</tr>
-                    <tr><th scope="row">Loại túi</th>@foreach (var item in Model) { <td>@item.Product.LoaiTui?.tenLoai</td> }</tr>
-                    <tr><th scope="row">Chất liệu</th>@foreach (var item in Model) { <td>@(item.Product.ThongSo?.ChatLieu ?? "Đang cập nhật")</td> }</tr>
-                    <tr><th scope="row">Màu sắc</th>@foreach (var item in Model) { <td>@(item.Product.ThongSo?.MauSac ?? "Đang cập nhật")</td> }</tr>
-                    <tr><th scope="row">Kích thước (cm)</th>@foreach (var item in Model) { <td>@item.Product.ThongSo?.RongCm × @item.Product.ThongSo?.CaoCm × @item.Product.ThongSo?.SauCm</td> }</tr>
-                    <tr><th scope="row">Trọng lượng (g)</th>@foreach (var item in Model) { <td>@item.Product.ThongSo?.TrongLuongGram</td> }</tr>
-                    <tr><th scope="row">Tồn kho</th>@foreach (var item in Model) { <td>@item.Product.soLuong</td> }</tr>
+                    <tr><th scope="row" class="compare-label">Giá</th>@foreach (var item in Model) { <td>@item.DonGiaHienTai.ToString("N0") ₫</td> }</tr>
+                    <tr><th scope="row" class="compare-label">Loại túi</th>@foreach (var item in Model) { <td>@item.Product.LoaiTui?.tenLoai</td> }</tr>
+                    <tr><th scope="row" class="compare-label">Chất liệu</th>@foreach (var item in Model) { <td>@(item.Product.ThongSo?.ChatLieu ?? "Đang cập nhật")</td> }</tr>
+                    <tr><th scope="row" class="compare-label">Màu sắc</th>@foreach (var item in Model) { <td>@(item.Product.ThongSo?.MauSac ?? "Đang cập nhật")</td> }</tr>
+                    <tr><th scope="row" class="compare-label">Kích thước (cm)</th>@foreach (var item in Model) { <td>@Dim(item.Product.ThongSo)</td> }</tr>
+                    <tr><th scope="row" class="compare-label">Trọng lượng (g)</th>@foreach (var item in Model) { <td>@Wt(item.Product.ThongSo)</td> }</tr>
+                    <tr><th scope="row" class="compare-label">Tồn kho</th>@foreach (var item in Model) { <td>@item.Product.soLuong</td> }</tr>
+                    @if (Model.Any(m => m.HinhAnhs.Count > 1))
+                    {
+                        <tr>
+                            <th scope="row" class="compare-label">Ảnh phụ</th>
+                            @foreach (var item in Model)
+                            {
+                                <td>
+                                    <div class="compare-extra">
+                                        @foreach (var extra in item.HinhAnhs.Skip(1).Take(3))
+                                        {
+                                            <img src="@Img(extra)" alt="Ảnh phụ của @item.Product.tenTui" width="48" height="48" loading="lazy" decoding="async">
+                                        }
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
                 </tbody>
             </table>
         </div>
