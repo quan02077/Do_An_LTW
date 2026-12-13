@@ -105,3 +105,15 @@ Các mục dưới đây mô tả quyết định có dấu vết trong mã ho�
 # G1 — Sổ kho
 
 Lịch sử có dòng `Đầu kỳ` khi nâng cấp dữ liệu cũ, nhờ đó tổng biến động có nghĩa rõ ràng. Xóa sản phẩm sẽ xóa lịch sử tương ứng theo quan hệ hiện tại; nếu cần lưu lịch sử sau khi xóa sản phẩm, nên chuyển sang ngừng kinh doanh mềm ở giai đoạn sau.
+# G2 — Bảo hành
+
+Vòng đời đơn hiện có không có trạng thái “Đã giao”; `Hoàn tất` là thời điểm cấp serial. Số tháng bảo hành đọc từ cấu hình cửa hàng tại thời điểm cấp và lưu hạn cố định trên từng serial.
+
+# G3–G9 — Giai đoạn 2
+
+- **G10 (biến thể sản phẩm) bỏ qua** vì rủi ro cao: chạm vào giỏ hàng, kho, đơn và hai luồng đua; để giai đoạn sau.
+- **G3 Thu cũ:** mã `TC-` là voucher cố định, dùng một lần, chỉ chủ sở hữu, hạn 90 ngày, không cộng dồn với VIP/khuyến mãi; hủy đơn thì hoàn lại voucher.
+- **G4 Trả góp:** chỉ là máy tính tham khảo, hiện từ 3.000.000đ; sản phẩm dev chưa có giá từ mức này nên widget chưa hiện ở demo.
+- **G7 Xác minh email:** cờ `Auth:RequireEmailVerification` mặc định TẮT; tài khoản cũ mặc định đã xác minh. Nhật ký email ghi lúc xếp hàng đợi (trạng thái "Đã xếp hàng"), không lưu mã OTP.
+- **G9 Khuyến mãi:** giới hạn mỗi người (mặc định 1), tổng lượt và đơn tối thiểu; bản ghi sử dụng gỡ khi hủy đơn, migration backfill từ đơn cũ.
+- **Chatbot:** thêm ý định `trade_in`, `installment`, `bag_finder` trả lời từ dữ liệu thật.

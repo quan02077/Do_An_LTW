@@ -94,5 +94,6 @@ namespace DoAnLTW.Models
         public Guid? khoaDatHang { get; set; }
 
         public ICollection<ChiTietDonHang> ChiTietDonHangs { get; set; } = new List<ChiTietDonHang>();
+        public ICollection<DonHangLichSu> LichSu { get; set; } = new List<DonHangLichSu>();
     }
 }

@@ -100,6 +100,8 @@ public record OrderItemViewModel(
     public string MaHienThi => $"TX{MaTui:D2}";
 }
 
+public record OrderTimelineEntry(DateTime Luc, string Loai, string? GhiChu);
+
 public record OrderViewModel(
     int MaDonHang,
     DateTime NgayDat,
@@ -122,7 +124,8 @@ public record OrderViewModel(
     string? KhungGioGiao = null,
     decimal PhiVanChuyen = 0m,
     string? KhuVucGiao = null,
-    string? ThoiGianGiaoDuKien = null)
+    string? ThoiGianGiaoDuKien = null,
+    IReadOnlyList<OrderTimelineEntry>? LichSu = null)
 {
     public string MaHienThi => $"DH{MaDonHang:D2}";
 
@@ -149,6 +152,7 @@ public record OrderViewModel(
         PhiVanChuyen = PhiVanChuyen,
         KhuVucGiao = KhuVucGiao,
         ThoiGianGiaoDuKien = ThoiGianGiaoDuKien,
+        LichSu = LichSu?.ToList() ?? [],
         ChiTietDonHangs = Items.Select(i => new OrderTrackingItemViewModel
         {
             MaTui = i.MaTui,

@@ -411,6 +411,24 @@ Chỉ mục: `MaKhuVuc` (duy nhất); `TinhThanh, QuanHuyen` (thường).
 
 CHECK: `CK_PhiVanChuyenKhuVuc_NguongMienPhi`: `[NguongMienPhi] IS NULL OR [NguongMienPhi] >= 0`; `CK_PhiVanChuyenKhuVuc_PhiShip`: `[PhiShip] >= 0`.
 
+## `SerialTuis`
+
+Entity: `SerialTui`. Khóa chính: `Id`.
+
+| Cột | Kiểu SQL Server | Bắt buộc |
+| --- | --- | --- |
+| `Id` | `bigint` | Có |
+| `HanBaoHanh` | `datetime2` | Có |
+| `MaDH` | `int` | Có |
+| `MaSerial` | `nvarchar(32)` | Có |
+| `MaTui` | `int` | Có |
+| `NgayBan` | `datetime2` | Có |
+| `ThuTu` | `int` | Có |
+
+Chỉ mục: `MaSerial` (duy nhất); `MaTui` (thường); `MaDH, MaTui, ThuTu` (duy nhất).
+
+Quan hệ: `MaDH` → `DonHang` (xóa: Cascade); `MaTui` → `TuiXach` (xóa: Restrict).
+
 ## `TaiKhoans`
 
 Entity: `TaiKhoan`. Khóa chính: `maTK`.
@@ -549,3 +567,7 @@ Entity: `YeuThich`. Khóa chính: `maKH, maTui`.
 Chỉ mục: `maTui` (thường).
 
 Quan hệ: `maKH` → `KhachHang` (xóa: Cascade); `maTui` → `TuiXach` (xóa: Cascade).
+
+## Bảng mới giai đoạn 2
+
+`SerialTuis` (serial bảo hành, hạn cố định), `BangGiaThuCus`, `YeuCauThuCus`, `AnhThuCus` (thu cũ), `KhuyenMaiSuDungs` (duy nhất MaKH+MaGiamGia+MaDH), `DiaChiGiaoHangs` (một mặc định/khách, chỉ mục lọc), `DonHangLichSus` (dòng thời gian đơn), `GoiTraGops`, `MaXacMinhEmails` (hash OTP, không lưu mã), `NhatKyEmails`. Cột mới: `KhuyenMai.GioiHanMoiNguoi/TongLuotToiDa/DonToiThieu`, `TaiKhoan.EmailDaXacMinh` (mặc định true).

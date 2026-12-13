@@ -122,7 +122,7 @@
                             </label>
                             @if (!string.IsNullOrEmpty(Model.SelectedPriceRange))
                             {
-                                <a href="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, category = Model.SelectedCategory, q = Model.SearchQuery, sort = Model.SelectedSort })"
+                                <a href="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, category = Model.SelectedCategory, q = Model.SearchQuery, occasion = Model.SelectedOccasion, sort = Model.SelectedSort })"
                                    class="small text-danger text-decoration-none mt-1 d-inline-block">✕ Bỏ chọn khoảng giá</a>
                             }
                         </div>

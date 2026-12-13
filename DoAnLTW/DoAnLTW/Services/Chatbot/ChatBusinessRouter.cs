@@ -29,6 +29,9 @@ public static class ChatBusinessRouter
         if (Has(padded, "kiem tra don", "don hang nao", "don hang dau")) return new("ask_order_code");
         if (Has(padded, "ma giam gia", "code giam gia", "code khuyen mai", "ma code", "nhap code", "voucher", "nhap ma", "sinhnhat")) return new("discount_code");
         if (Has(padded, "vip", "khach hang than thiet")) return new("vip");
+        if (Has(padded, "thu cu", "doi cu", "thu mua tui", "ban lai tui", "tui cu doi moi")) return new("trade_in");
+        if (Has(padded, "tra gop", "tra gop 0", "gop 0", "mua tra gop")) return new("installment");
+        if (Has(padded, "goi y tui", "tim tui hop", "tui hop voi", "chon tui giup", "tu van chon tui")) return new("bag_finder");
         if (Has(padded, "thanh toan", "chuyen khoan", "vietqr", "momo", "vnpay", "tra gop", "the tin dung", "cod")) return new("payment");
         if (Has(padded, "bao hanh")) return new("warranty");
         if (Has(padded, "doi tra", "tra hang", "hoan tien", "hoan hang")) return new("returns");

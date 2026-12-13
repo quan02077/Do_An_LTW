@@ -44,6 +44,19 @@
                 <small>Nếu nhập mã, không chọn sản phẩm bên dưới. Khách nhập mã này ở bước thanh toán; mỗi khách dùng một lần.</small>
             </fieldset>
 
+            <fieldset class="mb-24">
+                <div class="body-title mb-10">Giới hạn sử dụng mã (áp dụng khi có mã giảm giá toàn đơn)</div>
+                <label asp-for="GioiHanMoiNguoi" class="small">Số lần tối đa mỗi khách</label>
+                <input class="w-100 mb-2" asp-for="GioiHanMoiNguoi" type="number" min="1" max="100" />
+                <span asp-validation-for="GioiHanMoiNguoi" class="text-danger small d-block"></span>
+                <label asp-for="TongLuotToiDa" class="small">Tổng lượt dùng tối đa (để trống nếu không giới hạn)</label>
+                <input class="w-100 mb-2" asp-for="TongLuotToiDa" type="number" min="1" />
+                <span asp-validation-for="TongLuotToiDa" class="text-danger small d-block"></span>
+                <label asp-for="DonToiThieu" class="small">Đơn tối thiểu (₫, để trống nếu không yêu cầu)</label>
+                <input class="w-100" asp-for="DonToiThieu" type="number" min="0" step="1000" />
+                <span asp-validation-for="DonToiThieu" class="text-danger small d-block"></span>
+            </fieldset>
+
             <div class="cols gap22 mb-24">
                 <fieldset class="flex-grow">
                     <div class="body-title mb-10">Ngày bắt đầu <span class="tf-color-1">*</span></div>

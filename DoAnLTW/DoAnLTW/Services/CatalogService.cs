@@ -30,7 +30,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
     IProductBadgeService? badgeService = null) : ICatalogService, IFlashSaleService
 {
     private DateTime VietnamNow => VietnamTime.GetNow(timeProvider);
-    private static string ResolveImageUrl(string? path)
+    internal static string ResolveImageUrl(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return "/HinhAnh/tui1_1.png";
         if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || path.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return path;
@@ -39,6 +39,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         return "/HinhAnh/" + path;
     }
 
+    private DateTime UtcNow => (timeProvider ?? TimeProvider.System).GetUtcNow().UtcDateTime;
     private ProductCardItemViewModel BuildProductCard(TuiXach product, DateTime now, IReadOnlySet<int> bestSellers)
     {
         var price = pricingService.GetPrice(product, now);
@@ -65,7 +66,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             product.soLuong,
             product.badge,
             bestSellers.Contains(product.maTui),
-            product.NgayTao >= DateTime.UtcNow.AddDays(-14)
+            product.NgayTao >= UtcNow.AddDays(-14)
         );
     }
 
@@ -253,7 +254,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         return new ProductDetailViewModel
         {
             IsBestSeller = bestSellers.Contains(product.maTui),
-            IsNew = product.NgayTao >= DateTime.UtcNow.AddDays(-14),
+            IsNew = product.NgayTao >= UtcNow.AddDays(-14),
             Product = product,
             DonGiaGoc = price.DonGiaGoc,
             DonGiaHienTai = price.DonGiaApDung,

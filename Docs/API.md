@@ -52,3 +52,19 @@ Các API quản trị dạng MVC trong `Areas/Admin/Controllers/` và các actio
 # G1 — Quản lý kho
 
 Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId`, `type`, `from`, `to`, `page`), `GET /Admin/Inventory/Export` (CSV tối đa 10.000 dòng), `GET /Admin/Inventory/Receive`, `POST /Admin/Inventory/Receive` (CSRF, `RequestKey` chống lặp, `Lines[i].ProductId` và `Lines[i].Quantity`).
+# G2 — Tra cứu bảo hành
+
+`GET/POST /Warranty` nhận serial 32 ký tự hex, POST có CSRF và giới hạn 10 lần/10 phút theo IP; chỉ trả tên sản phẩm và ngày hết hạn. `GET /Warranty/MyOrder/{id}` chỉ khách sở hữu đơn được xem serial thuộc đơn đó.
+
+## Giai đoạn 2 (G2–G9)
+
+| Đường dẫn | Mô tả |
+|---|---|
+| `GET /Warranty` | Tra cứu bảo hành theo serial (giới hạn tốc độ), `GET /Warranty/MyOrder` của chủ đơn |
+| `/TradeIn`, `/TradeIn/Create`, `/TradeIn/Lookup` | Yêu cầu thu cũ của khách (chủ sở hữu mới xem) |
+| `/Admin/TradeIn` | Duyệt/từ chối, bảng giá thu |
+| `/Addresses` | Sổ địa chỉ (tối đa 10, một mặc định) |
+| `GET /api/search/suggest?q=` | Gợi ý tìm kiếm (≥2 ký tự, 60 lượt/phút) |
+| `/Catalog/Quiz` | Tìm túi hợp bạn (chấm điểm bằng quy tắc) |
+| `/Account/VerifyEmail`, `POST /Account/ResendVerification` | Xác minh email OTP (khi bật cờ) |
+| `/Admin/Installment`, `/Admin/EmailLog` | Gói trả góp tham khảo, nhật ký email |

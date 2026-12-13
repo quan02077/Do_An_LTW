@@ -12,7 +12,7 @@ namespace DoAnLTW.Controllers;
 
 // controller chỉ điều phối: kiểm tra ModelState, gọi service, đặt TempData và redirect.
 // toàn bộ truy cập CSDL và quy tắc nghiệp vụ tài khoản nằm trong AccountService.
-public class AccountController(IAccountService accountService, ILogger<AccountController> logger) : Controller
+public class AccountController(IAccountService accountService, ILogger<AccountController> logger, IEmailVerificationService? emailVerification = null) : Controller
 {
     [HttpGet]
     public IActionResult Login(string? returnUrl) => View(new LoginViewModel { ReturnUrl = returnUrl });
@@ -28,6 +28,14 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
         {
             ModelState.AddModelError(string.Empty, "Tên đăng nhập hoặc mật khẩu không đúng.");
             return View(request);
+        }
+
+        if (emailVerification?.IsRequired == true && !account.EmailDaXacMinh && account.vaiTro == Roles.Customer)
+        {
+            // mật khẩu đúng nhưng chưa xác minh email: gửi mã mới (nếu hết thời gian chờ) rồi đưa tới trang nhập mã
+            await emailVerification.IssueAsync(account.maTK, false, ct);
+            TempData["AuthSuccess"] = "Vui lòng xác minh email trước khi đăng nhập. Chúng tôi đã gửi mã 6 số tới email của bạn.";
+            return RedirectToAction(nameof(VerifyEmail), new { user = account.tenDangNhap });
         }
 
         await SignInAsync(account);
@@ -70,6 +78,13 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
                 return View(request);
             }
 
+            if (emailVerification?.IsRequired == true && !result.Value!.EmailDaXacMinh)
+            {
+                await emailVerification.IssueAsync(result.Value.maTK, true, ct);
+                TempData["AuthSuccess"] = "Đăng ký thành công. Chúng tôi đã gửi mã xác minh 6 số tới email của bạn.";
+                return RedirectToAction(nameof(VerifyEmail), new { user = result.Value.tenDangNhap });
+            }
+
             // đăng nhập tự động ngay sau khi đăng ký
             await SignInAsync(result.Value!);
             TempData["AuthSuccess"] = $"Chúc mừng {request.HoTen.Trim()}! Bạn đã đăng ký tài khoản thành công.";
@@ -83,6 +98,27 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
             ModelState.AddModelError(string.Empty, "Không thể tạo tài khoản, vui lòng thử lại sau.");
             return View(request);
         }
+    }
+
+    [HttpGet]
+    public IActionResult VerifyEmail(string? user) => View(new VerifyEmailViewModel { User = user ?? string.Empty });
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> VerifyEmail(VerifyEmailViewModel request, CancellationToken ct)
+    {
+        if (emailVerification is null || !ModelState.IsValid) return View(request);
+        var result = await emailVerification.VerifyAsync(request.User, request.Code, ct);
+        if (!result.Success) { ModelState.AddModelError(string.Empty, result.Error ?? EmailVerificationService.Generic); return View(request); }
+        TempData["AuthSuccess"] = "Đã xác minh email. Bạn có thể đăng nhập.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("verify-email")]
+    public async Task<IActionResult> ResendVerification(string user, CancellationToken ct)
+    {
+        var result = emailVerification is null ? ServiceResult.Ok() : await emailVerification.IssueByUserNameAsync(user ?? string.Empty, ct);
+        TempData["AuthSuccess"] = result.Success ? "Nếu tài khoản tồn tại và chưa xác minh, mã mới đã được gửi tới email." : result.Error;
+        return RedirectToAction(nameof(VerifyEmail), new { user });
     }
 
     // hồ sơ khách hàng (customer profile)

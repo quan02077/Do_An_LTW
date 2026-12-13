@@ -269,3 +269,10 @@ Kết quả tại thời điểm hoàn thành `race-fix` (13/12/2026): 1029 pass
 # G1 — Sổ tồn kho
 
 `StockLedgerSqlServerTests.ConcurrentStockChanges_PreserveLedgerSum` chạy SQL Server thật, kiểm tra tổng biến động bằng tồn hiện tại sau các thay đổi đồng thời. Bộ kiểm thử SQL đầy đủ phải tiếp tục xanh để xác nhận các luồng đặt và hủy đơn không bị ảnh hưởng.
+# G2 — Bảo hành
+
+`WarrantySerialSqlServerTests` chạy hai cập nhật Hoàn tất đồng thời và kiểm mỗi túi chỉ nhận một serial. Cần kiểm tra thủ công tra cứu mã không hợp lệ, hết hạn và truy cập đơn của khách khác.
+
+## Kết quả giai đoạn 2 (nhánh `feat-phan-2`, G2–G9, bỏ G10)
+
+Mặc định **1154 passed, 0 failed, 59 skipped (tổng 1213)**; với `BASAU_TEST_SQLSERVER_MASTER` **1213 passed, 0 failed, 0 skipped** (chạy 2 lượt liên tiếp đều đạt). `has-pending-model-changes` sạch. Ứng dụng thật đã mở thử các trang `/`, `/Warranty`, `/Catalog/Quiz`, `/api/search/suggest`, `/Account/VerifyEmail`; các trang cần đăng nhập chuyển hướng đúng. Chưa chạy lại Up/Down migration trên bản sao DB dev và chưa thử luồng đặt hàng tay ở giai đoạn này (hết quota), phần đua đã có test SQL thật. Không tạo dữ liệu FEAT-DEMO nên không cần dọn.

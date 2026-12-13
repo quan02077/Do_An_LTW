@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿﻿using Microsoft.EntityFrameworkCore;
 using DoAnLTW.Models;
 using DoAnLTW.Constants;
 using DoAnLTW.Services;
@@ -79,6 +79,16 @@ namespace DoAnLTW.Data
         public DbSet<YeuCauThietKe> YeuCauThietKes { get; set; }
         public DbSet<LichSuTonKho> LichSuTonKhos { get; set; }
         public DbSet<PhieuNhapKho> PhieuNhapKhos { get; set; }
+        public DbSet<SerialTui> SerialTuis { get; set; }
+        public DbSet<MaXacMinhEmail> MaXacMinhEmails { get; set; }
+        public DbSet<NhatKyEmail> NhatKyEmails { get; set; }
+        public DbSet<GoiTraGop> GoiTraGops { get; set; }
+        public DbSet<DonHangLichSu> DonHangLichSus { get; set; }
+        public DbSet<DiaChiGiaoHang> DiaChiGiaoHangs { get; set; }
+        public DbSet<KhuyenMaiSuDung> KhuyenMaiSuDungs { get; set; }
+        public DbSet<BangGiaThuCu> BangGiaThuCus { get; set; }
+        public DbSet<YeuCauThuCu> YeuCauThuCus { get; set; }
+        public DbSet<AnhThuCu> AnhThuCus { get; set; }
         public DbSet<DongPhieuNhapKho> DongPhieuNhapKhos { get; set; }
         public DbSet<AnhThamKhaoThietKe> AnhThamKhaoThietKes { get; set; }
         public DbSet<HinhAnhTui> HinhAnhTuis { get; set; }
@@ -108,6 +118,29 @@ namespace DoAnLTW.Data
             modelBuilder.Entity<LichSuTonKho>().HasOne(x => x.DonHang).WithMany().HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<LichSuTonKho>().HasOne(x => x.NguoiThucHien).WithMany().HasForeignKey(x => x.NguoiThucHienId).OnDelete(DeleteBehavior.SetNull);
             modelBuilder.Entity<PhieuNhapKho>().HasIndex(x => x.MaYeuCau).IsUnique();
+            modelBuilder.Entity<BangGiaThuCu>().HasIndex(x => new { x.Hang, x.TinhTrang }).IsUnique();
+            modelBuilder.Entity<YeuCauThuCu>().HasIndex(x => x.MaTra).IsUnique();
+            modelBuilder.Entity<YeuCauThuCu>().HasIndex(x => x.MaVoucher).IsUnique().HasFilter("[MaVoucher] IS NOT NULL");
+            modelBuilder.Entity<YeuCauThuCu>().HasIndex(x => new { x.MaKH, x.TaoLuc });
+            modelBuilder.Entity<YeuCauThuCu>().HasOne(x => x.KhachHang).WithMany().HasForeignKey(x => x.MaKH).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<AnhThuCu>().HasOne(x => x.YeuCauThuCu).WithMany(x => x.Anh).HasForeignKey(x => x.YeuCauThuCuId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<KhuyenMaiSuDung>().HasIndex(x => new { x.MaKH, x.MaGiamGia, x.MaDH }).IsUnique();
+            modelBuilder.Entity<KhuyenMaiSuDung>().HasIndex(x => x.MaKM);
+            modelBuilder.Entity<KhuyenMaiSuDung>().HasOne<DonHang>().WithMany().HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<KhuyenMaiSuDung>().HasOne<KhuyenMai>().WithMany().HasForeignKey(x => x.MaKM).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<KhuyenMaiSuDung>().HasOne<KhachHang>().WithMany().HasForeignKey(x => x.MaKH).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<DiaChiGiaoHang>().HasIndex(x => x.MaKH).IsUnique().HasFilter("[MacDinh] = 1").HasDatabaseName("UX_DiaChiGiaoHang_MacDinh");
+            modelBuilder.Entity<DiaChiGiaoHang>().HasOne<KhachHang>().WithMany().HasForeignKey(x => x.MaKH).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<DonHangLichSu>().HasIndex(x => new { x.MaDH, x.TaoLuc });
+            modelBuilder.Entity<DonHangLichSu>().HasOne<DonHang>().WithMany(x => x.LichSu).HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<GoiTraGop>().HasIndex(x => x.SoThang).IsUnique();
+            modelBuilder.Entity<MaXacMinhEmail>().HasIndex(x => x.MaTK).IsUnique();
+            modelBuilder.Entity<MaXacMinhEmail>().HasOne<TaiKhoan>().WithMany().HasForeignKey(x => x.MaTK).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<NhatKyEmail>().HasIndex(x => x.Luc);
+            modelBuilder.Entity<SerialTui>().HasIndex(x => x.MaSerial).IsUnique();
+            modelBuilder.Entity<SerialTui>().HasIndex(x => new { x.MaDH, x.MaTui, x.ThuTu }).IsUnique();
+            modelBuilder.Entity<SerialTui>().HasOne(x => x.DonHang).WithMany().HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<SerialTui>().HasOne(x => x.TuiXach).WithMany().HasForeignKey(x => x.MaTui).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<PhieuNhapKho>().HasOne(x => x.NguoiThucHien).WithMany().HasForeignKey(x => x.NguoiThucHienId).OnDelete(DeleteBehavior.SetNull);
             modelBuilder.Entity<DongPhieuNhapKho>().HasIndex(x => new { x.PhieuNhapKhoId, x.MaTui }).IsUnique();
             modelBuilder.Entity<DongPhieuNhapKho>().HasOne(x => x.PhieuNhapKho).WithMany(x => x.DongPhieu).HasForeignKey(x => x.PhieuNhapKhoId).OnDelete(DeleteBehavior.Cascade);

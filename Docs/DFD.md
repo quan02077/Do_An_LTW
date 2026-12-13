@@ -72,3 +72,12 @@ flowchart LR
   D[Đặt hoặc hủy đơn] --> K
   D --> L
 ```
+# G2 — Tra cứu bảo hành
+
+```mermaid
+flowchart LR
+  H[Hoàn tất đơn] --> S[(SerialTui)]
+  K[Khách tra cứu] --> T[Kiểm mã và giới hạn tốc độ]
+  T --> S
+  S --> R[Tình trạng và hạn bảo hành]
+```

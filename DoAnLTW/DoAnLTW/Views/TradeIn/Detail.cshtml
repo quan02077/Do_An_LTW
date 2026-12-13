@@ -1,0 +1,20 @@
+@model DoAnLTW.Models.YeuCauThuCu
+@{ ViewData["Title"] = "Yêu cầu thu cũ " + Model.MaTra; }
+<div class="container my-5" style="max-width: 780px">
+    <a asp-action="Index">← Yêu cầu thu cũ của tôi</a>
+    <h1 class="h3 fw-bold my-3">Yêu cầu thu cũ @Model.MaTra</h1>
+    <div class="border p-4 bg-white">
+        <p><strong>Trạng thái:</strong> @Model.TrangThai</p>
+        <p><strong>Túi:</strong> @Model.LoaiTui — @Model.ThuongHieu (@Model.Hang, tình trạng @Model.TinhTrang)</p>
+        <p><strong>Giá ước tính:</strong> @Model.GiaUocTinh.ToString("N0") ₫ <span class="text-muted small">(chỉ là ước tính, giá thật do cửa hàng chốt sau khi xem ảnh)</span></p>
+        @if (!string.IsNullOrWhiteSpace(Model.GhiChu)) { <p><strong>Ghi chú của bạn:</strong> @Model.GhiChu</p> }
+        @if (Model.Anh.Count > 0) { <div class="d-flex flex-wrap gap-2 mb-3">@foreach (var image in Model.Anh) { <img src="@Url.Action("Image", new { id = image.Id })" alt="Ảnh túi cũ" style="width: 120px; height: 120px; object-fit: cover" /> }</div> }
+        @if (!string.IsNullOrWhiteSpace(Model.PhanHoi)) { <p><strong>Phản hồi của cửa hàng:</strong> @Model.PhanHoi</p> }
+        @if (Model.GiaChot.HasValue) { <p><strong>Giá thu đã chốt:</strong> @Model.GiaChot.Value.ToString("N0") ₫</p> }
+        @if (Model.TrangThai == DoAnLTW.Models.YeuCauThuCu.TrangThaiDaDuyet && Model.MaVoucher is not null)
+        {
+            <div class="alert alert-success" role="status">Mã giảm giá của bạn: <strong>@Model.MaVoucher</strong> (giảm @Model.GiaChot!.Value.ToString("N0") ₫, dùng một lần@(Model.HanVoucher.HasValue ? $", hạn {Model.HanVoucher.Value.AddHours(7):dd/MM/yyyy}" : "")). Nhập mã ở bước thanh toán; không cộng dồn với ưu đãi VIP hoặc sản phẩm đang khuyến mãi.</div>
+        }
+        else if (Model.TrangThai == DoAnLTW.Models.YeuCauThuCu.TrangThaiDaQuyDoi) { <p class="text-muted">Mã @Model.MaVoucher đã được dùng cho đơn DH@(Model.MaDHSuDung?.ToString("D2")).</p> }
+    </div>
+</div>

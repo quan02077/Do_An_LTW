@@ -35,6 +35,7 @@ public class OrderTrackingService(DbContext_TuiXach db, TimeProvider? timeProvid
             .Include(d => d.ChiTietDonHangs)
                 .ThenInclude(ctdh => ctdh.TuiXach)
                     .ThenInclude(tx => tx!.HinhAnhTuis)
+            .Include(d => d.LichSu)
             .Where(d => d.maDH == maDhTim.Value && 
                         (d.sdtNguoiNhan == sdt || (d.KhachHang != null && d.KhachHang.sdt == sdt)))
             .FirstOrDefaultAsync(ct);
@@ -67,6 +68,7 @@ public class OrderTrackingService(DbContext_TuiXach db, TimeProvider? timeProvid
             PhiVanChuyen = order.phiVanChuyen,
             KhuVucGiao = order.khuVucGiao,
             ThoiGianGiaoDuKien = order.thoiGianGiaoDuKien,
+            LichSu = order.LichSu.OrderBy(x => x.TaoLuc).ThenBy(x => x.Id).Select(x => new OrderTimelineEntry(x.TaoLuc.AddHours(7), x.Loai, x.GhiChu)).ToList(),
             NowOverride = timeProvider is null ? null : VietnamTime.GetNow(timeProvider),
             ChiTietDonHangs = order.ChiTietDonHangs.Select(item => new OrderTrackingItemViewModel
             {

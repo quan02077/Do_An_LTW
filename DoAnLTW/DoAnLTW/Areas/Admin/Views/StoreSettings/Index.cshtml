@@ -79,6 +79,9 @@
                         <label asp-for="LowStockThreshold" class="form-label fw-semibold mt-3">Ngưỡng cảnh báo tồn thấp</label>
                         <input asp-for="LowStockThreshold" type="number" min="1" max="1000" class="form-control" />
                         <span asp-validation-for="LowStockThreshold" class="text-danger small"></span>
+                        <label asp-for="WarrantyMonths" class="form-label fw-semibold mt-3">Thời hạn bảo hành (tháng)</label>
+                        <input asp-for="WarrantyMonths" type="number" min="1" max="120" class="form-control" />
+                        <span asp-validation-for="WarrantyMonths" class="text-danger small"></span>
                     </div>
                 </div>
 

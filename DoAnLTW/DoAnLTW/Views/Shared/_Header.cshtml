@@ -15,6 +15,8 @@
                     </a>
                 </div>
                 <div class="tienich"><a asp-controller="CustomDesign" asp-action="Index" class="text-secondary text-decoration-none">Yêu cầu của tôi</a></div>
+                <div class="tienich"><a asp-controller="TradeIn" asp-action="Index" class="text-secondary text-decoration-none">Thu cũ</a></div>
+                <div class="tienich"><a asp-controller="Addresses" asp-action="Index" class="text-secondary text-decoration-none">Sổ địa chỉ</a></div>
                 <div class="tienich">
                     @{ var wishlistCustomerId = await Customer.GetCustomerIdAsync(); }
                     <a asp-controller="Wishlist" asp-action="Index" class="text-secondary text-decoration-none">♥ Yêu thích (<span id="wishlistCount">@(wishlistCustomerId.HasValue ? await Wishlist.CountAsync(wishlistCustomerId.Value) : 0)</span>)</a>
@@ -86,12 +88,13 @@
 
                 @await Component.InvokeAsync("Menu")
 
+                <a href="/Catalog/Quiz" class="text-dark text-decoration-none menu-link fw-bold">TÌM TÚI HỢP BẠN</a>
                 <a asp-controller="FlashSale" asp-action="Index" class="text-danger text-decoration-none menu-link fw-bold">KHUYẾN MÃI</a>
             </nav>
 
             <div class="searchBar d-none d-lg-flex" style="flex: 1; justify-content: flex-end;">
                 <form action="/Catalog" method="get" class="w-auto">
-                    <input type="text" name="q" class="form-control rounded-pill custom-search" placeholder="Tìm kiếm túi xách, balo...">
+                    <input type="text" name="q" data-search-suggest class="form-control rounded-pill custom-search" placeholder="Tìm kiếm túi xách, balo..." aria-label="Tìm kiếm sản phẩm" maxlength="100">
                 </form>
             </div>
         </div>

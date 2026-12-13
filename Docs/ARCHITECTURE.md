@@ -315,3 +315,12 @@ erDiagram
   PhieuNhapKho ||--|{ DongPhieuNhapKho : gom
   DonHang o|--o{ LichSuTonKho : tham_chieu
 ```
+# G2 — Bảo hành theo serial
+
+Mỗi túi trong đơn nhận một `SerialTui` khi trạng thái chuyển sang `Hoàn tất` (mốc giao xong của hệ thống hiện tại). Chỉ số unique `(MaDH, MaTui, ThuTu)` và khóa đơn hiện có chặn cấp trùng. Mã dùng 128 bit ngẫu nhiên; tra cứu công khai không trả dữ liệu người mua.
+
+```mermaid
+erDiagram
+  DonHang ||--o{ SerialTui : cap_khi_hoan_tat
+  TuiXach ||--o{ SerialTui : duoc_bao_hanh
+```

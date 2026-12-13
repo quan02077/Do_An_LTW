@@ -58,6 +58,11 @@ builder.Services.AddHostedService<StartupWarmup>();
 builder.Services.AddSingleton<IProductPricingService, ProductPricingService>();
 builder.Services.AddScoped<IProductBadgeService, ProductBadgeService>();
 builder.Services.AddScoped<ICustomDesignService, CustomDesignService>();
+builder.Services.AddScoped<ITradeInService, TradeInService>();
+builder.Services.AddScoped<IAddressBookService, AddressBookService>();
+builder.Services.AddScoped<IBagFinderService, BagFinderService>();
+builder.Services.AddScoped<IInstallmentService, InstallmentService>();
+builder.Services.AddScoped<IEmailVerificationService, EmailVerificationService>();
 builder.Services.AddScoped<ICurrentCustomerService, CurrentCustomerService>();
 builder.Services.AddSingleton<IPasswordService, PasswordService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
@@ -171,6 +176,30 @@ builder.Services.AddRateLimiter(limiter =>
         factory: _ => new SlidingWindowRateLimiterOptions
         {
             PermitLimit = 3, Window = TimeSpan.FromHours(1), SegmentsPerWindow = 6, QueueLimit = 0
+        }));
+    limiter.AddPolicy("trade-in", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 3, Window = TimeSpan.FromHours(1), SegmentsPerWindow = 6, QueueLimit = 0
+        }));
+    limiter.AddPolicy("search-suggest", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 60, Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6, QueueLimit = 0
+        }));
+    limiter.AddPolicy("verify-email", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 5, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
+        }));
+    limiter.AddPolicy("warranty-lookup", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 10, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
         }));
     limiter.AddPolicy("geo-reverse", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
         partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? httpContext.User.Identity?.Name ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",

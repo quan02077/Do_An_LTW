@@ -14,7 +14,8 @@ public class OrdersController(
     ICurrentCustomerService currentCustomer,
     IVietQrService? vietQrService = null,
     IStoreSettingsService? storeSettings = null,
-    IShippingFeeService? shippingFeeService = null) : Controller
+    IShippingFeeService? shippingFeeService = null,
+    IAddressBookService? addressBook = null) : Controller
 {
     [HttpGet]
     // GET: /Orders/Checkout?selected=1&selected=4 (danh sách sản phẩm khách tick chọn trong giỏ)
@@ -37,6 +38,12 @@ public class OrdersController(
         }
 
         var form = await orderService.GetCheckoutDefaultsAsync(maKh, selectedCart.Items.Select(x => x.MaTui), ct);
+        var savedAddresses = addressBook is not null ? await addressBook.ListAsync(maKh, ct) : [];
+        ViewBag.SavedAddresses = savedAddresses;
+        if (savedAddresses.FirstOrDefault(x => x.MacDinh) is { } def) // địa chỉ mặc định điền sẵn vào form
+        {
+            form.TenNguoiNhan = def.TenNguoiNhan; form.SdtNguoiNhan = def.Sdt; form.DiaChiNhan = def.DiaChi;
+        }
         var isVip = await orderService.IsVipAsync(maKh, ct);
         // khóa chống đặt trùng + giá khách đang thấy (để phát hiện giá đổi trước khi bấm Đặt hàng)
         form.KhoaDatHang = Guid.NewGuid();
@@ -88,6 +95,7 @@ public class OrdersController(
     // hiển thị lại trang thanh toán với đúng các sản phẩm đã chọn và dữ liệu khách vừa nhập
     private async Task<IActionResult> CheckoutViewAsync(int maKh, CheckoutViewModel request, CancellationToken ct, bool refreshSeenPrice = false)
     {
+        ViewBag.SavedAddresses = addressBook is not null ? await addressBook.ListAsync(maKh, ct) : [];
         var cart = await cartService.GetAsync(maKh, ct);
         var isVip = await orderService.IsVipAsync(maKh, ct);
         var selected = cart.Only(request.SelectedMaTui);

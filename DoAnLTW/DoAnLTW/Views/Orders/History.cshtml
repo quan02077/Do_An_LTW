@@ -41,6 +41,7 @@
             @foreach (var order in Model)
             {
                 <partial name="_OrderCard" model="order.ToTrackingResult()" view-data='new ViewDataDictionary(ViewData) { { "ShowOrderActions", true } }' />
+                <p><a asp-controller="Warranty" asp-action="MyOrder" asp-route-id="@order.MaDonHang">Xem mã bảo hành của đơn @order.MaHienThi</a></p>
             }
         </div>
     }

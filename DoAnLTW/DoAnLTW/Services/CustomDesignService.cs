@@ -33,46 +33,22 @@ public interface ICustomDesignService
 public sealed class CustomDesignService(DbContext_TuiXach db, IWebHostEnvironment env,
     IHubContext<NotificationHub>? hub = null) : ICustomDesignService
 {
-    private const long MaxImageBytes = 2 * 1024 * 1024;
     private string StorageDirectory => Path.Combine(env.ContentRootPath, "App_Data", "DesignRequests");
 
     public async Task<ServiceResult> CreateAsync(int customerId, CustomDesignInput input, CancellationToken ct = default)
     {
-        var files = input.AnhThamKhao ?? [];
-        if (files.Count > 3) return ServiceResult.Fail("Chỉ được gửi tối đa 3 ảnh tham khảo.");
-        var validated = new List<(IFormFile File, string Type, string Extension)>();
-        foreach (var file in files)
-        {
-            if (file.Length <= 0 || file.Length > MaxImageBytes)
-                return ServiceResult.Fail("Mỗi ảnh phải có dung lượng từ 1 byte đến 2 MB.");
-            var extension = Path.GetExtension(Path.GetFileName(file.FileName)).ToLowerInvariant();
-            if (extension is not (".jpg" or ".jpeg" or ".png" or ".webp"))
-                return ServiceResult.Fail("Ảnh phải có định dạng JPG, PNG hoặc WebP.");
-            await using var stream = file.OpenReadStream();
-            var header = new byte[12];
-            var count = await stream.ReadAsync(header, ct);
-            var type = count >= 3 && header[0] == 0xff && header[1] == 0xd8 && header[2] == 0xff ? "image/jpeg"
-                : count >= 8 && header.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }) ? "image/png"
-                : count >= 12 && header.AsSpan(0, 4).SequenceEqual("RIFF"u8) && header.AsSpan(8, 4).SequenceEqual("WEBP"u8) ? "image/webp" : null;
-            if (type is null || (type == "image/jpeg" && extension is not (".jpg" or ".jpeg")) ||
-                (type == "image/png" && extension != ".png") || (type == "image/webp" && extension != ".webp"))
-                return ServiceResult.Fail("Nội dung ảnh không khớp định dạng tệp.");
-            validated.Add((file, type, extension));
-        }
+        var (validated, imageError) = await ReferenceImageStorage.ValidateAsync(input.AnhThamKhao, ct);
+        if (imageError is not null) return ServiceResult.Fail(imageError);
 
-        Directory.CreateDirectory(StorageDirectory);
         var saved = new List<string>();
         try
         {
             var request = new YeuCauThietKe { MaKH = customerId, LoaiTui = input.LoaiTui.Trim(),
                 MauSac = input.MauSac.Trim(), ChatLieu = input.ChatLieu.Trim(), NganSach = input.NganSach,
                 GhiChu = input.GhiChu?.Trim() };
-            foreach (var (file, type, extension) in validated)
+            foreach (var image in validated)
             {
-                var name = Guid.NewGuid().ToString("N") + extension;
-                var path = Path.Combine(StorageDirectory, name);
-                await using (var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
-                    await file.CopyToAsync(target, ct);
+                var (name, type, path) = await ReferenceImageStorage.SaveAsync(StorageDirectory, image, ct);
                 saved.Add(path);
                 request.AnhThamKhao.Add(new AnhThamKhaoThietKe { TenLuu = name, LoaiTep = type });
             }

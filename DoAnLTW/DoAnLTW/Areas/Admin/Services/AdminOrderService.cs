@@ -5,6 +5,7 @@ using DoAnLTW.Services;
 using DoAnLTW.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
 
 namespace DoAnLTW.Areas.Admin.Services
 {
@@ -173,6 +174,7 @@ namespace DoAnLTW.Areas.Admin.Services
 
                     order.trangThaiThanhToan = PaymentStatus.DaThanhToan;
                     order.ngayThanhToan = VietnamTime.GetNow(timeProvider);
+                    OrderTimeline.Add(db, maDh, OrderTimelineEvent.DaThanhToan, "Nhân viên xác nhận đã nhận tiền.", "Nhân viên");
                     await db.SaveChangesAsync(ct);
                     return ServiceResult.Ok();
                 }, ConcurrencyMessages.OrderBusy, ct: ct);
@@ -222,6 +224,7 @@ namespace DoAnLTW.Areas.Admin.Services
                     if (trangThaiMoi == OrderStatus.DaHuy)
                     {
                         await StockRestorer.RestoreAsync(db, donHang.ChiTietDonHangs, cancellationToken);
+                        await CouponUsage.ReleaseAsync(db, donHang.maDH, cancellationToken);
                     }
 
                     trangThaiCu = donHang.trangThai;
@@ -232,6 +235,34 @@ namespace DoAnLTW.Areas.Admin.Services
                         donHang.ngayThanhToan = VietnamTime.GetNow(timeProvider);
                     }
                     donHang.trangThai = trangThaiMoi;
+                    OrderTimeline.Add(db, maDh, trangThaiMoi switch
+                    {
+                        OrderStatus.DangGiao => OrderTimelineEvent.DangGiao,
+                        OrderStatus.HoanTat => OrderTimelineEvent.HoanTat,
+                        OrderStatus.DaHuy => OrderTimelineEvent.DaHuy,
+                        _ => trangThaiMoi
+                    }, trangThaiMoi == OrderStatus.DaHuy ? "Cửa hàng hủy đơn, kho đã hoàn lại." : null, "Nhân viên");
+                    if (donHang.trangThaiThanhToan == PaymentStatus.DaThanhToan && donHang.phuongThucThanhToan == PaymentMethod.COD && trangThaiMoi == OrderStatus.HoanTat)
+                        OrderTimeline.Add(db, maDh, OrderTimelineEvent.DaThanhToan, "Thu tiền khi giao hàng (COD).", "Nhân viên");
+                    if (trangThaiMoi == OrderStatus.HoanTat && !await db.SerialTuis.AnyAsync(x => x.MaDH == maDh, cancellationToken))
+                    {
+                        var monthsText = await db.CauHinhCuaHangs.AsNoTracking()
+                            .Where(x => x.Khoa == "warranty.months").Select(x => x.GiaTri).FirstOrDefaultAsync(cancellationToken);
+                        var months = int.TryParse(monthsText, out var configured) && configured is >= 1 and <= 120 ? configured : 12;
+                        var soldAt = VietnamTime.GetNow(timeProvider);
+                        foreach (var line in donHang.ChiTietDonHangs)
+                        {
+                            for (var sequence = 1; sequence <= line.soLuong; sequence++)
+                            {
+                                db.SerialTuis.Add(new SerialTui
+                                {
+                                    MaSerial = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)),
+                                    MaDH = maDh, MaTui = line.maTui, ThuTu = sequence,
+                                    NgayBan = soldAt, HanBaoHanh = soldAt.AddMonths(months)
+                                });
+                            }
+                        }
+                    }
                     await db.SaveChangesAsync(cancellationToken);
                     return ServiceResult.Ok();
                 }, ConcurrencyMessages.OrderBusy, ct: cancellationToken);

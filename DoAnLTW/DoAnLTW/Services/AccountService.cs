@@ -26,7 +26,8 @@ public class AccountService(
     IPasswordService passwordService,
     IEmailService emailService,
     IMemoryCache? cache = null,
-    TimeProvider? timeProvider = null) : IAccountService
+    TimeProvider? timeProvider = null,
+    IEmailVerificationService? emailVerification = null) : IAccountService
 {
     private static readonly object InMemoryResetTokenLock = new();
     private static readonly TimeSpan ResetTokenTtl = TimeSpan.FromMinutes(15);
@@ -79,7 +80,7 @@ public class AccountService(
 
         // vai trò luôn là khách hàng: tài khoản người bán chỉ được tạo bởi quản trị (seed/CSDL),
         // không bao giờ lấy vai trò từ dữ liệu form.
-        var account = new TaiKhoan { tenDangNhap = tenDangNhap, vaiTro = Roles.Customer };
+        var account = new TaiKhoan { tenDangNhap = tenDangNhap, vaiTro = Roles.Customer, EmailDaXacMinh = emailVerification?.IsRequired != true };
         account.matKhau = passwordService.Hash(account, request.MatKhau);
         db.TaiKhoans.Add(account);
         await db.SaveChangesAsync(ct);

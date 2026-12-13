@@ -213,3 +213,6 @@ Hiện repo đã có `Docs/img/swagger-ui.png` (ảnh Swagger UI, đã liên k�
 # Sổ tồn kho
 
 Khu vực quản trị có lịch sử biến động tồn, phiếu nhập nhiều dòng, xuất CSV và cảnh báo tồn thấp có thể cấu hình. Dữ liệu cũ được ghi số dư đầu kỳ khi áp dụng migration `AddStockLedgerAndReceipts`.
+# Bảo hành điện tử
+
+Mỗi túi nhận một mã serial khi đơn Hoàn tất. Khách có thể tra cứu bảo hành tại `/Warranty` hoặc xem mã trong lịch sử đơn của mình.

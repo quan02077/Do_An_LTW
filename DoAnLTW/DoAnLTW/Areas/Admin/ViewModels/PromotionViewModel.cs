@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace DoAnLTW.Areas.Admin.ViewModels
 {
@@ -59,6 +59,18 @@ namespace DoAnLTW.Areas.Admin.ViewModels
         public DateTime NgayKetThuc { get; set; }
         [Display(Name = "Trạng thái")]
         public bool TrangThai { get; set; } = true;
+
+        [Range(1, 100, ErrorMessage = "Giới hạn mỗi khách phải từ 1 đến 100 lần.")]
+        [Display(Name = "Số lần tối đa mỗi khách")]
+        public int GioiHanMoiNguoi { get; set; } = 1;
+
+        [Range(1, 10000000, ErrorMessage = "Tổng lượt dùng tối đa phải từ 1 đến 10.000.000.")]
+        [Display(Name = "Tổng lượt dùng tối đa")]
+        public int? TongLuotToiDa { get; set; }
+
+        [Range(0, 1000000000, ErrorMessage = "Đơn tối thiểu phải từ 0 đến 1.000.000.000 đ.")]
+        [Display(Name = "Đơn tối thiểu (₫)")]
+        public decimal? DonToiThieu { get; set; }
 
         // mã các túi xách được tick checkbox để áp dụng khuyến mãi này
         [Display(Name = "Sản phẩm áp dụng")]
