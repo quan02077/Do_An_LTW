@@ -7,8 +7,11 @@ public static class OrderTrackingRateLimit
 {
     public static bool IsLookup(HttpRequest request) =>
         HttpMethods.IsPost(request.Method)
-        || !string.IsNullOrWhiteSpace(request.Query["maDon"])
-        || !string.IsNullOrWhiteSpace(request.Query["sdt"]);
+        || HasValue(request.Query["maDon"])
+        || HasValue(request.Query["sdt"]);
+
+    /// <summary>Tham số có mặt (kể cả chỉ gồm khoảng trắng) là một lượt tra cứu; chỉ giá trị rỗng hẳn mới miễn.</summary>
+    private static bool HasValue(Microsoft.Extensions.Primitives.StringValues v) => !string.IsNullOrEmpty(v.ToString());
 
     public static RateLimitPartition<string> Partition(HttpContext httpContext) =>
         IsLookup(httpContext.Request)

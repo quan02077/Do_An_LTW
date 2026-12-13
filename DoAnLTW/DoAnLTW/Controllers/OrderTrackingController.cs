@@ -16,11 +16,19 @@ public class OrderTrackingController(IOrderTrackingService trackingService) : Co
     {
         var model = new OrderTrackingIndexViewModel();
 
-        if (!string.IsNullOrWhiteSpace(maDon) && !string.IsNullOrWhiteSpace(sdt))
+        // Tham số có mặt (kể cả chỉ toàn khoảng trắng) = người dùng đã tra cứu; rate limit tính lượt giống vậy.
+        var maDonTrim = maDon?.Trim() ?? "";
+        var sdtTrim = sdt?.Trim() ?? "";
+        if (!string.IsNullOrEmpty(maDon) || !string.IsNullOrEmpty(sdt))
         {
-            model.Form.MaDonHang = maDon.Trim();
-            model.Form.SoDienThoai = sdt.Trim();
+            model.Form.MaDonHang = maDonTrim;
+            model.Form.SoDienThoai = sdtTrim;
             model.HasSearched = true;
+            if (maDonTrim.Length == 0 || sdtTrim.Length == 0)
+            {
+                model.ErrorMessage = "Vui lòng nhập đầy đủ mã đơn hàng và số điện thoại.";
+                return View(model);
+            }
             if (!Validator.TryValidateObject(model.Form, new ValidationContext(model.Form), new List<ValidationResult>(), true))
             {
                 model.ErrorMessage = "Mã đơn hàng hoặc số điện thoại không hợp lệ.";
