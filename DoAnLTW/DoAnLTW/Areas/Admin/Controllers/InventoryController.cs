@@ -129,7 +129,6 @@ public sealed class InventoryController(DbContext_TuiXach db) : AdminBaseControl
             error = ex.Message;
         }
         if (error is not null) return await ReceiveFormAsync(input, error, cancellationToken);
-        TempData["Success"] = "Đã lưu phiếu nhập kho.";
         return RedirectToAction(nameof(Index));
     }
 }

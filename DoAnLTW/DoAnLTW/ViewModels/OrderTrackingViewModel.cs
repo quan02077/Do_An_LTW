@@ -67,6 +67,9 @@ public class OrderTrackingResultViewModel
 
     public List<OrderTrackingItemViewModel> ChiTietDonHangs { get; set; } = [];
 
+    /// <summary>Dòng thời gian (giờ Việt Nam), cũ nhất trước.</summary>
+    public List<OrderTimelineEntry> LichSu { get; set; } = [];
+
     // Thông tin phục vụ Stepper trạng thái đơn hàng
     public int StepIndex => TrangThai switch
     {

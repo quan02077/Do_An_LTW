@@ -561,6 +561,44 @@ namespace DoAnLTW.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.DonHangLichSu", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("GhiChu")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Loai")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("MaDH")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("NguoiThucHienId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NguonThucHien")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("TaoLuc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaDH", "TaoLuc");
+
+                    b.ToTable("DonHangLichSus");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.DongPhieuNhapKho", b =>
                 {
                     b.Property<long>("Id")
@@ -1639,6 +1677,15 @@ namespace DoAnLTW.Migrations
                     b.Navigation("KhachHang");
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.DonHangLichSu", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.DonHang", null)
+                        .WithMany("LichSu")
+                        .HasForeignKey("MaDH")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.DongPhieuNhapKho", b =>
                 {
                     b.HasOne("DoAnLTW.Models.TuiXach", "TuiXach")
@@ -1913,6 +1960,8 @@ namespace DoAnLTW.Migrations
             modelBuilder.Entity("DoAnLTW.Models.DonHang", b =>
                 {
                     b.Navigation("ChiTietDonHangs");
+
+                    b.Navigation("LichSu");
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.GioHang", b =>

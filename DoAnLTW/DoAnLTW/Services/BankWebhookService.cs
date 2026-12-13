@@ -184,6 +184,7 @@ public class BankWebhookService(
                         order.canHoanTien = true;
                         tx.TrangThaiXuLy = BankTransactionStatus.CanHoanTien;
                         tx.GhiChuXuLy = $"Đơn {order.MaHienThi} đã hủy/hết hạn nhưng nhận {amount:N0}đ. Cần hoàn tiền cho khách.";
+                        OrderTimeline.Add(db, order.maDH, OrderTimelineEvent.CanHoanTien, tx.GhiChuXuLy);
                         res = new BankWebhookProcessResult(StatusCodes.Status200OK, "refund_required", tx.GhiChuXuLy, order.maDH);
                     }
                     else if (order.trangThaiThanhToan == PaymentStatus.DaThanhToan)
@@ -191,6 +192,7 @@ public class BankWebhookService(
                         order.canHoanTien = true;
                         tx.TrangThaiXuLy = BankTransactionStatus.CanHoanTien;
                         tx.GhiChuXuLy = $"Đơn {order.MaHienThi} đã thanh toán trước đó nhưng nhận thêm giao dịch {amount:N0}đ. Cần hoàn tiền.";
+                        OrderTimeline.Add(db, order.maDH, OrderTimelineEvent.CanHoanTien, tx.GhiChuXuLy);
                         res = new BankWebhookProcessResult(StatusCodes.Status200OK, "refund_required", tx.GhiChuXuLy, order.maDH);
                     }
                     else if (order.phuongThucThanhToan != PaymentMethod.ChuyenKhoan)
@@ -222,12 +224,14 @@ public class BankWebhookService(
                             order.canHoanTien = true;
                             tx.TrangThaiXuLy = BankTransactionStatus.CanHoanTien;
                             tx.GhiChuXuLy = $"Đơn {order.MaHienThi} vừa thay đổi trạng thái trong lúc đối soát. Cần kiểm tra hoàn tiền.";
+                            OrderTimeline.Add(db, order.maDH, OrderTimelineEvent.CanHoanTien, tx.GhiChuXuLy);
                             res = new BankWebhookProcessResult(StatusCodes.Status200OK, "refund_required", tx.GhiChuXuLy, order.maDH);
                         }
                         else
                         {
                             tx.TrangThaiXuLy = BankTransactionStatus.DaKhop;
                             tx.GhiChuXuLy = $"Tự động xác nhận thanh toán cho {order.MaHienThi}.";
+                            OrderTimeline.Add(db, order.maDH, OrderTimelineEvent.DaThanhToan, "Hệ thống tự xác nhận qua webhook ngân hàng.");
                             res = new BankWebhookProcessResult(StatusCodes.Status200OK, "matched", tx.GhiChuXuLy, order.maDH);
                             notify = new OrderNotification(order.maDH, order.MaHienThi, order.maKH, order.tenNguoiNhan, order.tongTien, order.ngayDat, order.trangThai);
                         }

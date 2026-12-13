@@ -298,6 +298,9 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                     "Số tiền của đơn không phù hợp để chuyển khoản qua QR. Vui lòng chọn COD.");
             }
 
+            order.LichSu.Add(new DonHangLichSu { Loai = OrderTimelineEvent.DatHang, NguonThucHien = "Khách hàng" });
+            if (order.phuongThucThanhToan == PaymentMethod.ChuyenKhoan)
+                order.LichSu.Add(new DonHangLichSu { Loai = OrderTimelineEvent.ChoThanhToan, GhiChu = "Chờ khách chuyển khoản theo mã QR." });
             db.DonHangs.Add(order);
             db.ChiTietGioHangs.RemoveRange(selectedItems);
             try
@@ -412,6 +415,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         var orders = await db.DonHangs
             .Where(x => x.maKH == maKh)
             .Include(x => x.ChiTietDonHangs).ThenInclude(x => x.TuiXach).ThenInclude(x => x!.HinhAnhTuis)
+            .Include(x => x.LichSu)
             .OrderByDescending(x => x.ngayDat)
             .ToListAsync(ct);
 
@@ -423,6 +427,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         var order = await db.DonHangs.AsNoTracking()
             .Where(x => x.maKH == maKh && x.maDH == maDh)
             .Include(x => x.ChiTietDonHangs).ThenInclude(x => x.TuiXach).ThenInclude(x => x!.HinhAnhTuis)
+            .Include(x => x.LichSu)
             .SingleOrDefaultAsync(ct);
         return order is null ? null : Map(order);
     }
@@ -493,6 +498,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                     current.ghiChu = AppendSystemNote(current.ghiChu, OrderMessages.AutoCancelNote);
                     await StockRestorer.RestoreAsync(db, current.ChiTietDonHangs, ct);
                     await CouponUsage.ReleaseAsync(db, current.maDH, ct);
+                    OrderTimeline.Add(db, current.maDH, OrderTimelineEvent.HetHan, "Quá hạn thanh toán, kho đã được hoàn lại.");
                     await db.SaveChangesAsync(ct);
                     return current;
                 }, ConcurrencyMessages.OrderBusy, ct: ct);
@@ -540,6 +546,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 throw new InvalidOperationException("Đơn hàng không còn đủ điều kiện báo chuyển khoản.");
 
             current.trangThaiThanhToan = PaymentStatus.ChoXacNhan;
+            OrderTimeline.Add(db, current.maDH, OrderTimelineEvent.BaoChuyenKhoan, null, "Khách hàng");
             await db.SaveChangesAsync(ct);
             return current;
         }, ConcurrencyMessages.OrderBusy, ct: ct);
@@ -567,6 +574,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             current.trangThai = OrderStatus.DaHuy;
             await StockRestorer.RestoreAsync(db, current.ChiTietDonHangs, ct);
                     await CouponUsage.ReleaseAsync(db, current.maDH, ct);
+            OrderTimeline.Add(db, current.maDH, OrderTimelineEvent.DaHuy, "Khách hàng hủy đơn.", "Khách hàng");
             await db.SaveChangesAsync(ct);
             return current;
         }, ConcurrencyMessages.OrderBusy, ct: ct);
@@ -612,7 +620,8 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         order.khungGioGiao,
         order.phiVanChuyen,
         order.khuVucGiao,
-        order.thoiGianGiaoDuKien);
+        order.thoiGianGiaoDuKien,
+        order.LichSu.OrderBy(x => x.TaoLuc).ThenBy(x => x.Id).Select(x => new OrderTimelineEntry(x.TaoLuc.AddHours(7), x.Loai, x.GhiChu)).ToList());
 
     public async Task<bool> IsVipAsync(int maKh, CancellationToken ct = default)
     {

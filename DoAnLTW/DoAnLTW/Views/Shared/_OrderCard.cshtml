@@ -244,6 +244,21 @@
             </table>
         </div>
 
+        @if (Model.LichSu.Count > 0)
+        {
+            <section class="mt-3" aria-label="Dòng thời gian đơn hàng">
+                <h3 class="h6 fw-bold">Dòng thời gian</h3>
+                <ol class="list-unstyled small mb-0 order-timeline">
+                    @foreach (var step in Model.LichSu)
+                    {
+                        <li class="d-flex gap-2 py-1 border-start ps-2">
+                            <time datetime="@step.Luc.ToString("yyyy-MM-ddTHH:mm")" class="text-muted text-nowrap">@step.Luc.ToString("dd/MM HH:mm")</time>
+                            <span><strong>@step.Loai</strong>@if (!string.IsNullOrWhiteSpace(step.GhiChu)) { <span class="text-muted"> — @step.GhiChu</span> }</span>
+                        </li>
+                    }
+                </ol>
+            </section>
+        }
         @if (ViewData["ShowOrderActions"] is true)
         {
             <div class="mt-3 d-flex justify-content-end gap-2">
