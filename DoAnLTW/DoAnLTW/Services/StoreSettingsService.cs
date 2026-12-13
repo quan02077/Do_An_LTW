@@ -90,10 +90,10 @@ public sealed class StoreSettingsEditViewModel
     [StringLength(120, ErrorMessage = "Tên chủ tài khoản tối đa 120 ký tự.")]
     public string BankAccountName { get; set; } = string.Empty;
 
-    [Range(0, 10_000_000, ErrorMessage = "Phí gói quà phải từ 0 đến 10.000.000đ.")]
+    [Range(typeof(decimal), "0", "10000000", ErrorMessage = "Phí gói quà phải từ 0 đến 10.000.000đ.")]
     public decimal GiftWrapFee { get; set; } = StoreSettingKeys.DefaultGiftWrapFee;
 
-    [Range(0, 100_000_000, ErrorMessage = "Ngưỡng miễn phí vận chuyển phải từ 0 đến 100.000.000đ.")]
+    [Range(typeof(decimal), "0", "100000000", ErrorMessage = "Ngưỡng miễn phí vận chuyển phải từ 0 đến 100.000.000đ.")]
     public decimal FreeShippingThreshold { get; set; } = StoreSettingKeys.DefaultFreeShippingThreshold;
 
     [Range(1, 1000, ErrorMessage = "Ngưỡng tồn thấp phải từ 1 đến 1.000.")]

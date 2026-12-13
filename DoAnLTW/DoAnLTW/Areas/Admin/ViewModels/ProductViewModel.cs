@@ -84,7 +84,7 @@ public class ProductFormViewModel : IValidatableObject
     public int MaThuongHieu { get; set; }
 
     [Required(ErrorMessage = "Vui lòng nhập đơn giá.")]
-    [Range(1000, 1000000000, ErrorMessage = "Đơn giá phải từ 1.000đ đến 1.000.000.000đ.")]
+    [Range(typeof(decimal), "1000", "1000000000", ErrorMessage = "Đơn giá phải từ 1.000đ đến 1.000.000.000đ.")]
     [Display(Name = "Đơn giá (VNĐ)")]
     public decimal DonGia { get; set; }
 
