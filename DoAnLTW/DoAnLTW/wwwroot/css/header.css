@@ -200,3 +200,15 @@
         display: none;
     }
 }
+/* Thanh tiện ích trên cùng: các mục là nút ghost SM (32px) cùng cỡ, KHÔNG xuống dòng từng chữ.
+   Điện thoại: một hàng, cuộn ngang (vuốt) thay vì bóp chữ. */
+.header-utility { flex-wrap: nowrap; }
+.header-utility .tienich { display: inline-flex; align-items: center; flex: 0 0 auto; white-space: nowrap; gap: 2px; }
+.header-utility .btn-link { color: #52525b; }
+.header-utility form { margin: 0; }
+@media (max-width: 767.98px) {
+    .header-utility { justify-content: flex-start !important; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .header-utility::-webkit-scrollbar { display: none; }
+    .rowHeader { padding: 4px 0; }
+    .header-utility > .tienich:last-child { order: -1; }  /* Đăng nhập / Đăng ký luôn thấy đầu tiên, không phải vuốt */
+}

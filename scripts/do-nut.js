@@ -3,8 +3,8 @@
 // Mỗi URL được nạp trong iframe đúng độ rộng (giả lập viewport), đo getBoundingClientRect/getComputedStyle mọi nút đang hiển thị.
 window.measureButtons = async function (urls, widths) {
   const ALLOWED = [32, 44, 52];
-  const SEL = 'button, .btn, .tf-button, input[type=submit], input[type=button], input[type=reset], a[role=button], .page-btn, .brand-tab, [class*="-btn"]:not(.btn-close)';
-  const out = [];
+  const SEL = 'button, .btn, .tf-button, input[type=submit], input[type=button], input[type=reset], a[role=button], .page-btn, .page-link, .brand-tab, [class*="-btn"]:not(.btn-close)';
+  const out = [];  // h/w = px CSS (đã chia zoom của body nếu có)
   for (const w of widths) for (const url of urls) {
     const fr = document.createElement('iframe');
     fr.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:900px;border:0;background:#fff;z-index:99999`;
@@ -17,7 +17,10 @@ window.measureButtons = async function (urls, widths) {
     d.querySelectorAll(SEL).forEach(el => {
       if (seen.has(el)) return; seen.add(el);
       if (el.matches('.btn-close,.swal2-close,.navbar-toggler,[type=hidden],.nav-tabs .nav-link,.nav-pills .nav-link,.carousel-control-prev,.carousel-control-next,.carousel-indicators button')) return;
-      const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
+      const r0 = el.getBoundingClientRect(); if (r0.width < 2 || r0.height < 2) return;
+      // Admin có body{zoom:90%} (custom.css): chia lại để ra kích thước THEO CSS (px bố cục), không phải px sau zoom
+      const z = parseFloat(win.getComputedStyle(d.body).zoom) || 1;
+      const r = { width: r0.width / z, height: r0.height / z };
       const cs = win.getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return;
       if (el.closest('[hidden],.modal:not(.show),.offcanvas:not(.show),.dropdown-menu:not(.show),.d-none')) return;
       rows.push({ tag: el.tagName.toLowerCase(), cls: (el.getAttribute('class') || '').replace(/\s+/g, ' ').slice(0, 60),

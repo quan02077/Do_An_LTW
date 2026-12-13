@@ -95,18 +95,10 @@
                                     <td class="text-center"><span class="tb-stock @stockClass"><b>@item.SoLuong</b><small>@stockText</small></span></td>
                                     <td>
                                         <div class="list-icon-function justify-content-center">
-                                            <a asp-action="Edit" asp-route-id="@item.MaTui" title="Chỉnh sửa">
-                                                <div class="item edit">
-                                                    <i class="icon-edit-3"></i>
-                                                </div>
-                                            </a>
+                                            <a asp-action="Edit" asp-route-id="@item.MaTui" title="Chỉnh sửa" class="btn btn-sm btn-icon btn-outline-dark" aria-label="Chỉnh sửa"><i class="icon-edit-3"></i></a>
                                             <form asp-action="Delete" asp-route-id="@item.MaTui" method="post" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa túi xách này?');">
                                                 @Html.AntiForgeryToken()
-                                                <button type="submit" class="border-0 bg-transparent p-0" title="Xóa">
-                                                    <div class="item text-danger delete">
-                                                        <i class="icon-trash-2"></i>
-                                                    </div>
-                                                </button>
+                                                <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Xóa" aria-label="Xóa"><i class="icon-trash-2"></i></button>
                                             </form>
                                         </div>
                                     </td>
