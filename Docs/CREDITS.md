@@ -1,4 +1,4 @@
-# Nguồn mã và tài nguyên
+﻿# Nguồn mã và tài nguyên
 
 ## Tham khảo ý tưởng
 
@@ -85,4 +85,5 @@ Lịch sử commit có `Co-Authored-By: Claude Sonnet 5.5`, nhiều mô tả PR 
 |  |  |  |  |
 # Tham khảo ý tưởng — phần 2
 
-Tham khảo ý tưởng sổ tồn kho và phiếu nhập từ đồ án bán điện thoại `huynhquochuy915/phone-store-web` (bản đọc tại `C:/Users/kienq/AppData/Local/Temp/phone-ref`). Mã, giao diện và tài liệu BaSau được thiết kế và viết lại độc lập.
+Tham khảo ý tưởng sổ tồn kho và phiếu nhập từ đồ án bán điện thoại `huynhquochuy915/phone-store-web` (bản đọc tại `<repo tham khảo cục bộ>`). Mã, giao diện và tài liệu BaSau được thiết kế và viết lại độc lập.
+
