@@ -1,6 +1,6 @@
 # Ma trận rà soát validate
 
-Trạng thái: rà soát ưu tiên theo rủi ro ngày 13/12/2026. Bảng ghi các luồng đã kiểm tra trực tiếp; chưa phải kiểm kê toàn bộ endpoint.
+Trạng thái: rà soát ưu tiên theo rủi ro ngày 13/12/2026 (hai đợt). Bảng ghi các luồng đã kiểm tra trực tiếp; chưa phải kiểm kê toàn bộ endpoint. Kết quả HTTP chi tiết nằm ở cuối [TESTPLAN.md](TESTPLAN.md).
 
 | Form/endpoint | Trường | Luật server | Luật client | Test |
 |---|---|---|---|---|
@@ -8,7 +8,7 @@ Trạng thái: rà soát ưu tiên theo rủi ro ngày 13/12/2026. Bảng ghi c�
 | POST /Addresses/Update | id và các trường địa chỉ | Cùng luật Add; id phải thuộc khách hiện tại, không có trả 404 | Chưa có form sửa trên trang Index | AddressBookTests.LimitIsTen_AndOtherCustomerCannotTouchAddress |
 | POST /Orders/Checkout | CheckoutViewModel | ModelState và OrderService kiểm tra giỏ, giá, mã giảm, tồn kho, sở hữu khách; antiforgery | Razor checkout có validation | OrderTests, GiftOrderTests, PromotionLimitTests |
 | POST /CustomDesign/Create | CustomDesignInput, ảnh | ModelState; file qua ReferenceImageStorage; customer từ session; rate limit | Form Create | CustomDesignTests |
-| POST /Admin/ShippingFee/Save | ShippingZoneEditModel | Required, độ dài, phí và ngưỡng có trần; role Admin, antiforgery | Razor Index | ShippingFeeTests |
+| POST /Admin/ShippingFee/Save | ShippingZoneEditModel | Required, độ dài, phí và ngưỡng có trần (`Range(typeof(decimal))`); role Admin, antiforgery | Razor Index | ShippingFeeTests, AdminOverflowBoundaryTests, HTTP phí quá lớn |
 | POST /Account/Login | TenDangNhap, MatKhau, ReturnUrl | Required; tối đa 50/100 ký tự; xác thực service; 10 lượt/phút/IP; chỉ redirect URL nội bộ | required, maxlength, lỗi gắn field | AuthBoundaryTests, HTTP đăng nhập khách/Admin |
 | POST /Account/Register | tên, email, SĐT, mật khẩu | DataAnnotations, trùng tài khoản/email qua service, role luôn Customer; 5 lượt/10 phút/IP | Form Register và unobtrusive validation | AccountControllerValidationTests, HTTP dữ liệu sai |
 | POST /Account/ForgotPassword, ResetPassword, VerifyEmail, ResendVerification | Email, token, mã OTP, mật khẩu | email tối đa 100; token tối đa 200; OTP đúng 6 số; rate limit; token dùng một lần qua service | type email/password, validation summary | AuthBoundaryTests, EmailVerificationTests, HTTP email/OTP sai |
@@ -16,14 +16,21 @@ Trạng thái: rà soát ưu tiên theo rủi ro ngày 13/12/2026. Bảng ghi c�
 | GET/POST /OrderTracking | MaDonHang, SoDienThoai | mã DH hoặc số tối đa 10 chữ số; SĐT VN; GET và POST cùng validate; 10 lượt/10 phút/IP; tra cứu cần khớp cả mã và SĐT | Form tra cứu | OrderTrackingBoundaryTests, OrderTrackingTests |
 | GET /Orders/PrintSlip, Payment, PaymentStatus; GET /Warranty/MyOrder | id | Lấy khách từ claim, service/DB lọc theo chủ; dữ liệu người khác trả 404 | Không áp dụng | OrderPaymentTests, WarrantyTests, HTTP khách A đọc đơn khách B |
 | GET /CustomDesign/Detail, Image; GET /TradeIn/Lookup, Image | id, code | Lọc theo chủ sở hữu, dữ liệu người khác trả 404 | Không áp dụng | CustomDesignTests, TradeInTests, HTTP mã lạ |
-| POST /Admin/Product/Add, Edit | tên, loại, thương hiệu, giá, tồn, ảnh | Tên không chỉ khoảng trắng; ID loại/thương hiệu >0 và tồn tại; giá/tồn có trần; ảnh kiểm đuôi/MIME/signature/kích thước trong service | Form Admin có validation | AdminInputBoundaryTests, AdminProductTests, HTTP giá/tồn âm |
-| POST /Admin/Promotion/Add, Edit | tên, mã, %, ngày, giới hạn | Tên không chỉ khoảng trắng; % 1–100; ngày 2000–2100, kết thúc >= bắt đầu; giới hạn có trần | Form Admin | AdminInputBoundaryTests, PromotionLimitTests, HTTP % và ngày sai |
+| POST /Admin/Product/Add, Edit | tên, loại, thương hiệu, giá, tồn, ảnh | Tên không chỉ khoảng trắng; ID loại/thương hiệu >0 và tồn tại; giá/tồn có trần (giá dùng `Range(typeof(decimal))`, số cực lớn không còn 500); ảnh kiểm đuôi/MIME/signature/kích thước trong service, lưu bằng tên GUID | Form Admin có validation | AdminInputBoundaryTests, AdminOverflowBoundaryTests, AdminProductTests, HTTP giá/tồn âm và quá lớn, upload giả/svg/php/6 MB/hợp lệ |
+| POST /Admin/Promotion/Add, Edit | tên, mã, %, ngày, giới hạn | Tên không chỉ khoảng trắng; % 1–100; ngày 2000–2100, kết thúc >= bắt đầu; giới hạn có trần; đơn tối thiểu dùng `Range(typeof(decimal))` | Form Admin | AdminInputBoundaryTests, AdminOverflowBoundaryTests, PromotionLimitTests, HTTP % và ngày sai, đơn tối thiểu quá lớn |
 | POST /Admin/Category/* | tên loại, tên thương hiệu | Required, tối đa 100, không chỉ khoảng trắng; service kiểm trùng | Form Admin | AdminInputBoundaryTests, AdminCategoryTests |
 | GET /api/shipping/quote | zoneId, province, district, subTotal | zoneId >0, tỉnh/quận tối đa 100, tổng 0–1 tỷ | Không áp dụng | ShippingApiBoundaryTests |
 | POST /api/payments/webhook | body, timestamp, signature | Body tối đa 64KB, HMAC và thời gian xác thực trong service; miễn CSRF vì callback máy chủ | Không áp dụng | BankWebhookTests, HTTP thiếu chữ ký |
 | GET /api/search/suggest, /api/geo/*, /Catalog/Quiz | q, tọa độ, tile, bộ lọc | SearchText cắt 100 ký tự; Geo kiểm phạm vi và rate limit; quiz chọn từ tập cố định trong service | Search/quiz UI | BagFinderTests, GeoProxyTests, HTTP q dài/tọa độ sai |
+| POST /Admin/StoreSettings | hotline, địa chỉ, giờ, email, ngân hàng, phí quà, ngưỡng freeship, tồn thấp, bảo hành, thông báo | DataAnnotations và service: độ dài, `Range(typeof(decimal))`, bộ ngân hàng đủ ba trường, liên kết thông báo chỉ nhận `/...` nội bộ; role Admin | Razor form | AdminOverflowBoundaryTests, HTTP 13 ca biên (liên kết `javascript:`, `/\\`, phí âm/chữ/quá lớn) |
+| POST /Admin/Inventory/Receive; GET Inventory, Export, Home/RevenueCsv | RequestKey, ghi chú, dòng nhập, from/to | Khóa ≤ 64, ghi chú ≤ 300, số lượng 1–100.000, không trùng sản phẩm; idempotent theo khóa; ngày lọc kẹp 2000–2100, RevenueCsv trả 400 ngoài khoảng | Form phiếu nhập | ReviewFixesTests, AdminOverflowBoundaryTests, HTTP nhập hợp lệ hai lần chỉ cộng một lần, ngày 0001/9999 |
+| POST /Admin/AdminOrder/UpdateStatus, ConfirmPayment | id, trangThai | Chuyển trạng thái theo bảng hợp lệ, trạng thái lạ bị từ chối, hủy hoàn tồn đúng một lần, role BackOffice (ConfirmPayment chỉ Admin) | Nút theo trạng thái | AdminOrderAndDashboardTests, HTTP DH thật: sai luồng, `zzz`, hủy hai lần, khách gọi bị AccessDenied |
+| POST /Admin/RoleManagement/SetStaff, SetVip | id, staff, vip | Chỉ Admin; không sửa Admin; id lạ báo lỗi; VIP cần đủ chi tiêu | Form quyền | RoleManagementTests, HTTP id 1/-1/99999/abc |
+| POST /Wishlist/Toggle, ReviewUpsert, ReviewDelete; /Cart/Add, Update, Remove | maTui, soSao, maDG, số lượng, returnUrl | Mã khách lấy từ claim; sao 1–5, nội dung ≤ 1000; xóa đánh giá lọc theo chủ; số lượng 1–99; `returnUrl` qua `Url.IsLocalUrl` | Form chi tiết/giỏ | ReviewServiceTests, CartTests, HTTP khách khác xóa đánh giá, sản phẩm 0/âm/lạ, returnUrl `//`/`https://` |
+| POST /TradeIn/Create; GET /TradeIn/Lookup, Image | loại, thương hiệu, hạng, tình trạng, ghi chú, ảnh | Required, độ dài, hạng/tình trạng thuộc bảng giá, rate limit; tra cứu theo chủ sở hữu | Form Create | TradeInTests, HTTP hạng sai, ghi chú 1001, 429 khi gửi liên tục |
+| POST /api/payments/webhook (số tiền) | amount | Số tiền 0,01–1.000.000.000.000 (khớp `decimal(15,2)` và CHECK > 0), ngoài khoảng trả 400 | Không áp dụng | BankWebhookTests.SignedAmountOutsideColumnRange, HTTP chữ ký thật |
 | Tất cả POST MVC trừ webhook | CSRF token | ValidateAntiForgeryToken | Form tạo token | PostAntiforgeryAuditTests |
 
 ## Còn cần rà soát
 
-Các POST/API khác trong Controllers và Areas/Admin chưa được xác minh toàn diện theo từng trường và chưa có kiểm thử HTTP cho mọi trường hợp biên. Đặc biệt còn thiếu HTTP đổi trạng thái đơn, sổ kho, upload ảnh hợp lệ/sai magic bytes, checkout thành công và các ca đua trên app thật.
+Danh sách trên vẫn chưa phải kiểm kê từng trường của mọi endpoint. Hai đợt HTTP có đăng nhập đã bao phủ Auth, IDOR, Admin POST, webhook, API công khai, redirect và 404/500. Chưa kiểm tra bằng client thật: SignalR hub chat (chỉ đọc mã), reverse geocode (môi trường không có Internet, trả 503), gửi email thật, và các ca đua nhiều tài khoản trên giao diện (đã có test SQL Server thật cho phần đua).

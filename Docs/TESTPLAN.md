@@ -329,3 +329,29 @@ Khách `minhquan` tạo yêu cầu thiết kế tạm không kèm ảnh (Id 3, M
 ### Bổ sung IDOR thu cũ có bản ghi thật
 
 Khách `minhquan` tạo yêu cầu thu cũ tạm (Id 1, MaKH 1, mã tra `559D692F94048709`); chủ tra cứu được 200, khách `ngocanh` tra cùng mã nhận 404. Đã xóa đúng bản ghi thử theo Id/MaKH/mã/nhãn/trạng thái trong giao dịch SQL, kiểm tra còn 0 dòng và khôi phục `appsettings.json`. Lệnh xóa đầu tiên bị SQL từ chối do thiếu `QUOTED_IDENTIFIER`; lệnh thứ hai đặt đúng SET options và xóa thành công.
+
+
+## Rà soát đợt 2: Auth, IDOR, Admin, API công khai (13/12/2026, nhánh validate-audit)
+
+Chạy app thật (build SDK 11, target net8.0) tại `http://127.0.0.1:5590`, LocalDB `QL_TuiXach`, `Payments__WebhookSecret` đặt tạm bằng biến môi trường (không sửa `appsettings.json`). Đăng nhập thật bằng `admin`, `minhquan`, `ngocanh`; mọi dữ liệu thử được xóa bằng SQL trong giao dịch và đếm lại.
+
+**Lỗi tìm thấy và đã sửa (đều từng trả 500):**
+- Số thập phân quá lớn (`99999999999999999999`) ở đơn giá sản phẩm, đơn tối thiểu khuyến mãi, phí ship/ngưỡng miễn phí, phí gói quà/ngưỡng freeship trong cấu hình cửa hàng và ngân sách thiết kế: `Range(int,int)` trên thuộc tính `decimal` ném `OverflowException`. Đã đổi sang `Range(typeof(decimal), ...)`; giờ trả form 200 kèm lỗi trường.
+- `/Admin/Inventory` và `/Admin/Inventory/Export` với `from=0001-01-01` hoặc `to=9999-12-31` tràn `DateTime`; đã kẹp ngày vào 2000–2100. `/Admin/Home/RevenueCsv?to=9999-12-31` cũng 500, nay trả 400 như ngày ngoài khoảng.
+- Webhook ngân hàng đã ký hợp lệ với `amount` 0,001 hoặc lớn hơn cột `decimal(15,2)` lưu thất bại bằng 500 (CHECK/overflow); nay trả 400 `invalid_payload`. `SimulateDev` của Admin (Development) được bảo vệ theo cùng đường đó.
+
+**Đã chạy HTTP có đăng nhập, kết quả đúng, không cần sửa:**
+- Auth: 14 lần đăng nhập sai liên tiếp bị 429 từ lần thứ 9 (cộng cả các lần đăng nhập trước đó); ForgotPassword 429 từ lần 6, VerifyEmail từ lần 6, tra cứu bảo hành từ lần 11, tra cứu đơn từ lần 11, thu cũ báo 429 khi gửi liên tục. `ReturnUrl` dạng `//evil.com`, `https://evil.com`, `/\evil.com` luôn về `/`, `/Catalog` được giữ. Hồ sơ: email của khách khác, ngày sinh 0001/1800/2999, tên trắng/101 ký tự, SĐT 11 số đều bị từ chối; trường `VaiTro`, `MaKH`, `IsVip` gửi kèm không đổi DB. Đổi mật khẩu trùng/ngắn/xác nhận lệch/sai mật khẩu hiện tại/101 ký tự đều không đổi mật khẩu (đăng nhập `123456` vẫn được).
+- IDOR: `ngocanh` xóa đánh giá 2 của khách khác, hủy đơn `DH5012` của `minhquan`, xem `PrintSlip/Payment/PaymentStatus/Warranty/MyOrder` của đơn đó nhận 404 hoặc không đổi dữ liệu; số đánh giá vẫn 5 và đơn vẫn `Chờ duyệt`. Yêu thích và giỏ hàng chỉ thao tác trên khách đăng nhập; `maTui` 0/âm/không tồn tại trả 400 hoặc báo lỗi, số lượng 0/-1/100/overflow không vào giỏ. `returnUrl` của `/Cart/Add` chỉ nhận đường dẫn nội bộ.
+- Đặt hàng thật: COD sản phẩm TX15 tạo `DH5012` (3 cái, tồn 12 → 9, sổ kho `Bán -3`). Admin đổi `Hoàn tất` từ `Chờ duyệt` và trạng thái `zzz` bị từ chối, `Đang giao` được, quay về `Chờ duyệt` bị từ chối, khách gọi UpdateStatus bị chuyển AccessDenied, `Đã hủy` hoàn tồn về 12 (`Hủy hoàn 3`), gọi lại không hoàn lần hai, `Hoàn tất` sau hủy bị từ chối. Mã khu vực 99999 không tồn tại rơi về khu vực theo tỉnh/quận (Quận 1), không tạo đơn sai khu vực.
+- Sổ kho: phiếu nhập tạm `zzaudit1213` nhập 2 cái TX15 gửi hai lần cùng `RequestKey` chỉ cộng một lần (12 → 14); số lượng âm/100001/overflow, trùng sản phẩm, sản phẩm không tồn tại, khóa 65 ký tự, ghi chú 301 ký tự, không dòng nào đều bị từ chối; khách gọi bị AccessDenied.
+- Upload ảnh sản phẩm thật: file `.jpg` bytes giả, `.svg`, `.php`, không đuôi, `.png` chứa `<?php` bị từ chối với lỗi đúng; file 6 MB bị chặn ở giới hạn 2 MB; `.png` hợp lệ và tên `../../evil.png` được lưu bằng tên GUID nên không thoát thư mục. Sửa sản phẩm với `RowVersion` cũ bị chặn; `MaTui` trong body khác URL không sửa sản phẩm khác.
+- Admin khác: Role: tự hạ quyền Admin, id không tồn tại/âm/`abc` và `staff=maybe` đều không đổi dữ liệu; cấu hình cửa hàng với hotline trắng, phí âm/chữ, bảo hành 0, tồn thấp 1001, địa chỉ 301 ký tự, email sai, thanh toán một nửa, liên kết `javascript:` và `/\evil` bị từ chối; xóa sản phẩm đã có đơn, loại/thương hiệu đang dùng, id không tồn tại không làm hỏng dữ liệu; trả góp `soThang` âm/99999, lãi/phí overflow không đổi bảng gói.
+- Webhook (chữ ký HMAC thật): thiếu/sai chữ ký, timestamp cũ/sai, sai khóa, JSON hỏng, `null`, mảng, số tiền âm/chuỗi, mã giao dịch trắng, `occurredAt` năm 9999/0001/chuỗi lạ, mã giao dịch 300 ký tự, nội dung 50 KB: không 500; nội dung trên 64 KB trả 413; giao dịch trùng trả `duplicate`.
+- API công khai: quiz và catalog với tham số 8.000 ký tự, trang âm/overflow, `kmId` âm/overflow, tìm gợi ý chuỗi SQL, UTF-8 hỏng, geo lat/lon chữ/ngoài phạm vi/`NaN`/`1e999`, tile `z/x/y` sai: không 500 (URL quá dài trả 414 của Kestrel); `/appsettings.json`, `/.git/config`, `/web.config` 404; trang 404 và `/Home/Error` render.
+
+**Chưa kiểm tra:** SignalR hub chat (chỉ đọc mã: mã khách lấy từ claim, có rate gate và kiểm tra độ dài); reverse geocode thật vì môi trường không ra Internet (trả 503, phần kiểm tra tham số vẫn 400); gửi email thật.
+
+**Test tự động sau đợt này:** mặc định 1.181 đạt, 59 bỏ qua (tổng 1.240); với `BASAU_TEST_SQLSERVER_MASTER` trỏ LocalDB, 1.240 đạt, 0 bỏ qua; không còn DB `BaSau_*`. Test mới: `AdminOverflowBoundaryTests` (4 ca) và `SignedAmountOutsideColumnRange_Returns400_InsteadOfDatabaseError` (3 dòng dữ liệu).
+
+**Dọn dữ liệu:** xóa sản phẩm thử `ZZ_*` cùng ảnh và sổ kho, đơn `DH5012` cùng sổ kho/timeline, phiếu nhập `zzaudit1213`, giao dịch ngân hàng `ZZ-AUDIT-*`/`ZZ-SIM-*`, và các dòng `CauHinhCuaHang`/`NhatKyCauHinh` do một lần lưu cấu hình thử (các bảng này rỗng trước đó, mặc định hiệu lực không đổi). Kiểm tra sau dọn: 15 sản phẩm, tồn TX15 = 12, 4 đơn, 5 khuyến mãi, 5 đánh giá, 0 giao dịch ngân hàng, 0 phiếu nhập; `appsettings.json` không bị sửa.
