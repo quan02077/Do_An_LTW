@@ -1,21 +1,30 @@
-# SQL_CHANGELOG – thay đổi CSDL theo migration
+# MIGRATIONS_CHANGELOG – thay đổi CSDL theo migration EF Core
 
-Script đầy đủ: [`quan_ly_tui_xach.sql`](quan_ly_tui_xach.sql) (đánh dấu `[MỚI]` / `[ĐỔI]` ngay trên từng bảng/cột/index).
-Nguồn sự thật: `DoAnLTW/DoAnLTW/Models`, `DbContext_TuiXach`, `Migrations/`.
+Dự án quản lý schema bằng **EF Core migration** (không còn file `.sql` dựng schema). Nguồn sự thật:
+`DoAnLTW/DoAnLTW/Models`, `DbContext_TuiXach` (OnModelCreating) và thư mục `DoAnLTW/DoAnLTW/Migrations/`.
 
-**Khi cập nhật CSDL đã có dữ liệu** (không chạy lại script .sql):
+Bản tài liệu SQL cũ (11 bảng chữ thường `taikhoan … chitietdonhang`) đã bị xóa vì lệch hoàn toàn với EF:
+tên bảng/cột PascalCase/camelCase, VARCHAR→nvarchar, DATE/DATETIME→datetime2, bỏ DEFAULT GETDATE(), đổi tên CHECK.
 
-```bash
-cd DoAnLTW/DoAnLTW
-dotnet ef database update
-```
+## Cách cập nhật DB cho thành viên
 
-Cột "Cần làm" bên dưới đều là `dotnet ef database update` trừ khi ghi khác. Migration có bước kiểm tra dữ liệu sẽ báo lỗi
-và dừng nếu dữ liệu cũ vi phạm (ghi ở cột tương ứng) – xử lý dữ liệu rồi chạy lại.
+1. `git pull` (lấy migration mới).
+2. Cập nhật CSDL bằng một trong hai cách:
+   - `cd DoAnLTW/DoAnLTW` rồi `dotnet ef database update`
+   - hoặc chỉ cần chạy app: `DbInitializer` gọi `Database.MigrateAsync()` khi khởi động nên tự áp migration còn thiếu.
+3. CSDL mới hoàn toàn: tạo DB trống (tên khớp `ConnectionStrings:DefaultConnection`) rồi làm bước 2; app tự seed dữ liệu mẫu khi bảng `TuiXachs` trống.
+4. Nếu migration báo lỗi dữ liệu (xem cột "Cần làm", ví dụ `AddRaceSafetyConstraints` dừng khi trùng tên đăng nhập/email/tên loại/thương hiệu): xử lý dữ liệu rồi chạy lại.
 
-Bản cũ của script (11 bảng chữ thường `taikhoan … chitietdonhang`) lệch hoàn toàn với EF: tên bảng/cột, VARCHAR→nvarchar,
-DATE/DATETIME→datetime2, bỏ DEFAULT GETDATE(), đổi tên CHECK; bỏ `CK_taikhoan_vaitro`, `CK_khuyenmai_phantram`,
-`CK_khuyenmai_ngay`, `CK_hinhanhtui_thutu`, `UQ_hinhanhtui_thutu`. Đây là bước `[ĐỔI]` nằm ở `InitialCreate`.
+## Cách xem schema
+
+- Sinh SQL từ toàn bộ migration: `dotnet ef migrations script --idempotent -o schema.sql` (chạy trong `DoAnLTW/DoAnLTW`; chỉ để xem, không commit).
+- Sinh SQL theo model hiện tại: `dotnet ef dbcontext script`.
+- Đọc trực tiếp: các class trong `Models/` và `OnModelCreating` của `DbContext_TuiXach`; từng thay đổi nằm trong file migration tương ứng.
+- Từ điển dữ liệu: `Docs/DATA_DICTIONARY.md`.
+
+## Thay đổi theo từng migration
+
+Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi động app).
 
 | Migration | PR / commit | Bảng/cột thêm hoặc đổi | Lý do / tính năng | Cần làm |
 |---|---|---|---|---|
@@ -51,17 +60,3 @@ DATE/DATETIME→datetime2, bỏ DEFAULT GETDATE(), đổi tên CHECK; bỏ `CK_t
 | 20261213021822_AddOrderTimeline | PR #75 | Bảng mới DonHangLichSus | Timeline đơn hàng | Migration backfill timeline từ DonHangs |
 | 20261213022247_AddInstallmentPlans | PR #75 | Bảng mới GoiTraGops | Trả góp | — |
 | 20261213022512_AddEmailVerification | PR #75 | TaiKhoans: +EmailDaXacMinh (default 1); bảng mới MaXacMinhEmails, NhatKyEmails | Xác minh email OTP | Tài khoản cũ mặc định đã xác minh |
-
-## Kết quả đối chiếu script với `dotnet ef database update`
-
-Thực hiện ngày 2026-12-13 trên `(localdb)\MSSQLLocalDB` bằng hai DB tạm (đã DROP, không động tới `QL_TuiXach`):
-
-1. DB A: `dotnet ef database update` (32 migration).
-2. DB B: DB trống chạy `quan_ly_tui_xach.sql` (`sqlcmd -f 65001`) → **thành công, 0 lỗi**; nạp 15 túi, 45 ảnh, 32 dòng `__EFMigrationsHistory`.
-3. So sánh qua `sys.*` (cột: kiểu/độ dài/null/identity/default; PK; index kèm unique+filter+cột; CHECK; FK + ON DELETE): **460/460 dòng giống hệt, không còn khác biệt**.
-4. `dotnet ef database update` chạy trên DB B → "No migrations were applied. The database is already up to date."
-
-Ghi chú lệch giữa **snapshot model** và **DB thật** (script theo DB thật do migration sinh):
-- `IX_DonHangs_maKH` còn trong DB do InitialCreate nhưng snapshot/`dbcontext script` không liệt kê (migration AddBirthdayDiscount không DROP). Script vẫn tạo để khớp DB migrate.
-- Cột thêm bằng migration có `DEFAULT` (vd. `isVip`, `PhienQuyen`, `NgayTao`) còn `dbcontext script` thì không; script theo bản migration.
-- Dữ liệu mẫu: `matKhau` chỉ là giá trị giữ chỗ (app băm khi khởi động); nên để app tự seed (bảng TuiXachs trống) hoặc đặt lại mật khẩu.
