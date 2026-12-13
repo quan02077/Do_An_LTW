@@ -54,6 +54,7 @@ public interface IOrderService
     Task<OrderViewModel?> GetByIdAsync(int maKh, int maDh, CancellationToken cancellationToken = default);
     Task CancelAsync(int maKh, int maDh, CancellationToken cancellationToken = default);
     Task<PaymentViewModel?> GetPaymentAsync(int maKh, int maDh, CancellationToken ct = default);
+    Task<OrderPaymentStatusDto?> GetPaymentStatusAsync(int maKh, int maDh, CancellationToken ct = default);
     Task ConfirmTransferredAsync(int maKh, int maDh, CancellationToken ct = default);
     Task<bool> IsVipAsync(int maKh, CancellationToken ct = default);
     /// <summary>Hủy và hoàn kho các đơn chuyển khoản chưa thanh toán đã quá hạn giữ hàng; trả về số đơn đã hủy.</summary>
@@ -391,6 +392,23 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         if (row is null) return null;
         var hold = HoldMinutes;
         return new PaymentViewModel(row.maDH, row.tongTien, hold > 0 ? row.ngayDat.AddMinutes(hold) : null);
+    }
+
+    public async Task<OrderPaymentStatusDto?> GetPaymentStatusAsync(int maKh, int maDh, CancellationToken ct = default)
+    {
+        var row = await db.DonHangs.AsNoTracking()
+            .Where(d => d.maDH == maDh && d.maKH == maKh)
+            .Select(d => new { d.maDH, d.trangThai, d.trangThaiThanhToan, d.ngayThanhToan })
+            .SingleOrDefaultAsync(ct);
+        if (row is null) return null;
+        return new OrderPaymentStatusDto(
+            row.maDH,
+            $"DH{row.maDH:D2}",
+            row.trangThai,
+            row.trangThaiThanhToan,
+            PaymentStatus.GetLabel(row.trangThaiThanhToan),
+            row.ngayThanhToan,
+            row.trangThaiThanhToan == PaymentStatus.DaThanhToan);
     }
 
     public async Task<int> ExpireUnpaidTransferOrdersAsync(DateTime now, CancellationToken ct = default)

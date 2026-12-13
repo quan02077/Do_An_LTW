@@ -177,3 +177,12 @@ public record PaymentViewModel(int MaDH, decimal TongTien, DateTime? GiuHangDen 
     public static bool SoTienHopLe(decimal amount) =>
         amount > 0 && amount <= 9_999_999_999_999m && amount == decimal.Truncate(amount);
 }
+
+public sealed record OrderPaymentStatusDto(
+    int MaDH,
+    string MaHienThi,
+    string TrangThai,
+    string TrangThaiThanhToan,
+    string TrangThaiThanhToanNhan,
+    DateTime? NgayThanhToan,
+    bool DaThanhToan);

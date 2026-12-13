@@ -33,6 +33,7 @@ namespace DoAnLTW.Data
         public DbSet<CauHinhCuaHang> CauHinhCuaHangs { get; set; }
         public DbSet<NhatKyCauHinh> NhatKyCauHinhs { get; set; }
         public DbSet<PhiVanChuyenKhuVuc> PhiVanChuyenKhuVucs { get; set; }
+        public DbSet<GiaoDichNganHang> GiaoDichNganHangs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -231,6 +232,24 @@ namespace DoAnLTW.Data
                 .IsUnique();
             modelBuilder.Entity<PhiVanChuyenKhuVuc>()
                 .HasIndex(x => new { x.TinhThanh, x.QuanHuyen });
+
+            modelBuilder.Entity<GiaoDichNganHang>()
+                .ToTable("GiaoDichNganHang", t =>
+                {
+                    t.HasCheckConstraint("CK_GiaoDichNganHang_SoTien", "[SoTien] > 0");
+                    t.HasCheckConstraint("CK_GiaoDichNganHang_TrangThaiXuLy",
+                        $"[TrangThaiXuLy] IN (N'{BankTransactionStatus.DaKhop}', N'{BankTransactionStatus.CanHoanTien}', N'{BankTransactionStatus.CanXuLyTay}', N'{BankTransactionStatus.KhongKhopDon}')");
+                });
+            modelBuilder.Entity<GiaoDichNganHang>()
+                .HasIndex(x => x.MaGiaoDich)
+                .IsUnique();
+            modelBuilder.Entity<GiaoDichNganHang>()
+                .HasIndex(x => new { x.TrangThaiXuLy, x.DaXuLyThuCong });
+            modelBuilder.Entity<GiaoDichNganHang>()
+                .HasOne(x => x.DonHang)
+                .WithMany()
+                .HasForeignKey(x => x.MaDH)
+                .OnDelete(DeleteBehavior.SetNull);
         }
 
         // ràng buộc CHECK ở tầng CSDL: lớp bảo vệ cuối cùng, kể cả khi code C# có lỗi

@@ -90,6 +90,7 @@ builder.Services.Configure<ApiCacheOptions>(builder.Configuration.GetSection(Api
 builder.Services.AddSingleton<IApiCacheService, ApiCacheService>();
 builder.Services.AddScoped<IStoreSettingsService, StoreSettingsService>();
 builder.Services.AddScoped<IShippingFeeService, ShippingFeeService>();
+builder.Services.AddScoped<IBankWebhookService, BankWebhookService>();
 builder.Services.AddScoped<IVietQrService, VietQrService>();
 builder.Services.Configure<GeoProxyOptions>(builder.Configuration.GetSection(GeoProxyOptions.SectionName));
 builder.Services.AddSingleton<NominatimRateGate>();

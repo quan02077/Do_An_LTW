@@ -143,6 +143,16 @@ public class OrdersController(
         return File(png, "image/png");
     }
 
+    [HttpGet("/Orders/PaymentStatus/{maDH:int}")]
+    public async Task<IActionResult> PaymentStatus(int maDH, CancellationToken ct)
+    {
+        var maKh = await currentCustomer.GetRequiredCustomerIdAsync(ct);
+        var status = await orderService.GetPaymentStatusAsync(maKh, maDH, ct);
+        if (status is null) return NotFound();
+        Response.Headers.CacheControl = "no-store";
+        return Json(status);
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ConfirmTransferred(int id, [FromForm] bool xacNhanDaChuyen, CancellationToken ct)

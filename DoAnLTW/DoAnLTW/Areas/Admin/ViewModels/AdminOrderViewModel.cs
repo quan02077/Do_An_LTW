@@ -54,6 +54,8 @@ namespace DoAnLTW.Areas.Admin.ViewModels
         public bool LaQuaTang { get; set; }
         public DateTime? NgayHenGiao { get; set; }
         public string? KhungGioGiao { get; set; }
+        public bool CanHoanTien { get; set; }
+        public bool CanXuLyThanhToan { get; set; }
     }
 
     // 3. Dung cho trang xem chi tiet va cap nhat trang thai
@@ -107,6 +109,8 @@ namespace DoAnLTW.Areas.Admin.ViewModels
         public decimal PhiVanChuyen { get; set; }
         public string? KhuVucGiao { get; set; }
         public string? ThoiGianGiaoDuKien { get; set; }
+        public bool CanHoanTien { get; set; }
+        public bool CanXuLyThanhToan { get; set; }
 
         public List<SelectListItem> TrangThaiOptions { get; set; } = new();
         public List<AdminOrderItemViewModel> ChiTietDonHangs { get; set; } = new();

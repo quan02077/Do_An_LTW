@@ -86,6 +86,10 @@ namespace DoAnLTW.Models
         [StringLength(60)]
         public string? thoiGianGiaoDuKien { get; set; }
 
+        public bool canHoanTien { get; set; }
+
+        public bool canXuLyThanhToan { get; set; }
+
         // khóa chống đặt trùng: sinh ở trang Checkout, cùng khóa chỉ tạo đúng một đơn (có chỉ số duy nhất lọc).
         public Guid? khoaDatHang { get; set; }
 

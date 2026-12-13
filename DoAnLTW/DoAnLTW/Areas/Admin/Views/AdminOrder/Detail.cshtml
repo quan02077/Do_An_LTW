@@ -178,6 +178,18 @@
         {
             <p>Ghi nhận lúc @ngay.ToString("dd/MM/yyyy HH:mm") (giờ Việt Nam)</p>
         }
+        @if (Model.CanHoanTien)
+        {
+            <div class="alert alert-danger" role="alert">
+                <strong>Cần hoàn tiền:</strong> Đơn hàng đã hủy hoặc đã thanh toán trước đó nhưng có giao dịch chuyển khoản mới. Vui lòng kiểm tra mục <a asp-area="Admin" asp-controller="BankTransactions" asp-action="Index">Giao dịch ngân hàng</a>.
+            </div>
+        }
+        @if (Model.CanXuLyThanhToan)
+        {
+            <div class="alert alert-warning" role="alert">
+                <strong>Cần xử lý tay:</strong> Giao dịch chuyển khoản có số tiền lệch hoặc không khớp phương thức thanh toán. Vui lòng kiểm tra mục <a asp-area="Admin" asp-controller="BankTransactions" asp-action="Index">Giao dịch ngân hàng</a>.
+            </div>
+        }
         @if (Model.PhuongThucThanhToan == PaymentMethod.ChuyenKhoan)
         {
             <h6>Đối soát chuyển khoản</h6>
