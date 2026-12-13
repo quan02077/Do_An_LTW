@@ -105,3 +105,6 @@ Các mục dưới đây mô tả quyết định có dấu vết trong mã ho�
 # G1 — Sổ kho
 
 Lịch sử có dòng `Đầu kỳ` khi nâng cấp dữ liệu cũ, nhờ đó tổng biến động có nghĩa rõ ràng. Xóa sản phẩm sẽ xóa lịch sử tương ứng theo quan hệ hiện tại; nếu cần lưu lịch sử sau khi xóa sản phẩm, nên chuyển sang ngừng kinh doanh mềm ở giai đoạn sau.
+# G2 — Bảo hành
+
+Vòng đời đơn hiện có không có trạng thái “Đã giao”; `Hoàn tất` là thời điểm cấp serial. Số tháng bảo hành đọc từ cấu hình cửa hàng tại thời điểm cấp và lưu hạn cố định trên từng serial.

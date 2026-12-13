@@ -411,6 +411,24 @@ Chỉ mục: `MaKhuVuc` (duy nhất); `TinhThanh, QuanHuyen` (thường).
 
 CHECK: `CK_PhiVanChuyenKhuVuc_NguongMienPhi`: `[NguongMienPhi] IS NULL OR [NguongMienPhi] >= 0`; `CK_PhiVanChuyenKhuVuc_PhiShip`: `[PhiShip] >= 0`.
 
+## `SerialTuis`
+
+Entity: `SerialTui`. Khóa chính: `Id`.
+
+| Cột | Kiểu SQL Server | Bắt buộc |
+| --- | --- | --- |
+| `Id` | `bigint` | Có |
+| `HanBaoHanh` | `datetime2` | Có |
+| `MaDH` | `int` | Có |
+| `MaSerial` | `nvarchar(32)` | Có |
+| `MaTui` | `int` | Có |
+| `NgayBan` | `datetime2` | Có |
+| `ThuTu` | `int` | Có |
+
+Chỉ mục: `MaSerial` (duy nhất); `MaTui` (thường); `MaDH, MaTui, ThuTu` (duy nhất).
+
+Quan hệ: `MaDH` → `DonHang` (xóa: Cascade); `MaTui` → `TuiXach` (xóa: Restrict).
+
 ## `TaiKhoans`
 
 Entity: `TaiKhoan`. Khóa chính: `maTK`.

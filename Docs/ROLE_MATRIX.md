@@ -36,3 +36,6 @@ Migration `20261130120000_SplitBackOfficeRoles` đổi tài khoản `admin` cũ 
 # G1 — Kho
 
 Quản trị viên và nhân viên được xem lịch sử tồn, xuất CSV và lập phiếu nhập tại `/Admin/Inventory`. Chỉ quản trị viên sửa ngưỡng cảnh báo tồn thấp trong cấu hình cửa hàng.
+# G2 — Bảo hành
+
+Khách vãng lai tra cứu tình trạng bằng serial; khách đăng nhập xem toàn bộ serial của đơn mình; nhân viên và quản trị viên cấp serial gián tiếp khi hoàn tất đơn. Chỉ quản trị viên sửa số tháng bảo hành ở cấu hình cửa hàng.

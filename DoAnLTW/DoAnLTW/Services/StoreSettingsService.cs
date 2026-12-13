@@ -21,6 +21,7 @@ public static class StoreSettingKeys
     public const string GiftWrapFee = "gift.wrap_fee";
     public const string FreeShippingThreshold = "shipping.free_threshold";
     public const string LowStockThreshold = "inventory.low_stock_threshold";
+    public const string WarrantyMonths = "warranty.months";
     public const string AnnouncementEnabled = "announcement.enabled";
     public const string AnnouncementText = "announcement.text";
     public const string AnnouncementLink = "announcement.link";
@@ -53,7 +54,8 @@ public sealed record StoreSettingsSnapshot(
     bool AnnouncementEnabled,
     string AnnouncementText,
     string AnnouncementLink,
-    int LowStockThreshold = 5)
+    int LowStockThreshold = 5,
+    int WarrantyMonths = 12)
 {
     public bool HasBankInfo =>
         VietQrPayloadBuilder.ResolveBankBin(BankId) is not null &&
@@ -97,6 +99,9 @@ public sealed class StoreSettingsEditViewModel
     [Range(1, 1000, ErrorMessage = "Ngưỡng tồn thấp phải từ 1 đến 1.000.")]
     public int LowStockThreshold { get; set; } = 5;
 
+    [Range(1, 120, ErrorMessage = "Thời hạn bảo hành phải từ 1 đến 120 tháng.")]
+    public int WarrantyMonths { get; set; } = 12;
+
     public bool AnnouncementEnabled { get; set; } = true;
 
     [StringLength(250, ErrorMessage = "Nội dung thông báo tối đa 250 ký tự.")]
@@ -117,6 +122,7 @@ public sealed class StoreSettingsEditViewModel
         GiftWrapFee = s.GiftWrapFee,
         FreeShippingThreshold = s.FreeShippingThreshold,
         LowStockThreshold = s.LowStockThreshold,
+        WarrantyMonths = s.WarrantyMonths,
         AnnouncementEnabled = s.AnnouncementEnabled,
         AnnouncementText = s.AnnouncementText,
         AnnouncementLink = s.AnnouncementLink
@@ -160,6 +166,7 @@ public class StoreSettingsService(
         (StoreSettingKeys.GiftWrapFee, "decimal", "Phí gói quà mặc định (VNĐ)"),
         (StoreSettingKeys.FreeShippingThreshold, "decimal", "Ngưỡng miễn phí vận chuyển (VNĐ)"),
         (StoreSettingKeys.LowStockThreshold, "int", "Ngưỡng cảnh báo tồn thấp"),
+        (StoreSettingKeys.WarrantyMonths, "int", "Số tháng bảo hành túi xách"),
         (StoreSettingKeys.AnnouncementEnabled, "bool", "Bật/tắt thanh thông báo đầu trang"),
         (StoreSettingKeys.AnnouncementText, "string", "Nội dung thanh thông báo đầu trang"),
         (StoreSettingKeys.AnnouncementLink, "string", "Đường dẫn nội bộ của thanh thông báo")
@@ -196,6 +203,7 @@ public class StoreSettingsService(
             [StoreSettingKeys.GiftWrapFee] = decimal.Truncate(input.GiftWrapFee).ToString("0", CultureInfo.InvariantCulture),
             [StoreSettingKeys.FreeShippingThreshold] = decimal.Truncate(input.FreeShippingThreshold).ToString("0", CultureInfo.InvariantCulture),
             [StoreSettingKeys.LowStockThreshold] = input.LowStockThreshold.ToString(CultureInfo.InvariantCulture),
+            [StoreSettingKeys.WarrantyMonths] = input.WarrantyMonths.ToString(CultureInfo.InvariantCulture),
             [StoreSettingKeys.AnnouncementEnabled] = input.AnnouncementEnabled ? "true" : "false",
             [StoreSettingKeys.AnnouncementText] = (input.AnnouncementText ?? string.Empty).Trim(),
             [StoreSettingKeys.AnnouncementLink] = (input.AnnouncementLink ?? string.Empty).Trim()
@@ -297,6 +305,8 @@ public class StoreSettingsService(
             throw new InvalidOperationException("Ngưỡng miễn phí vận chuyển phải từ 0 đến 100.000.000đ.");
         if (input.LowStockThreshold is < 1 or > 1000)
             throw new InvalidOperationException("Ngưỡng tồn thấp phải từ 1 đến 1.000.");
+        if (input.WarrantyMonths is < 1 or > 120)
+            throw new InvalidOperationException("Thời hạn bảo hành phải từ 1 đến 120 tháng.");
 
         var bankId = (input.BankId ?? string.Empty).Trim();
         var accountNo = (input.BankAccountNo ?? string.Empty).Trim();
@@ -337,7 +347,8 @@ public class StoreSettingsService(
             enabled,
             map[StoreSettingKeys.AnnouncementText],
             map[StoreSettingKeys.AnnouncementLink],
-            int.TryParse(map[StoreSettingKeys.LowStockThreshold], out var threshold) && threshold is >= 1 and <= 1000 ? threshold : 5);
+            int.TryParse(map[StoreSettingKeys.LowStockThreshold], out var threshold) && threshold is >= 1 and <= 1000 ? threshold : 5,
+            int.TryParse(map[StoreSettingKeys.WarrantyMonths], out var months) && months is >= 1 and <= 120 ? months : 12);
     }
 
     private Dictionary<string, string> BuildEffectiveMap(IReadOnlyDictionary<string, string> rows)
@@ -357,6 +368,7 @@ public class StoreSettingsService(
             [StoreSettingKeys.GiftWrapFee] = Get(StoreSettingKeys.GiftWrapFee, StoreSettingKeys.DefaultGiftWrapFee.ToString("0", CultureInfo.InvariantCulture)),
             [StoreSettingKeys.FreeShippingThreshold] = Get(StoreSettingKeys.FreeShippingThreshold, StoreSettingKeys.DefaultFreeShippingThreshold.ToString("0", CultureInfo.InvariantCulture)),
             [StoreSettingKeys.LowStockThreshold] = Get(StoreSettingKeys.LowStockThreshold, "5"),
+            [StoreSettingKeys.WarrantyMonths] = Get(StoreSettingKeys.WarrantyMonths, "12"),
             [StoreSettingKeys.AnnouncementEnabled] = Get(StoreSettingKeys.AnnouncementEnabled, "true"),
             [StoreSettingKeys.AnnouncementText] = Get(StoreSettingKeys.AnnouncementText, StoreSettingKeys.DefaultAnnouncementText),
             [StoreSettingKeys.AnnouncementLink] = Get(StoreSettingKeys.AnnouncementLink, StoreSettingKeys.DefaultAnnouncementLink)

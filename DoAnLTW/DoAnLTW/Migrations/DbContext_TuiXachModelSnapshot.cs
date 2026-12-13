@@ -947,6 +947,47 @@ namespace DoAnLTW.Migrations
                     b.ToTable("PhieuNhapKhos");
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.SerialTui", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("HanBaoHanh")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MaDH")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MaSerial")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("MaTui")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("NgayBan")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ThuTu")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaSerial")
+                        .IsUnique();
+
+                    b.HasIndex("MaTui");
+
+                    b.HasIndex("MaDH", "MaTui", "ThuTu")
+                        .IsUnique();
+
+                    b.ToTable("SerialTuis");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.TaiKhoan", b =>
                 {
                     b.Property<int>("maTK")
@@ -1452,6 +1493,25 @@ namespace DoAnLTW.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("NguoiThucHien");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.SerialTui", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.DonHang", "DonHang")
+                        .WithMany()
+                        .HasForeignKey("MaDH")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DoAnLTW.Models.TuiXach", "TuiXach")
+                        .WithMany()
+                        .HasForeignKey("MaTui")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DonHang");
+
+                    b.Navigation("TuiXach");
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.ThongSoTui", b =>

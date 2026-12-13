@@ -5,6 +5,7 @@ using DoAnLTW.Services;
 using DoAnLTW.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
 
 namespace DoAnLTW.Areas.Admin.Services
 {
@@ -232,6 +233,25 @@ namespace DoAnLTW.Areas.Admin.Services
                         donHang.ngayThanhToan = VietnamTime.GetNow(timeProvider);
                     }
                     donHang.trangThai = trangThaiMoi;
+                    if (trangThaiMoi == OrderStatus.HoanTat && !await db.SerialTuis.AnyAsync(x => x.MaDH == maDh, cancellationToken))
+                    {
+                        var monthsText = await db.CauHinhCuaHangs.AsNoTracking()
+                            .Where(x => x.Khoa == "warranty.months").Select(x => x.GiaTri).FirstOrDefaultAsync(cancellationToken);
+                        var months = int.TryParse(monthsText, out var configured) && configured is >= 1 and <= 120 ? configured : 12;
+                        var soldAt = VietnamTime.GetNow(timeProvider);
+                        foreach (var line in donHang.ChiTietDonHangs)
+                        {
+                            for (var sequence = 1; sequence <= line.soLuong; sequence++)
+                            {
+                                db.SerialTuis.Add(new SerialTui
+                                {
+                                    MaSerial = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)),
+                                    MaDH = maDh, MaTui = line.maTui, ThuTu = sequence,
+                                    NgayBan = soldAt, HanBaoHanh = soldAt.AddMonths(months)
+                                });
+                            }
+                        }
+                    }
                     await db.SaveChangesAsync(cancellationToken);
                     return ServiceResult.Ok();
                 }, ConcurrencyMessages.OrderBusy, ct: cancellationToken);

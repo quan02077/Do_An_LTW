@@ -122,11 +122,13 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
 
     private async Task<ChatResponse> Warranty(int maKh, CancellationToken ct)
     {
-        var hotline = storeSettings is not null ? (await storeSettings.GetAsync(ct)).Hotline : ShopInfo.Hotline;
-        var latest = await db.DonHangs.AsNoTracking().Where(x => x.maKH == maKh && x.trangThai == OrderStatus.HoanTat)
-            .OrderByDescending(x => x.ngayDat).FirstOrDefaultAsync(ct);
-        var personal = latest == null ? "" : $"\nĐơn hoàn tất gần nhất {latest.MaHienThi} bảo hành đến {ShopInfo.WarrantyUntil(latest.ngayDat):dd/MM/yyyy}.";
-        return Answer("warranty", $"Bảo hành điện tử {ShopInfo.WarrantyMonths} tháng, tự kích hoạt khi đơn Hoàn tất; áp dụng cho {ShopInfo.WarrantyScope}. Hotline: {hotline}.{personal}", false, [History]);
+        var settings = storeSettings is not null ? await storeSettings.GetAsync(ct) : null;
+        var hotline = settings?.Hotline ?? ShopInfo.Hotline;
+        var latest = await db.SerialTuis.AsNoTracking().Where(x => x.DonHang.maKH == maKh)
+            .OrderByDescending(x => x.NgayBan).Select(x => new { x.MaDH, x.HanBaoHanh }).FirstOrDefaultAsync(ct);
+        var personal = latest is null ? "" : $"\nĐơn DH{latest.MaDH:D2} có serial bảo hành đến {latest.HanBaoHanh:dd/MM/yyyy}.";
+        return Answer("warranty", $"Bảo hành điện tử {settings?.WarrantyMonths ?? 12} tháng, cấp serial khi đơn Hoàn tất. Hotline: {hotline}.{personal}", false,
+            [Link("Tra cứu bảo hành", "/Warranty"), History]);
     }
 
     private async Task<ChatResponse> Returns(CancellationToken ct)

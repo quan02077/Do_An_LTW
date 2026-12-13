@@ -269,3 +269,6 @@ Kết quả tại thời điểm hoàn thành `race-fix` (13/12/2026): 1029 pass
 # G1 — Sổ tồn kho
 
 `StockLedgerSqlServerTests.ConcurrentStockChanges_PreserveLedgerSum` chạy SQL Server thật, kiểm tra tổng biến động bằng tồn hiện tại sau các thay đổi đồng thời. Bộ kiểm thử SQL đầy đủ phải tiếp tục xanh để xác nhận các luồng đặt và hủy đơn không bị ảnh hưởng.
+# G2 — Bảo hành
+
+`WarrantySerialSqlServerTests` chạy hai cập nhật Hoàn tất đồng thời và kiểm mỗi túi chỉ nhận một serial. Cần kiểm tra thủ công tra cứu mã không hợp lệ, hết hạn và truy cập đơn của khách khác.
