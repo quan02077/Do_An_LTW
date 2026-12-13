@@ -4,6 +4,10 @@
 
 `DipTang.Slug` duy nhất để tạo URL ổn định; bảng nối `TuiXachDipTang` có khóa ghép để không gắn trùng. Form Admin sửa danh sách dịp cùng sản phẩm và vẫn dùng `RowVersion` hiện có để ngăn ghi đè khi lưu đồng thời. Các dịp mặc định được seed idempotent; chỉ mẫu sản phẩm seed nhận diện bằng tên được gắn dịp mẫu.
 
+## F3. Nhãn sản phẩm dựa trên dữ liệu
+
+Nhãn Bán chạy lấy top 5 theo số lượng bán 30 ngày, bỏ đơn đã hủy; cache 2 phút giảm truy vấn. Ngày tạo thêm vào sản phẩm; bản ghi cũ nhận mốc năm 0001 để không bị gắn nhãn Mới sai khi nâng cấp. Nhãn thủ công VIP/Cao cấp độc lập với nhãn tự tính.
+
 Các mục dưới đây mô tả quyết định có dấu vết trong mã hoặc PR; không đại diện cho biên bản thảo luận của nhóm. Nguồn PR có thể tra bằng số PR trong kho GitHub.
 
 ## 1. Bỏ workflow GitHub Actions cho kami review

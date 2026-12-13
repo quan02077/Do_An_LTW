@@ -23,6 +23,8 @@ flowchart LR
 
 `DipTang` có `Slug` duy nhất và quan hệ nhiều nhiều với `TuiXach` qua bảng `TuiXachDipTang` (khóa ghép). Catalog lọc dịp bằng truy vấn SQL; Admin gắn dịp qua form sản phẩm, kiểm tra mã dịp tồn tại trước khi lưu. `DbInitializer` nạp các dịp mặc định và gắn mẫu `FEAT-DEMO` theo tên sản phẩm seed.
 
+Nhãn sản phẩm F3: `ProductBadgeService` tổng hợp số lượng bán của đơn chưa hủy trong 30 ngày, lấy tối đa 5 mã bán chạy và cache 2 phút; `NgayTao` xác định nhãn Mới trong 14 ngày. Giảm giá lấy từ giá áp dụng, sắp hết từ tồn kho 1–3. Nhãn tay chỉ hiện VIP/Cao cấp. Thanh thông báo dùng `IStoreSettingsService` trên layout người dùng.
+
 Tên dưới đây chủ yếu là tên entity trong `DbContext_TuiXach`; `NgayLe` và `BannerAnh` ánh xạ lần lượt sang bảng `NgayLeCache` và `BannerAnhCache`. Khóa ghép của hai bảng chi tiết và của `YeuThich` được cấu hình trong DbContext. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` (mỗi khách một đánh giá cho mỗi sản phẩm) và CHECK `soSao` từ 1 đến 5.
 
 ```mermaid

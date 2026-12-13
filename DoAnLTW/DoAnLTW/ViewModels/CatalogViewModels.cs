@@ -25,6 +25,8 @@ namespace DoAnLTW.ViewModels
     // viewmodel cho trang chi tiet san pham
     public class ProductDetailViewModel
     {
+        public bool IsBestSeller { get; set; }
+        public bool IsNew { get; set; }
         public TuiXach Product { get; set; } = null!;
         public decimal DonGiaGoc { get; set; }
         public decimal DonGiaHienTai { get; set; }

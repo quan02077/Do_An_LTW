@@ -14,20 +14,24 @@ public class HomeRender : IHomeRender
     private readonly DbContext_TuiXach _db;
     private readonly IProductPricingService _pricingService;
     private readonly TimeProvider _timeProvider;
+    private readonly IProductBadgeService? _badgeService;
 
     public HomeRender(
         DbContext_TuiXach db,
         IProductPricingService pricingService,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IProductBadgeService? badgeService = null)
     {
         _db = db;
         _pricingService = pricingService;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _badgeService = badgeService;
     }
 
     public async Task<HomeIndexViewModel> GetAsync(CancellationToken ct = default)
     {
         var now = _timeProvider.GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime; // giờ Việt Nam, khớp giá ở Flash Sale
+        var bestSellers = _badgeService is null ? new HashSet<int>() : await _badgeService.GetBestSellerIdsAsync(ct);
 
         var products = await _db.TuiXachs
             .AsNoTracking()
@@ -54,30 +58,6 @@ public class HomeRender : IHomeRender
                 phanTramGiam = (double)Math.Round((priceInfo.SoTienGiam / priceInfo.DonGiaGoc) * 100, 0);
             }
 
-            string? computedBadge = null;
-            if (t.KhuyenMai != null)
-            {
-                if (phanTramGiam > 0)
-                {
-                    computedBadge = $"-{(int)phanTramGiam}%";
-                }
-                else
-                {
-                    computedBadge = "Sale";
-                }
-            }
-            else
-            {
-                if (t.soLuong >= 12)
-                {
-                    computedBadge = "Best Seller";
-                }
-                else
-                {
-                    computedBadge = "New Arrival";
-                }
-            }
-
             return new ProductCardItemViewModel(
                 MaTui: t.maTui,
                 TenTui: t.tenTui,
@@ -88,7 +68,9 @@ public class HomeRender : IHomeRender
                 PhanTramGiam: phanTramGiam,
                 HinhAnh: mainImg,
                 SoLuongTonKho: t.soLuong,
-                Badge: !string.IsNullOrEmpty(t.badge) ? t.badge : computedBadge
+                Badge: t.badge,
+                IsBestSeller: bestSellers.Contains(t.maTui),
+                IsNew: t.NgayTao >= _timeProvider.GetUtcNow().UtcDateTime.AddDays(-14)
             );
         }).ToList();
 

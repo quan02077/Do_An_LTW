@@ -25,7 +25,8 @@ public interface IFlashSaleService
     Task<FlashSaleIndexViewModel> GetFlashSaleAsync(int? kmId, CancellationToken ct = default);
 }
 
-public class CatalogService(DbContext_TuiXach db, IProductPricingService pricingService, TimeProvider? timeProvider = null) : ICatalogService, IFlashSaleService
+public class CatalogService(DbContext_TuiXach db, IProductPricingService pricingService, TimeProvider? timeProvider = null,
+    IProductBadgeService? badgeService = null) : ICatalogService, IFlashSaleService
 {
     private DateTime VietnamNow => VietnamTime.GetNow(timeProvider);
     private static string ResolveImageUrl(string? path)
@@ -37,7 +38,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         return "/HinhAnh/" + path;
     }
 
-    private ProductCardItemViewModel BuildProductCard(TuiXach product, DateTime now)
+    private ProductCardItemViewModel BuildProductCard(TuiXach product, DateTime now, IReadOnlySet<int> bestSellers)
     {
         var price = pricingService.GetPrice(product, now);
         double phanTram = 0;
@@ -61,7 +62,9 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             phanTram,
             mainImg,
             product.soLuong,
-            product.badge
+            product.badge,
+            bestSellers.Contains(product.maTui),
+            product.NgayTao >= DateTime.UtcNow.AddDays(-14)
         );
     }
 
@@ -123,7 +126,23 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         }
 
         // loc theo gia
-        if (priceRange == "under700k")
+        if (priceRange == "under500k")
+        {
+            query = query.Where(t => t.donGia < 500000);
+        }
+        else if (priceRange == "500k-1m")
+        {
+            query = query.Where(t => t.donGia >= 500000 && t.donGia < 1000000);
+        }
+        else if (priceRange == "1m-2m")
+        {
+            query = query.Where(t => t.donGia >= 1000000 && t.donGia <= 2000000);
+        }
+        else if (priceRange == "over2m")
+        {
+            query = query.Where(t => t.donGia > 2000000);
+        }
+        else if (priceRange == "under700k")
         {
             query = query.Where(t => t.donGia < 700000);
         }
@@ -150,7 +169,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         page = Math.Clamp(page, 1, totalPages);
         var list = await query.Skip((page - 1) * 12).Take(12).ToListAsync(ct);
 
-        var productCards = list.Select(productItem => BuildProductCard(productItem, now)).ToList();
+        var bestSellers = badgeService is null ? new HashSet<int>() : await badgeService.GetBestSellerIdsAsync(ct);
+        var productCards = list.Select(productItem => BuildProductCard(productItem, now, bestSellers)).ToList();
 
         return new CatalogIndexViewModel
         {
@@ -213,10 +233,13 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Take(4)
             .ToListAsync(ct);
 
-        var relatedCards = relatedList.Select(productItem => BuildProductCard(productItem, now)).ToList();
+        var bestSellers = badgeService is null ? new HashSet<int>() : await badgeService.GetBestSellerIdsAsync(ct);
+        var relatedCards = relatedList.Select(productItem => BuildProductCard(productItem, now, bestSellers)).ToList();
 
         return new ProductDetailViewModel
         {
+            IsBestSeller = bestSellers.Contains(product.maTui),
+            IsNew = product.NgayTao >= DateTime.UtcNow.AddDays(-14),
             Product = product,
             DonGiaGoc = price.DonGiaGoc,
             DonGiaHienTai = price.DonGiaApDung,
@@ -255,7 +278,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
 
         var products = await query.ToListAsync(ct);
 
-        var productCards = products.Select(productItem => BuildProductCard(productItem, now)).ToList();
+        var bestSellers = badgeService is null ? new HashSet<int>() : await badgeService.GetBestSellerIdsAsync(ct);
+        var productCards = products.Select(productItem => BuildProductCard(productItem, now, bestSellers)).ToList();
 
         return new FlashSaleIndexViewModel
         {

@@ -4,6 +4,8 @@ Website thương mại điện tử chuyên kinh doanh các sản phẩm túi x�
 
 Các mở rộng đang triển khai gồm cấu hình cửa hàng, đặt quà tặng, phí vận chuyển theo khu vực, đối soát chuyển khoản bằng webhook và mua theo dịp. Khách có thể lọc Catalog theo dịp; nhân viên gắn dịp khi thêm hoặc sửa sản phẩm.
 
+Catalog có bộ lọc giá nhanh dưới 500 nghìn, 500 nghìn–1 triệu, 1–2 triệu và trên 2 triệu; thẻ sản phẩm tự hiện nhãn Bán chạy, Mới, Giảm giá, Sắp hết theo dữ liệu hiện tại.
+
 ## 🎯 Sơ Đồ & Đặc Tả 14 Use Case Nghiệp Vụ (`QL_TuiXach`)
 
 Hệ thống được thiết kế theo chuẩn UML Use Case Diagram gồm **3 Tác nhân (Actors)** và **14 Use Case**:

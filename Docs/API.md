@@ -2,6 +2,8 @@
 
 Catalog MVC hỗ trợ `GET /Catalog?occasion={slug}`; `slug` phải khớp `DipTang.Slug`, giá trị không tồn tại trả danh sách rỗng. `GET /Catalog/Detail/{id}` hiện các dịp gắn với sản phẩm. Đây là endpoint HTML công khai, không thuộc Swagger API.
 
+`GET /Catalog?priceRange=under500k|500k-1m|1m-2m|over2m` lọc theo đơn giá niêm yết, có thể kết hợp `category`, `brand`, `occasion`; các giá trị cũ vẫn được hỗ trợ cho liên kết đã lưu.
+
 Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trường Development; tài liệu JSON tại `/swagger/v1/swagger.json`. Có thể bật riêng bằng cấu hình `Swagger:Enabled=true` (ví dụ biến môi trường `Swagger__Enabled=true`); production mặc định tắt. Swagger chỉ liệt kê endpoint `/api/`. Ảnh chụp Swagger UI (chụp từ ứng dụng đang chạy):
 
 ![Swagger UI](img/swagger-ui.png)

@@ -10,7 +10,9 @@ public record ProductCardItemViewModel(
     double PhanTramGiam,
     string? HinhAnh,
     int SoLuongTonKho,
-    string? Badge = null)
+    string? Badge = null,
+    bool IsBestSeller = false,
+    bool IsNew = false)
 {
     public string MaHienThi => $"TX{MaTui:D2}";
 }
