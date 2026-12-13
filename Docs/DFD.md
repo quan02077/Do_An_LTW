@@ -62,3 +62,13 @@ flowchart LR
     T --> A
     A --> K
 ```
+# G1 — Nhập kho
+
+```mermaid
+flowchart LR
+  N[Nhân viên] --> P[Phiếu nhập kho]
+  P --> K[(Sản phẩm và tồn hiện tại)]
+  P --> L[(Lịch sử tồn kho)]
+  D[Đặt hoặc hủy đơn] --> K
+  D --> L
+```

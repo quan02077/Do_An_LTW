@@ -33,3 +33,6 @@ Tài khoản mới đăng ký luôn là khách thường. Quản trị viên có
 **Thu hồi quyền và vô hiệu phiên tức thì (`TaiKhoan.PhienQuyen`):** Mỗi tài khoản có cột `PhienQuyen` (mặc định `1`), tăng lên mỗi khi đổi vai trò (`RoleManagementService.SetStaffAsync`), đổi mật khẩu hoặc đặt lại mật khẩu (`AccountService`). Cookie đăng nhập gắn claim `phien_quyen`; `OnValidatePrincipal` đối chiếu cả `vaiTro` và `PhienQuyen` với CSDL ở mỗi request và lập tức từ chối + đăng xuất cookie lỗi thời (HTML chuyển về `/Account/Login`, `/api/*` và `/hubs/*` trả `401`). Các kết nối SignalR đã mở (`SupportChatHub`, `NotificationHub`) và `SupportChatService.StaffSendAsync` cũng kiểm lại `vaiTro` và `PhienQuyen` trong CSDL, ngắt kết nối và từ chối ngay khi nhân viên bị gỡ quyền.
 
 Migration `20261130120000_SplitBackOfficeRoles` đổi tài khoản `admin` cũ thành quản trị viên và các tài khoản `Người bán` khác thành nhân viên. Môi trường Development tự chạy migration khi khởi động; môi trường khác cần chạy `dotnet ef database update` khi triển khai.
+# G1 — Kho
+
+Quản trị viên và nhân viên được xem lịch sử tồn, xuất CSV và lập phiếu nhập tại `/Admin/Inventory`. Chỉ quản trị viên sửa ngưỡng cảnh báo tồn thấp trong cấu hình cửa hàng.

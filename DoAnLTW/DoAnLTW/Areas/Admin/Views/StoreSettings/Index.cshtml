@@ -76,6 +76,9 @@
                         <label asp-for="FreeShippingThreshold" class="form-label fw-semibold">Ngưỡng miễn phí vận chuyển (VNĐ)</label>
                         <input asp-for="FreeShippingThreshold" type="number" min="0" step="10000" class="form-control" />
                         <span asp-validation-for="FreeShippingThreshold" class="text-danger small"></span>
+                        <label asp-for="LowStockThreshold" class="form-label fw-semibold mt-3">Ngưỡng cảnh báo tồn thấp</label>
+                        <input asp-for="LowStockThreshold" type="number" min="1" max="1000" class="form-control" />
+                        <span asp-validation-for="LowStockThreshold" class="text-danger small"></span>
                     </div>
                 </div>
 

@@ -150,6 +150,21 @@ Entity: `DipTang`. Khóa chính: `Id`.
 
 Chỉ mục: `Slug` (duy nhất).
 
+## `DongPhieuNhapKhos`
+
+Entity: `DongPhieuNhapKho`. Khóa chính: `Id`.
+
+| Cột | Kiểu SQL Server | Bắt buộc |
+| --- | --- | --- |
+| `Id` | `bigint` | Có |
+| `MaTui` | `int` | Có |
+| `PhieuNhapKhoId` | `bigint` | Có |
+| `SoLuong` | `int` | Có |
+
+Chỉ mục: `MaTui` (thường); `PhieuNhapKhoId, MaTui` (duy nhất).
+
+Quan hệ: `MaTui` → `TuiXach` (xóa: Restrict); `PhieuNhapKhoId` → `PhieuNhapKho` (xóa: Cascade).
+
 ## `DonHangs`
 
 Entity: `DonHang`. Khóa chính: `maDH`.
@@ -278,6 +293,26 @@ Entity: `KhuyenMai`. Khóa chính: `maKM`.
 
 Chỉ mục: `maGiamGia` (duy nhất, lọc `[maGiamGia] IS NOT NULL`).
 
+## `LichSuTonKhos`
+
+Entity: `LichSuTonKho`. Khóa chính: `Id`.
+
+| Cột | Kiểu SQL Server | Bắt buộc |
+| --- | --- | --- |
+| `Id` | `bigint` | Có |
+| `Loai` | `nvarchar(30)` | Có |
+| `MaDH` | `int` | Không |
+| `MaTui` | `int` | Có |
+| `NguoiThucHienId` | `int` | Không |
+| `SoLuongThayDoi` | `int` | Có |
+| `TaoLuc` | `datetime2` | Có |
+| `ThamChieu` | `nvarchar(80)` | Không |
+| `TonSau` | `int` | Có |
+
+Chỉ mục: `MaDH` (thường); `NguoiThucHienId` (thường); `MaTui, TaoLuc` (thường).
+
+Quan hệ: `MaDH` → `DonHang` (xóa: Restrict); `MaTui` → `TuiXach` (xóa: Cascade); `NguoiThucHienId` → `TaiKhoan` (xóa: SetNull).
+
 ## `LoaiTuis`
 
 Entity: `LoaiTui`. Khóa chính: `maLoai`.
@@ -338,6 +373,22 @@ Entity: `PasswordResetToken`. Khóa chính: `Id`.
 Chỉ mục: `HetHan` (thường); `TokenHash` (duy nhất); `maTK` (thường).
 
 Quan hệ: `maTK` → `TaiKhoan` (xóa: Cascade).
+
+## `PhieuNhapKhos`
+
+Entity: `PhieuNhapKho`. Khóa chính: `Id`.
+
+| Cột | Kiểu SQL Server | Bắt buộc |
+| --- | --- | --- |
+| `Id` | `bigint` | Có |
+| `GhiChu` | `nvarchar(300)` | Không |
+| `MaYeuCau` | `nvarchar(64)` | Có |
+| `NguoiThucHienId` | `int` | Không |
+| `TaoLuc` | `datetime2` | Có |
+
+Chỉ mục: `MaYeuCau` (duy nhất); `NguoiThucHienId` (thường).
+
+Quan hệ: `NguoiThucHienId` → `TaiKhoan` (xóa: SetNull).
 
 ## `PhiVanChuyenKhuVuc`
 

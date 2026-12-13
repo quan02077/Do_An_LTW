@@ -2,13 +2,70 @@
 using DoAnLTW.Models;
 using DoAnLTW.Constants;
 using DoAnLTW.Services;
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace DoAnLTW.Data
 {
     public class DbContext_TuiXach : DbContext
     {
-        public DbContext_TuiXach(DbContextOptions<DbContext_TuiXach> options) : base(options)
+        private readonly IHttpContextAccessor? _httpContextAccessor;
+
+        public DbContext_TuiXach(DbContextOptions<DbContext_TuiXach> options, IHttpContextAccessor? httpContextAccessor = null) : base(options)
         {
+            _httpContextAccessor = httpContextAccessor;
+        }
+
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            AddStockLedgerEntries();
+            return base.SaveChangesAsync(cancellationToken);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            AddStockLedgerEntries();
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        public override int SaveChanges()
+        {
+            AddStockLedgerEntries();
+            return base.SaveChanges();
+        }
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            AddStockLedgerEntries();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        private void AddStockLedgerEntries()
+        {
+            ChangeTracker.DetectChanges();
+            var actor = _httpContextAccessor?.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var actorId = int.TryParse(actor, out var parsed) ? parsed : (int?)null;
+            var orders = ChangeTracker.Entries<DonHang>().Where(x => x.State is EntityState.Added or EntityState.Modified).ToList();
+            foreach (var entry in ChangeTracker.Entries<TuiXach>().Where(x => x.State is EntityState.Added or EntityState.Modified).ToList())
+            {
+                var original = entry.State == EntityState.Added ? 0 : entry.OriginalValues.GetValue<int>(nameof(TuiXach.soLuong));
+                var current = entry.Entity.soLuong;
+                if (current == original) continue;
+                if (ChangeTracker.Entries<LichSuTonKho>().Any(x => x.State == EntityState.Added &&
+                    ReferenceEquals(x.Entity.TuiXach, entry.Entity) && x.Entity.TonSau == current)) continue;
+                var order = orders.Select(x => x.Entity).FirstOrDefault(x => x.ChiTietDonHangs.Any(d => d.maTui == entry.Entity.maTui));
+                var receipt = ChangeTracker.Entries<PhieuNhapKho>().Where(x => x.State == EntityState.Added)
+                    .Select(x => x.Entity).FirstOrDefault(x => x.DongPhieu.Any(d => d.MaTui == entry.Entity.maTui || ReferenceEquals(d.TuiXach, entry.Entity)));
+                var kind = entry.State == EntityState.Added ? "Nhập"
+                    : receipt is not null ? "Nhập" : order is not null ? (current < original ? "Bán" : "Hủy hoàn") : "Điều chỉnh";
+                LichSuTonKhos.Add(new LichSuTonKho
+                {
+                    TuiXach = entry.Entity, DonHang = order, Loai = kind,
+                    SoLuongThayDoi = current - original, TonSau = current,
+                    ThamChieu = receipt is not null ? "Phiếu " + receipt.MaYeuCau : order is not null ? "Đơn hàng" : null,
+                    NguoiThucHienId = actorId
+                });
+            }
         }
 
         public DbSet<TaiKhoan> TaiKhoans { get; set; }
@@ -20,6 +77,9 @@ namespace DoAnLTW.Data
         public DbSet<DipTang> DipTangs { get; set; }
         public DbSet<ThongSoTui> ThongSoTuis { get; set; }
         public DbSet<YeuCauThietKe> YeuCauThietKes { get; set; }
+        public DbSet<LichSuTonKho> LichSuTonKhos { get; set; }
+        public DbSet<PhieuNhapKho> PhieuNhapKhos { get; set; }
+        public DbSet<DongPhieuNhapKho> DongPhieuNhapKhos { get; set; }
         public DbSet<AnhThamKhaoThietKe> AnhThamKhaoThietKes { get; set; }
         public DbSet<HinhAnhTui> HinhAnhTuis { get; set; }
         public DbSet<GioHang> GioHangs { get; set; }
@@ -43,6 +103,15 @@ namespace DoAnLTW.Data
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.Entity<DipTang>().HasIndex(x => x.Slug).IsUnique();
+            modelBuilder.Entity<LichSuTonKho>().HasIndex(x => new { x.MaTui, x.TaoLuc });
+            modelBuilder.Entity<LichSuTonKho>().HasOne(x => x.TuiXach).WithMany().HasForeignKey(x => x.MaTui).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<LichSuTonKho>().HasOne(x => x.DonHang).WithMany().HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<LichSuTonKho>().HasOne(x => x.NguoiThucHien).WithMany().HasForeignKey(x => x.NguoiThucHienId).OnDelete(DeleteBehavior.SetNull);
+            modelBuilder.Entity<PhieuNhapKho>().HasIndex(x => x.MaYeuCau).IsUnique();
+            modelBuilder.Entity<PhieuNhapKho>().HasOne(x => x.NguoiThucHien).WithMany().HasForeignKey(x => x.NguoiThucHienId).OnDelete(DeleteBehavior.SetNull);
+            modelBuilder.Entity<DongPhieuNhapKho>().HasIndex(x => new { x.PhieuNhapKhoId, x.MaTui }).IsUnique();
+            modelBuilder.Entity<DongPhieuNhapKho>().HasOne(x => x.PhieuNhapKho).WithMany(x => x.DongPhieu).HasForeignKey(x => x.PhieuNhapKhoId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<DongPhieuNhapKho>().HasOne(x => x.TuiXach).WithMany().HasForeignKey(x => x.MaTui).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<YeuCauThietKe>().HasIndex(x => new { x.MaKH, x.TaoLuc });
             modelBuilder.Entity<YeuCauThietKe>().HasOne(x => x.KhachHang).WithMany().HasForeignKey(x => x.MaKH).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<AnhThamKhaoThietKe>().HasOne(x => x.YeuCauThietKe).WithMany(x => x.AnhThamKhao)

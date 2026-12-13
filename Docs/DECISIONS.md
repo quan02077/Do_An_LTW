@@ -102,3 +102,6 @@ Các mục dưới đây mô tả quyết định có dấu vết trong mã ho�
 | Bối cảnh | Quyết định | Lý do | Hệ quả | Nguồn PR/commit |
 |---|---|---|---|---|
 |  |  |  |  |  |
+# G1 — Sổ kho
+
+Lịch sử có dòng `Đầu kỳ` khi nâng cấp dữ liệu cũ, nhờ đó tổng biến động có nghĩa rõ ràng. Xóa sản phẩm sẽ xóa lịch sử tương ứng theo quan hệ hiện tại; nếu cần lưu lịch sử sau khi xóa sản phẩm, nên chuyển sang ngừng kinh doanh mềm ở giai đoạn sau.

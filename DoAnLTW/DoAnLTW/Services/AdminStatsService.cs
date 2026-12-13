@@ -27,6 +27,10 @@ public class AdminStatsService(DbContext_TuiXach db, TimeProvider? timeProvider 
         var yearStart = monthStart.AddMonths(-11);
         var paidOrders = db.DonHangs.AsNoTracking().Where(d => d.trangThai == OrderStatus.HoanTat &&
             (d.phuongThucThanhToan != PaymentMethod.ChuyenKhoan || d.trangThaiThanhToan == PaymentStatus.DaThanhToan));
+        var rawThreshold = await db.CauHinhCuaHangs.AsNoTracking().Where(x => x.Khoa == StoreSettingKeys.LowStockThreshold)
+            .Select(x => x.GiaTri).FirstOrDefaultAsync(ct);
+        var lowThreshold = int.TryParse(rawThreshold, out var configuredThreshold) && configuredThreshold is >= 1 and <= 1000
+            ? configuredThreshold : 5;
         var summary = await db.DonHangs.AsNoTracking().GroupBy(_ => 1).Select(g => new
         {
             Revenue = g.Sum(d => d.trangThai == OrderStatus.HoanTat &&
@@ -41,7 +45,7 @@ public class AdminStatsService(DbContext_TuiXach db, TimeProvider? timeProvider 
         }).FirstOrDefaultAsync(ct);
         var stock = await db.TuiXachs.AsNoTracking().GroupBy(_ => 1).Select(g => new
         {
-            Low = g.Sum(p => p.soLuong > 0 && p.soLuong <= 5 ? 1 : 0),
+            Low = g.Sum(p => p.soLuong > 0 && p.soLuong <= lowThreshold ? 1 : 0),
             Empty = g.Sum(p => p.soLuong <= 0 ? 1 : 0)
         }).FirstOrDefaultAsync(ct);
         var daily = await paidOrders.Where(d => d.ngayDat >= start && d.ngayDat < tomorrow)
@@ -50,7 +54,7 @@ public class AdminStatsService(DbContext_TuiXach db, TimeProvider? timeProvider 
         var monthly = await paidOrders.Where(d => d.ngayDat >= yearStart && d.ngayDat < nextMonthStart)
             .GroupBy(d => new { d.ngayDat.Year, d.ngayDat.Month })
             .Select(g => new { g.Key.Year, g.Key.Month, Revenue = g.Sum(d => d.tongTien) }).ToListAsync(ct);
-        var lowStock = await db.TuiXachs.AsNoTracking().Where(p => p.soLuong > 0 && p.soLuong <= 5)
+        var lowStock = await db.TuiXachs.AsNoTracking().Where(p => p.soLuong > 0 && p.soLuong <= lowThreshold)
             .OrderBy(p => p.soLuong).ThenBy(p => p.maTui).Take(10)
             .Select(p => new { p.maTui, p.tenTui, p.soLuong }).ToListAsync(ct);
         var model = new AdminStatsViewModel

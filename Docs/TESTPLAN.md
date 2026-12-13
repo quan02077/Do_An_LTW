@@ -266,3 +266,6 @@ Kết quả tại thời điểm hoàn thành `race-fix` (13/12/2026): 1029 pass
   - Loại bỏ toàn bộ `DateTime.Today`/`DateTime.Now` trong `DoAnLTW.Tests` sang mốc cố định / `MutableClock` + `TimeProvider`.
   - **Kiểm chứng app thật cổng `5470`** (DB tạm `BaSau_RevokeLive_*` chạy đủ migration từ `InitialCreate` → `AddAccountPhienQuyen`): thăng cấp `ngocanh` làm nhân viên → `/Admin=200`, `/api/support-chat/conversations=200`; admin gỡ quyền → DB `Khách hàng | PhienQuyen=3`, ngay lập tức cookie cũ gọi `/Admin=302` (về `/Account/Login`), `/api/support-chat/conversations=401`, `/api/chat/handoff=401`.
 - **Tổng kết test hiện tại (13/12/2026):** mặc định **1073 passed, 0 failed, 47 skipped (tổng 1120)**; với SQL Server LocalDB thật (`BASAU_TEST_SQLSERVER_MASTER`) **1120 passed, 0 failed, 0 skipped** (đã chạy 2 lượt liên tiếp đều đạt).
+# G1 — Sổ tồn kho
+
+`StockLedgerSqlServerTests.ConcurrentStockChanges_PreserveLedgerSum` chạy SQL Server thật, kiểm tra tổng biến động bằng tồn hiện tại sau các thay đổi đồng thời. Bộ kiểm thử SQL đầy đủ phải tiếp tục xanh để xác nhận các luồng đặt và hủy đơn không bị ảnh hưởng.

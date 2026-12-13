@@ -304,3 +304,14 @@ Mức cô lập: các luồng ghi nghiệp vụ (đặt/hủy/báo chuyển kho�
 - Ảnh sản phẩm bị Admin đổi/xóa lúc trang đang hiển thị: 404 ảnh tạm thời, đã có `onerror` thay ảnh mặc định; không sửa thêm.
 
 Tham khảo (chỉ ý tưởng, không sao chép mã): đồ án môn Hệ quản trị CSDL của nhóm (`Database-management-system`, `CSDL/QL_LinhKien_PC.sql`) minh họa 5 lỗi đồng thời cổ điển và giao tác bán hàng có rollback; các test `ClassicConcurrencySqlServerTests` chứng minh tương ứng trên web BaSau.
+# G1 — Sổ kho
+
+`DbContext_TuiXach.SaveChanges` ghi `LichSuTonKho` cùng lệnh lưu khi `TuiXach.soLuong` thay đổi. Migration `AddStockLedgerAndReceipts` ghi số dư đầu kỳ cho sản phẩm đang có. Phiếu nhập nhiều dòng dùng khóa ứng dụng theo mã yêu cầu, khóa sản phẩm theo thứ tự mã và chỉ số unique của mã yêu cầu để tránh nhập lặp.
+
+```mermaid
+erDiagram
+  TuiXach ||--o{ LichSuTonKho : co
+  TuiXach ||--o{ DongPhieuNhapKho : duoc_nhap
+  PhieuNhapKho ||--|{ DongPhieuNhapKho : gom
+  DonHang o|--o{ LichSuTonKho : tham_chieu
+```

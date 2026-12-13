@@ -20,6 +20,7 @@ public static class StoreSettingKeys
     public const string BankAccountName = "bank.account_name";
     public const string GiftWrapFee = "gift.wrap_fee";
     public const string FreeShippingThreshold = "shipping.free_threshold";
+    public const string LowStockThreshold = "inventory.low_stock_threshold";
     public const string AnnouncementEnabled = "announcement.enabled";
     public const string AnnouncementText = "announcement.text";
     public const string AnnouncementLink = "announcement.link";
@@ -51,7 +52,8 @@ public sealed record StoreSettingsSnapshot(
     decimal FreeShippingThreshold,
     bool AnnouncementEnabled,
     string AnnouncementText,
-    string AnnouncementLink)
+    string AnnouncementLink,
+    int LowStockThreshold = 5)
 {
     public bool HasBankInfo =>
         VietQrPayloadBuilder.ResolveBankBin(BankId) is not null &&
@@ -92,6 +94,9 @@ public sealed class StoreSettingsEditViewModel
     [Range(0, 100_000_000, ErrorMessage = "Ngưỡng miễn phí vận chuyển phải từ 0 đến 100.000.000đ.")]
     public decimal FreeShippingThreshold { get; set; } = StoreSettingKeys.DefaultFreeShippingThreshold;
 
+    [Range(1, 1000, ErrorMessage = "Ngưỡng tồn thấp phải từ 1 đến 1.000.")]
+    public int LowStockThreshold { get; set; } = 5;
+
     public bool AnnouncementEnabled { get; set; } = true;
 
     [StringLength(250, ErrorMessage = "Nội dung thông báo tối đa 250 ký tự.")]
@@ -111,6 +116,7 @@ public sealed class StoreSettingsEditViewModel
         BankAccountName = s.BankAccountName,
         GiftWrapFee = s.GiftWrapFee,
         FreeShippingThreshold = s.FreeShippingThreshold,
+        LowStockThreshold = s.LowStockThreshold,
         AnnouncementEnabled = s.AnnouncementEnabled,
         AnnouncementText = s.AnnouncementText,
         AnnouncementLink = s.AnnouncementLink
@@ -153,6 +159,7 @@ public class StoreSettingsService(
         (StoreSettingKeys.BankAccountName, "string", "Tên chủ tài khoản ngân hàng"),
         (StoreSettingKeys.GiftWrapFee, "decimal", "Phí gói quà mặc định (VNĐ)"),
         (StoreSettingKeys.FreeShippingThreshold, "decimal", "Ngưỡng miễn phí vận chuyển (VNĐ)"),
+        (StoreSettingKeys.LowStockThreshold, "int", "Ngưỡng cảnh báo tồn thấp"),
         (StoreSettingKeys.AnnouncementEnabled, "bool", "Bật/tắt thanh thông báo đầu trang"),
         (StoreSettingKeys.AnnouncementText, "string", "Nội dung thanh thông báo đầu trang"),
         (StoreSettingKeys.AnnouncementLink, "string", "Đường dẫn nội bộ của thanh thông báo")
@@ -188,6 +195,7 @@ public class StoreSettingsService(
             [StoreSettingKeys.BankAccountName] = (input.BankAccountName ?? string.Empty).Trim(),
             [StoreSettingKeys.GiftWrapFee] = decimal.Truncate(input.GiftWrapFee).ToString("0", CultureInfo.InvariantCulture),
             [StoreSettingKeys.FreeShippingThreshold] = decimal.Truncate(input.FreeShippingThreshold).ToString("0", CultureInfo.InvariantCulture),
+            [StoreSettingKeys.LowStockThreshold] = input.LowStockThreshold.ToString(CultureInfo.InvariantCulture),
             [StoreSettingKeys.AnnouncementEnabled] = input.AnnouncementEnabled ? "true" : "false",
             [StoreSettingKeys.AnnouncementText] = (input.AnnouncementText ?? string.Empty).Trim(),
             [StoreSettingKeys.AnnouncementLink] = (input.AnnouncementLink ?? string.Empty).Trim()
@@ -287,6 +295,8 @@ public class StoreSettingsService(
             throw new InvalidOperationException("Phí gói quà phải từ 0 đến 10.000.000đ.");
         if (input.FreeShippingThreshold < 0 || input.FreeShippingThreshold > 100_000_000m)
             throw new InvalidOperationException("Ngưỡng miễn phí vận chuyển phải từ 0 đến 100.000.000đ.");
+        if (input.LowStockThreshold is < 1 or > 1000)
+            throw new InvalidOperationException("Ngưỡng tồn thấp phải từ 1 đến 1.000.");
 
         var bankId = (input.BankId ?? string.Empty).Trim();
         var accountNo = (input.BankAccountNo ?? string.Empty).Trim();
@@ -326,7 +336,8 @@ public class StoreSettingsService(
             freeThreshold,
             enabled,
             map[StoreSettingKeys.AnnouncementText],
-            map[StoreSettingKeys.AnnouncementLink]);
+            map[StoreSettingKeys.AnnouncementLink],
+            int.TryParse(map[StoreSettingKeys.LowStockThreshold], out var threshold) && threshold is >= 1 and <= 1000 ? threshold : 5);
     }
 
     private Dictionary<string, string> BuildEffectiveMap(IReadOnlyDictionary<string, string> rows)
@@ -345,6 +356,7 @@ public class StoreSettingsService(
             [StoreSettingKeys.BankAccountName] = Get(StoreSettingKeys.BankAccountName, configuration["BankTransfer:AccountName"]?.Trim() ?? string.Empty),
             [StoreSettingKeys.GiftWrapFee] = Get(StoreSettingKeys.GiftWrapFee, StoreSettingKeys.DefaultGiftWrapFee.ToString("0", CultureInfo.InvariantCulture)),
             [StoreSettingKeys.FreeShippingThreshold] = Get(StoreSettingKeys.FreeShippingThreshold, StoreSettingKeys.DefaultFreeShippingThreshold.ToString("0", CultureInfo.InvariantCulture)),
+            [StoreSettingKeys.LowStockThreshold] = Get(StoreSettingKeys.LowStockThreshold, "5"),
             [StoreSettingKeys.AnnouncementEnabled] = Get(StoreSettingKeys.AnnouncementEnabled, "true"),
             [StoreSettingKeys.AnnouncementText] = Get(StoreSettingKeys.AnnouncementText, StoreSettingKeys.DefaultAnnouncementText),
             [StoreSettingKeys.AnnouncementLink] = Get(StoreSettingKeys.AnnouncementLink, StoreSettingKeys.DefaultAnnouncementLink)

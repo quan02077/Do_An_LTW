@@ -1,0 +1,17 @@
+@model IReadOnlyList<DoAnLTW.Models.LichSuTonKho>
+@{ ViewData["Title"] = "Lịch sử tồn kho"; }
+<main class="container py-4">
+    <h1>Lịch sử tồn kho</h1>
+    <p><a asp-action="Receive" class="btn btn-primary">Lập phiếu nhập kho</a> <a asp-action="Export" asp-route-productId="@Context.Request.Query["productId"]" asp-route-type="@Context.Request.Query["type"]" class="btn btn-outline-secondary">Xuất CSV</a></p>
+    <form method="get" class="row g-2 mb-3" aria-label="Lọc lịch sử tồn kho">
+        <div class="col-sm-3"><label for="productId" class="form-label">Mã sản phẩm</label><input id="productId" name="productId" type="number" min="1" value="@Context.Request.Query["productId"]" class="form-control" /></div>
+        <div class="col-sm-3"><label for="type" class="form-label">Loại</label><select id="type" name="type" class="form-select"><option value="">Tất cả</option>@foreach (var kind in new[] { "Đầu kỳ", "Nhập", "Bán", "Hủy hoàn", "Điều chỉnh" }) { <option value="@kind" selected="@(Context.Request.Query["type"] == kind)">@kind</option> }</select></div>
+        <div class="col-sm-2"><label for="from" class="form-label">Từ ngày</label><input id="from" name="from" type="date" value="@Context.Request.Query["from"]" class="form-control" /></div>
+        <div class="col-sm-2"><label for="to" class="form-label">Đến ngày</label><input id="to" name="to" type="date" value="@Context.Request.Query["to"]" class="form-control" /></div>
+        <div class="col-sm-2 align-self-end"><button class="btn btn-secondary w-100">Lọc</button></div>
+    </form>
+    <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Sản phẩm</th><th>Loại</th><th>Thay đổi</th><th>Tồn sau</th><th>Tham chiếu</th><th>Lúc</th></tr></thead><tbody>
+    @foreach (var row in Model) { <tr><td>@row.TuiXach.tenTui (#@row.MaTui)</td><td>@row.Loai</td><td>@row.SoLuongThayDoi</td><td>@row.TonSau</td><td>@row.ThamChieu</td><td>@row.TaoLuc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td></tr> }
+    </tbody></table></div>
+    <nav aria-label="Phân trang lịch sử"><a asp-action="Index" asp-route-page="@((int)ViewBag.Page - 1)" class="btn btn-outline-secondary @(ViewBag.Page <= 1 ? "disabled" : "")">Trước</a> <span>Trang @ViewBag.Page</span> <a asp-action="Index" asp-route-page="@((int)ViewBag.Page + 1)" class="btn btn-outline-secondary @((int)ViewBag.Total <= (int)ViewBag.Page * 30 ? "disabled" : "")">Sau</a></nav>
+</main>

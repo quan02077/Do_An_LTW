@@ -210,3 +210,6 @@ Hiện repo đã có `Docs/img/swagger-ui.png` (ảnh Swagger UI, đã liên k�
 - [Kiến trúc](Docs/ARCHITECTURE.md), [API](Docs/API.md), [hiệu năng](Docs/PERFORMANCE.md), [hệ thống giao diện](Docs/DESIGN_SYSTEM.md), [kế hoạch test](Docs/TESTPLAN.md), [ma trận quyền](Docs/ROLE_MATRIX.md)
 - [Phân công](Docs/TASKS.md), [ghi chú họp](Docs/MEETING_NOTES.md), [đánh giá đồng đẳng](Docs/PEER_REVIEW.md), [quyết định](Docs/DECISIONS.md), [đóng góp](Docs/CREDITS.md), [hướng dẫn cộng tác](CONTRIBUTING.md)
 
+# Sổ tồn kho
+
+Khu vực quản trị có lịch sử biến động tồn, phiếu nhập nhiều dòng, xuất CSV và cảnh báo tồn thấp có thể cấu hình. Dữ liệu cũ được ghi số dư đầu kỳ khi áp dụng migration `AddStockLedgerAndReceipts`.
