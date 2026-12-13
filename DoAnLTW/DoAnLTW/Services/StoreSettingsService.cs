@@ -303,6 +303,17 @@ public class StoreSettingsService(
             throw new InvalidOperationException("Phí gói quà phải từ 0 đến 10.000.000đ.");
         if (input.FreeShippingThreshold < 0 || input.FreeShippingThreshold > 100_000_000m)
             throw new InvalidOperationException("Ngưỡng miễn phí vận chuyển phải từ 0 đến 100.000.000đ.");
+        // Thanh thông báo là văn bản tự do, nhưng khi nó công bố một ngưỡng ship
+        // thì không được lưu con số khác với cấu hình tính phí thực tế.
+        var announcement = input.AnnouncementText ?? string.Empty;
+        var advertisedThreshold = Regex.Match(announcement,
+            @"Miễn phí vận chuyển cho đơn từ\s+([\d.,]+)\s*đ",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (advertisedThreshold.Success &&
+            decimal.TryParse(advertisedThreshold.Groups[1].Value.Replace(".", "").Replace(",", ""),
+                NumberStyles.Integer, CultureInfo.InvariantCulture, out var advertisedAmount) &&
+            advertisedAmount != decimal.Truncate(input.FreeShippingThreshold))
+            throw new InvalidOperationException("Nội dung thông báo đang ghi ngưỡng miễn phí vận chuyển khác cấu hình. Vui lòng sửa cả hai giá trị cho khớp.");
         if (input.LowStockThreshold is < 1 or > 1000)
             throw new InvalidOperationException("Ngưỡng tồn thấp phải từ 1 đến 1.000.");
         if (input.WarrantyMonths is < 1 or > 120)

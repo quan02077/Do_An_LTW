@@ -115,6 +115,23 @@ public class StoreSettingsServiceTests
     }
 
     [Fact]
+    public async Task UpdateAsync_RejectsAnnouncementWithDifferentFreeShippingThreshold()
+    {
+        using var db = TestDbContextFactory.Create();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var service = new StoreSettingsService(db, cache, BuildConfig());
+        var edit = StoreSettingsEditViewModel.FromSnapshot(await service.GetAsync());
+        edit.FreeShippingThreshold = 600000m;
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.UpdateAsync(edit, 1, "admin"));
+        Assert.Contains("Vui lòng sửa cả hai giá trị", error.Message);
+
+        edit.AnnouncementText = "Miễn phí vận chuyển cho đơn từ 600.000đ — Hỗ trợ gói quà";
+        var saved = await service.UpdateAsync(edit, 1, "admin");
+        Assert.Equal(600000m, saved.FreeShippingThreshold);
+    }
+
+    [Fact]
     public void SecretKeys_AreDetected()
     {
         Assert.True(StoreSettingKeys.IsSecretKey("payments.webhook_secret"));
