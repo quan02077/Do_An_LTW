@@ -40,6 +40,13 @@ erDiagram
   KhachHang ||--o{ DonHang : maKH
   DonHang ||--o{ ChiTietDonHang : maDH
   TuiXach ||--o{ ChiTietDonHang : maTui
+  TuiXach ||--o| ThongSoTui : MaTui
+  TuiXach ||--o{ TuiXachDipTang : MaTui
+  DipTang ||--o{ TuiXachDipTang : DipTangId
+  KhachHang ||--o{ YeuCauThietKe : MaKH
+  YeuCauThietKe ||--o{ AnhThamKhaoThietKe : YeuCauThietKeId
+  DonHang ||--o{ GiaoDichNganHang : MaDH
+  TaiKhoan ||--o{ NhatKyCauHinh : NguoiSuaId
   ThuongHieu ||--o{ TuiXach : maThuongHieu
   LoaiTui ||--o{ TuiXach : maLoai
   KhuyenMai |o--o{ TuiXach : maKM
@@ -58,6 +65,15 @@ erDiagram
   DonHang { int maDH PK int maKH FK }
   ChiTietDonHang { int maDH PK int maTui PK }
   TuiXach { int maTui PK }
+  ThongSoTui { int MaTui PK string ChatLieu string MauSac decimal RongCm decimal CaoCm decimal SauCm int TrongLuongGram }
+  DipTang { int Id PK string Slug UK string Ten }
+  TuiXachDipTang { int MaTui PK int DipTangId PK }
+  YeuCauThietKe { int Id PK int MaKH FK string TrangThai decimal GiaBao }
+  AnhThamKhaoThietKe { int Id PK int YeuCauThietKeId FK string TenLuu }
+  GiaoDichNganHang { int Id PK int MaDH FK string MaGiaoDich UK }
+  CauHinhCuaHang { string Khoa PK string GiaTri }
+  NhatKyCauHinh { int Id PK string Khoa int NguoiSuaId FK }
+  PhiVanChuyenKhuVuc { int Id PK string MaKhuVuc UK string TenKhuVuc decimal PhiShip }
   ThuongHieu { int maThuongHieu PK }
   LoaiTui { int maLoai PK }
   KhuyenMai { int maKM PK }

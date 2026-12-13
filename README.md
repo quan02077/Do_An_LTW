@@ -10,6 +10,8 @@ Trang Detail hiển thị tab Thông số, sản phẩm liên quan cùng loại/
 
 Khách hàng có thể gửi yêu cầu thiết kế riêng tại `/CustomDesign/Create`, theo dõi báo giá và phản hồi tại “Yêu cầu của tôi”; nhân viên xử lý trong khu quản trị.
 
+Tài liệu mở rộng: [Từ điển dữ liệu](Docs/DATA_DICTIONARY.md), [DFD cấp 0–1](Docs/DFD.md), [Kiến trúc và ER](Docs/ARCHITECTURE.md).
+
 ## 🎯 Sơ Đồ & Đặc Tả 14 Use Case Nghiệp Vụ (`QL_TuiXach`)
 
 Hệ thống được thiết kế theo chuẩn UML Use Case Diagram gồm **3 Tác nhân (Actors)** và **14 Use Case**:
