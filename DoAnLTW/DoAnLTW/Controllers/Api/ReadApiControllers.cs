@@ -8,23 +8,30 @@ using Microsoft.EntityFrameworkCore;
 namespace DoAnLTW.Controllers.Api;
 
 public record PageDto<T>(IReadOnlyList<T> Items, int Page, int PageSize, int Total);
-public record ProductDto(int Id, string Name, int CategoryId, int BrandId, decimal Price, int Stock);
+public record ProductDto(int Id, string Name, int CategoryId, int BrandId, decimal ListPrice, decimal EffectivePrice, int Stock);
 public record LookupDto(int Id, string Name);
 public record OrderDto(int Id, DateTime PlacedAt, decimal Total, string Status, string PaymentStatus);
 
 [ApiController]
 [Route("api/v1/products")]
 [EnableRateLimiting("api-read")]
-public class ProductsApiController(DbContext_TuiXach db) : ControllerBase
+public class ProductsApiController(DbContext_TuiXach db, IProductPricingService pricingService) : ControllerBase
 {
+    private ProductDto ToDto(DoAnLTW.Models.TuiXach product)
+    {
+        var price = pricingService.GetPrice(product);
+        return new ProductDto(product.maTui, product.tenTui, product.maLoai, product.maThuongHieu,
+            price.DonGiaGoc, price.DonGiaApDung, product.soLuong);
+    }
+
     /// <summary>Danh sách sản phẩm trong catalog, có lọc và phân trang.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(PageDto<ProductDto>), 200)]
     [ProducesResponseType(typeof(ProblemDetails), 400)]
     public async Task<IActionResult> List(int page = 1, int pageSize = 20, int? categoryId = null, int? brandId = null, string? q = null, string? sort = null, CancellationToken ct = default)
     {
-        if (page < 1 || pageSize is < 1 or > 50 || categoryId is <= 0 || brandId is <= 0 || q?.Length > 150 || sort is not (null or "newest" or "price-asc" or "price-desc" or "stock-desc"))
-            return Problem(statusCode: 400, title: "Tham số không hợp lệ", detail: "page phải từ 1; pageSize từ 1 đến 50; mã bộ lọc dương; q tối đa 150 ký tự; sort là newest, price-asc, price-desc hoặc stock-desc.");
+        if (page is < 1 or > 100000 || pageSize is < 1 or > 50 || categoryId is <= 0 || brandId is <= 0 || q?.Length > 150 || sort is not (null or "newest" or "price-asc" or "price-desc" or "stock-desc"))
+            return Problem(statusCode: 400, title: "Tham số không hợp lệ", detail: "page phải từ 1 đến 100000; pageSize từ 1 đến 50; mã bộ lọc dương; q tối đa 150 ký tự; sort là newest, price-asc, price-desc hoặc stock-desc.");
         var query = db.TuiXachs.AsNoTracking();
         if (categoryId.HasValue) query = query.Where(x => x.maLoai == categoryId);
         if (brandId.HasValue) query = query.Where(x => x.maThuongHieu == brandId);
@@ -37,8 +44,8 @@ public class ProductsApiController(DbContext_TuiXach db) : ControllerBase
             _ => query.OrderByDescending(x => x.maTui)
         };
         var total = await query.CountAsync(ct);
-        var items = await query.Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(x => new ProductDto(x.maTui, x.tenTui, x.maLoai, x.maThuongHieu, x.donGia, x.soLuong)).ToListAsync(ct);
+        var products = await query.Include(x => x.KhuyenMai).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var items = products.Select(ToDto).ToList();
         return Ok(new PageDto<ProductDto>(items, page, pageSize, total));
     }
 
@@ -48,9 +55,8 @@ public class ProductsApiController(DbContext_TuiXach db) : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), 404)]
     public async Task<IActionResult> Detail(int id, CancellationToken ct)
     {
-        var item = await db.TuiXachs.AsNoTracking().Where(x => x.maTui == id)
-            .Select(x => new ProductDto(x.maTui, x.tenTui, x.maLoai, x.maThuongHieu, x.donGia, x.soLuong)).SingleOrDefaultAsync(ct);
-        return item is null ? Problem(statusCode: 404, title: "Không tìm thấy sản phẩm") : Ok(item);
+        var item = await db.TuiXachs.AsNoTracking().Include(x => x.KhuyenMai).SingleOrDefaultAsync(x => x.maTui == id, ct);
+        return item is null ? Problem(statusCode: 404, title: "Không tìm thấy sản phẩm") : Ok(ToDto(item));
     }
 }
 
@@ -83,7 +89,7 @@ public class MyOrdersApiController(DbContext_TuiXach db, ICurrentCustomerService
     [ProducesResponseType(401)]
     public async Task<IActionResult> List(int page = 1, int pageSize = 20, CancellationToken ct = default)
     {
-        if (page < 1 || pageSize is < 1 or > 50) return Problem(statusCode: 400, title: "Tham số không hợp lệ", detail: "page phải từ 1 và pageSize từ 1 đến 50.");
+        if (page is < 1 or > 100000 || pageSize is < 1 or > 50) return Problem(statusCode: 400, title: "Tham số không hợp lệ", detail: "page phải từ 1 đến 100000 và pageSize từ 1 đến 50.");
         var customerId = await currentCustomer.GetCustomerIdAsync(ct);
         if (customerId is null) return Problem(statusCode: 403, title: "Tài khoản chưa có hồ sơ khách hàng");
         var query = db.DonHangs.AsNoTracking().Where(x => x.maKH == customerId);

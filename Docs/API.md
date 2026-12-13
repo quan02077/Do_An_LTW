@@ -71,7 +71,7 @@ Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId
 
 ## REST chỉ đọc v1
 
-Các endpoint sau chỉ hỗ trợ `GET`, trả JSON và giới hạn 120 lượt/phút theo tài khoản hoặc IP. Đơn hàng dùng cookie đăng nhập; khách chưa đăng nhập nhận 401. Đơn không thuộc khách nhận 404. Tham số phân trang sai nhận ProblemDetails 400 tiếng Việt. `pageSize` tối đa 50.
+Các endpoint sau chỉ hỗ trợ `GET`, trả JSON và giới hạn 120 lượt/phút theo tài khoản hoặc IP. Đơn hàng dùng cookie đăng nhập; khách chưa đăng nhập nhận 401. Đơn không thuộc khách nhận 404. Tham số phân trang sai nhận ProblemDetails 400 tiếng Việt. `pageSize` tối đa 50, `page` từ 1 đến 100000 (vượt giới hạn trả 400).
 
 | Endpoint | Tham số | Phản hồi |
 | --- | --- | --- |
@@ -82,4 +82,4 @@ Các endpoint sau chỉ hỗ trợ `GET`, trả JSON và giới hạn 120 lượ
 | `GET /api/v1/orders/mine` | `page`, `pageSize` | `PageDto<OrderDto>` của khách hiện tại |
 | `GET /api/v1/orders/mine/{id}` | ID đơn hàng | `OrderDto` của khách hiện tại hoặc 404 |
 
-Ví dụ: `GET /api/v1/products?page=1&pageSize=2&categoryId=1&sort=price-asc` trả `{"items":[{"id":1,"name":"Túi mẫu","categoryId":1,"brandId":2,"price":350000,"stock":3}],"page":1,"pageSize":2,"total":1}`. `GET /api/v1/orders/mine/5` trả `{"id":5,"placedAt":"2026-01-01T10:00:00","total":350000,"status":"Chờ duyệt","paymentStatus":"Chưa thanh toán"}` khi đúng chủ đơn. DTO không chứa thông tin người nhận, email, giá vốn hoặc RowVersion.
+Ví dụ: `GET /api/v1/products?page=1&pageSize=2&categoryId=1&sort=price-asc` trả `{"items":[{"id":1,"name":"Túi mẫu","categoryId":1,"brandId":2,"listPrice":350000,"effectivePrice":280000,"stock":3}],"page":1,"pageSize":2,"total":1}`. `GET /api/v1/orders/mine/5` trả `{"id":5,"placedAt":"2026-01-01T10:00:00","total":350000,"status":"Chờ duyệt","paymentStatus":"Chưa thanh toán"}` khi đúng chủ đơn. `listPrice` là giá niêm yết; `effectivePrice` là giá sau khuyến mãi đang hiệu lực, được tính bởi ProductPricingService dùng chung với catalog và giỏ hàng (chưa gồm phí vận chuyển hay giảm giá theo mã đơn hàng). DTO không chứa thông tin người nhận, email, giá vốn hoặc RowVersion.

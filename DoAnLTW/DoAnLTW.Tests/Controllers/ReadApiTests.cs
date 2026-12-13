@@ -17,8 +17,9 @@ public class ReadApiTests
         using var db = TestDbContextFactory.Create();
         db.TuiXachs.Add(new TuiXach { maTui = 1, tenTui = "Túi", maLoai = 1, maThuongHieu = 1, donGia = 100, soLuong = 1, RowVersion = [1, 2] });
         await db.SaveChangesAsync();
-        var controller = new ProductsApiController(db) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+        var controller = new ProductsApiController(db, new ProductPricingService()) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
         Assert.Equal(400, Assert.IsType<ObjectResult>(await controller.List(pageSize: 51)).StatusCode);
+        Assert.Equal(400, Assert.IsType<ObjectResult>(await controller.List(page: int.MaxValue)).StatusCode);
         var result = Assert.IsType<OkObjectResult>(await controller.List(pageSize: 50));
         var json = JsonSerializer.Serialize(result.Value);
         Assert.DoesNotContain("RowVersion", json);
@@ -31,7 +32,7 @@ public class ReadApiTests
     public async Task MissingProductReturns404AndInvalidSortReturns400()
     {
         using var db = TestDbContextFactory.Create();
-        var controller = new ProductsApiController(db) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+        var controller = new ProductsApiController(db, new ProductPricingService()) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
         Assert.Equal(404, Assert.IsType<ObjectResult>(await controller.Detail(999, default)).StatusCode);
         Assert.Equal(400, Assert.IsType<ObjectResult>(await controller.List(sort: "unknown")).StatusCode);
     }
@@ -45,7 +46,7 @@ public class ReadApiTests
             new TuiXach { maTui = 2, tenTui = "Hai", maLoai = 1, maThuongHieu = 1, donGia = 100, soLuong = 1 },
             new TuiXach { maTui = 3, tenTui = "Ba", maLoai = 2, maThuongHieu = 1, donGia = 100, soLuong = 1 });
         await db.SaveChangesAsync();
-        var controller = new ProductsApiController(db) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+        var controller = new ProductsApiController(db, new ProductPricingService()) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
         var result = Assert.IsType<OkObjectResult>(await controller.List(page: 2, pageSize: 1, categoryId: 1));
         var page = Assert.IsType<PageDto<ProductDto>>(result.Value);
         Assert.Equal(2, page.Total);
@@ -63,6 +64,24 @@ public class ReadApiTests
         Assert.Equal(404, Assert.IsType<ObjectResult>(await controller.Detail(7, default)).StatusCode);
         var list = Assert.IsType<OkObjectResult>(await controller.List());
         Assert.Equal(0, Assert.IsType<PageDto<OrderDto>>(list.Value).Total);
+        Assert.Equal(400, Assert.IsType<ObjectResult>(await controller.List(page: int.MaxValue)).StatusCode);
+    }
+
+    [Fact]
+    public async Task ProductEffectivePriceUsesSharedPricingService()
+    {
+        using var db = TestDbContextFactory.Create();
+        var today = DateTime.UtcNow.AddHours(7).Date;
+        db.KhuyenMais.Add(new KhuyenMai { maKM = 1, tenKM = "Giảm giá", phanTramGiam = 20, ngayBatDau = today.AddDays(-1), ngayKetThuc = today.AddDays(1), trangThai = true });
+        db.TuiXachs.Add(new TuiXach { maTui = 1, tenTui = "Túi", maLoai = 1, maThuongHieu = 1, donGia = 100, soLuong = 1, maKM = 1 });
+        await db.SaveChangesAsync();
+        var controller = new ProductsApiController(db, new ProductPricingService()) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+        var list = Assert.IsType<PageDto<ProductDto>>(Assert.IsType<OkObjectResult>(await controller.List()).Value);
+        var product = Assert.Single(list.Items);
+        Assert.Equal(100, product.ListPrice);
+        Assert.Equal(80, product.EffectivePrice);
+        var detail = Assert.IsType<ProductDto>(Assert.IsType<OkObjectResult>(await controller.Detail(1, default)).Value);
+        Assert.Equal(product.EffectivePrice, detail.EffectivePrice);
     }
 
     [Fact]
