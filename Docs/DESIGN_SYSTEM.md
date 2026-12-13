@@ -20,6 +20,19 @@ Breakpoint có thật: `site.css` tại min-width 768px và max-width 767.98px; 
 
 `Views/Shared/Error.cshtml` là view lỗi chung. `Views/Shared/_ValidationScriptsPartial.cshtml` hỗ trợ validation phía client; các view biểu mẫu dùng validation của MVC. `Views/Shared/_OrderCard.cshtml` và `_ProductTags.cshtml` là partial tái sử dụng; `CartSummary`, `VipBadge`, `Menu`, `FlashSaleBanner` là ViewComponent. Các màn hình giỏ hàng, danh mục, đơn hàng và chat có CSS riêng trong `wwwroot/css/`; cần kiểm tra trực quan các trạng thái loading/empty/success trên từng màn hình trước khi gọi đây là quy chuẩn chung.
 
+## Form quản trị (`.bs-form`)
+
+Form Admin mới dùng `.bs-form` thay cho `form-style-1` (lớp cũ ép ô đầu tiên của mỗi hàng thành cột 300px nên nhãn bị bóp xuống dòng từng chữ). Quy ước trong `wwwroot/css/admin.css`:
+
+- Chia khối bằng `<fieldset class="bs-section">` + `<legend class="bs-section-title">` + `.bs-section-desc`; lưới `.bs-grid.cols-2` / `.cols-3` (desktop), 1 cột dưới 768px.
+- Mỗi ô là `.bs-field`: `label.bs-label` (nhãn trên) → ô nhập → `.bs-hint` (gợi ý xám `#52525b`) → `span.bs-error` (lỗi đỏ `#b91c1c`, ẩn khi rỗng). Cả hai tương phản AA trên nền trắng.
+- Ô nhập có `aria-describedby="<Tên>-hint <Tên>-err"`; span validation đặt `id="<Tên>-err"`. Focus dùng viền `outline` 2px đen.
+- Đang áp dụng cho Khuyến mãi (Thêm/Sửa + `_ProductPicker`). Các form Sản phẩm, Danh mục còn `form-style-1` (nhãn trái, chưa bị bóp chữ); form Phí vận chuyển, Cấu hình, Trả góp, Thu cũ có bố cục riêng, chưa gặp lỗi tương tự.
+
+## Thông báo validate tiếng Việt
+
+`wwwroot/js/validation-vi.js` ghi đè `$.validator.messages` (required, min, max, range, minlength, maxlength, email, number, digits, date, url, equalTo, remote, pattern...). File được nạp ngay sau `jquery.validate` trong `Views/Shared/_ValidationScriptsPartial.cshtml` nên áp dụng cho cả khách và Admin. Thông báo server gắn qua `data-val-*` vẫn được ưu tiên.
+
 ## Khoảng trống đã biết
 
 Trang 404 tại `Views/Home/NotFound.cshtml` dùng layout khách, nút về trang chủ và danh mục, hiển thị khi điều hướng HTML tới URL không tồn tại. `Error.cshtml` vẫn là view lỗi 500. Chưa có tài liệu token thiết kế độc lập hoặc ảnh chụp màn hình đã được nhóm xác minh.
