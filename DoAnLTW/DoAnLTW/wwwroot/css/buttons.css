@@ -53,7 +53,8 @@
   text-align: center;
   text-decoration: none !important;
   text-transform: none;
-  white-space: nowrap;
+  white-space: normal;
+  min-width: 0;
   vertical-align: middle;
   box-shadow: none !important;
   cursor: pointer;
@@ -68,12 +69,16 @@
   min-height: var(--btn-h-sm) !important;
   padding: 0 var(--btn-px-sm) !important;
   font-size: var(--btn-fs-sm) !important;
+  line-height: 1.1 !important;
 }
 .btn-lg, .btn-group-lg > .btn, .btn-sale-cta {
   height: var(--btn-h-lg) !important;
   min-height: var(--btn-h-lg) !important;
   padding: 0 var(--btn-px-lg) !important;
   font-size: var(--btn-fs-lg) !important;
+}
+@media (max-width: 575px) {
+  .tf-button.style-1 { min-width: 52px; padding-inline: 8px !important; }
 }
 /* Nút icon vuông */
 .btn-icon { width: var(--btn-h-md); padding: 0 !important; }
