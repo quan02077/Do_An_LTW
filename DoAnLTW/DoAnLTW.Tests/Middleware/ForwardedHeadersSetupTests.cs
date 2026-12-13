@@ -1,4 +1,5 @@
 using DoAnLTW.Infrastructure;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -63,6 +64,21 @@ public class ForwardedHeadersSetupTests
         ForwardedHeadersSetup.Build(Config(("ForwardedHeaders:Enabled", "true"), ("ForwardedHeaders:KnownProxies:0", "10.0.0.5")), log);
         ForwardedHeadersSetup.Build(Config(), log);
         Assert.Empty(log.Entries);
+    }
+
+    [Fact]
+    public void ProtoNotTrustedByDefault()
+    {
+        var o = ForwardedHeadersSetup.Build(Config(("ForwardedHeaders:Enabled", "true"), ("ForwardedHeaders:KnownProxies:0", "10.0.0.5")));
+        Assert.Equal(ForwardedHeaders.XForwardedFor, o!.ForwardedHeaders);
+    }
+
+    [Fact]
+    public void ProtoTrustedOnlyWhenTrustProtoTrue()
+    {
+        var o = ForwardedHeadersSetup.Build(Config(("ForwardedHeaders:Enabled", "true"), ("ForwardedHeaders:TrustProto", "true"),
+            ("ForwardedHeaders:KnownProxies:0", "10.0.0.5")));
+        Assert.Equal(ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto, o!.ForwardedHeaders);
     }
 
     [Fact]

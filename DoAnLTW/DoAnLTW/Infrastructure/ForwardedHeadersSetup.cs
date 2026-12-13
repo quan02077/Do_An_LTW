@@ -33,7 +33,10 @@ public static class ForwardedHeadersSetup
 
         var options = new ForwardedHeadersOptions
         {
-            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+            // Chỉ tin X-Forwarded-Proto khi cấu hình TrustProto=true (mặc định false).
+            ForwardedHeaders = section.GetValue("TrustProto", false)
+                ? ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+                : ForwardedHeaders.XForwardedFor,
             ForwardLimit = 1
         };
         // Mặc định ASP.NET tin loopback; xóa để chỉ tin đúng danh sách cấu hình.

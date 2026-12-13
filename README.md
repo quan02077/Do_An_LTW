@@ -190,7 +190,7 @@ Các thư mục HTML tĩnh giai đoạn đầu đã được dọn khỏi cây h
 
 ### Triển khai sau reverse proxy
 
-Muốn rate limit theo IP khách thật, đặt `ForwardedHeaders:Enabled=true` và liệt kê IP proxy ở `ForwardedHeaders:KnownProxies` (mặc định tắt). Chi tiết: `Docs/ARCHITECTURE.md`, mục "Triển khai sau reverse proxy".
+Muốn rate limit theo IP khách thật, đặt `ForwardedHeaders:Enabled=true` và liệt kê IP proxy ở `ForwardedHeaders:KnownProxies` (mặc định tắt; chỉ tin `X-Forwarded-For`, muốn tin cả `X-Forwarded-Proto` phải đặt thêm `ForwardedHeaders:TrustProto=true`). Chi tiết: `Docs/ARCHITECTURE.md`, mục "Triển khai sau reverse proxy".
 
 ## Giới hạn đã biết
 
