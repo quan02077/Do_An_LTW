@@ -1,6 +1,8 @@
 using DoAnLTW.Services;
 using DoAnLTW.ViewModels;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DoAnLTW.Controllers;
 
@@ -9,6 +11,7 @@ public class OrderTrackingController(IOrderTrackingService trackingService) : Co
     // GET: /OrderTracking
     // Hỗ trợ truyền query string ?maDon=...&sdt=... từ link hoặc email
     [HttpGet]
+    [EnableRateLimiting("order-tracking")]
     public async Task<IActionResult> Index(string? maDon, string? sdt, CancellationToken ct = default)
     {
         var model = new OrderTrackingIndexViewModel();
@@ -18,6 +21,11 @@ public class OrderTrackingController(IOrderTrackingService trackingService) : Co
             model.Form.MaDonHang = maDon.Trim();
             model.Form.SoDienThoai = sdt.Trim();
             model.HasSearched = true;
+            if (!Validator.TryValidateObject(model.Form, new ValidationContext(model.Form), new List<ValidationResult>(), true))
+            {
+                model.ErrorMessage = "Mã đơn hàng hoặc số điện thoại không hợp lệ.";
+                return View(model);
+            }
             model.Result = await trackingService.TrackOrderAsync(model.Form, ct);
 
             if (model.Result == null)
@@ -33,6 +41,7 @@ public class OrderTrackingController(IOrderTrackingService trackingService) : Co
     // Nhận dữ liệu submit từ form tìm kiếm
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("order-tracking")]
     public async Task<IActionResult> Index(OrderTrackingSearchViewModel form, CancellationToken ct = default)
     {
         var model = new OrderTrackingIndexViewModel
