@@ -17,10 +17,6 @@ public sealed class AddressInput : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (string.IsNullOrWhiteSpace(TenNguoiNhan))
-            yield return new ValidationResult("Vui lòng nhập tên người nhận.", [nameof(TenNguoiNhan)]);
-        if (string.IsNullOrWhiteSpace(DiaChi))
-            yield return new ValidationResult("Vui lòng nhập địa chỉ.", [nameof(DiaChi)]);
         if (TinhThanh is not null && TinhThanh.Length > 0 && string.IsNullOrWhiteSpace(TinhThanh))
             yield return new ValidationResult("Tỉnh/thành không được chỉ chứa khoảng trắng.", [nameof(TinhThanh)]);
     }

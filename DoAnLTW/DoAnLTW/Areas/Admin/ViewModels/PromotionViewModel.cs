@@ -85,8 +85,6 @@ namespace DoAnLTW.Areas.Admin.ViewModels
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
-            if (string.IsNullOrWhiteSpace(TenKM))
-                yield return new ValidationResult("Vui lòng nhập tên khuyến mãi.", [nameof(TenKM)]);
             if (!string.IsNullOrWhiteSpace(MaGiamGia) && SelectedMaTui.Count > 0)
                 yield return new ValidationResult("Chiến dịch dùng mã toàn đơn không chọn sản phẩm riêng.", new[] { nameof(MaGiamGia), nameof(SelectedMaTui) });
             if (NgayBatDau < NgayNhoNhat || NgayBatDau > NgayLonNhat)
