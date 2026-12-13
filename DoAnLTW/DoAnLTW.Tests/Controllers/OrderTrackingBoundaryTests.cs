@@ -39,4 +39,35 @@ public class OrderTrackingBoundaryTests
         var methods = typeof(OrderTrackingController).GetMethods().Where(m => m.Name == nameof(OrderTrackingController.Index));
         Assert.All(methods, method => Assert.NotEmpty(method.GetCustomAttributes(typeof(EnableRateLimitingAttribute), true)));
     }
+
+    [Theory]
+    [InlineData("GET", "", false)]
+    [InlineData("GET", "?maDon=", false)]
+    [InlineData("GET", "?maDon=DH1", true)]
+    [InlineData("GET", "?sdt=0901234567", true)]
+    [InlineData("POST", "", true)]
+    public void OnlyRequestsWithLookupParametersCountTowardRateLimit(string method, string query, bool counted)
+    {
+        var ctx = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        ctx.Request.Method = method;
+        ctx.Request.QueryString = new Microsoft.AspNetCore.Http.QueryString(query);
+        Assert.Equal(counted, DoAnLTW.Infrastructure.OrderTrackingRateLimit.IsLookup(ctx.Request));
+    }
+
+    [Fact]
+    public void EmptyGetIsNeverRejectedButLookupIsLimitedAfterTenAttempts()
+    {
+        var empty = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        empty.Request.Method = "GET";
+        var emptyPartition = DoAnLTW.Infrastructure.OrderTrackingRateLimit.Partition(empty);
+        using (var limiter = emptyPartition.Factory(emptyPartition.PartitionKey))
+            for (var i = 0; i < 100; i++) Assert.True(limiter.AttemptAcquire().IsAcquired);
+
+        var post = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        post.Request.Method = "POST";
+        var p = DoAnLTW.Infrastructure.OrderTrackingRateLimit.Partition(post);
+        using var l2 = p.Factory(p.PartitionKey);
+        for (var i = 0; i < 10; i++) Assert.True(l2.AttemptAcquire().IsAcquired);
+        Assert.False(l2.AttemptAcquire().IsAcquired);
+    }
 }
