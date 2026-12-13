@@ -276,3 +276,27 @@ Kết quả tại thời điểm hoàn thành `race-fix` (13/12/2026): 1029 pass
 ## Kết quả giai đoạn 2 (nhánh `feat-phan-2`, G2–G9, bỏ G10)
 
 Mặc định **1154 passed, 0 failed, 59 skipped (tổng 1213)**; với `BASAU_TEST_SQLSERVER_MASTER` **1213 passed, 0 failed, 0 skipped** (chạy 2 lượt liên tiếp đều đạt). `has-pending-model-changes` sạch. Ứng dụng thật đã mở thử các trang `/`, `/Warranty`, `/Catalog/Quiz`, `/api/search/suggest`, `/Account/VerifyEmail`; các trang cần đăng nhập chuyển hướng đúng. Chưa chạy lại Up/Down migration trên bản sao DB dev và chưa thử luồng đặt hàng tay ở giai đoạn này (hết quota), phần đua đã có test SQL thật. Không tạo dữ liệu FEAT-DEMO nên không cần dọn.
+
+## Kiểm tra cuối: mã giảm giá có giới hạn (13/12/2026)
+
+Trên ứng dụng thật `http://127.0.0.1:5480` dùng LocalDB `QL_TuiXach`: đăng nhập Admin, tạo mã tạm `TESTLIMIT1213` giảm 10%, tối đa 1 lần/khách và 2 lượt tổng; đăng nhập `minhquan`, thêm TX15 vào giỏ, chọn khu vực Quận 1 và COD, nhập mã, đặt thành công đơn `DH3012`. Thêm lại TX15, nhập cùng mã và đặt lần hai: checkout giữ nguyên giỏ và hiển thị **“Mã giảm giá này đã được sử dụng.”**. Giới hạn tổng được kiểm bằng `PromotionLimitTests.LastTotalSlot_TwoCustomersAtOnce_OnlyOneOrderGetsIt` trên SQL Server thật; chưa thực hiện lượt đặt thứ hai từ tài khoản khác trên giao diện.
+
+Dọn thử nghiệm: hủy `DH3012` để hoàn tồn kho, xóa TX15 khỏi giỏ, rồi trong một giao dịch SQL xóa hai dòng sổ kho gắn với đơn đã hủy, đơn `DH3012` và khuyến mãi `KM06`. Kiểm tra sau dọn: 0 dòng `DonHangs.maDH=3012`, 0 dòng `KhuyenMais.maKM=6`, 0 dòng `LichSuTonKhos.MaDH=3012`, 0 dòng giỏ TX15 của `minhquan`.
+
+## Kiểm tra widget trả góp (13/12/2026)
+
+DB phát triển có giá sản phẩm cao nhất **1.999.000 đ**, thấp hơn ngưỡng hiển thị **3.000.000 đ**; có 3 gói đang kích hoạt. Vì vậy widget không xuất hiện ở sản phẩm thật hiện tại, đúng điều kiện `InstallmentService.MinPrice`. `InstallmentTests.Quote_OnlyForPricesFromThreshold_AndOnlyActivePlans` xác nhận 2.999.999 đ không có báo giá, 3.000.000 đ có báo giá khi gói hoạt động; hai test tính toán xác nhận phí, lãi và làm tròn tiền góp tháng. Kiểm tra dùng DB test tạm; không đổi giá hay thêm sản phẩm vào `QL_TuiXach`.
+
+## Kiểm tra bàn phím trên ứng dụng thật (13/12/2026)
+
+Orca Browser tại 390px và 1280px: skip-link nhận Tab đầu tiên và Enter đưa tới `#main-content`; nút menu mobile nhận Enter, Tab vào liên kết đầu, Shift+Tab về nút, Esc từ nút hoặc liên kết đóng menu và trả focus về nút, `aria-expanded` đổi true/false; mở menu rồi chuyển sang desktop đặt lại trạng thái false mà nav desktop vẫn hiện. Menu loại túi trên desktop cho Tab vào liên kết con, Esc đóng menu và trả focus về liên kết “LOẠI TÚI”; Tab tiếp theo sang “THƯƠNG HIỆU”.
+
+Tìm kiếm: gõ `Jamlos` mở listbox và đổi `aria-expanded`; ArrowDown đặt `aria-activedescendant=suggest-0`, Enter mở `/Catalog/Detail/13`, Tab và blur đóng listbox, Shift+Tab quay về ô tìm kiếm. Login và Register có thứ tự Tab/Shift+Tab theo trường; quiz đi từ Occasion sang Budget rồi quay lại, Enter ở “Gợi ý cho tôi” mở kết quả; giỏ đi từ checkbox chọn tất cả tới checkbox sản phẩm; checkout đi từ mã giảm giá tới “Đặt hàng” rồi Shift+Tab về mã. Dialog trợ lý mở/đóng bằng nút và Esc, `aria-expanded`/`aria-hidden` đồng bộ. Focus outline 3px trên nút checkout, màu xanh ở nền sáng và màu vàng trên menu/footer tối; không còn box-shadow trắng che chỉ báo riêng.
+
+## Widget trả góp trên trang thật (13/12/2026)
+
+Thêm tạm sản phẩm `ZZ_TEST_INSTALLMENT_20261213` (maTui 1016, 3.500.000 đ, tồn 1) vào `QL_TuiXach`, mở `/Catalog/Detail/1016` trong Orca Browser tại 1280px. Widget “Trả góp tham khảo” hiện 3, 6, 12 tháng với số góp mỗi tháng lần lượt **1.167.000 đ**, **593.000 đ**, **327.000 đ**; nhãn thông báo đây là ước tính và cửa hàng chưa nhận trả góp trực tuyến. Đã xóa sản phẩm tạm, kiểm tra `TuiXachs.maTui=1016` còn 0 dòng; không sửa giá hoặc dữ liệu của sản phẩm thật.
+
+## Giới hạn tổng lượt: hai khách trên giao diện thật (13/12/2026)
+
+Admin tạo mã tạm `TESTTOTAL1213` giảm 10%, mỗi khách tối đa 1 lượt và **tổng tối đa 1 lượt**. Khách `minhquan` thêm TX15, chọn giao COD tới Quận 1, nhập mã và đặt thành công `DH4012`; DB có đúng 1 dòng `KhuyenMaiSuDung` cho mã. Sau khi đăng xuất, khách thứ hai `ngocanh` thêm TX15 và đặt cùng mã: checkout hiển thị **“Mã giảm giá đã hết lượt sử dụng.”**, không tạo đơn thứ hai, lượt dùng vẫn là 1 và giỏ của khách thứ hai vẫn giữ sản phẩm để sửa lựa chọn. Đã xóa sản phẩm khỏi giỏ khách thứ hai, hủy `DH4012` để hoàn tồn, rồi xóa hai dòng sổ kho của đơn đã hủy, đơn và khuyến mãi trong giao dịch SQL có kiểm tra điều kiện; sau dọn còn 0 đơn/mã/giỏ/sản phẩm trả góp tạm.

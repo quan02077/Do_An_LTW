@@ -225,3 +225,27 @@ body {
 .btn-favorite { --bs-btn-color: #a71d2a; --bs-btn-border-color: #a71d2a; --bs-btn-hover-bg: #a71d2a; --bs-btn-hover-border-color: #a71d2a; --bs-btn-hover-color: #fff; --bs-btn-active-bg: #8c1722; --bs-btn-active-border-color: #8c1722; --bs-btn-active-color: #fff; color: #a71d2a; border-color: #a71d2a; background-color: #fff; }
 .btn-favorite:hover, .btn-favorite:focus-visible, .btn-favorite[aria-pressed="true"] { color: #fff; background-color: #a71d2a; border-color: #a71d2a; }
 .btn-favorite:active { color: #fff; background-color: #8c1722; border-color: #8c1722; }
+
+/* Keyboard navigation across store pages and dialogs. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid #0b5ed7 !important;
+    outline-offset: 3px !important;
+    box-shadow: none !important;
+}
+:where(.mega-menu, .site-footer, .modal-content.bg-dark) :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline-color: #ffd166 !important;
+}
+.skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 1100;
+    transform: translateY(-200%);
+    background: #fff;
+    color: #111;
+    padding: 0.75rem 1rem;
+}
+.skip-link:focus { transform: none; }
+.menu-toggle { border: 0; background: transparent; padding: 0.5rem; }
+.dropdown.menu-dismissed .mega-menu { display: none; }
+#searchSuggestList a:focus-visible { outline-offset: -3px !important; }

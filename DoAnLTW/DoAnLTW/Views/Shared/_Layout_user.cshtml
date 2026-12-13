@@ -37,6 +37,7 @@
     <link rel="stylesheet" href="~/css/vuong-goc.css" asp-append-version="true" />
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Bỏ qua điều hướng đến nội dung chính</a>
     @{ var announcement = await StoreSettings.GetAsync(); }
     @if (announcement.AnnouncementEnabled && !string.IsNullOrWhiteSpace(announcement.AnnouncementText))
     {
@@ -49,7 +50,7 @@
         <partial name="_Header" />
 
         <!-- main content -->
-        <main class="site-main flex-grow-1">
+        <main id="main-content" class="site-main flex-grow-1" tabindex="-1">
             @RenderBody()
         </main>
 
@@ -84,12 +85,42 @@
             var toggleBtn = document.getElementById('mobileMenuToggle');
             var navMenu = document.getElementById('nav-menu');
             if (toggleBtn && navMenu) {
+                function setMenuOpen(open) {
+                    navMenu.classList.toggle('d-none', !open);
+                    navMenu.classList.toggle('d-flex', open);
+                    navMenu.classList.toggle('flex-column', open);
+                    navMenu.classList.toggle('w-100', open);
+                    navMenu.classList.toggle('py-3', open);
+                    toggleBtn.setAttribute('aria-expanded', String(open));
+                    toggleBtn.setAttribute('aria-label', open ? 'Đóng menu điều hướng' : 'Mở menu điều hướng');
+                }
                 toggleBtn.addEventListener('click', function() {
-                    navMenu.classList.toggle('d-none');
-                    navMenu.classList.toggle('d-flex');
-                    navMenu.classList.toggle('flex-column');
-                    navMenu.classList.toggle('w-100');
-                    navMenu.classList.toggle('py-3');
+                    setMenuOpen(navMenu.classList.contains('d-none'));
+                });
+                document.addEventListener('keydown', function(e) {
+                    if (e.key === 'Escape' && toggleBtn.getAttribute('aria-expanded') === 'true' &&
+                        (toggleBtn.contains(document.activeElement) || navMenu.contains(document.activeElement))) {
+                        setMenuOpen(false);
+                        toggleBtn.focus();
+                    }
+                });
+                navMenu.querySelectorAll('.dropdown').forEach(function(dropdown) {
+                    dropdown.addEventListener('keydown', function(e) {
+                        if (e.key === 'Escape' && window.matchMedia('(min-width: 992px)').matches) {
+                            e.stopPropagation();
+                            dropdown.classList.add('menu-dismissed');
+                            dropdown.querySelector('.menu-link')?.focus();
+                        }
+                    });
+                    dropdown.addEventListener('focusout', function(e) {
+                        if (!dropdown.contains(e.relatedTarget)) dropdown.classList.remove('menu-dismissed');
+                    });
+                });
+                window.matchMedia('(min-width: 992px)').addEventListener('change', function(e) {
+                    if (e.matches) {
+                        setMenuOpen(false);
+                        navMenu.querySelectorAll('.menu-dismissed').forEach(function(item) { item.classList.remove('menu-dismissed'); });
+                    }
                 });
             }
         });
