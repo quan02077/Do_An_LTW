@@ -111,6 +111,43 @@ public class AdminStatsServiceTests
     }
 
     [Fact]
+    public async Task RevenueCsvStartsWithUtf8Bom_AndKeepsCsvInjectionGuard()
+    {
+        using var db = TestDbContextFactory.Create();
+        var today = VietnamDate();
+        db.KhachHangs.Add(new KhachHang { maKH = 1, hoTen = "=HYPERLINK(\"x\")" });
+        db.DonHangs.Add(Order(1, today, OrderStatus.HoanTat, PaymentMethod.COD, PaymentStatus.DaThanhToan, 10));
+        await db.SaveChangesAsync();
+        var bytes = await new AdminStatsService(db).ExportRevenueCsvAsync(today, today);
+        Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes.Take(3).ToArray());
+        var text = new UTF8Encoding(false).GetString(bytes, 3, bytes.Length - 3);
+        Assert.StartsWith("Mã đơn,Ngày đặt", text);
+        Assert.Contains(",\"'=HYPERLINK", text);
+    }
+
+    [Fact]
+    public void FavoriteButton_UsesAccessibleColorsInAllStates()
+    {
+        static double Lum(string hex)
+        {
+            double C(int i) { var v = Convert.ToInt32(hex.Substring(i, 2), 16) / 255.0; return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4); }
+            return 0.2126 * C(0) + 0.7152 * C(2) + 0.0722 * C(4);
+        }
+        static double Ratio(string a, string b) { var x = Lum(a); var y = Lum(b); return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05); }
+        Assert.True(Ratio("a71d2a", "ffffff") >= 4.5);  // thường
+        Assert.True(Ratio("ffffff", "a71d2a") >= 4.5);  // hover / đã thích
+        Assert.True(Ratio("ffffff", "8c1722") >= 4.5);  // nhấn
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "DoAnLTW", "DoAnLTW", "DoAnLTW.csproj"))) dir = dir.Parent;
+        var root = Path.Combine(dir!.FullName, "DoAnLTW", "DoAnLTW");
+        var css = File.ReadAllText(Path.Combine(root, "wwwroot", "css", "site.css"));
+        var view = File.ReadAllText(Path.Combine(root, "Views", "Catalog", "Detail.cshtml"));
+        Assert.Contains(".btn-favorite", css);
+        Assert.Contains("#a71d2a", css);
+        Assert.Contains("btn-favorite", view);
+    }
+
+    [Fact]
     public async Task VietnamTimeUsedAtUtcYearAndDayBoundary()
     {
         // 2026-12-31 18:00 UTC = 2027-01-01 01:00 giờ Việt Nam (UTC+7).

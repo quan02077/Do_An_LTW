@@ -220,3 +220,8 @@ body {
 .hover-white:hover {
     color: #ffffff !important;
 }
+
+/* Nút Yêu thích: tương phản >= 4.5:1 ở mọi trạng thái (chữ #a71d2a/trắng 7.4:1, hover/đã thích trắng/#a71d2a 7.4:1) */
+.btn-favorite { --bs-btn-color: #a71d2a; --bs-btn-border-color: #a71d2a; --bs-btn-hover-bg: #a71d2a; --bs-btn-hover-border-color: #a71d2a; --bs-btn-hover-color: #fff; --bs-btn-active-bg: #8c1722; --bs-btn-active-border-color: #8c1722; --bs-btn-active-color: #fff; color: #a71d2a; border-color: #a71d2a; background-color: #fff; }
+.btn-favorite:hover, .btn-favorite:focus-visible, .btn-favorite[aria-pressed="true"] { color: #fff; background-color: #a71d2a; border-color: #a71d2a; }
+.btn-favorite:active { color: #fff; background-color: #8c1722; border-color: #8c1722; }

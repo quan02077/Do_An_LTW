@@ -58,7 +58,7 @@
                 <fieldset class="flex-grow">
                     <div class="body-title mb-10">Đơn giá (VNĐ) <span class="tf-color-1">*</span></div>
                     <div class="flex-grow">
-                        <input class="w-100" type="number" step="1000" placeholder="Ví dụ: 350000" asp-for="DonGia" />
+                        <input class="w-100" type="number" min="1000" step="1" placeholder="Ví dụ: 350000" asp-for="DonGia" value="@Model.DonGia.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" />
                         <span asp-validation-for="DonGia" class="text-danger small mt-1 d-block"></span>
                     </div>
                 </fieldset>
