@@ -18,6 +18,7 @@ namespace DoAnLTW.Data
         public DbSet<KhuyenMai> KhuyenMais { get; set; }
         public DbSet<TuiXach> TuiXachs { get; set; }
         public DbSet<DipTang> DipTangs { get; set; }
+        public DbSet<ThongSoTui> ThongSoTuis { get; set; }
         public DbSet<HinhAnhTui> HinhAnhTuis { get; set; }
         public DbSet<GioHang> GioHangs { get; set; }
         public DbSet<ChiTietGioHang> ChiTietGioHangs { get; set; }
@@ -40,6 +41,15 @@ namespace DoAnLTW.Data
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.Entity<DipTang>().HasIndex(x => x.Slug).IsUnique();
+            modelBuilder.Entity<ThongSoTui>().HasOne(x => x.TuiXach).WithOne(x => x.ThongSo)
+                .HasForeignKey<ThongSoTui>(x => x.MaTui).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<ThongSoTui>().ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_ThongSoTui_Rong", "[RongCm] IS NULL OR [RongCm] > 0");
+                t.HasCheckConstraint("CK_ThongSoTui_Cao", "[CaoCm] IS NULL OR [CaoCm] > 0");
+                t.HasCheckConstraint("CK_ThongSoTui_Sau", "[SauCm] IS NULL OR [SauCm] > 0");
+                t.HasCheckConstraint("CK_ThongSoTui_TrongLuong", "[TrongLuongGram] IS NULL OR [TrongLuongGram] > 0");
+            });
             modelBuilder.Entity<TuiXach>().HasMany(x => x.DipTangs).WithMany(x => x.TuiXachs)
                 .UsingEntity<Dictionary<string, object>>("TuiXachDipTang", r => r.HasOne<DipTang>().WithMany().HasForeignKey("DipTangId").OnDelete(DeleteBehavior.Cascade),
                     l => l.HasOne<TuiXach>().WithMany().HasForeignKey("MaTui").OnDelete(DeleteBehavior.Cascade));

@@ -849,6 +849,45 @@ namespace DoAnLTW.Migrations
                     b.ToTable("TaiKhoans");
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.ThongSoTui", b =>
+                {
+                    b.Property<int>("MaTui")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("CaoCm")
+                        .HasColumnType("decimal(8,1)");
+
+                    b.Property<string>("ChatLieu")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MauSac")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<decimal?>("RongCm")
+                        .HasColumnType("decimal(8,1)");
+
+                    b.Property<decimal?>("SauCm")
+                        .HasColumnType("decimal(8,1)");
+
+                    b.Property<int?>("TrongLuongGram")
+                        .HasColumnType("int");
+
+                    b.HasKey("MaTui");
+
+                    b.ToTable("ThongSoTuis", t =>
+                        {
+                            t.HasCheckConstraint("CK_ThongSoTui_Cao", "[CaoCm] IS NULL OR [CaoCm] > 0");
+
+                            t.HasCheckConstraint("CK_ThongSoTui_Rong", "[RongCm] IS NULL OR [RongCm] > 0");
+
+                            t.HasCheckConstraint("CK_ThongSoTui_Sau", "[SauCm] IS NULL OR [SauCm] > 0");
+
+                            t.HasCheckConstraint("CK_ThongSoTui_TrongLuong", "[TrongLuongGram] IS NULL OR [TrongLuongGram] > 0");
+                        });
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.ThuongHieu", b =>
                 {
                     b.Property<int>("maThuongHieu")
@@ -1155,6 +1194,17 @@ namespace DoAnLTW.Migrations
                     b.Navigation("TaiKhoan");
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.ThongSoTui", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.TuiXach", "TuiXach")
+                        .WithOne("ThongSo")
+                        .HasForeignKey("DoAnLTW.Models.ThongSoTui", "MaTui")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TuiXach");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.TinNhan", b =>
                 {
                     b.HasOne("DoAnLTW.Models.CuocTroChuyen", "CuocTroChuyen")
@@ -1279,6 +1329,8 @@ namespace DoAnLTW.Migrations
                     b.Navigation("ChiTietGioHangs");
 
                     b.Navigation("HinhAnhTuis");
+
+                    b.Navigation("ThongSo");
                 });
 #pragma warning restore 612, 618
         }

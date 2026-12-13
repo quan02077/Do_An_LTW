@@ -40,6 +40,7 @@ public static class DbInitializer
             // chạy cả khi CSDL đã có dữ liệu: chuyển mật khẩu plaintext cũ sang dạng hash.
             await HashLegacyPasswordsAsync(db, passwordService);
             await SeedOccasionsAsync(db);
+            await SeedProductSpecsAsync(db);
 
             if (await db.TuiXachs.AnyAsync())
             {
@@ -130,6 +131,7 @@ public static class DbInitializer
             db.TuiXachs.AddRange(allTuis);
             await db.SaveChangesAsync();
             await SeedOccasionsAsync(db);
+            await SeedProductSpecsAsync(db);
 
             // nạp 45 hình ảnh túi (3 góc ảnh / túi)
             var hinhAnhs = new List<HinhAnhTui>();
@@ -178,6 +180,25 @@ public static class DbInitializer
                 : new[] { "sinh-nhat", "tang-me", "ky-niem" };
             foreach (var occasion in occasions.Where(x => slugs.Contains(x.Slug) && product.DipTangs.All(d => d.Id != x.Id)))
                 product.DipTangs.Add(occasion);
+        }
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedProductSpecsAsync(DbContext_TuiXach db)
+    {
+        // FEAT-DEMO: chỉ bổ sung thông số cho ba sản phẩm mẫu khi chưa có bản ghi.
+        var specs = new (string Name, string Material, string Color, decimal Width, decimal Height, decimal Depth, int Weight)[]
+        {
+            ("Túi đeo chéo nữ CHARLES & KEITH", "Da tổng hợp", "Đen", 24, 16, 8, 420),
+            ("Túi đeo vai nữ CHARLES & KEITH", "Da tổng hợp", "Nâu", 30, 22, 11, 610),
+            ("Balo nam Natoli", "Vải polyester", "Xám", 32, 44, 15, 820)
+        };
+        foreach (var item in specs)
+        {
+            var product = await db.TuiXachs.AsNoTracking().Where(x => x.tenTui == item.Name).Select(x => new { x.maTui }).FirstOrDefaultAsync();
+            if (product is null || await db.ThongSoTuis.AnyAsync(x => x.MaTui == product.maTui)) continue;
+            db.ThongSoTuis.Add(new ThongSoTui { MaTui = product.maTui, ChatLieu = item.Material,
+                MauSac = item.Color, RongCm = item.Width, CaoCm = item.Height, SauCm = item.Depth, TrongLuongGram = item.Weight });
         }
         await db.SaveChangesAsync();
     }

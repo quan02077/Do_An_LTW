@@ -13,6 +13,7 @@
 | --- | --- | --- | --- | --- |
 | `GET /Catalog?occasion=...` | Xem và lọc | Xem và lọc | Xem và lọc | Xem và lọc |
 | `POST /Admin/Product/Edit` (gắn dịp) | Không | Không | Có | Có |
+| `GET /Catalog/Compare` và sản phẩm đã xem | Có, cookie riêng trình duyệt | Có | Có | Có |
 
 | Đường dẫn | Khách vãng lai | Khách hàng / VIP | Nhân viên | Quản trị viên |
 | --- | --- | --- | --- | --- |

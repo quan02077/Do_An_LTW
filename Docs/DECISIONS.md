@@ -1,5 +1,9 @@
 # Nhật ký quyết định kỹ thuật
 
+## F8. Thông số và so sánh sản phẩm
+
+Thông số dùng bảng 1–1 riêng để không ép toàn bộ sản phẩm cũ phải có dữ liệu. Danh sách so sánh và đã xem lưu ID trong cookie HttpOnly; server giới hạn số lượng, kiểm tra ID còn tồn tại và đọc thông tin mới từ CSDL. Seed thông số chỉ cho ba tên sản phẩm demo đã biết.
+
 ## F2. Dịp tặng là danh mục nhiều nhiều
 
 `DipTang.Slug` duy nhất để tạo URL ổn định; bảng nối `TuiXachDipTang` có khóa ghép để không gắn trùng. Form Admin sửa danh sách dịp cùng sản phẩm và vẫn dùng `RowVersion` hiện có để ngăn ghi đè khi lưu đồng thời. Các dịp mặc định được seed idempotent; chỉ mẫu sản phẩm seed nhận diện bằng tên được gắn dịp mẫu.

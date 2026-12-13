@@ -18,6 +18,7 @@ public interface ICatalogService
         string? occasion = null);
 
     Task<ProductDetailViewModel?> GetDetailAsync(int id, CancellationToken ct = default);
+    Task<List<ProductCardItemViewModel>> GetCardsAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
 }
 
 public interface IFlashSaleService
@@ -190,6 +191,17 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
     }
 
     // 2. Lay chi tiet 1 san pham kem san pham lien quan
+    public async Task<List<ProductCardItemViewModel>> GetCardsAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+    {
+        var products = await db.TuiXachs.AsNoTracking().Include(x => x.ThuongHieu).Include(x => x.LoaiTui)
+            .Include(x => x.KhuyenMai).Include(x => x.HinhAnhTuis)
+            .Where(x => ids.Contains(x.maTui)).ToListAsync(ct);
+        var bestSellers = badgeService is null ? new HashSet<int>() : await badgeService.GetBestSellerIdsAsync(ct);
+        return ids.Select(id => products.FirstOrDefault(x => x.maTui == id))
+            .Where(x => x is not null).Select(x => BuildProductCard(x!, VietnamNow, bestSellers)).ToList();
+    }
+
+    // 2. Lay chi tiet 1 san pham kem san pham lien quan
     public async Task<ProductDetailViewModel?> GetDetailAsync(int id, CancellationToken ct = default)
     {
         var now = VietnamNow;
@@ -201,6 +213,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Include(t => t.KhuyenMai)
             .Include(t => t.HinhAnhTuis)
             .Include(t => t.DipTangs)
+            .Include(t => t.ThongSo)
             .FirstOrDefaultAsync(t => t.maTui == id, ct);
 
         if (product == null) return null;
@@ -223,13 +236,14 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             images.Add("/HinhAnh/tui1_1.png");
         }
 
+        var occasionIds = product.DipTangs.Select(x => x.Id).ToArray();
         var relatedList = await db.TuiXachs
             .AsNoTracking()
             .Include(t => t.ThuongHieu)
             .Include(t => t.LoaiTui)
             .Include(t => t.KhuyenMai)
             .Include(t => t.HinhAnhTuis)
-            .Where(t => t.maLoai == product.maLoai && t.maTui != product.maTui)
+            .Where(t => t.maTui != product.maTui && (t.maLoai == product.maLoai || t.DipTangs.Any(d => occasionIds.Contains(d.Id))))
             .Take(4)
             .ToListAsync(ct);
 

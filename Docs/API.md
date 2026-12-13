@@ -4,6 +4,8 @@ Catalog MVC hỗ trợ `GET /Catalog?occasion={slug}`; `slug` phải khớp `Dip
 
 `GET /Catalog?priceRange=under500k|500k-1m|1m-2m|over2m` lọc theo đơn giá niêm yết, có thể kết hợp `category`, `brand`, `occasion`; các giá trị cũ vẫn được hỗ trợ cho liên kết đã lưu.
 
+`GET /Catalog/Compare?add={id}` thêm sản phẩm hợp lệ vào cookie so sánh tối đa 3 ID; `?remove={id}` bỏ ID. `GET /Catalog/Detail/{id}` cập nhật cookie sản phẩm đã xem gần đây, tối đa 8 ID. Cookie chỉ chứa ID, không chứa dữ liệu cá nhân.
+
 Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trường Development; tài liệu JSON tại `/swagger/v1/swagger.json`. Có thể bật riêng bằng cấu hình `Swagger:Enabled=true` (ví dụ biến môi trường `Swagger__Enabled=true`); production mặc định tắt. Swagger chỉ liệt kê endpoint `/api/`. Ảnh chụp Swagger UI (chụp từ ứng dụng đang chạy):
 
 ![Swagger UI](img/swagger-ui.png)
