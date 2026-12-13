@@ -229,6 +229,16 @@ flowchart LR
 
 - **Đặt lại mật khẩu & thu hồi quyền tức thì:** Token đặt lại mật khẩu lưu vào bảng `PasswordResetTokens` chỉ dưới dạng băm SHA-256 (`TokenHash` unique, không lưu token thô) và tiêu thụ nguyên tử một lần bằng `UPDATE ... WHERE UsedAt IS NULL AND HetHan > @now` kiểm tra đúng 1 dòng ảnh hưởng (`AccountService`), dọn định kỳ trong vòng lặp hằng ngày của `NgayLeSyncService`. Cột `TaiKhoan.PhienQuyen` (mặc định `1`) tăng lên mỗi khi đổi vai trò (`RoleManagementService`), đổi mật khẩu hoặc đặt lại mật khẩu; cookie auth lưu claim `phien_quyen` và `OnValidatePrincipal` đối chiếu trực tiếp với DB để từ chối/đăng xuất ngay cookie lỗi thời, đồng thời `SupportChatHub`/`NotificationHub`/`SupportChatService` kiểm tra lại quyền và `PhienQuyen` trước khi cho phép nhân viên thao tác trên kết nối WebSocket đang mở. `AccountService.UpdateProfileAsync` chạy trong `ConcurrencyGuard.RunSerializableAsync` + `LockAccountAsync(maTK)` để tránh trùng `KhachHang` hoặc ghi đè `ngaySinh` khi 2 request gửi song song.
 
+## Triển khai sau reverse proxy (rate limit theo IP)
+
+Rate limit các đường công khai (đăng nhập, đăng ký, quên mật khẩu, tra cứu đơn...) phân vùng theo `RemoteIpAddress`. Sau Nginx/IIS/Cloudflare, mọi người dùng sẽ chung một IP của proxy nếu không bật chuyển tiếp header. Mặc định **tắt** để client không giả `X-Forwarded-For` đổi IP né giới hạn. Bật bằng cấu hình (biến môi trường dạng `ForwardedHeaders__Enabled=true`):
+
+```json
+"ForwardedHeaders": { "Enabled": true, "KnownProxies": ["10.0.0.5"] }
+```
+
+Chỉ header `X-Forwarded-For`/`X-Forwarded-Proto` đến từ IP trong `KnownProxies` mới được tin (`ForwardLimit = 1`); bật mà không có IP hợp lệ thì vẫn bỏ qua header. Mã: `Infrastructure/ForwardedHeadersSetup.cs`.
+
 ## Thành phần giao diện
 
 | Loại | Vị trí và cách dùng |

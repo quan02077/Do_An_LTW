@@ -318,6 +318,9 @@ if (app.Environment.IsDevelopment())
 }
 
 // configure the http request pipeline.
+// Sau reverse proxy: chỉ khi ForwardedHeaders:Enabled=true và có KnownProxies mới tin X-Forwarded-*.
+var forwardedHeaders = DoAnLTW.Infrastructure.ForwardedHeadersSetup.Build(app.Configuration);
+if (forwardedHeaders is not null) app.UseForwardedHeaders(forwardedHeaders);
 app.Use(async (context, next) =>
 {
     // Gắn trước cả tệp tĩnh và chuyển hướng, giữ giá trị nếu middleware khác đã đặt.

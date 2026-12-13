@@ -188,6 +188,10 @@ Các thư mục HTML tĩnh giai đoạn đầu đã được dọn khỏi cây h
 9. **Chatbot nghiệp vụ:** khách đăng nhập hỏi tra đơn của mình (mã đơn khác tài khoản bị từ chối), khuyến mãi, mã giảm giá, VIP, thanh toán, phí ship, bảo hành, giỏ hàng; bot chỉ đọc và trả mẫu câu cố định kèm liên kết. Có nút chuyển nhân viên kèm ngữ cảnh (tối đa sáu lượt, giới hạn 3 lần/10 phút). Câu ngoài phạm vi (viết code, tiêm lệnh, chủ đề không liên quan) bị chặn bằng `ChatScopeGuard`; LLM chỉ nhận tiêu chí sản phẩm do code sinh, không nhận văn bản tự do. Chi tiết: [ARCHITECTURE.md](Docs/ARCHITECTURE.md), [API.md](Docs/API.md).
 10. **Header bảo mật:** mọi phản hồi có `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`; chưa cấu hình Content-Security-Policy.
 
+### Triển khai sau reverse proxy
+
+Muốn rate limit theo IP khách thật, đặt `ForwardedHeaders:Enabled=true` và liệt kê IP proxy ở `ForwardedHeaders:KnownProxies` (mặc định tắt). Chi tiết: `Docs/ARCHITECTURE.md`, mục "Triển khai sau reverse proxy".
+
 ## Giới hạn đã biết
 
 - Chưa có số đo hiệu năng được xác minh trên host Somee; các số đo PR và phiên làm việc của nhóm đều ở môi trường local, xem [PERFORMANCE.md](Docs/PERFORMANCE.md).
