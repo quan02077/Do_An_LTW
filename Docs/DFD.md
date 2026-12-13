@@ -22,8 +22,11 @@ flowchart LR
 flowchart LR
     K[Khách] -->|giỏ, người nhận, quà tặng, khu vực| C((Checkout))
     C -->|đọc giá, khuyến mãi, tồn| P[(TuiXach, KhuyenMai)]
+    C -->|đọc giới hạn lượt và ghi lượt dùng trong giao dịch| U[(KhuyenMaiSuDung)]
+    C -->|đọc địa chỉ đã lưu| D[(DiaChiGiaoHang)]
     C -->|đọc phí ship, phí gói quà| S[(PhiVanChuyenKhuVuc, CauHinhCuaHang)]
     C -->|ghi đơn, chi tiết, trừ tồn nguyên tử| O[(DonHang, ChiTietDonHang)]
+    C -->|ghi thay đổi trạng thái| L[(DonHangLichSu)]
     O --> Q((VietQR))
     Q -->|mã thanh toán| K
     N[Ngân hàng] -->|timestamp, chữ ký, mã giao dịch, số tiền| W((Kiểm webhook))
