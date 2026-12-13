@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using DoAnLTW.Constants;
 using DoAnLTW.ViewModels;
 using MailKit;   // cần cho các hàm mở rộng SendAsync(MimeMessage, CancellationToken)

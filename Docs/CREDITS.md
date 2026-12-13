@@ -1,4 +1,4 @@
-﻿# Nguồn mã và tài nguyên
+# Nguồn mã và tài nguyên
 
 ## Tham khảo ý tưởng
 
