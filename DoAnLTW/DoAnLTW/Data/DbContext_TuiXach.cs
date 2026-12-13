@@ -80,6 +80,9 @@ namespace DoAnLTW.Data
         public DbSet<LichSuTonKho> LichSuTonKhos { get; set; }
         public DbSet<PhieuNhapKho> PhieuNhapKhos { get; set; }
         public DbSet<SerialTui> SerialTuis { get; set; }
+        public DbSet<BangGiaThuCu> BangGiaThuCus { get; set; }
+        public DbSet<YeuCauThuCu> YeuCauThuCus { get; set; }
+        public DbSet<AnhThuCu> AnhThuCus { get; set; }
         public DbSet<DongPhieuNhapKho> DongPhieuNhapKhos { get; set; }
         public DbSet<AnhThamKhaoThietKe> AnhThamKhaoThietKes { get; set; }
         public DbSet<HinhAnhTui> HinhAnhTuis { get; set; }
@@ -109,6 +112,12 @@ namespace DoAnLTW.Data
             modelBuilder.Entity<LichSuTonKho>().HasOne(x => x.DonHang).WithMany().HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<LichSuTonKho>().HasOne(x => x.NguoiThucHien).WithMany().HasForeignKey(x => x.NguoiThucHienId).OnDelete(DeleteBehavior.SetNull);
             modelBuilder.Entity<PhieuNhapKho>().HasIndex(x => x.MaYeuCau).IsUnique();
+            modelBuilder.Entity<BangGiaThuCu>().HasIndex(x => new { x.Hang, x.TinhTrang }).IsUnique();
+            modelBuilder.Entity<YeuCauThuCu>().HasIndex(x => x.MaTra).IsUnique();
+            modelBuilder.Entity<YeuCauThuCu>().HasIndex(x => x.MaVoucher).IsUnique().HasFilter("[MaVoucher] IS NOT NULL");
+            modelBuilder.Entity<YeuCauThuCu>().HasIndex(x => new { x.MaKH, x.TaoLuc });
+            modelBuilder.Entity<YeuCauThuCu>().HasOne(x => x.KhachHang).WithMany().HasForeignKey(x => x.MaKH).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<AnhThuCu>().HasOne(x => x.YeuCauThuCu).WithMany(x => x.Anh).HasForeignKey(x => x.YeuCauThuCuId).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<SerialTui>().HasIndex(x => x.MaSerial).IsUnique();
             modelBuilder.Entity<SerialTui>().HasIndex(x => new { x.MaDH, x.MaTui, x.ThuTu }).IsUnique();
             modelBuilder.Entity<SerialTui>().HasOne(x => x.DonHang).WithMany().HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Cascade);

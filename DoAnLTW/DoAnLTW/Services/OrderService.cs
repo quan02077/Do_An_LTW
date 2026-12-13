@@ -208,7 +208,12 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
 
             var code = request.MaGiamGia?.Trim().ToUpperInvariant();
             var isVip = await IsVipAsync(maKh, ct);
-            var codePercent = await GetDiscountCodePercentAsync(code, maKh, isVip, selectedItems, orderTime, ct);
+            YeuCauThuCu? tradeInVoucher = null;
+            var codePercent = 0m;
+            if (code is not null && code.StartsWith(YeuCauThuCu.VoucherPrefix, StringComparison.Ordinal))
+                tradeInVoucher = await ResolveTradeInVoucherAsync(code, maKh, isVip, selectedItems, orderTime, ct);
+            else
+                codePercent = await GetDiscountCodePercentAsync(code, maKh, isVip, selectedItems, orderTime, ct);
 
             order = new DonHang
             {
@@ -257,7 +262,9 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             order.khoaDatHang = checkoutKey;
             if (!string.IsNullOrEmpty(code))
             {
-                order.soTienGiamGia = Math.Round(subTotal * codePercent / 100m, 0, MidpointRounding.AwayFromZero);
+                order.soTienGiamGia = tradeInVoucher is not null
+                    ? Math.Min(tradeInVoucher.GiaChot ?? 0m, subTotal)
+                    : Math.Round(subTotal * codePercent / 100m, 0, MidpointRounding.AwayFromZero);
                 order.tongTien = subTotal - order.soTienGiamGia;
             }
             else if (isVip)
@@ -299,9 +306,34 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 db.ChangeTracker.Clear();
                 throw new InvalidOperationException("Phiên đặt hàng không hợp lệ, vui lòng tải lại trang thanh toán.", ex);
             }
+            if (tradeInVoucher is not null)
+            {
+                // đã giữ khóa basau:voucher:{mã} và đọc lại mã trong cùng giao tác Serializable: gắn mã vào đơn này
+                tradeInVoucher.TrangThai = YeuCauThuCu.TrangThaiDaQuyDoi;
+                tradeInVoucher.MaDHSuDung = order.maDH;
+                tradeInVoucher.CapNhatLuc = DateTime.UtcNow;
+                await db.SaveChangesAsync(ct);
+            }
         }
 
         return (order, true);
+    }
+
+    /// <summary>Mã thu cũ (TC-xxxxxxxx): một lần, đúng chủ, còn hạn, không cộng dồn ưu đãi. Khóa theo mã để hai đơn cùng lúc không dùng chung một mã.</summary>
+    private async Task<YeuCauThuCu> ResolveTradeInVoucherAsync(
+        string code, int maKh, bool isVip, IReadOnlyCollection<ChiTietGioHang> selectedItems, DateTime orderTime, CancellationToken ct)
+    {
+        if (isVip || selectedItems.Any(x => pricingService.GetPrice(x.TuiXach!, orderTime).SoTienGiam > 0))
+            throw new InvalidOperationException("Mã giảm giá không cộng dồn với ưu đãi VIP hoặc khuyến mãi sản phẩm.");
+        await ConcurrencyGuard.AppLockAsync(db, "basau:voucher:" + code, ct);
+        var voucher = await db.YeuCauThuCus.SingleOrDefaultAsync(x => x.MaVoucher == code && x.MaKH == maKh, ct);
+        if (voucher is null || voucher.GiaChot is not > 0)
+            throw new InvalidOperationException("Mã giảm giá không hợp lệ hoặc chưa đến thời gian sử dụng.");
+        if (voucher.TrangThai != YeuCauThuCu.TrangThaiDaDuyet || voucher.MaDHSuDung is not null)
+            throw new InvalidOperationException("Mã thu cũ này đã được sử dụng.");
+        if (voucher.HanVoucher is { } expires && expires < orderTime.AddHours(-7))
+            throw new InvalidOperationException("Mã thu cũ đã hết hạn.");
+        return voucher;
     }
 
     private async Task<decimal> GetDiscountCodePercentAsync(
@@ -443,6 +475,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                     current.trangThai = OrderStatus.DaHuy;
                     current.ghiChu = AppendSystemNote(current.ghiChu, OrderMessages.AutoCancelNote);
                     await StockRestorer.RestoreAsync(db, current.ChiTietDonHangs, ct);
+                    await CouponUsage.ReleaseAsync(db, current.maDH, ct);
                     await db.SaveChangesAsync(ct);
                     return current;
                 }, ConcurrencyMessages.OrderBusy, ct: ct);
@@ -516,6 +549,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
 
             current.trangThai = OrderStatus.DaHuy;
             await StockRestorer.RestoreAsync(db, current.ChiTietDonHangs, ct);
+                    await CouponUsage.ReleaseAsync(db, current.maDH, ct);
             await db.SaveChangesAsync(ct);
             return current;
         }, ConcurrencyMessages.OrderBusy, ct: ct);

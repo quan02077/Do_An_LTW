@@ -15,6 +15,7 @@
                     </a>
                 </div>
                 <div class="tienich"><a asp-controller="CustomDesign" asp-action="Index" class="text-secondary text-decoration-none">Yêu cầu của tôi</a></div>
+                <div class="tienich"><a asp-controller="TradeIn" asp-action="Index" class="text-secondary text-decoration-none">Thu cũ</a></div>
                 <div class="tienich">
                     @{ var wishlistCustomerId = await Customer.GetCustomerIdAsync(); }
                     <a asp-controller="Wishlist" asp-action="Index" class="text-secondary text-decoration-none">♥ Yêu thích (<span id="wishlistCount">@(wishlistCustomerId.HasValue ? await Wishlist.CountAsync(wishlistCustomerId.Value) : 0)</span>)</a>

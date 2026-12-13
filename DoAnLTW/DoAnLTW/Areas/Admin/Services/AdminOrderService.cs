@@ -223,6 +223,7 @@ namespace DoAnLTW.Areas.Admin.Services
                     if (trangThaiMoi == OrderStatus.DaHuy)
                     {
                         await StockRestorer.RestoreAsync(db, donHang.ChiTietDonHangs, cancellationToken);
+                        await CouponUsage.ReleaseAsync(db, donHang.maDH, cancellationToken);
                     }
 
                     trangThaiCu = donHang.trangThai;

@@ -1,0 +1,13 @@
+@model List<DoAnLTW.Models.BangGiaThuCu>
+@{ ViewData["Title"] = "Bảng giá thu cũ"; }
+<div class="main-content-wrap"><a asp-action="Index">← Yêu cầu thu cũ</a><h1 class="h3 my-4">Bảng giá thu cũ</h1>
+    @if (TempData["TradeInOk"] is string ok) { <p class="alert alert-success" role="status">@ok</p> }
+    @if (TempData["TradeInError"] is string error) { <p class="alert alert-danger" role="alert">@error</p> }
+    <div class="wg-box"><table class="table"><thead><tr><th scope="col">Hạng</th><th scope="col">Tình trạng</th><th scope="col">Giá thu</th></tr></thead><tbody>@foreach (var p in Model) { <tr><td>@p.Hang</td><td>@p.TinhTrang</td><td>@p.GiaThu.ToString("N0") ₫</td></tr> }</tbody></table>
+    <form asp-action="Prices" method="post" class="row g-2 mt-3">@Html.AntiForgeryToken()
+        <div class="col-sm-3"><label for="hang">Hạng</label><select id="hang" name="hang" class="form-select">@foreach (var h in DoAnLTW.Models.YeuCauThuCu.Hangs) { <option>@h</option> }</select></div>
+        <div class="col-sm-3"><label for="tinhTrang">Tình trạng</label><select id="tinhTrang" name="tinhTrang" class="form-select">@foreach (var t in DoAnLTW.Models.YeuCauThuCu.TinhTrangs) { <option>@t</option> }</select></div>
+        <div class="col-sm-3"><label for="price">Giá thu (₫)</label><input id="price" name="price" type="number" min="1000" step="1000" class="form-control" required /></div>
+        <div class="col-sm-3 align-self-end"><button class="tf-button" type="submit">Lưu giá</button></div></form>
+    </div>
+</div>
