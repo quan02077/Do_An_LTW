@@ -237,7 +237,7 @@ Rate limit các đường công khai (đăng nhập, đăng ký, quên mật kh�
 "ForwardedHeaders": { "Enabled": true, "KnownProxies": ["10.0.0.5"] }
 ```
 
-Chỉ header `X-Forwarded-For`/`X-Forwarded-Proto` đến từ IP trong `KnownProxies` mới được tin (`ForwardLimit = 1`); bật mà không có IP hợp lệ thì vẫn bỏ qua header. Mã: `Infrastructure/ForwardedHeadersSetup.cs`.
+Chỉ header `X-Forwarded-For` đến từ IP trong `KnownProxies` mới được tin (`ForwardLimit = 1`); bật mà không có IP hợp lệ thì vẫn bỏ qua header và ghi cảnh báo khi khởi động. `X-Forwarded-Proto` **không** được tin mặc định; chỉ khi proxy luôn ghi đè header này mới đặt `"TrustProto": true` (biến môi trường `ForwardedHeaders__TrustProto=true`). Mã: `Infrastructure/ForwardedHeadersSetup.cs`.
 
 ## Thành phần giao diện
 

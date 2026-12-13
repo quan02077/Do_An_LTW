@@ -33,6 +33,22 @@ public class OrderTrackingBoundaryTests
         service.VerifyNoOtherCalls();
     }
 
+    [Theory]
+    [InlineData("   ", "0901234567")]
+    [InlineData("DH1", "   ")]
+    [InlineData("   ", "   ")]
+    [InlineData("   ", null)]
+    public async Task BlankGetParametersGiveFriendlyErrorWithoutCallingService(string? maDon, string? sdt)
+    {
+        var service = new Mock<IOrderTrackingService>(MockBehavior.Strict);
+        var controller = new OrderTrackingController(service.Object);
+        var view = Assert.IsType<ViewResult>(await controller.Index(maDon, sdt));
+        var model = Assert.IsType<OrderTrackingIndexViewModel>(view.Model);
+        Assert.True(model.HasSearched);
+        Assert.False(string.IsNullOrWhiteSpace(model.ErrorMessage));
+        service.VerifyNoOtherCalls();
+    }
+
     [Fact]
     public void BothSearchRoutesHaveRateLimit()
     {
@@ -45,6 +61,8 @@ public class OrderTrackingBoundaryTests
     [InlineData("GET", "?maDon=", false)]
     [InlineData("GET", "?maDon=DH1", true)]
     [InlineData("GET", "?sdt=0901234567", true)]
+    [InlineData("GET", "?maDon=%20%20%20", true)]
+    [InlineData("GET", "?sdt=%20", true)]
     [InlineData("POST", "", true)]
     public void OnlyRequestsWithLookupParametersCountTowardRateLimit(string method, string query, bool counted)
     {
