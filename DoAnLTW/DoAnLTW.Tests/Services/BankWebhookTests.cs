@@ -98,6 +98,8 @@ public class BankWebhookTests
 
     [Theory]
     [InlineData("0.001")]
+    [InlineData("1000.001")]
+    [InlineData("500000.005")]
     [InlineData("1000000000001")]
     [InlineData("99999999999999999999")]
     public async Task SignedAmountOutsideColumnRange_Returns400_InsteadOfDatabaseError(string amount)

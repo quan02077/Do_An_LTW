@@ -10,7 +10,7 @@ public class CategoryIndexViewModel
 }
 
 // 2. Dùng chung cho Loại túi (Xem, Thêm, Sửa)
-public class TypeViewModel : IValidatableObject
+public class TypeViewModel
 {
     public int MaLoai { get; set; }
 
@@ -24,15 +24,10 @@ public class TypeViewModel : IValidatableObject
 
     [Display(Name = "Số sản phẩm")]
     public int SoLuongSanPham { get; set; }
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (string.IsNullOrWhiteSpace(TenLoai))
-            yield return new ValidationResult("Vui lòng nhập tên loại túi.", [nameof(TenLoai)]);
-    }
 }
 
 // 3. Dùng chung cho Thương hiệu (Xem, Thêm, Sửa)
-public class BrandViewModel : IValidatableObject
+public class BrandViewModel
 {
     public int MaThuongHieu { get; set; }
 
@@ -46,11 +41,6 @@ public class BrandViewModel : IValidatableObject
 
     [Display(Name = "Số sản phẩm")]
     public int SoLuongSanPham { get; set; }
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (string.IsNullOrWhiteSpace(TenThuongHieu))
-            yield return new ValidationResult("Vui lòng nhập tên thương hiệu.", [nameof(TenThuongHieu)]);
-    }
 }
 
 

@@ -35,6 +35,9 @@ public sealed class InventoryController(DbContext_TuiXach db) : AdminBaseControl
         var offset = TimeSpan.FromHours(7);
         // ngày do Admin nhập có thể là 0001-01-01 hoặc 9999-12-31: kẹp vào khoảng hợp lý để phép cộng/trừ không tràn DateTime (từng gây lỗi 500).
         static DateTime Bound(DateTime d) => d.Date < MinFilterDate ? MinFilterDate : d.Date > MaxFilterDate ? MaxFilterDate : d.Date;
+        // khoảng nằm hoàn toàn ngoài [2000, 2100] không có dữ liệu: trả tập rỗng thay vì kẹp thành ngày biên (làm lọc sai).
+        if ((to.HasValue && to.Value.Date < MinFilterDate) || (from.HasValue && from.Value.Date > MaxFilterDate))
+            return query.Where(_ => false);
         if (from.HasValue) { var utc = Bound(from.Value) - offset; query = query.Where(x => x.TaoLuc >= utc); }
         if (to.HasValue) { var utc = Bound(to.Value).AddDays(1) - offset; query = query.Where(x => x.TaoLuc < utc); }
         return query;

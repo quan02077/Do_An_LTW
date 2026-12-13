@@ -114,7 +114,7 @@ public class BankWebhookService(
             return new BankWebhookProcessResult(StatusCodes.Status400BadRequest, "invalid_json", "Nội dung JSON webhook không hợp lệ.");
         }
 
-        if (payload is null || string.IsNullOrWhiteSpace(payload.TransactionId) || payload.Amount < MinAmount || payload.Amount > MaxAmount || string.IsNullOrWhiteSpace(payload.Description))
+        if (payload is null || string.IsNullOrWhiteSpace(payload.TransactionId) || payload.Amount < MinAmount || payload.Amount > MaxAmount || decimal.Round(payload.Amount, 2) != payload.Amount || string.IsNullOrWhiteSpace(payload.Description))
         {
             return new BankWebhookProcessResult(StatusCodes.Status400BadRequest, "invalid_payload", "Thiếu mã giao dịch, số tiền hợp lệ hoặc nội dung chuyển khoản.");
         }

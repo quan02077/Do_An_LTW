@@ -168,6 +168,13 @@ builder.Services.AddRateLimiter(limiter =>
         {
             PermitLimit = 5, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
         }));
+    // Đăng ký tách riêng khỏi Quên/Reset mật khẩu: 10 lượt/10 phút/IP để NAT/ký túc xá không bị khóa chung.
+    limiter.AddPolicy("auth-register", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 10, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
+        }));
     limiter.AddPolicy("chat", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
         partitionKey: httpContext.User.Identity?.Name ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
         factory: _ => new SlidingWindowRateLimiterOptions
@@ -213,12 +220,8 @@ builder.Services.AddRateLimiter(limiter =>
         {
             PermitLimit = 10, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
         }));
-    limiter.AddPolicy("order-tracking", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
-        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
-        factory: _ => new SlidingWindowRateLimiterOptions
-        {
-            PermitLimit = 10, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
-        }));
+    // GET trang trống không tính lượt; chỉ POST hoặc GET có maDon/sdt.
+    limiter.AddPolicy("order-tracking", DoAnLTW.Infrastructure.OrderTrackingRateLimit.Partition);
     limiter.AddPolicy("geo-reverse", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
         partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? httpContext.User.Identity?.Name ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
         factory: _ => new SlidingWindowRateLimiterOptions
@@ -318,6 +321,9 @@ if (app.Environment.IsDevelopment())
 }
 
 // configure the http request pipeline.
+// Sau reverse proxy: chỉ khi ForwardedHeaders:Enabled=true và có KnownProxies mới tin X-Forwarded-*.
+var forwardedHeaders = DoAnLTW.Infrastructure.ForwardedHeadersSetup.Build(app.Configuration);
+if (forwardedHeaders is not null) app.UseForwardedHeaders(forwardedHeaders);
 app.Use(async (context, next) =>
 {
     // Gắn trước cả tệp tĩnh và chuyển hướng, giữ giá trị nếu middleware khác đã đặt.
