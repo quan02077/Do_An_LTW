@@ -110,6 +110,8 @@ public class AdminStatsService(DbContext_TuiXach db, TimeProvider? timeProvider 
         foreach (var row in rows)
             csv.Append(Cell($"DH{row.maDH:D2}")).Append(',').Append(Cell(row.ngayDat.ToString("dd/MM/yyyy"))).Append(',')
                 .Append(Cell(row.Name)).Append(',').Append(row.tongTien.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append("\r\n");
-        return new UTF8Encoding(true).GetBytes(csv.ToString());
+        // GetBytes không tự thêm BOM: ghép preamble để Excel nhận đúng UTF-8 (dấu tiếng Việt).
+        var utf8 = new UTF8Encoding(true);
+        return utf8.GetPreamble().Concat(utf8.GetBytes(csv.ToString())).ToArray();
     }
 }
