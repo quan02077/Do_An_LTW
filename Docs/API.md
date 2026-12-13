@@ -6,6 +6,8 @@ Catalog MVC hỗ trợ `GET /Catalog?occasion={slug}`; `slug` phải khớp `Dip
 
 `GET /Catalog/Compare?add={id}` thêm sản phẩm hợp lệ vào cookie so sánh tối đa 3 ID; `?remove={id}` bỏ ID. `GET /Catalog/Detail/{id}` cập nhật cookie sản phẩm đã xem gần đây, tối đa 8 ID. Cookie chỉ chứa ID, không chứa dữ liệu cá nhân.
 
+Yêu cầu thiết kế MVC: `GET/POST /CustomDesign/Create` (khách đăng nhập, POST anti-forgery và 3 lượt/giờ), `GET /CustomDesign` và `/Detail/{id}` chỉ dữ liệu của mình, `POST /CustomDesign/Decide` chỉ khi Đã báo giá. BackOffice dùng `/Admin/CustomDesign` để xem, báo giá và hoàn tất. Ảnh tham khảo chỉ qua endpoint `Image/{id}` có kiểm quyền; không phục vụ trực tiếp như tệp tĩnh.
+
 Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trường Development; tài liệu JSON tại `/swagger/v1/swagger.json`. Có thể bật riêng bằng cấu hình `Swagger:Enabled=true` (ví dụ biến môi trường `Swagger__Enabled=true`); production mặc định tắt. Swagger chỉ liệt kê endpoint `/api/`. Ảnh chụp Swagger UI (chụp từ ứng dụng đang chạy):
 
 ![Swagger UI](img/swagger-ui.png)

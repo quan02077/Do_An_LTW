@@ -19,6 +19,8 @@ namespace DoAnLTW.Data
         public DbSet<TuiXach> TuiXachs { get; set; }
         public DbSet<DipTang> DipTangs { get; set; }
         public DbSet<ThongSoTui> ThongSoTuis { get; set; }
+        public DbSet<YeuCauThietKe> YeuCauThietKes { get; set; }
+        public DbSet<AnhThamKhaoThietKe> AnhThamKhaoThietKes { get; set; }
         public DbSet<HinhAnhTui> HinhAnhTuis { get; set; }
         public DbSet<GioHang> GioHangs { get; set; }
         public DbSet<ChiTietGioHang> ChiTietGioHangs { get; set; }
@@ -41,6 +43,11 @@ namespace DoAnLTW.Data
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.Entity<DipTang>().HasIndex(x => x.Slug).IsUnique();
+            modelBuilder.Entity<YeuCauThietKe>().HasIndex(x => new { x.MaKH, x.TaoLuc });
+            modelBuilder.Entity<YeuCauThietKe>().HasOne(x => x.KhachHang).WithMany().HasForeignKey(x => x.MaKH).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<AnhThamKhaoThietKe>().HasOne(x => x.YeuCauThietKe).WithMany(x => x.AnhThamKhao)
+                .HasForeignKey(x => x.YeuCauThietKeId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<YeuCauThietKe>().ToTable(t => t.HasCheckConstraint("CK_YeuCauThietKe_NganSach", "[NganSach] > 0"));
             modelBuilder.Entity<ThongSoTui>().HasOne(x => x.TuiXach).WithOne(x => x.ThongSo)
                 .HasForeignKey<ThongSoTui>(x => x.MaTui).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<ThongSoTui>().ToTable(t =>

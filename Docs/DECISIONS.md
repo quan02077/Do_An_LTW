@@ -1,5 +1,9 @@
 # Nhật ký quyết định kỹ thuật
 
+## F4. Yêu cầu thiết kế theo trạng thái
+
+Ảnh tham khảo lưu ngoài web root và được phục vụ qua controller có kiểm quyền. Báo giá chỉ chuyển từ Mới; khách chỉ có thể chấp nhận/từ chối báo giá của chính mình; hoàn tất chỉ từ Chấp nhận. `UPDATE` có điều kiện làm claim nguyên tử, nên hai nhân viên không thể cùng ghi báo giá. Tệp mới tạo được xóa nếu ghi CSDL thất bại.
+
 ## F8. Thông số và so sánh sản phẩm
 
 Thông số dùng bảng 1–1 riêng để không ép toàn bộ sản phẩm cũ phải có dữ liệu. Danh sách so sánh và đã xem lưu ID trong cookie HttpOnly; server giới hạn số lượng, kiểm tra ID còn tồn tại và đọc thông tin mới từ CSDL. Seed thông số chỉ cho ba tên sản phẩm demo đã biết.

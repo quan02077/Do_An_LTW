@@ -27,6 +27,8 @@ Nhãn sản phẩm F3: `ProductBadgeService` tổng hợp số lượng bán c�
 
 `ThongSoTui` liên kết 1–1 với `TuiXach`, khóa chính cũng là mã túi; thông số kích thước/trọng lượng phải dương khi có. Catalog đọc sản phẩm liên quan cùng loại hoặc dịp. Danh sách so sánh (tối đa 3 ID) và đã xem gần đây (tối đa 8 ID) lưu cookie HttpOnly, SameSite Lax, 30 ngày; mọi ID được tra lại từ CSDL trước khi hiển thị.
 
+Yêu cầu thiết kế F4 lưu `YeuCauThietKe` và tối đa ba `AnhThamKhaoThietKe`. Ảnh được kiểm tra magic bytes, đặt tên GUID và lưu trong `App_Data/DesignRequests` ngoài web root; endpoint ảnh kiểm quyền khách sở hữu hoặc vai BackOffice. Chuyển trạng thái bằng `ExecuteUpdateAsync` với điều kiện trạng thái cũ và mã khách (khi khách quyết định), mỗi lượt chỉ một cập nhật thành công. SignalR thông báo trạng thái cho nhóm khách và Admin sau khi ghi CSDL.
+
 Tên dưới đây chủ yếu là tên entity trong `DbContext_TuiXach`; `NgayLe` và `BannerAnh` ánh xạ lần lượt sang bảng `NgayLeCache` và `BannerAnhCache`. Khóa ghép của hai bảng chi tiết và của `YeuThich` được cấu hình trong DbContext. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` (mỗi khách một đánh giá cho mỗi sản phẩm) và CHECK `soSao` từ 1 đến 5.
 
 ```mermaid

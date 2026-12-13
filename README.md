@@ -8,6 +8,8 @@ Catalog có bộ lọc giá nhanh dưới 500 nghìn, 500 nghìn–1 triệu, 1�
 
 Trang Detail hiển thị tab Thông số, sản phẩm liên quan cùng loại/dịp và sản phẩm đã xem gần đây. Người dùng có thể so sánh tối đa ba túi xách tại `/Catalog/Compare`.
 
+Khách hàng có thể gửi yêu cầu thiết kế riêng tại `/CustomDesign/Create`, theo dõi báo giá và phản hồi tại “Yêu cầu của tôi”; nhân viên xử lý trong khu quản trị.
+
 ## 🎯 Sơ Đồ & Đặc Tả 14 Use Case Nghiệp Vụ (`QL_TuiXach`)
 
 Hệ thống được thiết kế theo chuẩn UML Use Case Diagram gồm **3 Tác nhân (Actors)** và **14 Use Case**:

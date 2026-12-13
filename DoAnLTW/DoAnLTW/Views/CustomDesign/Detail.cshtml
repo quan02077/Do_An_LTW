@@ -1,0 +1,10 @@
+@model DoAnLTW.Models.YeuCauThietKe
+@{ ViewData["Title"] = "Yêu cầu thiết kế #" + Model.Id; }
+<div class="container my-5" style="max-width: 850px">
+    <a asp-action="Index">← Yêu cầu của tôi</a><h1 class="h3 fw-bold my-3">Yêu cầu #@Model.Id</h1>
+    <div class="border p-4"><p><strong>Trạng thái:</strong> @Model.TrangThai</p><p><strong>Loại túi:</strong> @Model.LoaiTui</p><p><strong>Màu:</strong> @Model.MauSac</p><p><strong>Chất liệu:</strong> @Model.ChatLieu</p><p><strong>Ngân sách:</strong> @Model.NganSach.ToString("N0") ₫</p><p><strong>Ghi chú:</strong> @Model.GhiChu</p>
+        @if (Model.AnhThamKhao.Count > 0) { <div class="d-flex flex-wrap gap-2">@foreach (var image in Model.AnhThamKhao) { <img src="@Url.Action("Image", new { id = image.Id })" alt="Ảnh tham khảo" style="width: 130px; height: 130px; object-fit: cover" /> }</div> }
+        @if (Model.GiaBao.HasValue) { <p class="mt-3"><strong>Báo giá:</strong> @Model.GiaBao.Value.ToString("N0") ₫</p><p><strong>Phản hồi:</strong> @Model.PhanHoi</p> }
+        @if (Model.TrangThai == "Đã báo giá") { <div class="d-flex gap-2"><form asp-action="Decide" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="accept" value="true" /><button class="btn btn-dark">Chấp nhận</button></form><form asp-action="Decide" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="accept" value="false" /><button class="btn btn-outline-danger">Từ chối</button></form></div> }
+    </div>
+</div>
