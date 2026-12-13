@@ -231,6 +231,8 @@ flowchart LR
 
 ## Triển khai sau reverse proxy (rate limit theo IP)
 
+> Hướng dẫn triển khai đầy đủ (DB, biến môi trường, quyền thư mục, checklist): [DEPLOY.md](DEPLOY.md).
+
 Rate limit các đường công khai (đăng nhập, đăng ký, quên mật khẩu, tra cứu đơn...) phân vùng theo `RemoteIpAddress`. Sau Nginx/IIS/Cloudflare, mọi người dùng sẽ chung một IP của proxy nếu không bật chuyển tiếp header. Mặc định **tắt** để client không giả `X-Forwarded-For` đổi IP né giới hạn. Bật bằng cấu hình (biến môi trường dạng `ForwardedHeaders__Enabled=true`):
 
 ```json

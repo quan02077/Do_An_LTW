@@ -95,7 +95,7 @@ flowchart LR
 ## 🛠️ Công Nghệ & Kỹ Thuật Nổi Bật
 
 - **Nền tảng:** C# / .NET 8 (ASP.NET Core MVC).
-- **ORM & CSDL:** Entity Framework Core 8 (Code-First với Auto-Migrations & Seeder), SQL Server.
+- **ORM & CSDL:** Entity Framework Core 8 (Code-First với migration và seeder), SQL Server. Migration và seed tự chạy **chỉ ở môi trường Development**; ở Production phải tạo schema thủ công, xem [Docs/DEPLOY.md](Docs/DEPLOY.md).
 - **Background Worker & Channels:** `System.Threading.Channels` kết hợp `IHostedService` (`OrderEmailQueue`) giúp gửi thư SMTP không làm chậm luồng thanh toán của khách.
 - **Email Service:** MailKit & MimeKit, bảo mật thông tin bằng `.env` và mã hóa chống XSS/Phishing bằng `WebUtility.HtmlEncode`.
 - **Giao tiếp Real-time:** SignalR WebSocket cho hỗ trợ chat khách - nhân viên (`SupportChatHub`) và cập nhật đơn hàng.
@@ -131,7 +131,7 @@ Trình duyệt gọi MVC controller hoặc JSON API/SignalR hub; controller gọ
 
 ## Chuẩn bị môi trường và chạy
 
-Cần .NET SDK 8 cho ứng dụng, .NET SDK 10 khi chạy test, SQL Server hoặc LocalDB và một `DefaultConnection` trỏ tới CSDL riêng của máy. Cấu hình chuỗi kết nối qua user secrets, biến môi trường `ConnectionStrings__DefaultConnection` hoặc appsettings local không commit. Nếu dùng chatbot/ảnh từ dịch vụ ngoài, xem `DoAnLTW/DoAnLTW/.env.example` và thiết lập khóa ở môi trường cục bộ; không lưu khóa vào repo. Trong Development, `DbInitializer` áp migration và seed dữ liệu khi DB kết nối được.
+Cần .NET SDK 8 cho ứng dụng, .NET SDK 10 khi chạy test, SQL Server hoặc LocalDB và một `DefaultConnection` trỏ tới CSDL riêng của máy. Cấu hình chuỗi kết nối qua user secrets, biến môi trường `ConnectionStrings__DefaultConnection` hoặc appsettings local không commit. Nếu dùng chatbot/ảnh từ dịch vụ ngoài, xem `DoAnLTW/DoAnLTW/.env.example` và thiết lập khóa ở môi trường cục bộ; không lưu khóa vào repo. Trong Development, `DbInitializer` áp migration và seed dữ liệu khi DB kết nối được. **Ở Production không có bước này** (`Program.cs` chỉ gọi `DbInitializer` khi `IsDevelopment()`): cần chạy script migration thủ công và tự tạo tài khoản quản trị; hướng dẫn từng bước ở [Docs/DEPLOY.md](Docs/DEPLOY.md).
 
 - `run.bat`: chạy bản local trên máy; có thể mở `DoAnLTW/DoAnLTW.sln` trong Visual Studio.
 - `chay-lan.bat`/`chay-lan.ps1`: khởi chạy cho thiết bị cùng LAN; đọc địa chỉ IP/cổng do script in ra. Máy và điện thoại cần cùng mạng, firewall phải cho phép kết nối.
@@ -178,7 +178,7 @@ Các thư mục HTML tĩnh giai đoạn đầu đã được dọn khỏi cây h
 ## Luồng tính năng
 
 1. Khách xem danh mục, đăng ký hoặc đăng nhập qua `AccountController`; cookie xác thực được dùng cho giỏ hàng, đơn và chat.
-2. Khách thêm sản phẩm vào giỏ, checkout COD hoặc chuyển khoản, xem trạng thái qua theo dõi đơn. Với VietQR, khách báo đã chuyển và admin xác nhận thanh toán thủ công; hệ thống không đối soát ngân hàng tự động.
+2. Khách thêm sản phẩm vào giỏ, checkout COD hoặc chuyển khoản, xem trạng thái qua theo dõi đơn. Với VietQR, có hai đường xác nhận: admin xác nhận thủ công, hoặc `POST /api/payments/webhook` (ký HMAC-SHA256 bằng `Payments__WebhookSecret`) tự đánh dấu đã thanh toán khi số tiền khớp đơn; giao dịch lệch tiền, trùng, đơn đã hủy hoặc đơn COD được ghi vào `/Admin/BankTransactions` để xử lý tay. Repo không có tích hợp với ngân hàng hay cổng thanh toán thật; webhook được thử bằng `scripts/simulate-webhook.ps1`.
 3. Admin quản lý sản phẩm, loại túi, thương hiệu, đơn và khuyến mãi. Banner trang chủ lấy dữ liệu khuyến mãi/ngày lễ và ảnh cache; tác vụ nền có thể đồng bộ ngày lễ và ảnh.
 4. Khách và nhân viên chat hỗ trợ qua SignalR, lịch sử lưu trong DB. Chatbot đọc dữ liệu thật để trả lời đơn hàng, khuyến mãi, thanh toán, bảo hành và chỉ dẫn khách thao tác trên trang có sẵn; bot chỉ đọc, không thay đổi đơn hoặc giỏ. Tư vấn túi dùng AI với cơ chế dự phòng từ CSDL.
 5. **Đánh giá và nhận xét:** khách chỉ gửi, sửa hoặc xóa đánh giá (1–5 sao, tối đa 1000 ký tự, mỗi sản phẩm một đánh giá) khi đã có đơn **Hoàn tất** chứa sản phẩm đó; trang chi tiết hiển thị điểm trung bình và phân bố sao. Admin/Nhân viên xóa đánh giá tại `/Admin/Review`.
@@ -192,12 +192,57 @@ Các thư mục HTML tĩnh giai đoạn đầu đã được dọn khỏi cây h
 
 Muốn rate limit theo IP khách thật, đặt `ForwardedHeaders:Enabled=true` và liệt kê IP proxy ở `ForwardedHeaders:KnownProxies` (mặc định tắt; chỉ tin `X-Forwarded-For`, muốn tin cả `X-Forwarded-Proto` phải đặt thêm `ForwardedHeaders:TrustProto=true`). Chi tiết: `Docs/ARCHITECTURE.md`, mục "Triển khai sau reverse proxy".
 
-## Giới hạn đã biết
+## Phạm vi & hạn chế đã biết (Out of scope / Known issues)
 
-- Chưa có số đo hiệu năng được xác minh trên host Somee; các số đo PR và phiên làm việc của nhóm đều ở môi trường local, xem [PERFORMANCE.md](Docs/PERFORMANCE.md).
-- Nguồn và giấy phép của `wwwroot/models/model.glb` chưa được tài liệu trong repo xác nhận; nhóm cần kiểm tra trước khi phân phối ngoài phạm vi đồ án.
-- VietQR là luồng xác nhận thủ công như nêu trên.
-- Bộ test tự động (`dotnet test DoAnLTW/DoAnLTW.sln`) chạy ngày 13/12/2026: **1073 đạt, 0 lỗi, 47 bỏ qua** (các ca đua cần SQL Server thật), tổng **1120**; đặt `BASAU_TEST_SQLSERVER_MASTER` thì cả **1120/1120** đều đạt (đã chạy 2 lượt liên tiếp). Kịch bản thiết bị thật và SMTP cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md). Chiến lược xử lý đồng thời: [ARCHITECTURE.md](Docs/ARCHITECTURE.md).
+Mục này chỉ ghi điều có bằng chứng trong repo; điều chưa ai chạy thật được ghi rõ là **chưa kiểm chứng**.
+
+### Số liệu (đếm từ repo ngày 14/12/2026)
+
+| Mục | Số |
+|---|---|
+| Migration EF Core (không tính `Designer`/`Snapshot`) | 32 |
+| `DbSet` trong `DbContext_TuiXach` (bảng) | 40 |
+| Controller khách / JSON API (`Controllers/`) | 22 |
+| Controller khu quản trị (`Areas/Admin/Controllers`, gồm `AdminBaseController`) | 17 |
+| Test xUnit (`dotnet test DoAnLTW/DoAnLTW.sln`, có `BASAU_TEST_SQLSERVER_MASTER` trỏ LocalDB) | **1273 đạt, 0 lỗi, 0 bỏ qua** (chạy 14/12/2026) |
+
+Không đặt `BASAU_TEST_SQLSERVER_MASTER` thì các ca đua cần SQL Server thật bị bỏ qua. Kịch bản thiết bị thật và SMTP cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md).
+
+### Chưa kiểm chứng trên hệ thống sống
+
+- **Triển khai thật:** chưa deploy lên Somee/IIS; chưa có số đo hiệu năng trên host (mọi số đo ở môi trường local, xem [PERFORMANCE.md](Docs/PERFORMANCE.md)). [DEPLOY.md](Docs/DEPLOY.md) viết từ mã, chưa chạy thử trên host.
+- **Chatbot LLM (Groq, dự phòng OpenRouter):** chưa cấu hình khóa nào khi chạy thử; biên bản [DEMO_RUN.md](Docs/DEMO_RUN.md) chỉ thấy đường dự phòng "gợi ý từ CSDL". Chất lượng câu trả lời AI chưa kiểm chứng.
+- **Bản đồ OSM/Nominatim:** proxy và cache có test, nhưng chưa có biên bản dùng bản đồ thật qua Internet.
+- **Email thật:** `EmailSettings:AppPassword` để trống trong repo; chưa gửi được thư thật nào ([TESTPLAN.md](Docs/TESTPLAN.md): "email thật không gửi được").
+- **SignalR nhiều client:** hub chỉ kiểm bằng đọc mã và test; chưa gửi tin bằng client SignalR thật, chưa thử nhiều người cùng lúc.
+- **Đồng bộ ngày lễ (Tallyfy) và ảnh banner (Pixabay):** phụ thuộc dịch vụ ngoài, có dữ liệu seed dự phòng; chưa kiểm chứng khi dịch vụ thật thay đổi.
+
+### Thanh toán là mô phỏng
+
+Không có cổng thanh toán hay API ngân hàng thật. COD do admin chuyển trạng thái; chuyển khoản dùng mã VietQR sinh ở server, xác nhận thủ công hoặc qua webhook HMAC tự gọi (xem "Luồng tính năng"). Tài khoản nhận tiền trong `appsettings.json` (`BankTransfer`) là giá trị mẫu, đổi ở môi trường triển khai.
+
+### Bảo mật và dữ liệu demo
+
+- Tài khoản demo do `DbInitializer` seed (`admin`, `minhquan`, ...) dùng **mật khẩu demo-only**, ghi thẳng trong mã nguồn. Không dùng ở môi trường công khai; đổi hoặc xóa sau khi seed.
+- Chưa cấu hình Content-Security-Policy.
+- Nguồn và giấy phép của `wwwroot/models/model.glb` chưa xác minh ([CREDITS.md](Docs/CREDITS.md)); cần kiểm tra trước khi phân phối ngoài phạm vi đồ án.
+
+### Lỗi/hạn chế giao diện còn lại
+
+Từ [TESTPLAN.md](Docs/TESTPLAN.md) và [DEMO_RUN.md](Docs/DEMO_RUN.md) (mức Thấp nếu không ghi khác):
+
+- `form-guard.js` khóa nút gửi form và **tự mở khóa sau 8 giây**; với tải ảnh lên chậm hơn 8 giây, khách vẫn có thể bấm gửi lần hai (gửi trùng). Chỉ checkout có khóa đặt hàng riêng ở phía server.
+- `aria-invalid`/`aria-describedby` không tự gắn khi form lỗi (cần script trợ năng riêng).
+- Thân yêu cầu ~40 MB trả **400**, không phải 413 (hành vi mặc định của Kestrel, giới hạn ~30 MB).
+- Gửi form đăng ký quá 10 lần/10 phút/IP nhận 429 với JSON thô, không phải trang thân thiện.
+- Trang Lịch sử tồn kho: mã phiếu dài ở cột "Tham chiếu" đè lên cột "Lúc" ở 1280 px.
+- Khi chưa có khóa AI, chatbot báo trợ lý "đang bận" và chỉ trả gợi ý nhanh.
+- Thông báo console của SignalR bằng tiếng Anh.
+- Chưa đo thời gian từng trang bằng cùng phương pháp, chưa kiểm toán tương phản/kích thước vùng bấm bằng công cụ.
+
+### Ngoài phạm vi
+
+Không có: cổng thanh toán thật, tích hợp đơn vị vận chuyển (phí ship tính theo bảng vùng tự cấu hình), ứng dụng di động, đa ngôn ngữ (chỉ tiếng Việt), kiểm thử tải.
 
 Tài liệu API tương tác mở tại `/swagger` trong Development; xem [API.md](Docs/API.md) để bật bằng cấu hình khi cần.
 
@@ -211,6 +256,7 @@ Hiện repo đã có `Docs/img/swagger-ui.png` (ảnh Swagger UI, đã liên k�
 
 ## Tài liệu
 
+- [Hướng dẫn triển khai Somee/IIS](Docs/DEPLOY.md), [biên bản chạy thử](Docs/DEMO_RUN.md), [từ điển dữ liệu](Docs/DATA_DICTIONARY.md), [DFD](Docs/DFD.md), [lịch sử migration](Docs/MIGRATIONS_CHANGELOG.md), [ma trận kiểm tra dữ liệu vào](Docs/VALIDATION_MATRIX.md)
 - [Kiến trúc](Docs/ARCHITECTURE.md), [API](Docs/API.md), [hiệu năng](Docs/PERFORMANCE.md), [hệ thống giao diện](Docs/DESIGN_SYSTEM.md), [kế hoạch test](Docs/TESTPLAN.md), [ma trận quyền](Docs/ROLE_MATRIX.md)
 - [Phân công](Docs/TASKS.md), [ghi chú họp](Docs/MEETING_NOTES.md), [đánh giá đồng đẳng](Docs/PEER_REVIEW.md), [quyết định](Docs/DECISIONS.md), [đóng góp](Docs/CREDITS.md), [hướng dẫn cộng tác](CONTRIBUTING.md)
 
