@@ -23,7 +23,34 @@ public class ReadApiTests
         var json = JsonSerializer.Serialize(result.Value);
         Assert.DoesNotContain("RowVersion", json);
         Assert.DoesNotContain("Email", json);
-        Assert.Contains("Túi", json);
+        var page = Assert.IsType<PageDto<ProductDto>>(result.Value);
+        Assert.Equal("Túi", Assert.Single(page.Items).Name);
+    }
+
+    [Fact]
+    public async Task MissingProductReturns404AndInvalidSortReturns400()
+    {
+        using var db = TestDbContextFactory.Create();
+        var controller = new ProductsApiController(db) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+        Assert.Equal(404, Assert.IsType<ObjectResult>(await controller.Detail(999, default)).StatusCode);
+        Assert.Equal(400, Assert.IsType<ObjectResult>(await controller.List(sort: "unknown")).StatusCode);
+    }
+
+    [Fact]
+    public async Task ProductsFilterByCategoryAndPageWithTotal()
+    {
+        using var db = TestDbContextFactory.Create();
+        db.TuiXachs.AddRange(
+            new TuiXach { maTui = 1, tenTui = "Một", maLoai = 1, maThuongHieu = 1, donGia = 100, soLuong = 1 },
+            new TuiXach { maTui = 2, tenTui = "Hai", maLoai = 1, maThuongHieu = 1, donGia = 100, soLuong = 1 },
+            new TuiXach { maTui = 3, tenTui = "Ba", maLoai = 2, maThuongHieu = 1, donGia = 100, soLuong = 1 });
+        await db.SaveChangesAsync();
+        var controller = new ProductsApiController(db) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+        var result = Assert.IsType<OkObjectResult>(await controller.List(page: 2, pageSize: 1, categoryId: 1));
+        var page = Assert.IsType<PageDto<ProductDto>>(result.Value);
+        Assert.Equal(2, page.Total);
+        Assert.Equal(2, page.Page);
+        Assert.Equal(1, Assert.Single(page.Items).Id);
     }
 
     [Fact]
