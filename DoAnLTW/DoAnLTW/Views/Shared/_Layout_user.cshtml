@@ -92,14 +92,34 @@
                     navMenu.classList.toggle('w-100', open);
                     navMenu.classList.toggle('py-3', open);
                     toggleBtn.setAttribute('aria-expanded', String(open));
+                    toggleBtn.setAttribute('aria-label', open ? 'Đóng menu điều hướng' : 'Mở menu điều hướng');
                 }
                 toggleBtn.addEventListener('click', function() {
                     setMenuOpen(navMenu.classList.contains('d-none'));
                 });
-                navMenu.addEventListener('keydown', function(e) {
-                    if (e.key === 'Escape' && !navMenu.classList.contains('d-none')) {
+                document.addEventListener('keydown', function(e) {
+                    if (e.key === 'Escape' && toggleBtn.getAttribute('aria-expanded') === 'true' &&
+                        (toggleBtn.contains(document.activeElement) || navMenu.contains(document.activeElement))) {
                         setMenuOpen(false);
                         toggleBtn.focus();
+                    }
+                });
+                navMenu.querySelectorAll('.dropdown').forEach(function(dropdown) {
+                    dropdown.addEventListener('keydown', function(e) {
+                        if (e.key === 'Escape' && window.matchMedia('(min-width: 992px)').matches) {
+                            e.stopPropagation();
+                            dropdown.classList.add('menu-dismissed');
+                            dropdown.querySelector('.menu-link')?.focus();
+                        }
+                    });
+                    dropdown.addEventListener('focusout', function(e) {
+                        if (!dropdown.contains(e.relatedTarget)) dropdown.classList.remove('menu-dismissed');
+                    });
+                });
+                window.matchMedia('(min-width: 992px)').addEventListener('change', function(e) {
+                    if (e.matches) {
+                        setMenuOpen(false);
+                        navMenu.querySelectorAll('.menu-dismissed').forEach(function(item) { item.classList.remove('menu-dismissed'); });
                     }
                 });
             }

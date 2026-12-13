@@ -286,3 +286,9 @@ Dọn thử nghiệm: hủy `DH3012` để hoàn tồn kho, xóa TX15 khỏi gi�
 ## Kiểm tra widget trả góp (13/12/2026)
 
 DB phát triển có giá sản phẩm cao nhất **1.999.000 đ**, thấp hơn ngưỡng hiển thị **3.000.000 đ**; có 3 gói đang kích hoạt. Vì vậy widget không xuất hiện ở sản phẩm thật hiện tại, đúng điều kiện `InstallmentService.MinPrice`. `InstallmentTests.Quote_OnlyForPricesFromThreshold_AndOnlyActivePlans` xác nhận 2.999.999 đ không có báo giá, 3.000.000 đ có báo giá khi gói hoạt động; hai test tính toán xác nhận phí, lãi và làm tròn tiền góp tháng. Kiểm tra dùng DB test tạm; không đổi giá hay thêm sản phẩm vào `QL_TuiXach`.
+
+## Kiểm tra bàn phím trên ứng dụng thật (13/12/2026)
+
+Orca Browser tại 390px và 1280px: skip-link nhận Tab đầu tiên và Enter đưa tới `#main-content`; nút menu mobile nhận Enter, Tab vào liên kết đầu, Shift+Tab về nút, Esc từ nút hoặc liên kết đóng menu và trả focus về nút, `aria-expanded` đổi true/false; mở menu rồi chuyển sang desktop đặt lại trạng thái false mà nav desktop vẫn hiện. Menu loại túi trên desktop cho Tab vào liên kết con, Esc đóng menu và trả focus về liên kết “LOẠI TÚI”; Tab tiếp theo sang “THƯƠNG HIỆU”.
+
+Tìm kiếm: gõ `Jamlos` mở listbox và đổi `aria-expanded`; ArrowDown đặt `aria-activedescendant=suggest-0`, Enter mở `/Catalog/Detail/13`, Tab và blur đóng listbox, Shift+Tab quay về ô tìm kiếm. Login và Register có thứ tự Tab/Shift+Tab theo trường; quiz đi từ Occasion sang Budget rồi quay lại, Enter ở “Gợi ý cho tôi” mở kết quả; giỏ đi từ checkbox chọn tất cả tới checkbox sản phẩm; checkout đi từ mã giảm giá tới “Đặt hàng” rồi Shift+Tab về mã. Dialog trợ lý mở/đóng bằng nút và Esc, `aria-expanded`/`aria-hidden` đồng bộ. Focus outline 3px trên nút checkout, màu xanh ở nền sáng và màu vàng trên menu/footer tối; không còn box-shadow trắng che chỉ báo riêng.

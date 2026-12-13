@@ -230,7 +230,10 @@ body {
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 3px solid #0b5ed7 !important;
     outline-offset: 3px !important;
-    box-shadow: 0 0 0 5px #fff !important;
+    box-shadow: none !important;
+}
+:where(.mega-menu, .site-footer, .modal-content.bg-dark) :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline-color: #ffd166 !important;
 }
 .skip-link {
     position: fixed;
@@ -244,4 +247,5 @@ body {
 }
 .skip-link:focus { transform: none; }
 .menu-toggle { border: 0; background: transparent; padding: 0.5rem; }
+.dropdown.menu-dismissed .mega-menu { display: none; }
 #searchSuggestList a:focus-visible { outline-offset: -3px !important; }
