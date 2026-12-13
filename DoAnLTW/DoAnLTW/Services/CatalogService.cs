@@ -30,7 +30,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
     IProductBadgeService? badgeService = null) : ICatalogService, IFlashSaleService
 {
     private DateTime VietnamNow => VietnamTime.GetNow(timeProvider);
-    private static string ResolveImageUrl(string? path)
+    internal static string ResolveImageUrl(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return "/HinhAnh/tui1_1.png";
         if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || path.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return path;

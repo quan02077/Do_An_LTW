@@ -1,0 +1,40 @@
+@model DoAnLTW.Services.BagFinderInput
+@{
+    ViewData["Title"] = "Tìm túi hợp bạn";
+    var occasions = (List<DoAnLTW.Models.DipTang>)ViewBag.Occasions;
+    var results = (IReadOnlyList<DoAnLTW.Services.BagMatch>)ViewBag.Results;
+    var submitted = (bool)ViewBag.Submitted;
+}
+<div class="container my-5" style="max-width: 900px">
+    <h1 class="h3 fw-bold">Tìm túi hợp bạn</h1>
+    <p class="text-muted">Trả lời vài câu hỏi ngắn, chúng tôi chấm điểm các mẫu còn hàng theo quy tắc cố định và nói rõ vì sao mẫu đó hợp.</p>
+    <form method="get" asp-action="Index" class="border p-4 bg-white row g-3">
+        <div class="col-12 col-sm-6"><label asp-for="Occasion" class="form-label">1. Bạn chọn túi cho dịp nào?</label>
+            <select asp-for="Occasion" class="form-select"><option value="">Không có dịp cụ thể</option>@foreach (var o in occasions) { <option value="@o.Slug">@o.Ten</option> }</select></div>
+        <div class="col-12 col-sm-6"><label asp-for="Budget" class="form-label">2. Ngân sách của bạn?</label>
+            <select asp-for="Budget" class="form-select"><option value="any">Chưa cố định</option><option value="under500k">Dưới 500.000 ₫</option><option value="500k-1m">500.000 – 1.000.000 ₫</option><option value="1m-2m">1 – 2 triệu ₫</option><option value="over2m">Trên 2 triệu ₫</option></select></div>
+        <div class="col-12 col-sm-6"><label asp-for="Style" class="form-label">3. Phong cách bạn thích?</label>
+            <select asp-for="Style" class="form-select"><option value="">Chưa rõ</option><option value="cong-so">Công sở, chỉn chu</option><option value="nang-dong">Năng động, đi nhiều</option><option value="thanh-lich">Thanh lịch, nhẹ nhàng</option><option value="da-tiec">Dự tiệc, nổi bật</option></select></div>
+        <div class="col-12 col-sm-6"><label asp-for="Carry" class="form-label">4. Bạn cần mang theo gì?</label>
+            <select asp-for="Carry" class="form-select"><option value="">Chưa rõ</option><option value="dien-thoai">Điện thoại, ví, đồ nhỏ</option><option value="hang-ngay">Đồ dùng hằng ngày</option><option value="laptop13">Laptop 13–14 inch</option><option value="laptop15">Laptop 15–16 inch</option></select></div>
+        <div class="col-12"><button type="submit" class="btn btn-dark">Gợi ý cho tôi</button></div>
+    </form>
+    @if (submitted)
+    {
+        <section class="mt-4" aria-live="polite" aria-label="Kết quả gợi ý">
+            @if (results.Count == 0) { <p>Chưa có mẫu nào khớp tiêu chí. Hãy nới ngân sách hoặc bỏ bớt điều kiện.</p> }
+            <div class="row g-3">
+                @foreach (var m in results)
+                {
+                    <div class="col-12 col-md-6">
+                        <a href="/Catalog/Detail/@m.MaTui" class="d-flex gap-3 border p-3 text-decoration-none text-dark h-100">
+                            <img src="@m.Anh" alt="@m.Ten" width="96" height="96" style="object-fit: cover" loading="lazy" />
+                            <div><strong>@m.Ten</strong><div class="text-muted small">@m.Loai · @m.Gia.ToString("N0") ₫ · @m.Diem điểm</div>
+                                <ul class="small mb-0 ps-3">@foreach (var r in m.LyDo) { <li>@r</li> }</ul></div>
+                        </a>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+</div>
