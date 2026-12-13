@@ -282,3 +282,7 @@ Mặc định **1154 passed, 0 failed, 59 skipped (tổng 1213)**; với `BASAU_
 Trên ứng dụng thật `http://127.0.0.1:5480` dùng LocalDB `QL_TuiXach`: đăng nhập Admin, tạo mã tạm `TESTLIMIT1213` giảm 10%, tối đa 1 lần/khách và 2 lượt tổng; đăng nhập `minhquan`, thêm TX15 vào giỏ, chọn khu vực Quận 1 và COD, nhập mã, đặt thành công đơn `DH3012`. Thêm lại TX15, nhập cùng mã và đặt lần hai: checkout giữ nguyên giỏ và hiển thị **“Mã giảm giá này đã được sử dụng.”**. Giới hạn tổng được kiểm bằng `PromotionLimitTests.LastTotalSlot_TwoCustomersAtOnce_OnlyOneOrderGetsIt` trên SQL Server thật; chưa thực hiện lượt đặt thứ hai từ tài khoản khác trên giao diện.
 
 Dọn thử nghiệm: hủy `DH3012` để hoàn tồn kho, xóa TX15 khỏi giỏ, rồi trong một giao dịch SQL xóa hai dòng sổ kho gắn với đơn đã hủy, đơn `DH3012` và khuyến mãi `KM06`. Kiểm tra sau dọn: 0 dòng `DonHangs.maDH=3012`, 0 dòng `KhuyenMais.maKM=6`, 0 dòng `LichSuTonKhos.MaDH=3012`, 0 dòng giỏ TX15 của `minhquan`.
+
+## Kiểm tra widget trả góp (13/12/2026)
+
+DB phát triển có giá sản phẩm cao nhất **1.999.000 đ**, thấp hơn ngưỡng hiển thị **3.000.000 đ**; có 3 gói đang kích hoạt. Vì vậy widget không xuất hiện ở sản phẩm thật hiện tại, đúng điều kiện `InstallmentService.MinPrice`. `InstallmentTests.Quote_OnlyForPricesFromThreshold_AndOnlyActivePlans` xác nhận 2.999.999 đ không có báo giá, 3.000.000 đ có báo giá khi gói hoạt động; hai test tính toán xác nhận phí, lãi và làm tròn tiền góp tháng. Kiểm tra dùng DB test tạm; không đổi giá hay thêm sản phẩm vào `QL_TuiXach`.
