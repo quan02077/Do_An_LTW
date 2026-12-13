@@ -25,7 +25,7 @@ if (builder.Environment.IsDevelopment())
 }
 
 // add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(DoAnLTW.Infrastructure.VietnameseModelBindingMessages.Apply);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -361,12 +361,12 @@ app.UseWhen(context =>
             .Any(segment => path.StartsWithSegments(segment, StringComparison.OrdinalIgnoreCase));
 }, branch =>
 {
-    branch.UseStatusCodePagesWithReExecute("/Home/NotFoundPage");
+    branch.UseStatusCodePagesWithReExecute("/Home/StatusPage", "?code={0}");
     branch.Use(async (context, next) =>
     {
         await next();
-        // Middleware phía trên chỉ được chạy lại cho 404; giữ nguyên 400/403/405/429/500.
-        if (context.Response.StatusCode != StatusCodes.Status404NotFound)
+        // Middleware phía trên chỉ dựng trang cho 404/400/405 (thân rỗng); giữ nguyên 403/429/500.
+        if (context.Response.StatusCode is not (StatusCodes.Status404NotFound or StatusCodes.Status400BadRequest or StatusCodes.Status405MethodNotAllowed))
         {
             var feature = context.Features.Get<IStatusCodePagesFeature>();
             if (feature != null) feature.Enabled = false;

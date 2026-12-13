@@ -231,7 +231,26 @@ public class HttpPagesTests
         request.Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["username"] = "test" });
         using var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.DoesNotContain("Không tìm thấy trang", await response.Content.ReadAsStringAsync());
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Không tìm thấy trang", body);
+        Assert.Contains("Yêu cầu không hợp lệ", body);
+    }
+
+    [Fact]
+    public async Task Html_get_on_post_only_route_returns_vietnamese_405_page_but_api_stays_raw()
+    {
+        using var factory = Factory("Testing");
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/Account/Logout");
+        request.Headers.Accept.ParseAdd("text/html");
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+        Assert.Contains("không mở trực tiếp được bằng trình duyệt", await response.Content.ReadAsStringAsync());
+
+        using var json = new HttpRequestMessage(HttpMethod.Get, "/Account/Logout");
+        using var jsonResponse = await client.SendAsync(json);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, jsonResponse.StatusCode);
+        Assert.Empty(await jsonResponse.Content.ReadAsStringAsync());
     }
 
     [Fact]
