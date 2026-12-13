@@ -54,7 +54,7 @@ Số đo cache lạnh bằng trình duyệt thật từ phiên trước, **khôn
 
 Dùng Chrome DevTools → Network, bật Disable cache cho lần cache lạnh; ghi rõ URL, thiết bị, mạng, thời điểm, TTFB, DOMContentLoaded và tải hoàn tất. Lặp lại với cache ấm, chụp ảnh màn hình cùng thông số. Khi phát triển, có thể bật `EnableSensitiveDataLogging` và log SQL **chỉ ở môi trường local**, tránh ghi dữ liệu nhạy cảm vào log công khai.
 
-**NHÓM ĐIỀN:** thư mục `Docs/img/` hiện mới có `Docs/img/swagger-ui.png` (ảnh Swagger UI, có liên kết trong [API.md](API.md)), chưa có ảnh đo hiệu năng nào. Nhóm tự chụp màn hình DevTools (Network) cho các URL đã đo, lưu vào `Docs/img/` và thêm liên kết ảnh thật tại đây.
+**NHÓM ĐIỀN:** ảnh chụp trang từ trình duyệt Orca nằm ở `Docs/img/perf/` (xem phần đo lại bên dưới). Nhóm vẫn cần chụp màn hình DevTools Network cho các URL đã đo, lưu vào `Docs/img/perf/` và thêm liên kết ảnh thật tại đây.
 ## Đo phân trang tại máy phát triển (12/12/2026)
 
 Catalog trả tối đa 12 sản phẩm mỗi trang, Admin trả 15 dòng mỗi trang. Đo trên cùng LocalDB có 15 sản phẩm, hai bản `Release` chạy song song trên localhost: nhánh `main` tại `fd6d0a1` ở port 5413 và bản phân trang tại `2412ad4` ở port 5412. Mỗi URL gọi `Invoke-WebRequest` 11 lần, bỏ lần đầu, lấy trung vị 10 lần tiếp theo; `RawContentLength` là kích thước HTML không nén, không gồm ảnh/CSS/JS.
@@ -68,3 +68,27 @@ Catalog trả tối đa 12 sản phẩm mỗi trang, Admin trả 15 dòng mỗi 
 So với `main`, trang 1 giảm 10.938 byte (14,1%); trang 2 giảm 44.187 byte (56,8%). Chênh lệch thời gian 3,9 ms và 17,9 ms chỉ phản ánh phép đo localhost nhỏ, không đại diện mạng thật. Kiểm tra trước đó: `GET /Catalog?page=999` mất 36 ms, `?page=abc` 65 ms, `?sort=price-asc&brand=Chanel&page=2` 50 ms; lần tải đầu mất 1.839 ms do khởi động/JIT.
 
 Orca browser ở 390px và 480px: `/Catalog?page=2`, `/Admin/Home?days=30`, `/Admin/AdminOrder`, `/Admin/Product` đều có `document.documentElement.scrollWidth == innerWidth`, không tràn ngang toàn trang. Bảng Admin cuộn ngang trong vùng bảng; màn hình nhỏ có hướng dẫn vuốt. Đã xem ảnh chụp Catalog (gồm pager), dashboard, đơn hàng và sản phẩm ở 390px. Biểu đồ dashboard trước đó có tọa độ SVG dạng dấu phẩy theo locale Việt Nam; đã đổi sang `InvariantCulture`.
+
+## Đo lại bản Release tại máy phát triển (14/12/2026)
+
+Đo bản `dotnet publish -c Release` trên Windows 11, CPU Intel Core i5 thế hệ 13 (10 nhân), RAM khoảng 16 GB, LocalDB trong một cơ sở dữ liệu tạm riêng. Ứng dụng chạy với `ASPNETCORE_ENVIRONMENT=Development` để tự migrate và seed; mã thực thi là bản Release. Đường truyền là HTTP loopback, không giới hạn băng thông hay CPU. Không có tải thử nghiệm song song. Database và phiên đăng nhập chỉ chứa dữ liệu demo.
+
+Script Python `requests` dùng một session HTTP cho từng vai trò (ẩn danh, khách hàng demo, quản trị demo). Với mỗi URL, gọi một lần đầu theo thứ tự trong bảng rồi gọi liên tiếp 20 lần ấm. Đồng hồ monotonic bắt đầu ngay trước `GET`; TTFB là lúc nhận xong response headers, tổng thời gian là lúc đọc hết response body. Header `Accept-Encoding: identity` để đo kích thước HTML/JSON không nén; không tải ảnh, CSS, JavaScript. p95 lấy giá trị thứ 19 khi sắp tăng 20 lần ấm. Tất cả phản hồi trong bảng là HTTP 200, kể cả trang yêu cầu cookie đăng nhập. Lần đầu từng URL diễn ra **sau** khi ứng dụng đã khởi động, seed và `StartupWarmup`; đó là cold theo route, không phải thời gian khởi động tiến trình hay cache lạnh của trình duyệt.
+
+| URL | Loại | Lần đầu TTFB / tổng (ms) | Ấm TTFB trung vị / p95 (ms) | Ấm tổng trung vị / p95 (ms) | HTML/JSON (byte) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `/` | HTML | 59,3 / 60,4 | 56,6 / 62,7 | 57,0 / 69,1 | 59.880 |
+| `/Catalog` | HTML | 297,7 / 318,1 | 50,9 / 68,5 | 52,4 / 71,5 | 71.357 |
+| `/Catalog/Detail?id=1` | HTML | 576,2 / 576,5 | 56,7 / 73,9 | 57,0 / 74,1 | 37.941 |
+| `/Catalog/Compare` | HTML | 69,4 / 69,6 | 22,3 / 27,8 | 22,6 / 28,1 | 17.819 |
+| `/Cart` | HTML | 713,3 / 714,3 | 45,7 / 57,1 | 46,0 / 57,4 | 22.104 |
+| `/Account/Login` | HTML | 23,7 / 24,0 | 23,2 / 42,6 | 23,4 / 47,8 | 21.730 |
+| `/Admin` | HTML | 1.122,5 / 1.122,7 | 46,7 / 72,8 | 47,0 / 73,0 | 28.678 |
+| `/Admin/AdminOrder` | HTML | 125,6 / 125,8 | 25,9 / 34,1 | 26,2 / 34,4 | 29.359 |
+| `/Admin/Product` | HTML | 123,0 / 123,4 | 28,6 / 35,3 | 29,1 / 36,6 | 61.937 |
+| `/api/v1/products` | JSON | 175,3 / 175,5 | 19,4 / 24,7 | 19,5 / 24,8 | 2.040 |
+| `/api/v1/categories` | JSON | 51,2 / 51,4 | 12,5 / 15,4 | 12,6 / 15,5 | 178 |
+
+**Kết luận:** Trung vị và p95 của 20 lần ấm đều dưới 500 ms trên loopback. Lần đầu của trang chi tiết (576,5 ms), giỏ hàng (714,3 ms) và dashboard Admin (1.122,7 ms) vượt 500 ms, nên không thể khẳng định mọi lần tải đều đạt rubric. Chênh lệch lớn giữa lần đầu và các lần sau phù hợp với chi phí khởi tạo route/view, JIT và truy vấn đầu tiên; phép đo này không tách riêng được từng nguyên nhân. Đây là thời gian phản hồi document, không phải thời gian tải toàn trang trên mạng thật hoặc host triển khai.
+
+Ảnh trình duyệt Orca của [trang chủ](img/perf/home.jpg), [Catalog](img/perf/catalog.jpg) và [chi tiết](img/perf/detail.jpg) (mỗi ảnh dưới 300 KB) xác nhận các trang đã mở. **Các ảnh này không phải ảnh DevTools Network**: trình duyệt nhúng không đưa panel DevTools vào ảnh chụp bằng CLI. Vì vậy bằng chứng ảnh Network theo rubric vẫn cần nhóm chụp trực tiếp bằng DevTools; không được diễn giải ba ảnh này như bằng chứng TTFB hay thời gian tải.
