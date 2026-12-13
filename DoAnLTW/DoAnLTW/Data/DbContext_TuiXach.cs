@@ -80,6 +80,8 @@ namespace DoAnLTW.Data
         public DbSet<LichSuTonKho> LichSuTonKhos { get; set; }
         public DbSet<PhieuNhapKho> PhieuNhapKhos { get; set; }
         public DbSet<SerialTui> SerialTuis { get; set; }
+        public DbSet<MaXacMinhEmail> MaXacMinhEmails { get; set; }
+        public DbSet<NhatKyEmail> NhatKyEmails { get; set; }
         public DbSet<GoiTraGop> GoiTraGops { get; set; }
         public DbSet<DonHangLichSu> DonHangLichSus { get; set; }
         public DbSet<DiaChiGiaoHang> DiaChiGiaoHangs { get; set; }
@@ -132,6 +134,9 @@ namespace DoAnLTW.Data
             modelBuilder.Entity<DonHangLichSu>().HasIndex(x => new { x.MaDH, x.TaoLuc });
             modelBuilder.Entity<DonHangLichSu>().HasOne<DonHang>().WithMany(x => x.LichSu).HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<GoiTraGop>().HasIndex(x => x.SoThang).IsUnique();
+            modelBuilder.Entity<MaXacMinhEmail>().HasIndex(x => x.MaTK).IsUnique();
+            modelBuilder.Entity<MaXacMinhEmail>().HasOne<TaiKhoan>().WithMany().HasForeignKey(x => x.MaTK).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<NhatKyEmail>().HasIndex(x => x.Luc);
             modelBuilder.Entity<SerialTui>().HasIndex(x => x.MaSerial).IsUnique();
             modelBuilder.Entity<SerialTui>().HasIndex(x => new { x.MaDH, x.MaTui, x.ThuTu }).IsUnique();
             modelBuilder.Entity<SerialTui>().HasOne(x => x.DonHang).WithMany().HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Cascade);

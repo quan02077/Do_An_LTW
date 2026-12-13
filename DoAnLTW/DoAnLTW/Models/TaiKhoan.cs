@@ -27,6 +27,9 @@ namespace DoAnLTW.Models
 
         public int PhienQuyen { get; set; } = 1;
 
+        /// <summary>Email đã xác minh bằng OTP. Mặc định true để tài khoản cũ và luồng tắt xác minh không bị ảnh hưởng.</summary>
+        public bool EmailDaXacMinh { get; set; } = true;
+
         public KhachHang? KhachHang { get; set; }
     }
 }

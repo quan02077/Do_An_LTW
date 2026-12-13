@@ -12,6 +12,7 @@ namespace DoAnLTW.Services
     {
         Task SendOrdersConfirmationAsync(string to, string name, OrderViewModel order, CancellationToken ct = default);
         Task SendPasswordResetAsync(string to, string name, string resetLink, CancellationToken ct = default);
+        Task SendVerificationCodeAsync(string to, string name, string code, CancellationToken ct = default);
     }
 
     /// <summary>
@@ -143,6 +144,33 @@ namespace DoAnLTW.Services
             await client.AuthenticateAsync(senderEmail, appPassword, timeout.Token);
             await client.SendAsync(message, timeout.Token);
             await client.DisconnectAsync(true, timeout.Token);
+        }
+
+        public async Task SendVerificationCodeAsync(string to, string name, string code, CancellationToken ct = default)
+        {
+            var senderEmail = config["EmailSettings:SenderEmail"] ?? "";
+            var appPassword = config["EmailSettings:AppPassword"] ?? "";
+            if (string.IsNullOrWhiteSpace(senderEmail) || string.IsNullOrWhiteSpace(appPassword)) return;
+            var senderName = config["EmailSettings:SenderName"] ?? "Shop Túi Xách BASAU";
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(senderName, senderEmail));
+            message.To.Add(new MailboxAddress(name, to));
+            message.Subject = $"[Mã xác minh email] - {senderName}";
+            message.Body = new BodyBuilder
+            {
+                HtmlBody = $@"<div style='font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 24px;'>
+            <h2 style='text-align: center;'>XÁC MINH EMAIL</h2>
+            <p>Xin chào <strong>{WebUtility.HtmlEncode(name)}</strong>, mã xác minh của bạn là:</p>
+            <p style='font-size: 32px; letter-spacing: 8px; text-align: center; font-weight: bold;'>{WebUtility.HtmlEncode(code)}</p>
+            <p style='color: #6b7280; font-size: 13px;'>Mã có hiệu lực 10 phút. Không chia sẻ mã này cho bất kỳ ai. Nếu bạn không đăng ký, hãy bỏ qua thư.</p></div>"
+            }.ToMessageBody();
+            var smtpServer = config["EmailSettings:SmtpServer"] ?? "smtp.gmail.com";
+            var port = int.TryParse(config["EmailSettings:Port"], out var p) ? p : AppConstants.Email.DefaultSmtpPort;
+            using var client = new SmtpClient { Timeout = AppConstants.Email.SmtpTimeoutMs };
+            await client.ConnectAsync(smtpServer, port, SecureSocketOptions.StartTls, ct);
+            await client.AuthenticateAsync(senderEmail, appPassword, ct);
+            await client.SendAsync(message, ct);
+            await client.DisconnectAsync(true, ct);
         }
     }
 }

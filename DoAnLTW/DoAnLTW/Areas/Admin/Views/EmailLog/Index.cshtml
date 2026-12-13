@@ -1,0 +1,7 @@
+@model List<DoAnLTW.Models.NhatKyEmail>
+@{ ViewData["Title"] = "Nhật ký email"; }
+<div class="main-content-wrap"><h1 class="h3 my-4">Nhật ký email</h1>
+    <p class="text-muted">Chỉ ghi loại thư, trạng thái và địa chỉ đã che; không lưu nội dung thư hay mã xác minh.</p>
+    <div class="wg-box"><table class="table table-striped"><thead><tr><th scope="col">Lúc (giờ VN)</th><th scope="col">Loại</th><th scope="col">Trạng thái</th><th scope="col">Người nhận</th></tr></thead>
+    <tbody>@foreach (var x in Model) { <tr><td>@x.Luc.AddHours(7).ToString("dd/MM/yyyy HH:mm:ss")</td><td>@x.Loai</td><td>@x.TrangThai</td><td>@x.NguoiNhan</td></tr> }</tbody></table></div>
+</div>
