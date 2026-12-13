@@ -30,6 +30,8 @@ namespace DoAnLTW.Data
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
         public DbSet<DanhGia> DanhGias { get; set; }
         public DbSet<YeuThich> YeuThichs { get; set; }
+        public DbSet<CauHinhCuaHang> CauHinhCuaHangs { get; set; }
+        public DbSet<NhatKyCauHinh> NhatKyCauHinhs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -195,6 +197,27 @@ namespace DoAnLTW.Data
                 .WithMany()
                 .HasForeignKey(t => t.maTK)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CauHinhCuaHang>()
+                .ToTable("CauHinhCuaHang", t =>
+                    t.HasCheckConstraint("CK_CauHinhCuaHang_KieuDuLieu", "[KieuDuLieu] IN (N'string', N'decimal', N'int', N'bool')"));
+            modelBuilder.Entity<CauHinhCuaHang>()
+                .HasOne(x => x.NguoiCapNhat)
+                .WithMany()
+                .HasForeignKey(x => x.CapNhatBoi)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<NhatKyCauHinh>()
+                .ToTable("NhatKyCauHinh");
+            modelBuilder.Entity<NhatKyCauHinh>()
+                .HasIndex(x => new { x.Khoa, x.SuaLuc });
+            modelBuilder.Entity<NhatKyCauHinh>()
+                .HasIndex(x => x.SuaLuc);
+            modelBuilder.Entity<NhatKyCauHinh>()
+                .HasOne(x => x.NguoiSua)
+                .WithMany()
+                .HasForeignKey(x => x.NguoiSuaId)
+                .OnDelete(DeleteBehavior.SetNull);
         }
 
         // ràng buộc CHECK ở tầng CSDL: lớp bảo vệ cuối cùng, kể cả khi code C# có lỗi

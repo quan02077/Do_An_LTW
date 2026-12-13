@@ -1,0 +1,143 @@
+@model DoAnLTW.Services.StoreSettingsEditViewModel
+@using DoAnLTW.Services
+@{
+    ViewData["Title"] = "Cấu hình cửa hàng";
+    var logs = ViewBag.AuditLogs as IReadOnlyList<StoreSettingAuditItem> ?? [];
+}
+
+<div class="main-content-wrap">
+    <div class="flex items-center flex-wrap justify-between gap20 mb-27">
+        <h3>Cấu hình cửa hàng</h3>
+        <span class="text-muted small">Chỉ Quản trị viên mới có quyền chỉnh sửa. Mọi thay đổi đều được ghi nhật ký.</span>
+    </div>
+
+    @if (TempData["SettingsSuccess"] is string ok)
+    {
+        <div class="alert alert-success mb-4" role="status">@ok</div>
+    }
+
+    <div class="wg-box mb-4">
+        <form asp-area="Admin" asp-controller="StoreSettings" asp-action="Index" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="row g-4">
+                <div class="col-12 col-lg-6">
+                    <h5 class="mb-3 fw-bold">Thông tin liên hệ</h5>
+                    <div class="mb-3">
+                        <label asp-for="Hotline" class="form-label fw-semibold">Hotline</label>
+                        <input asp-for="Hotline" class="form-control" autocomplete="tel" />
+                        <span asp-validation-for="Hotline" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label fw-semibold">Email hỗ trợ</label>
+                        <input asp-for="Email" class="form-control" autocomplete="email" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Address" class="form-label fw-semibold">Địa chỉ showroom</label>
+                        <input asp-for="Address" class="form-control" />
+                        <span asp-validation-for="Address" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="OpeningHours" class="form-label fw-semibold">Giờ mở cửa</label>
+                        <input asp-for="OpeningHours" class="form-control" />
+                        <span asp-validation-for="OpeningHours" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <h5 class="mb-3 fw-bold">Tài khoản nhận chuyển khoản (VietQR)</h5>
+                    <div class="mb-3">
+                        <label asp-for="BankId" class="form-label fw-semibold">Mã ngân hàng / BIN (vd: 970407, VCB, MB, TCB)</label>
+                        <input asp-for="BankId" class="form-control" />
+                        <span asp-validation-for="BankId" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="BankAccountNo" class="form-label fw-semibold">Số tài khoản</label>
+                        <input asp-for="BankAccountNo" class="form-control" />
+                        <span asp-validation-for="BankAccountNo" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="BankAccountName" class="form-label fw-semibold">Tên chủ tài khoản</label>
+                        <input asp-for="BankAccountName" class="form-control" />
+                        <span asp-validation-for="BankAccountName" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <h5 class="mb-3 fw-bold">Quà tặng & Vận chuyển</h5>
+                    <div class="mb-3">
+                        <label asp-for="GiftWrapFee" class="form-label fw-semibold">Phí gói quà (VNĐ)</label>
+                        <input asp-for="GiftWrapFee" type="number" min="0" step="1000" class="form-control" />
+                        <span asp-validation-for="GiftWrapFee" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="FreeShippingThreshold" class="form-label fw-semibold">Ngưỡng miễn phí vận chuyển (VNĐ)</label>
+                        <input asp-for="FreeShippingThreshold" type="number" min="0" step="10000" class="form-control" />
+                        <span asp-validation-for="FreeShippingThreshold" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <h5 class="mb-3 fw-bold">Thanh thông báo (Announcement Bar)</h5>
+                    <div class="form-check mb-3">
+                        <input asp-for="AnnouncementEnabled" class="form-check-input" />
+                        <label asp-for="AnnouncementEnabled" class="form-check-label fw-semibold">Hiển thị thanh thông báo đầu trang</label>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="AnnouncementText" class="form-label fw-semibold">Nội dung thông báo</label>
+                        <input asp-for="AnnouncementText" class="form-control" maxlength="250" />
+                        <span asp-validation-for="AnnouncementText" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="AnnouncementLink" class="form-label fw-semibold">Đường dẫn nội bộ (bắt đầu bằng /)</label>
+                        <input asp-for="AnnouncementLink" class="form-control" placeholder="/Catalog hoặc /FlashSale" />
+                        <span asp-validation-for="AnnouncementLink" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-dark px-4">Lưu cấu hình</button>
+                <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="wg-box">
+        <h5 class="mb-3 fw-bold">Nhật ký thay đổi cấu hình gần nhất</h5>
+        @if (logs.Count == 0)
+        {
+            <p class="text-muted mb-0">Chưa có thay đổi nào được ghi nhận.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>Người sửa</th>
+                            <th>Khóa</th>
+                            <th>Giá trị cũ</th>
+                            <th>Giá trị mới</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in logs)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@item.SuaLuc.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                                <td>@item.NguoiSuaTen</td>
+                                <td><code>@item.Khoa</code></td>
+                                <td class="text-break">@(string.IsNullOrEmpty(item.GiaTriCu) ? "—" : item.GiaTriCu)</td>
+                                <td class="text-break fw-semibold">@(string.IsNullOrEmpty(item.GiaTriMoi) ? "—" : item.GiaTriMoi)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

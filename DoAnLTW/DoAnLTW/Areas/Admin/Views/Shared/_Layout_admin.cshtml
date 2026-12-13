@@ -110,6 +110,12 @@
                                             <div class="text">Quản lý quyền</div>
                                         </a>
                                     </li>
+                                    <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/StoreSettings") ? "active" : "")">
+                                        <a asp-area="Admin" asp-controller="StoreSettings" asp-action="Index">
+                                            <div class="icon"><i class="icon-settings"></i></div>
+                                            <div class="text">Cấu hình cửa hàng</div>
+                                        </a>
+                                    </li>
                                 }
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/SupportChat") ? "active" : "")">
                                     <a asp-area="Admin" asp-controller="SupportChat" asp-action="Index" class="">

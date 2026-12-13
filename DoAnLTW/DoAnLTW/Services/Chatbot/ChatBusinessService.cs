@@ -12,7 +12,8 @@ public interface IChatBusinessService
 }
 
 public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService current, IOrderService orders,
-    ILogger<ChatBusinessService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null) : IChatBusinessService
+    ILogger<ChatBusinessService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null,
+    IStoreSettingsService? storeSettings = null) : IChatBusinessService
 {
     private static ChatResponse Answer(string intent, string reply, bool staff = false, ChatLink[]? links = null, string[]? suggestions = null) =>
         new(reply, "business", [], staff, intent, links ?? [], suggestions ?? []);
@@ -45,8 +46,8 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
                 "payment" => Answer("payment", "Cửa hàng hỗ trợ COD và chuyển khoản VietQR. Với chuyển khoản, bạn quét mã VietQR rồi bấm 'Tôi đã chuyển khoản'; nhân viên xác nhận thủ công. " + PendingPayment.Describe(PendingPayment.GetHoldMinutes(configuration)) + " Hiện chưa hỗ trợ Momo, VNPay, thẻ hoặc trả góp.", false, [History]),
                 "warranty" => await Warranty(maKh.Value, ct),
                 "shipping" => Answer("shipping", "Mình chưa có dữ liệu phí hoặc thời gian giao hàng chính xác. Nhân viên sẽ hỗ trợ bạn kiểm tra theo địa chỉ nhận hàng.", true),
-                "returns" => Answer("returns", $"{ShopInfo.ReturnsContact} {ShopInfo.Hotline}. Nhân viên sẽ tư vấn điều kiện đổi trả cụ thể cho bạn.", true),
-                "contact" => Answer("contact", $"Bạn có thể liên hệ Hotline {ShopInfo.Hotline}. Mình chưa có địa chỉ và giờ mở cửa để cung cấp chính xác.", true),
+                "returns" => await Returns(ct),
+                "contact" => await Contact(ct),
                 _ => Answer(route.Intent, "Mình chưa có thông tin phù hợp.", true)
             };
         }
@@ -121,9 +122,27 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
 
     private async Task<ChatResponse> Warranty(int maKh, CancellationToken ct)
     {
+        var hotline = storeSettings is not null ? (await storeSettings.GetAsync(ct)).Hotline : ShopInfo.Hotline;
         var latest = await db.DonHangs.AsNoTracking().Where(x => x.maKH == maKh && x.trangThai == OrderStatus.HoanTat)
             .OrderByDescending(x => x.ngayDat).FirstOrDefaultAsync(ct);
         var personal = latest == null ? "" : $"\nĐơn hoàn tất gần nhất {latest.MaHienThi} bảo hành đến {ShopInfo.WarrantyUntil(latest.ngayDat):dd/MM/yyyy}.";
-        return Answer("warranty", $"Bảo hành điện tử {ShopInfo.WarrantyMonths} tháng, tự kích hoạt khi đơn Hoàn tất; áp dụng cho {ShopInfo.WarrantyScope}. Hotline: {ShopInfo.Hotline}.{personal}", false, [History]);
+        return Answer("warranty", $"Bảo hành điện tử {ShopInfo.WarrantyMonths} tháng, tự kích hoạt khi đơn Hoàn tất; áp dụng cho {ShopInfo.WarrantyScope}. Hotline: {hotline}.{personal}", false, [History]);
+    }
+
+    private async Task<ChatResponse> Returns(CancellationToken ct)
+    {
+        var hotline = storeSettings is not null ? (await storeSettings.GetAsync(ct)).Hotline : ShopInfo.Hotline;
+        return Answer("returns", $"{ShopInfo.ReturnsContact} {hotline}. Nhân viên sẽ tư vấn điều kiện đổi trả cụ thể cho bạn.", true);
+    }
+
+    private async Task<ChatResponse> Contact(CancellationToken ct)
+    {
+        if (storeSettings is null)
+            return Answer("contact", $"Bạn có thể liên hệ Hotline {ShopInfo.Hotline}. Mình chưa có địa chỉ và giờ mở cửa để cung cấp chính xác.", true);
+        var s = await storeSettings.GetAsync(ct);
+        var emailPart = string.IsNullOrWhiteSpace(s.Email) ? "" : $"\nEmail: {Safe(s.Email, 100)}";
+        return Answer("contact",
+            $"Thông tin liên hệ Basau Bags:\nHotline: {Safe(s.Hotline, 60)}\nĐịa chỉ: {Safe(s.Address, 200)}\nGiờ mở cửa: {Safe(s.OpeningHours, 120)}{emailPart}",
+            false, [Link("Xem sản phẩm", "/Catalog")]);
     }
 }

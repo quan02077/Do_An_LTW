@@ -88,6 +88,7 @@ builder.Services.AddHttpClient(NgayLeSyncService.HttpClientName, client =>
 builder.Services.AddHostedService<NgayLeSyncService>();
 builder.Services.Configure<ApiCacheOptions>(builder.Configuration.GetSection(ApiCacheOptions.SectionName));
 builder.Services.AddSingleton<IApiCacheService, ApiCacheService>();
+builder.Services.AddScoped<IStoreSettingsService, StoreSettingsService>();
 builder.Services.AddScoped<IVietQrService, VietQrService>();
 builder.Services.Configure<GeoProxyOptions>(builder.Configuration.GetSection(GeoProxyOptions.SectionName));
 builder.Services.AddSingleton<NominatimRateGate>();
