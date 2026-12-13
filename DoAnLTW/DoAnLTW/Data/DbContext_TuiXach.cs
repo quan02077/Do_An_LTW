@@ -242,6 +242,9 @@ namespace DoAnLTW.Data
             modelBuilder.Entity<DonHang>().ToTable(t =>
             {
                 t.HasCheckConstraint("CK_DonHang_tongTien", "[tongTien] >= 0");
+                t.HasCheckConstraint("CK_DonHang_phiGoiQua", "[phiGoiQua] >= 0");
+                t.HasCheckConstraint("CK_DonHang_khungGioGiao",
+                    $"[khungGioGiao] IS NULL OR [khungGioGiao] IN (N'{DeliverySchedule.Morning}', N'{DeliverySchedule.Afternoon}', N'{DeliverySchedule.Evening}')");
                 t.HasCheckConstraint("CK_DonHang_trangThai", $"[trangThai] IN ({trangThaiHopLe})");
                 t.HasCheckConstraint("CK_DonHang_phuongThucThanhToan",
                     $"[phuongThucThanhToan] IN (N'{PaymentMethod.COD}', N'{PaymentMethod.ChuyenKhoan}')");

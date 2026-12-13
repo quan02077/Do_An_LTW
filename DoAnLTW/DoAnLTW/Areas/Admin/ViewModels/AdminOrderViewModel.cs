@@ -50,6 +50,10 @@ namespace DoAnLTW.Areas.Admin.ViewModels
 
         [Display(Name = "Địa chỉ nhận")]
         public string DiaChiNhan { get; set; } = string.Empty;
+
+        public bool LaQuaTang { get; set; }
+        public DateTime? NgayHenGiao { get; set; }
+        public string? KhungGioGiao { get; set; }
     }
 
     // 3. Dung cho trang xem chi tiet va cap nhat trang thai
@@ -88,6 +92,18 @@ namespace DoAnLTW.Areas.Admin.ViewModels
 
         [Display(Name = "Địa chỉ nhận")]
         public string DiaChiNhan { get; set; } = string.Empty;
+
+        public string TenNguoiNhan { get; set; } = string.Empty;
+        public string SdtNguoiNhan { get; set; } = string.Empty;
+        public string? GhiChu { get; set; }
+        public bool LaQuaTang { get; set; }
+        public bool GoiQua { get; set; }
+        public decimal PhiGoiQua { get; set; }
+        public bool AnGiaTrenPhieu { get; set; }
+        public string? LoiNhanThiep { get; set; }
+        public DateTime? NgayHenGiao { get; set; }
+        public string? KhungGioGiao { get; set; }
+        public string KhungGioGiaoHienThi => DeliverySchedule.GetSlotLabel(KhungGioGiao);
 
         public List<SelectListItem> TrangThaiOptions { get; set; } = new();
         public List<AdminOrderItemViewModel> ChiTietDonHangs { get; set; } = new();

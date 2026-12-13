@@ -60,6 +60,23 @@ namespace DoAnLTW.Models
         [StringLength(500)]
         public string? ghiChu { get; set; }
 
+        public bool laQuaTang { get; set; }
+
+        public bool goiQua { get; set; }
+
+        [Column(TypeName = "decimal(15,2)")]
+        public decimal phiGoiQua { get; set; }
+
+        public bool anGiaTrenPhieu { get; set; }
+
+        [StringLength(200)]
+        public string? loiNhanThiep { get; set; }
+
+        public DateTime? ngayHenGiao { get; set; }
+
+        [StringLength(20)]
+        public string? khungGioGiao { get; set; }
+
         // khóa chống đặt trùng: sinh ở trang Checkout, cùng khóa chỉ tạo đúng một đơn (có chỉ số duy nhất lọc).
         public Guid? khoaDatHang { get; set; }
 

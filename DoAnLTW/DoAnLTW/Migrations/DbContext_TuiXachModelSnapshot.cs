@@ -272,6 +272,9 @@ namespace DoAnLTW.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("maDH"));
 
+                    b.Property<bool>("anGiaTrenPhieu")
+                        .HasColumnType("bit");
+
                     b.Property<string>("diaChiNhan")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -281,8 +284,22 @@ namespace DoAnLTW.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<bool>("goiQua")
+                        .HasColumnType("bit");
+
                     b.Property<Guid?>("khoaDatHang")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("khungGioGiao")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("laQuaTang")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("loiNhanThiep")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("maGiamGia")
                         .HasMaxLength(30)
@@ -294,8 +311,14 @@ namespace DoAnLTW.Migrations
                     b.Property<DateTime>("ngayDat")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("ngayHenGiao")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("ngayThanhToan")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal>("phiGoiQua")
+                        .HasColumnType("decimal(15,2)");
 
                     b.Property<string>("phuongThucThanhToan")
                         .IsRequired()
@@ -340,6 +363,10 @@ namespace DoAnLTW.Migrations
 
                     b.ToTable("DonHangs", t =>
                         {
+                            t.HasCheckConstraint("CK_DonHang_khungGioGiao", "[khungGioGiao] IS NULL OR [khungGioGiao] IN (N'08-12', N'13-17', N'18-21')");
+
+                            t.HasCheckConstraint("CK_DonHang_phiGoiQua", "[phiGoiQua] >= 0");
+
                             t.HasCheckConstraint("CK_DonHang_phuongThucThanhToan", "[phuongThucThanhToan] IN (N'COD', N'ChuyenKhoan')");
 
                             t.HasCheckConstraint("CK_DonHang_tongTien", "[tongTien] >= 0");

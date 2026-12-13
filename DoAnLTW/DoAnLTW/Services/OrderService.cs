@@ -51,6 +51,7 @@ public interface IOrderService
     Task<OrderViewModel> CheckoutAsync(int maKh, CheckoutViewModel request, CancellationToken cancellationToken = default);
     Task<CheckoutViewModel> GetCheckoutDefaultsAsync(int maKh, IEnumerable<int> selectedMaTui, CancellationToken cancellationToken = default);
     Task<IReadOnlyCollection<OrderViewModel>> GetHistoryAsync(int maKh, CancellationToken cancellationToken = default);
+    Task<OrderViewModel?> GetByIdAsync(int maKh, int maDh, CancellationToken cancellationToken = default);
     Task CancelAsync(int maKh, int maDh, CancellationToken cancellationToken = default);
     Task<PaymentViewModel?> GetPaymentAsync(int maKh, int maDh, CancellationToken ct = default);
     Task ConfirmTransferredAsync(int maKh, int maDh, CancellationToken ct = default);
@@ -59,7 +60,7 @@ public interface IOrderService
     Task<int> ExpireUnpaidTransferOrdersAsync(DateTime now, CancellationToken ct = default);
 }
 
-public class OrderService(DbContext_TuiXach db, IProductPricingService pricingService, INotificationService notificationService, IOrderEmailQueue emailQueue, ILogger<OrderService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null) : IOrderService
+public class OrderService(DbContext_TuiXach db, IProductPricingService pricingService, INotificationService notificationService, IOrderEmailQueue emailQueue, ILogger<OrderService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null, IStoreSettingsService? storeSettings = null) : IOrderService
 {
     private int HoldMinutes => PendingPayment.GetHoldMinutes(configuration);
 
@@ -162,6 +163,48 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             }
 
             var orderTime = (timeProvider ?? TimeProvider.System).GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime;
+            DeliverySchedule.Validate(request.NgayHenGiao, request.KhungGioGiao, orderTime);
+
+            var recipientName = request.TenNguoiNhan.Trim();
+            var recipientPhone = request.SdtNguoiNhan.Trim();
+            var recipientAddress = request.DiaChiNhan.Trim();
+            bool laQuaTang = request.LaQuaTang;
+            bool goiQua = false;
+            decimal phiGoiQua = 0m;
+            bool anGia = false;
+            string? loiNhan = null;
+
+            if (laQuaTang)
+            {
+                if (!string.IsNullOrWhiteSpace(request.TenNguoiNhanQua))
+                    recipientName = request.TenNguoiNhanQua.Trim();
+                if (!string.IsNullOrWhiteSpace(request.SdtNguoiNhanQua))
+                {
+                    var giftPhone = request.SdtNguoiNhanQua.Trim();
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(giftPhone, @"^0\d{9}$"))
+                        throw new InvalidOperationException("Số điện thoại người nhận quà phải gồm 10 chữ số và bắt đầu bằng số 0.");
+                    recipientPhone = giftPhone;
+                }
+                if (!string.IsNullOrWhiteSpace(request.DiaChiNhanQua))
+                    recipientAddress = request.DiaChiNhanQua.Trim();
+
+                if (!string.IsNullOrWhiteSpace(request.LoiNhanThiep))
+                {
+                    loiNhan = request.LoiNhanThiep.Trim();
+                    if (loiNhan.Length > DeliverySchedule.MaxGiftMessageLength)
+                        throw new InvalidOperationException($"Lời nhắn thiệp không được vượt quá {DeliverySchedule.MaxGiftMessageLength} ký tự.");
+                }
+
+                anGia = request.AnGiaTrenPhieu;
+                if (request.GoiQua)
+                {
+                    goiQua = true;
+                    phiGoiQua = storeSettings is not null
+                        ? (await storeSettings.GetAsync(ct)).GiftWrapFee
+                        : StoreSettingKeys.DefaultGiftWrapFee;
+                }
+            }
+
             var code = request.MaGiamGia?.Trim().ToUpperInvariant();
             var isVip = await IsVipAsync(maKh, ct);
             var codePercent = await GetDiscountCodePercentAsync(code, maKh, isVip, selectedItems, orderTime, ct);
@@ -172,12 +215,19 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 ngayDat = orderTime,
                 maGiamGia = code,
                 trangThai = OrderStatus.ChoDuyet,
-                diaChiNhan = request.DiaChiNhan.Trim(),
-                tenNguoiNhan = request.TenNguoiNhan.Trim(),
-                sdtNguoiNhan = request.SdtNguoiNhan.Trim(),
+                diaChiNhan = recipientAddress,
+                tenNguoiNhan = recipientName,
+                sdtNguoiNhan = recipientPhone,
                 phuongThucThanhToan = request.PhuongThucThanhToan,
                 trangThaiThanhToan = PaymentStatus.ChuaThanhToan,
-                ghiChu = string.IsNullOrWhiteSpace(request.GhiChu) ? null : request.GhiChu.Trim()
+                ghiChu = string.IsNullOrWhiteSpace(request.GhiChu) ? null : request.GhiChu.Trim(),
+                laQuaTang = laQuaTang,
+                goiQua = goiQua,
+                phiGoiQua = phiGoiQua,
+                anGiaTrenPhieu = anGia,
+                loiNhanThiep = loiNhan,
+                ngayHenGiao = request.NgayHenGiao?.Date,
+                khungGioGiao = request.NgayHenGiao.HasValue ? request.KhungGioGiao?.Trim() : null
             };
 
             foreach (var cartItem in selectedItems)
@@ -219,6 +269,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             {
                 order.tongTien = subTotal;
             }
+            order.tongTien += order.phiGoiQua;
 
             if (order.phuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
                 !PaymentViewModel.SoTienHopLe(order.tongTien))
@@ -306,6 +357,15 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             .ToListAsync(ct);
 
         return orders.Select(Map).ToList();
+    }
+
+    public async Task<OrderViewModel?> GetByIdAsync(int maKh, int maDh, CancellationToken ct = default)
+    {
+        var order = await db.DonHangs.AsNoTracking()
+            .Where(x => x.maKH == maKh && x.maDH == maDh)
+            .Include(x => x.ChiTietDonHangs).ThenInclude(x => x.TuiXach).ThenInclude(x => x!.HinhAnhTuis)
+            .SingleOrDefaultAsync(ct);
+        return order is null ? null : Map(order);
     }
 
     private IQueryable<DonHang> DonChoChuyenKhoan(int maKh, int maDh) =>
@@ -464,7 +524,14 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         order.phuongThucThanhToan,
         order.ghiChu,
         order.trangThaiThanhToan,
-        PendingPayment.HoldUntil(order.phuongThucThanhToan, order.trangThai, order.trangThaiThanhToan, order.ngayDat, HoldMinutes));
+        PendingPayment.HoldUntil(order.phuongThucThanhToan, order.trangThai, order.trangThaiThanhToan, order.ngayDat, HoldMinutes),
+        order.laQuaTang,
+        order.goiQua,
+        order.phiGoiQua,
+        order.anGiaTrenPhieu,
+        order.loiNhanThiep,
+        order.ngayHenGiao,
+        order.khungGioGiao);
 
     public async Task<bool> IsVipAsync(int maKh, CancellationToken ct = default)
     {

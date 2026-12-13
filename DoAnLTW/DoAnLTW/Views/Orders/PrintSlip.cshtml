@@ -1,0 +1,141 @@
+@model DoAnLTW.ViewModels.OrderTrackingResultViewModel
+@using DoAnLTW.Constants
+@using DoAnLTW.Services
+@inject IStoreSettingsService StoreSettings
+@{
+    Layout = null;
+    var cfg = await StoreSettings.GetAsync();
+    var hidePrice = Model.LaQuaTang && Model.AnGiaTrenPhieu;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phiếu giao hàng #@Model.MaHienThi - BASAU.BAGS</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" asp-append-version="true" />
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; color: #18181b; background: #fff; }
+        .slip-box { max-width: 760px; margin: 24px auto; border: 2px solid #18181b; padding: 24px; }
+        .gift-card-box { border: 1px dashed #18181b; background: #fafafa; padding: 14px; }
+        @@media print {
+            .no-print { display: none !important; }
+            .slip-box { margin: 0; border: 1px solid #000; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="slip-box">
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+            <div>
+                <h1 class="h3 fw-bold mb-1">BASAU.BAGS</h1>
+                <div class="small text-muted">@cfg.Address</div>
+                <div class="small text-muted">Hotline: @cfg.Hotline</div>
+            </div>
+            <div class="text-end">
+                <div class="fw-bold fs-5">PHIẾU GIAO HÀNG</div>
+                <div>Mã đơn: <strong>#@Model.MaHienThi</strong></div>
+                <div class="small text-muted">Ngày đặt: @Model.NgayDat.ToString("dd/MM/yyyy HH:mm")</div>
+                @if (Model.LaQuaTang)
+                {
+                    <span class="badge bg-dark mt-1">ĐƠN QUÀ TẶNG</span>
+                }
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <div class="small text-uppercase text-muted fw-bold">Người nhận</div>
+                <div class="fw-bold">@Model.TenNguoiNhan</div>
+                <div>SĐT: @Model.SdtNguoiNhan</div>
+                <div>Địa chỉ: @Model.DiaChiNhan</div>
+            </div>
+            <div class="col-md-6">
+                <div class="small text-uppercase text-muted fw-bold">Giao hàng & Thanh toán</div>
+                @if (Model.NgayHenGiao.HasValue)
+                {
+                    <div>Hẹn giao: <strong>@Model.NgayHenGiao.Value.ToString("dd/MM/yyyy")</strong> (@Model.KhungGioGiaoHienThi)</div>
+                }
+                <div>Phương thức: @Model.PhuongThucThanhToanHienThi</div>
+                <div>Trạng thái thanh toán: <strong>@PaymentStatus.GetLabel(Model.TrangThaiThanhToan)</strong></div>
+                @if (Model.GoiQua)
+                {
+                    <div>Dịch vụ: <strong>Có gói quà cao cấp</strong></div>
+                }
+            </div>
+        </div>
+
+        @if (Model.LaQuaTang && !string.IsNullOrWhiteSpace(Model.LoiNhanThiep))
+        {
+            <div class="gift-card-box mb-3">
+                <div class="small text-uppercase fw-bold mb-1">Lời nhắn thiệp quà tặng</div>
+                <p class="mb-0" style="white-space: pre-wrap;">@Model.LoiNhanThiep</p>
+            </div>
+        }
+
+        <table class="table table-bordered align-middle mb-3">
+            <thead class="table-light">
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th class="text-center" style="width: 90px;">SL</th>
+                    @if (!hidePrice)
+                    {
+                        <th class="text-end" style="width: 130px;">Đơn giá</th>
+                        <th class="text-end" style="width: 140px;">Thành tiền</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.ChiTietDonHangs)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@item.TenTui</div>
+                            <div class="small text-muted">Mã: @item.MaHienThi</div>
+                        </td>
+                        <td class="text-center">@item.SoLuong</td>
+                        @if (!hidePrice)
+                        {
+                            <td class="text-end">@item.DonGia.ToString("N0") đ</td>
+                            <td class="text-end fw-semibold">@item.ThanhTien.ToString("N0") đ</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+            @if (!hidePrice)
+            {
+                <tfoot class="table-light">
+                    @if (Model.GoiQua && Model.PhiGoiQua > 0)
+                    {
+                        <tr>
+                            <td colspan="3" class="text-end">Phí gói quà:</td>
+                            <td class="text-end">@Model.PhiGoiQua.ToString("N0") đ</td>
+                        </tr>
+                    }
+                    <tr>
+                        <td colspan="3" class="text-end fw-bold">Tổng cộng:</td>
+                        <td class="text-end fw-bold">@Model.TongTien.ToString("N0") đ</td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+
+        @if (hidePrice)
+        {
+            <div class="alert alert-secondary small mb-3" role="note">
+                Đơn quà tặng — Đã ẩn giá theo yêu cầu người gửi.
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.GhiChu))
+        {
+            <div class="small mb-3"><strong>Ghi chú:</strong> @Model.GhiChu</div>
+        }
+
+        <div class="d-flex justify-content-end gap-2 no-print mt-4">
+            <button type="button" class="btn btn-dark" onclick="window.print()">In phiếu giao hàng</button>
+            <button type="button" class="btn btn-outline-secondary" onclick="window.close()">Đóng</button>
+        </div>
+    </div>
+</body>
+</html>

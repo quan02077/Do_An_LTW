@@ -50,6 +50,14 @@ public class OrderTrackingResultViewModel
     public string PhuongThucThanhToanHienThi => PaymentMethod.GetLabel(PhuongThucThanhToan);
     public decimal TongTien { get; set; }
     public string? GhiChu { get; set; }
+    public bool LaQuaTang { get; set; }
+    public bool GoiQua { get; set; }
+    public decimal PhiGoiQua { get; set; }
+    public bool AnGiaTrenPhieu { get; set; }
+    public string? LoiNhanThiep { get; set; }
+    public DateTime? NgayHenGiao { get; set; }
+    public string? KhungGioGiao { get; set; }
+    public string KhungGioGiaoHienThi => DeliverySchedule.GetSlotLabel(KhungGioGiao);
 
     /// <summary>Hạn giữ hàng của đơn chuyển khoản chưa thanh toán (giờ Việt Nam); null nếu không áp dụng.</summary>
     public DateTime? GiuHangDen { get; set; }
