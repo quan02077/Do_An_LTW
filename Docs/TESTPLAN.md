@@ -12,7 +12,7 @@ F9: chạy `python Docs/generate_data_dictionary.py`, đối chiếu số bảng
 
 ## Kết quả thực thi
 
-Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy cuối (13/12/2026): **1073 passed, 0 failed, 47 skipped, tổng 1120**; có `BASAU_TEST_SQLSERVER_MASTER` thì **1120 passed, 0 failed, 0 skipped** (đã chạy 2 lượt liên tiếp đều đạt). Các ca skipped là test SQL Server thật (xem mục Kịch bản đua và test SQL Server thật). Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc gián tiếp và một cảnh báo xUnit2031. Các số 938/943 ở các mục probe bên dưới là số tại thời điểm ghi probe, không phải kết quả hiện tại.
+Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy cuối (13/12/2026): **1119 passed, 0 failed, 50 skipped, tổng 1169** (nhánh `feat-mo-rong`, F1–F9 + G1, sau khi đồng bộ main PR #73); có `BASAU_TEST_SQLSERVER_MASTER` thì **1169 passed, 0 failed, 0 skipped** (đã chạy 2 lượt liên tiếp đều đạt). Đã thử thật trên app cổng 5495: đặt quà tặng → thanh toán QR → webhook giả lập (hợp lệ tự chuyển Đã thanh toán; sai chữ ký 401, timestamp cũ 401, trùng mã giao dịch `duplicate`, sai số tiền `manual_review`, tiền đến lần hai `refund_required`), IDOR `PaymentStatus` 404, yêu cầu thiết kế Mới → Đã báo giá → Chấp nhận → Hoàn tất (ảnh giả bị từ chối), migration Up/Down trên bản sao DB dev. Các ca skipped là test SQL Server thật (xem mục Kịch bản đua và test SQL Server thật). Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc gián tiếp và một cảnh báo xUnit2031. Các số 938/943 ở các mục probe bên dưới là số tại thời điểm ghi probe, không phải kết quả hiện tại.
 
 ## Chiến lược
 
