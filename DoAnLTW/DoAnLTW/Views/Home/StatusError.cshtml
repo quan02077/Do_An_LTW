@@ -1,13 +1,18 @@
 @model int
 @{
     var isMethod = Model == 405;
-    ViewData["Title"] = isMethod ? "Thao tác không được hỗ trợ" : "Yêu cầu không hợp lệ";
+    var isRateLimited = Model == 429;
+    ViewData["Title"] = isRateLimited ? "Bạn thao tác quá nhanh" : isMethod ? "Thao tác không được hỗ trợ" : "Yêu cầu không hợp lệ";
 }
 <section class="empty-state container py-5 text-center" aria-labelledby="status-error-title">
     <p class="display-1 fw-bold mb-2">@Model</p>
     <h1 id="status-error-title">@ViewData["Title"]</h1>
     <p>
-        @if (isMethod)
+        @if (isRateLimited)
+        {
+            <text>Bạn thao tác quá nhanh, vui lòng thử lại sau @Context.Response.Headers.RetryAfter giây.</text>
+        }
+        else if (isMethod)
         {
             <text>Địa chỉ này không mở trực tiếp được bằng trình duyệt. Hãy quay lại trang trước và dùng nút trên giao diện.</text>
         }
