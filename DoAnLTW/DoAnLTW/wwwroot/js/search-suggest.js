@@ -21,7 +21,7 @@
         data.forEach(function (d, idx) {
             var li = document.createElement('li'); li.id = 'suggest-' + idx; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
             li.className = 'list-group-item list-group-item-action'; li.style.cursor = 'pointer';
-            var a = document.createElement('a'); a.href = d.url; a.className = 'text-decoration-none text-dark d-block';
+            var a = document.createElement('a'); a.href = d.url; a.tabIndex = -1; a.className = 'text-decoration-none text-dark d-block';
             a.textContent = d.name + ' — ' + Number(d.price).toLocaleString('vi-VN') + ' ₫';
             li.appendChild(a); li.addEventListener('mousedown', function (e) { e.preventDefault(); window.location.href = d.url; });
             list.appendChild(li); items.push(li);
@@ -30,10 +30,10 @@
     }
     input.addEventListener('input', function () {
         clearTimeout(timer);
+        if (controller) controller.abort();
         var q = input.value.trim();
         if (q.length < 2) { close(); return; }
         timer = setTimeout(function () {
-            if (controller) controller.abort();
             controller = new AbortController();
             fetch('/api/search/suggest?q=' + encodeURIComponent(q), { signal: controller.signal, headers: { 'Accept': 'application/json' } })
                 .then(function (r) { return r.ok ? r.json() : []; }).then(render).catch(function () { });
@@ -43,7 +43,8 @@
         if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); setActive((active + 1) % items.length); }
         else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); setActive((active - 1 + items.length) % items.length); }
         else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); items[active].querySelector('a').click(); }
-        else if (e.key === 'Escape') { close(); }
+        else if (e.key === 'Escape' || e.key === 'Tab') { close(); }
     });
+    input.addEventListener('blur', close);
     document.addEventListener('click', function (e) { if (e.target !== input) close(); });
 })();
