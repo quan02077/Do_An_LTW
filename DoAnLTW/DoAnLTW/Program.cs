@@ -61,6 +61,7 @@ builder.Services.AddScoped<ICustomDesignService, CustomDesignService>();
 builder.Services.AddScoped<ITradeInService, TradeInService>();
 builder.Services.AddScoped<IAddressBookService, AddressBookService>();
 builder.Services.AddScoped<IBagFinderService, BagFinderService>();
+builder.Services.AddScoped<IInstallmentService, InstallmentService>();
 builder.Services.AddScoped<ICurrentCustomerService, CurrentCustomerService>();
 builder.Services.AddSingleton<IPasswordService, PasswordService>();
 builder.Services.AddScoped<IAccountService, AccountService>();

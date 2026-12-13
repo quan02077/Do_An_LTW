@@ -1,0 +1,16 @@
+@model List<DoAnLTW.Models.GoiTraGop>
+@{ ViewData["Title"] = "Gói trả góp tham khảo"; }
+<div class="main-content-wrap"><h1 class="h3 my-4">Gói trả góp tham khảo</h1>
+    <p class="text-muted">Chỉ dùng để hiển thị máy tính tham khảo ở trang sản phẩm từ @DoAnLTW.Services.InstallmentService.MinPrice.ToString("N0") ₫; hệ thống không xử lý thanh toán trả góp thật.</p>
+    @if (TempData["InstallmentOk"] is string ok) { <p class="alert alert-success" role="status">@ok</p> }
+    @if (TempData["InstallmentError"] is string error) { <p class="alert alert-danger" role="alert">@error</p> }
+    <div class="wg-box"><table class="table"><thead><tr><th scope="col">Số tháng</th><th scope="col">Lãi suất/năm</th><th scope="col">Phí</th><th scope="col">Trạng thái</th></tr></thead>
+    <tbody>@foreach (var p in Model) { <tr><td>@p.SoThang</td><td>@p.LaiSuatNamPhanTram%</td><td>@p.PhiPhanTram%</td><td>@(p.KichHoat ? "Đang bật" : "Tắt")</td></tr> }</tbody></table>
+    <form asp-action="Index" method="post" class="row g-2 mt-3">@Html.AntiForgeryToken()
+        <div class="col-sm-3"><label for="soThang">Số tháng</label><select id="soThang" name="soThang" class="form-select">@foreach (var m in DoAnLTW.Models.GoiTraGop.AllowedMonths) { <option value="@m">@m tháng</option> }</select></div>
+        <div class="col-sm-3"><label for="laiSuat">Lãi suất năm (%)</label><input id="laiSuat" name="laiSuat" type="number" min="0" max="100" step="0.1" value="0" class="form-control" required /></div>
+        <div class="col-sm-3"><label for="phi">Phí (%)</label><input id="phi" name="phi" type="number" min="0" max="20" step="0.1" value="0" class="form-control" required /></div>
+        <div class="col-sm-3"><label for="kichHoat">Kích hoạt</label><select id="kichHoat" name="kichHoat" class="form-select"><option value="true">Bật</option><option value="false">Tắt</option></select></div>
+        <div class="col-12"><button class="tf-button" type="submit">Lưu gói</button></div></form>
+    </div>
+</div>

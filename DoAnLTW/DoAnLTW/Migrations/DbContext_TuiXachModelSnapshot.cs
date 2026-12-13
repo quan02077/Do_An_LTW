@@ -707,6 +707,37 @@ namespace DoAnLTW.Migrations
                     b.ToTable("GioHangs");
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.GoiTraGop", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CapNhatLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("KichHoat")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("LaiSuatNamPhanTram")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("PhiPhanTram")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("SoThang")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SoThang")
+                        .IsUnique();
+
+                    b.ToTable("GoiTraGops");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.HinhAnhTui", b =>
                 {
                     b.Property<int>("maHinhAnh")

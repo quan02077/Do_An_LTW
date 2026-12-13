@@ -41,6 +41,7 @@ public static class DbInitializer
             await HashLegacyPasswordsAsync(db, passwordService);
             await SeedOccasionsAsync(db);
             await SeedTradeInPricesAsync(db);
+            await SeedInstallmentPlansAsync(db);
             await SeedProductSpecsAsync(db);
 
             if (await db.TuiXachs.AnyAsync())
@@ -133,6 +134,7 @@ public static class DbInitializer
             await db.SaveChangesAsync();
             await SeedOccasionsAsync(db);
             await SeedTradeInPricesAsync(db);
+            await SeedInstallmentPlansAsync(db);
             await SeedProductSpecsAsync(db);
 
             // nạp 45 hình ảnh túi (3 góc ảnh / túi)
@@ -160,6 +162,16 @@ public static class DbInitializer
     }
 
     // Đơn demo riêng để thử đánh giá; không thay đổi tồn kho hay đơn thật.
+    // gói trả góp tham khảo mặc định (idempotent: không ghi đè gói Admin đã chỉnh)
+    private static async Task SeedInstallmentPlansAsync(DbContext_TuiXach db)
+    {
+        var defaults = new (int Thang, decimal Lai, decimal Phi)[] { (3, 0m, 0m), (6, 0m, 1.5m), (12, 12m, 0m) };
+        var existing = await db.GoiTraGops.Select(x => x.SoThang).ToListAsync();
+        foreach (var d in defaults.Where(x => !existing.Contains(x.Thang)))
+            db.GoiTraGops.Add(new GoiTraGop { SoThang = d.Thang, LaiSuatNamPhanTram = d.Lai, PhiPhanTram = d.Phi });
+        await db.SaveChangesAsync();
+    }
+
     // bảng giá thu cũ mặc định (idempotent: chỉ thêm cặp hạng/tình trạng còn thiếu, không ghi đè giá Admin đã sửa)
     private static async Task SeedTradeInPricesAsync(DbContext_TuiXach db)
     {

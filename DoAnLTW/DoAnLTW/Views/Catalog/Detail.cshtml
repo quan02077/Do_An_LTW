@@ -2,8 +2,10 @@
 @inject DoAnLTW.Services.IReviewService Reviews
 @inject DoAnLTW.Services.IWishlistService Wishlist
 @inject DoAnLTW.Services.ICurrentCustomerService Customer
+@inject DoAnLTW.Services.IInstallmentService Installments
 @{
     ViewData["Title"] = Model.Product.tenTui;
+    var installmentQuotes = await Installments.QuoteAsync(Model.DonGiaHienTai);
     var customerId = await Customer.GetCustomerIdAsync();
     var summary = await Reviews.GetSummaryAsync(Model.Product.maTui);
     var reviewPage = await Reviews.GetPageAsync(Model.Product.maTui, int.TryParse(Context.Request.Query["reviewPage"], out var pageNumber) ? pageNumber : 1);
@@ -141,6 +143,23 @@
                     </form>
                 } else { <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path" class="btn btn-outline-danger btn-favorite rounded-pill mt-3">♡ Yêu thích</a> }
                 <a asp-controller="Catalog" asp-action="Compare" asp-route-add="@Model.Product.maTui" class="btn btn-outline-dark rounded-pill mt-3 ms-2">Thêm vào so sánh</a>
+
+                @if (installmentQuotes.Count > 0)
+                {
+                    <section class="mt-4 pt-3 border-top" aria-label="Máy tính trả góp tham khảo">
+                        <h2 class="h6 fw-bold">Trả góp tham khảo</h2>
+                        <table class="table table-sm small mb-1">
+                            <thead><tr><th scope="col">Kỳ hạn</th><th scope="col">Lãi/năm</th><th scope="col">Phí</th><th scope="col" class="text-end">Góp mỗi tháng</th></tr></thead>
+                            <tbody>
+                                @foreach (var q in installmentQuotes)
+                                {
+                                    <tr><td>@q.SoThang tháng</td><td>@q.LaiSuatNam.ToString("0.##")%</td><td>@(q.PhiTraTruoc > 0 ? q.PhiTraTruoc.ToString("N0") + " ₫" : "0 ₫")</td><td class="text-end fw-bold">@q.MoiThang.ToString("N0") ₫</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                        <p class="small text-muted mb-0">Chỉ mang tính tham khảo, cửa hàng chưa nhận thanh toán trả góp trực tuyến. Số tiền góp được làm tròn lên 1.000 ₫.</p>
+                    </section>
+                }
 
                 <!-- bảng thông số chi tiết -->
                 <div class="mt-4 pt-3 border-top">
