@@ -207,7 +207,7 @@
                                         <span class="text-danger fw-bold fs-5">@p.DonGiaHienTai.ToString("N0") ₫</span>
                                     </div>
                                     <div class="d-flex gap-2">
-                                        <a asp-controller="Catalog" asp-action="Detail" asp-route-id="@p.MaTui" class="btn btn-outline-dark flex-grow-1 text-center" style="font-size: 13px;">
+                                        <a asp-controller="Catalog" asp-action="Detail" asp-route-id="@p.MaTui" class="btn btn-outline-dark flex-grow-1 text-center">
                                             Chi tiết
                                         </a>
                                         @if (p.SoLuongTonKho > 0)
@@ -217,14 +217,14 @@
                                                 <input type="hidden" name="MaTui" value="@p.MaTui" />
                                                 <input type="hidden" name="SoLuong" value="1" />
                                                 <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
-                                                <button type="submit" class="btn btn-dark" title="Thêm vào giỏ hàng" style="font-size: 13px;">
+                                                <button type="submit" class="btn btn-dark" title="Thêm vào giỏ hàng">
                                                     Thêm
                                                 </button>
                                             </form>
                                         }
                                         else
                                         {
-                                            <button type="button" class="btn btn-secondary" disabled style="font-size: 13px;">
+                                            <button type="button" class="btn btn-secondary" disabled>
                                                 Hết
                                             </button>
                                         }

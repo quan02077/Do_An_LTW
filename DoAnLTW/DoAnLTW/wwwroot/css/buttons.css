@@ -182,7 +182,7 @@
    Chỉ khai báo KÍCH THƯỚC; màu/nền giữ theo từng khu vực. Đổi cỡ ở đúng một nơi dưới đây.
    ========================================================================== */
 /* khung chung (inline-flex căn giữa, cùng bán kính, không viền thừa) */
-.brand-tab, .clear-btn, .noti-clear-btn, .cart-clear-btn, .cb-clear-btn, .cb-close-btn, .cb-link-btn, .cb-retry-btn, .cb-tab, .cb-chip,
+.brand-tab, .badge-360-rotate, .clear-btn, .noti-clear-btn, .cart-clear-btn, .cb-clear-btn, .cb-close-btn, .cb-link-btn, .cb-retry-btn, .cb-tab, .cb-chip,
 .noti-bell-btn, .noti-admin-trigger, .menu-toggle, .cb-send-btn, .cb-fab, .hb-btn, .page-btn, .page-link, .panel-close-btn,
 .cart-qty-btn, .cart-remove-btn, .swal2-styled, .swal-button, .form-search .button-submit button, .leaflet-bar a {
   display: inline-flex !important; align-items: center; justify-content: center; gap: var(--btn-gap);
@@ -190,7 +190,7 @@
   font-weight: var(--btn-fw); letter-spacing: var(--btn-ls); line-height: 1.2 !important; white-space: nowrap; text-decoration: none; cursor: pointer;
 }
 /* SM 32 */
-.brand-tab, .clear-btn, .noti-clear-btn, .cart-clear-btn, .cb-clear-btn, .cb-link-btn, .cb-retry-btn, .cb-tab, .cb-chip, .cart-remove-btn {
+.brand-tab, .badge-360-rotate, .clear-btn, .noti-clear-btn, .cart-clear-btn, .cb-clear-btn, .cb-link-btn, .cb-retry-btn, .cb-tab, .cb-chip, .cart-remove-btn {
   height: var(--btn-h-sm) !important; min-height: var(--btn-h-sm) !important; padding: 0 var(--btn-px-sm) !important; font-size: var(--btn-fs-sm) !important; width: auto;
 }
 .cart-clear-btn { width: 100%; }

@@ -212,3 +212,7 @@
     .rowHeader { padding: 4px 0; }
     .header-utility > .tienich:last-child { order: -1; }  /* Đăng nhập / Đăng ký luôn thấy đầu tiên, không phải vuốt */
 }
+@media (max-width: 767.98px) {
+    /* gợi ý còn mục bên phải (vuốt ngang) */
+    .header-utility { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; }
+}

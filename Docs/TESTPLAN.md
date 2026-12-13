@@ -389,3 +389,8 @@ Chạy app thật `ASPNETCORE_ENVIRONMENT=Production` (cổng 5733, LocalDB `QL_
 Test sau vòng 3: suite mặc định 1.212 đạt, 59 bỏ qua; với `BASAU_TEST_SQLSERVER_MASTER` (LocalDB): 1.271 đạt, 0 bỏ qua, không còn DB `BaSau_*` tạm.
 
 F8b: `CatalogCompareTests.GetCompareAsync_ReturnsMainImageFallbackAndKeepsOrder` kiểm tra trang So sánh có ảnh đại diện (ảnh chính trước), fallback `tui1_1.png` khi chưa có ảnh, giữ thứ tự và lấy dữ liệu bằng 1 truy vấn; thủ công: ảnh vuông 160px ở 1280px và cuộn ngang cột nhãn cố định ở 390px (`Docs/minh-chung/so-sanh-*.png`).
+## Đồng bộ nút
+
+Đo bằng `scripts/do-nut.js` trong trình duyệt Orca tại `http://localhost:5840`, dùng `getBoundingClientRect()` và `getComputedStyle()`; các trang trong iframe `srcdoc` rộng 390/768/1280px. Kết quả vòng đầu lưu ở `Docs/minh-chung/nut-do-lan1.txt` (trước khi sửa huy hiệu xoay 360°). Trang Chi tiết túi sau sửa, 390px: 11 nút nhìn thấy, gồm 4 SM (32px), 5 MD (44px), 2 LG (52px), toàn bộ bán kính 0px, không tràn chữ. Ảnh `nut-truoc-chi-tiet-390.png` dựng lại CSS cũ bằng cách tắt `buttons.css` và bỏ lưới nút phụ; ảnh `nut-sau-chi-tiet-390.png` là giao diện mới, cùng viewport và vị trí cuộn.
+
+Vòng đầu ở 1280/390px đã quét Trang chủ, Catalog, Chi tiết, Flash Sale, Login, Register, Forgot Password, Order Tracking, Quiz; các trang khách đăng nhập gồm Compare, Cart, Checkout, History, Profile, Addresses, Wishlist, Custom Design, Trade In, Warranty. Các nút đo được có bán kính 0px và không tràn; riêng huy hiệu xoay 360° ở Trang chủ đo 31,8px, đã sửa về token SM. Vòng quét Admin ban đầu lỗi fetch nên chưa có kết luận số đo Admin.

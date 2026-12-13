@@ -31,7 +31,7 @@
                 <span class="fw-bold text-uppercase px-2 py-1 border rounded-0" style="font-size: 11px; letter-spacing: 0.5px; background-color: #e5e7eb; color: #374151; border-color: #d1d5db !important;">@(User.IsInRole(DoAnLTW.Models.Roles.Admin) ? "Quản trị" : "Nhân viên")</span>
                 <span style="color: #4b5563; font-size: 14px;">Xin chào <strong>@User.Identity?.Name</strong>. Bạn đang xem giao diện người dùng.</span>
             </div>
-            <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="btn text-white text-decoration-none" style="font-size: 13px; background-color: #4b5563; border: 1px solid #4b5563;">
+            <a asp-area="Admin" asp-controller="Home" asp-action="Index" class="btn btn-sm btn-dark">
                 Vào trang quản trị
             </a>
         </div>
