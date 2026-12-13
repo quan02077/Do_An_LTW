@@ -59,6 +59,7 @@ builder.Services.AddSingleton<IProductPricingService, ProductPricingService>();
 builder.Services.AddScoped<IProductBadgeService, ProductBadgeService>();
 builder.Services.AddScoped<ICustomDesignService, CustomDesignService>();
 builder.Services.AddScoped<ITradeInService, TradeInService>();
+builder.Services.AddScoped<IAddressBookService, AddressBookService>();
 builder.Services.AddScoped<ICurrentCustomerService, CurrentCustomerService>();
 builder.Services.AddSingleton<IPasswordService, PasswordService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
