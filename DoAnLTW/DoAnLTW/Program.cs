@@ -168,6 +168,13 @@ builder.Services.AddRateLimiter(limiter =>
         {
             PermitLimit = 5, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
         }));
+    // Đăng ký tách riêng khỏi Quên/Reset mật khẩu: 10 lượt/10 phút/IP để NAT/ký túc xá không bị khóa chung.
+    limiter.AddPolicy("auth-register", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 10, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
+        }));
     limiter.AddPolicy("chat", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
         partitionKey: httpContext.User.Identity?.Name ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
         factory: _ => new SlidingWindowRateLimiterOptions

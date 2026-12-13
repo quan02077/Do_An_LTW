@@ -30,4 +30,16 @@ public class AuthBoundaryTests
         var methods = typeof(AccountController).GetMethods().Where(m => m.Name == action && m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpPostAttribute), true).Length > 0);
         Assert.All(methods, method => Assert.NotEmpty(method.GetCustomAttributes(typeof(EnableRateLimitingAttribute), true)));
     }
+
+    [Fact]
+    public void RegisterUsesOwnPolicyNotSharedWithPasswordRecovery()
+    {
+        string Policy(string action) => typeof(AccountController).GetMethods()
+            .Where(m => m.Name == action && m.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpPostAttribute), true).Length > 0)
+            .SelectMany(m => m.GetCustomAttributes(typeof(EnableRateLimitingAttribute), true).Cast<EnableRateLimitingAttribute>())
+            .Single().PolicyName!;
+        Assert.Equal("auth-register", Policy(nameof(AccountController.Register)));
+        Assert.NotEqual(Policy(nameof(AccountController.Register)), Policy(nameof(AccountController.ForgotPassword)));
+        Assert.NotEqual(Policy(nameof(AccountController.Register)), Policy(nameof(AccountController.ResetPassword)));
+    }
 }

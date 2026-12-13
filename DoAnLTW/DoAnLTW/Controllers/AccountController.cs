@@ -67,7 +67,7 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [EnableRateLimiting("auth-email")]
+    [EnableRateLimiting("auth-register")]
     public async Task<IActionResult> Register(RegisterViewModel request, CancellationToken ct)
     {
         if (!ModelState.IsValid) return View(request);
