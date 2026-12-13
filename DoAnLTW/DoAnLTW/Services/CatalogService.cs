@@ -245,6 +245,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Include(t => t.KhuyenMai)
             .Include(t => t.HinhAnhTuis)
             .Where(t => t.maTui != product.maTui && (t.maLoai == product.maLoai || t.DipTangs.Any(d => occasionIds.Contains(d.Id))))
+            // thứ tự xác định (cùng loại trước, rồi theo mã) để Take(4) không trả tập khác nhau giữa các lần tải trang
+            .OrderBy(t => t.maLoai == product.maLoai ? 0 : 1).ThenBy(t => t.maTui)
             .Take(4)
             .ToListAsync(ct);
 

@@ -1,0 +1,23 @@
+@model int
+@{
+    var isMethod = Model == 405;
+    ViewData["Title"] = isMethod ? "Thao tác không được hỗ trợ" : "Yêu cầu không hợp lệ";
+}
+<section class="empty-state container py-5 text-center" aria-labelledby="status-error-title">
+    <p class="display-1 fw-bold mb-2">@Model</p>
+    <h1 id="status-error-title">@ViewData["Title"]</h1>
+    <p>
+        @if (isMethod)
+        {
+            <text>Địa chỉ này không mở trực tiếp được bằng trình duyệt. Hãy quay lại trang trước và dùng nút trên giao diện.</text>
+        }
+        else
+        {
+            <text>Yêu cầu không hợp lệ hoặc phiên làm việc đã hết hạn. Hãy tải lại trang rồi thử lại.</text>
+        }
+    </p>
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-dark">Về trang chủ</a>
+        <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-dark">Xem danh mục túi</a>
+    </div>
+</section>

@@ -355,3 +355,35 @@ Chạy app thật (build SDK 11, target net8.0) tại `http://127.0.0.1:5590`, L
 **Test tự động sau đợt này:** mặc định 1.181 đạt, 59 bỏ qua (tổng 1.240); với `BASAU_TEST_SQLSERVER_MASTER` trỏ LocalDB, 1.240 đạt, 0 bỏ qua; không còn DB `BaSau_*`. Test mới: `AdminOverflowBoundaryTests` (4 ca) và `SignedAmountOutsideColumnRange_Returns400_InsteadOfDatabaseError` (3 dòng dữ liệu).
 
 **Dọn dữ liệu:** xóa sản phẩm thử `ZZ_*` cùng ảnh và sổ kho, đơn `DH5012` cùng sổ kho/timeline, phiếu nhập `zzaudit1213`, giao dịch ngân hàng `ZZ-AUDIT-*`/`ZZ-SIM-*`, và các dòng `CauHinhCuaHang`/`NhatKyCauHinh` do một lần lưu cấu hình thử (các bảng này rỗng trước đó, mặc định hiệu lực không đổi). Kiểm tra sau dọn: 15 sản phẩm, tồn TX15 = 12, 4 đơn, 5 khuyến mãi, 5 đánh giá, 0 giao dịch ngân hàng, 0 phiếu nhập; `appsettings.json` không bị sửa.
+
+## Rà soát vòng 3 (13/12/2026, nhánh validate-r3)
+
+Chạy app thật `ASPNETCORE_ENVIRONMENT=Production` (cổng 5733, LocalDB `QL_TuiXach`), đăng nhập `minhquan` và `admin` bằng curl có cookie/antiforgery. Tập trung phần các vòng trước chưa phủ: client/Razor, XSS, giỏ/đặt hàng biên, phân trang/tìm kiếm, lỗi chung, log.
+
+**Lỗi tìm thấy và đã sửa**
+
+| Mức | Lỗi | Cách sửa | Test |
+|---|---|---|---|
+| Trung bình | Lỗi gán dữ liệu sai kiểu hiển thị tiếng Anh, ví dụ `NgayHenGiao=abc` → "The value 'abc' is not valid for Ngày hẹn giao." (mọi form có số/ngày/GUID) | `VietnameseModelBindingMessages` đặt toàn bộ `ModelBindingMessageProvider` sang tiếng Việt | ModelBindingMessagesTests |
+| Trung bình | 400 (token antiforgery hết hạn, body quá lớn, dữ liệu sai) và 405 (mở bằng trình duyệt địa chỉ chỉ nhận POST như `/Cart/Add`) trả trang trắng, thân rỗng | `UseStatusCodePagesWithReExecute("/Home/StatusPage")` cho 404/400/405 khi điều hướng HTML; `/api`, `/hubs`, tệp tĩnh giữ phản hồi thô | HttpPagesTests (antiforgery 400, GET Logout 405, JSON vẫn thân rỗng) |
+| Trung bình | Không form POST nào chống bấm gửi hai lần (đăng ký, nhập kho, thiết kế/thu cũ có upload, Admin thêm sản phẩm...), chỉ checkout có khóa đặt hàng | `wwwroot/js/form-guard.js` nạp ở cả hai layout: khóa nút submit sau khi form hợp lệ gửi, bỏ qua form GET/`target`/đã preventDefault, tự mở khóa sau 8 giây và khi `pageshow` | StaticAssetsNoCdnTests (layout nạp script) |
+| Thấp | Addresses/Index, Admin ShippingFee, StoreSettings có `asp-validation-for` nhưng không nạp jQuery Validate nên không có kiểm tra phía client | thêm `@section Scripts` với `_ValidationScriptsPartial` | StaticAssetsNoCdnTests quét mọi view có `asp-validation-for` |
+| Thấp | Cảnh báo EF `Skip/Take without OrderBy` ở sản phẩm liên quan (trang chi tiết): 4 sản phẩm gợi ý có thể khác nhau giữa các lần tải | `OrderBy(cùng loại trước).ThenBy(maTui)` | CatalogPagingTests.RelatedProducts_AreDeterministic |
+
+**Ca đã kiểm bằng HTTP thật, không phát hiện lỗi**
+
+- Catalog: `page` 0/-1/99999999999/abc/int.MaxValue, `pageSize=100000`, `sort` lạ và `price;drop`, `q` là `%`, `_`, `[`, `[a-z]`, 5000 ký tự, emoji, `%00`, `<script>`; `minPrice` âm/chữ/quá lớn; `category=-1/abc`, `brand` quá lớn: đều 200, không 500; `q` phản chiếu được mã hóa (`&lt;script&gt;`).
+- Admin danh sách (Product, AdminOrder, Promotion, Review, EmailLog, BankTransactions, Inventory, TradeIn, CustomDesign, RoleManagement, Category, SupportChat, Installment): `page` âm/0/rất lớn, `q`/`keyword` `%` `_` `[` hoặc 3000 ký tự, ngày `abc`/`0001`/`9999`, trạng thái lạ: 200; `Edit/Detail` với id `abc`/-1/0/số quá lớn/không có: 404 trang tiếng Việt; không 500.
+- Giỏ: `soLuong` 0, -3, `abc`, 99999999999, 100, 1.5, rỗng, `maTui` rỗng/999999/trùng khóa: redirect `/Cart` kèm thông báo tiếng Việt, không tạo dòng sai; vượt tồn: "Số lượng vượt quá tồn kho".
+- Checkout: phương thức thanh toán `XYZ`, SĐT `abc`, `SelectedMaTui=99999`, mã giảm `nopecode`, khu vực -5/999999, ngày hẹn giao quá khứ/`0001-01-01`/2099/`abc`, SĐT quà `123`, tên chỉ khoảng trắng, `TongTamTinhDaXem=1` (giá sửa bằng DevTools bị từ chối, giá luôn tính server): trả lại form 200 với lỗi tiếng Việt (trừ thông báo kiểu dữ liệu đã sửa ở trên), không tạo đơn. Mã trắng được coi như không nhập mã. Mã `R3EXPIRED` (đã hết hạn), `R3FUTURE` (chưa đến hạn) và `R3ACTIVE` viết thường kèm khoảng trắng đều bị từ chối trên sản phẩm đang có khuyến mãi với thông báo "không cộng dồn"; chưa kiểm mã hợp lệ cộng vào sản phẩm không khuyến mãi vì dữ liệu dev mọi sản phẩm đều có khuyến mãi (đã có `PromotionLimitTests`, `OrderTests`).
+- XSS: đơn có tên người nhận, địa chỉ, ghi chú là `"><img src=x onerror=alert(1)><script>…`: ở lịch sử đơn, phiếu in, Admin chi tiết đơn, tra cứu đơn đều bị mã hóa (0 thẻ thô). `Html.Raw` chỉ có ở `Checkout.cshtml` dùng `JsonSerializer` (mã hóa `<`, `>`, `&`); JS chat/gợi ý dùng `textContent`; email đơn hàng/đặt lại mật khẩu/OTP đều `HtmlEncode`.
+- SignalR: `negotiate` ẩn danh 401, khách vào `support-chat` 200 nhưng gọi `/api/support-chat/conversations` bị 403; hub `[Authorize]`, nhóm chỉ gán trong `OnConnectedAsync`, hàm nhân viên `[Authorize(Roles)]` kiểm lại phiên quyền, tin ≤ giới hạn ký tự, bỏ ký tự điều khiển, 15 tin/30 giây (đọc mã; chưa gửi tin bằng client SignalR thật).
+- Lỗi chung (Production): `/nope`, `/Catalog/Detail/99999`: 404 tiếng Việt; không lộ stack trace; `POST` thân 40 MB: 400 (Kestrel mặc định 30 MB); JSON không hợp lệ cho `/api/chat`: 400; `/api/shipping/quote?zoneId=abc`: 400 `application/problem+json`.
+
+**Log console khi chạy thật**: không có exception bị nuốt. Cảnh báo còn lại: `HttpsRedirection: Failed to determine the https port` (do chạy HTTP thuần để thử, cần `https_port` khi triển khai), EF 20504 (nhiều `Include` tập hợp không đặt `AsSplitQuery`, chỉ ảnh hưởng hiệu năng), EF 10103 (`FirstOrDefault` trên truy vấn gộp một dòng của dashboard, vô hại). Mức log `Information` mặc định in từng câu SQL (hơn 700 dòng sau vài thao tác).
+
+**Chưa sửa / chưa kiểm**: `aria-invalid`/`aria-describedby` không tự gắn khi lỗi (cần script a11y riêng); 40 MB trả 400 thay vì 413 (hành vi Kestrel); không có trình duyệt thật nên form-guard và jQuery Validate mới chỉ kiểm bằng test tĩnh và đọc mã; không gửi tin SignalR thật; email thật không gửi được.
+
+**Dữ liệu thử đã dọn**: 3 đơn (hủy để hoàn tồn rồi xóa cùng sổ kho/lịch sử), 3 mã `ZZ_R3_*`, dòng giỏ của `minhquan`; tồn sản phẩm 1 trở lại 10.
+
+Test sau vòng 3: suite mặc định 1.212 đạt, 59 bỏ qua; với `BASAU_TEST_SQLSERVER_MASTER` (LocalDB): 1.271 đạt, 0 bỏ qua, không còn DB `BaSau_*` tạm.
