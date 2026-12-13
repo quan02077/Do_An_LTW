@@ -55,6 +55,8 @@ public class ProductViewModel
 // 3. Dùng chung cho Form Thêm mới và Chỉnh sửa sản phẩm
 public class ProductFormViewModel
 {
+    public List<int> DipTangIds { get; set; } = new();
+    public List<SelectListItem> DipTangOptions { get; set; } = new();
     public int MaTui { get; set; }
 
     [Display(Name = "Mã túi")]

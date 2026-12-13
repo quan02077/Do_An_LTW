@@ -109,6 +109,7 @@ public class HomeRender : IHomeRender
         return new HomeIndexViewModel
         {
             HotProducts = productCards,
+            Occasions = await _db.DipTangs.AsNoTracking().OrderBy(x => x.Id).ToListAsync(ct),
             Brands = brands
         };
     }

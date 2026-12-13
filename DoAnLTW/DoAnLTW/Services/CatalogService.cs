@@ -14,7 +14,8 @@ public interface ICatalogService
         string? priceRange,
         string? sort,
         CancellationToken ct = default,
-        int page = 1);
+        int page = 1,
+        string? occasion = null);
 
     Task<ProductDetailViewModel?> GetDetailAsync(int id, CancellationToken ct = default);
 }
@@ -72,7 +73,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         string? priceRange,
         string? sort,
         CancellationToken ct = default,
-        int page = 1)
+        int page = 1,
+        string? occasion = null)
     {
         q = SearchText.Clean(q);   // từ khóa quá dài (vài nghìn ký tự) từng làm trang trả lỗi 500
         var now = VietnamNow;
@@ -88,6 +90,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Select(c => c.tenLoai)
             .Distinct()
             .ToListAsync(ct);
+        var occasions = await db.DipTangs.AsNoTracking().OrderBy(x => x.Id).ToListAsync(ct);
 
         var query = db.TuiXachs
             .AsNoTracking()
@@ -108,6 +111,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         {
             query = query.Where(t => t.LoaiTui != null && t.LoaiTui.tenLoai == category);
         }
+        if (!string.IsNullOrWhiteSpace(occasion))
+            query = query.Where(t => t.DipTangs.Any(d => d.Slug == occasion));
 
         // tim kiem
         if (!string.IsNullOrWhiteSpace(q))
@@ -154,6 +159,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             Page = page,
             Brands = brands,
             Categories = categories,
+            Occasions = occasions,
+            SelectedOccasion = occasion,
             SelectedBrand = brand,
             SelectedCategory = category,
             SearchQuery = q,
@@ -173,6 +180,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Include(t => t.LoaiTui)
             .Include(t => t.KhuyenMai)
             .Include(t => t.HinhAnhTuis)
+            .Include(t => t.DipTangs)
             .FirstOrDefaultAsync(t => t.maTui == id, ct);
 
         if (product == null) return null;

@@ -2,6 +2,8 @@
 
 Website thương mại điện tử chuyên kinh doanh các sản phẩm túi xách thời trang cao cấp (**BaSau Bags Store**), được phát triển trên nền tảng **ASP.NET Core 8 MVC** và **Entity Framework Core**.
 
+Các mở rộng đang triển khai gồm cấu hình cửa hàng, đặt quà tặng, phí vận chuyển theo khu vực, đối soát chuyển khoản bằng webhook và mua theo dịp. Khách có thể lọc Catalog theo dịp; nhân viên gắn dịp khi thêm hoặc sửa sản phẩm.
+
 ## 🎯 Sơ Đồ & Đặc Tả 14 Use Case Nghiệp Vụ (`QL_TuiXach`)
 
 Hệ thống được thiết kế theo chuẩn UML Use Case Diagram gồm **3 Tác nhân (Actors)** và **14 Use Case**:

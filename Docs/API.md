@@ -1,5 +1,7 @@
 # API và kênh thời gian thực
 
+Catalog MVC hỗ trợ `GET /Catalog?occasion={slug}`; `slug` phải khớp `DipTang.Slug`, giá trị không tồn tại trả danh sách rỗng. `GET /Catalog/Detail/{id}` hiện các dịp gắn với sản phẩm. Đây là endpoint HTML công khai, không thuộc Swagger API.
+
 Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trường Development; tài liệu JSON tại `/swagger/v1/swagger.json`. Có thể bật riêng bằng cấu hình `Swagger:Enabled=true` (ví dụ biến môi trường `Swagger__Enabled=true`); production mặc định tắt. Swagger chỉ liệt kê endpoint `/api/`. Ảnh chụp Swagger UI (chụp từ ứng dụng đang chạy):
 
 ![Swagger UI](img/swagger-ui.png)

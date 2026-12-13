@@ -27,6 +27,7 @@ public record BrandItemViewModel(
 
 public class HomeIndexViewModel
 {
+    public List<DoAnLTW.Models.DipTang> Occasions { get; set; } = new();
     public List<ProductCardItemViewModel> HotProducts { get; set; } = new();
     public List<BrandItemViewModel> Brands { get; set; } = new();
 }

@@ -21,6 +21,8 @@ flowchart LR
 
 ## Mô hình dữ liệu
 
+`DipTang` có `Slug` duy nhất và quan hệ nhiều nhiều với `TuiXach` qua bảng `TuiXachDipTang` (khóa ghép). Catalog lọc dịp bằng truy vấn SQL; Admin gắn dịp qua form sản phẩm, kiểm tra mã dịp tồn tại trước khi lưu. `DbInitializer` nạp các dịp mặc định và gắn mẫu `FEAT-DEMO` theo tên sản phẩm seed.
+
 Tên dưới đây chủ yếu là tên entity trong `DbContext_TuiXach`; `NgayLe` và `BannerAnh` ánh xạ lần lượt sang bảng `NgayLeCache` và `BannerAnhCache`. Khóa ghép của hai bảng chi tiết và của `YeuThich` được cấu hình trong DbContext. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` (mỗi khách một đánh giá cho mỗi sản phẩm) và CHECK `soSao` từ 1 đến 5.
 
 ```mermaid

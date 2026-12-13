@@ -9,6 +9,11 @@
 
 ## Quyền theo tính năng
 
+| Đường dẫn | Khách vãng lai | Khách hàng | Nhân viên | Quản trị viên |
+| --- | --- | --- | --- | --- |
+| `GET /Catalog?occasion=...` | Xem và lọc | Xem và lọc | Xem và lọc | Xem và lọc |
+| `POST /Admin/Product/Edit` (gắn dịp) | Không | Không | Có | Có |
+
 | Đường dẫn | Khách vãng lai | Khách hàng / VIP | Nhân viên | Quản trị viên |
 | --- | --- | --- | --- | --- |
 | `GET /Wishlist`, `POST /Wishlist/Toggle` (yêu thích) | Chuyển tới đăng nhập | Có, chỉ dữ liệu của mình | Không (bị `KhachHangOnly` chặn) | Không (như nhân viên) |

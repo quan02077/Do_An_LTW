@@ -1,5 +1,7 @@
 # Kế hoạch kiểm thử
 
+F2: `GiftOccasionTests` kiểm tra lọc Catalog bằng slug và nhãn dịp trên dữ liệu Detail. Sau migration `AddGiftOccasions`, kiểm tra thủ công trang chủ → lọc theo dịp → Detail và form Admin sửa sản phẩm ở 390px; đặc biệt kiểm tra khi hai nhân viên sửa cùng sản phẩm thì `RowVersion` từ chối lượt lưu trễ.
+
 ## Kết quả thực thi
 
 Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy cuối (13/12/2026): **1073 passed, 0 failed, 47 skipped, tổng 1120**; có `BASAU_TEST_SQLSERVER_MASTER` thì **1120 passed, 0 failed, 0 skipped** (đã chạy 2 lượt liên tiếp đều đạt). Các ca skipped là test SQL Server thật (xem mục Kịch bản đua và test SQL Server thật). Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc gián tiếp và một cảnh báo xUnit2031. Các số 938/943 ở các mục probe bên dưới là số tại thời điểm ghi probe, không phải kết quả hiện tại.

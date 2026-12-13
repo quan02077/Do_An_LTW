@@ -11,6 +11,8 @@ namespace DoAnLTW.ViewModels
         public int TotalPages => Math.Max(1, (TotalResults + 11) / 12);
         public List<string> Brands { get; set; } = new();
         public List<string> Categories { get; set; } = new();
+        public List<DipTang> Occasions { get; set; } = new();
+        public string? SelectedOccasion { get; set; }
 
         // cac tieu chi dang loc
         public string? SelectedCategory { get; set; }

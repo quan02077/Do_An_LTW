@@ -80,6 +80,7 @@ namespace DoAnLTW.Areas.Admin.Services
                     SoLuong = p.soLuong,
                     MoTa = p.moTa,
                     Badge = p.badge,
+                    DipTangIds = p.DipTangs.Select(d => d.Id).ToList(),
                     SoLuongGoc = p.soLuong,
                     RowVersion = p.RowVersion == null ? null : Convert.ToBase64String(p.RowVersion),
                     HinhAnhHienTai = p.HinhAnhTuis.Where(i => i.laAnhChinh).Select(i => i.tenHinhAnh).FirstOrDefault()
@@ -96,6 +97,8 @@ namespace DoAnLTW.Areas.Admin.Services
 
             var refError = await ValidateReferencesAsync(model, cancellationToken);
             if (refError != null) return refError;
+            var occasions = await db.DipTangs.Where(d => model.DipTangIds.Contains(d.Id)).ToListAsync(cancellationToken);
+            if (occasions.Count != model.DipTangIds.Distinct().Count()) return ServiceResult.Fail("Dịp tặng không hợp lệ.", nameof(model.DipTangIds));
 
             var p = new TuiXach
             {
@@ -107,6 +110,7 @@ namespace DoAnLTW.Areas.Admin.Services
                 moTa = model.MoTa,
                 badge = model.Badge
             };
+            foreach (var occasion in occasions) p.DipTangs.Add(occasion);
 
             string? savedFile = null;
             if (HasFile(model.FileHinhAnh))
@@ -145,8 +149,10 @@ namespace DoAnLTW.Areas.Admin.Services
 
             var refError = await ValidateReferencesAsync(model, cancellationToken);
             if (refError != null) return refError;
+            var occasions = await db.DipTangs.Where(d => model.DipTangIds.Contains(d.Id)).ToListAsync(cancellationToken);
+            if (occasions.Count != model.DipTangIds.Distinct().Count()) return ServiceResult.Fail("Dịp tặng không hợp lệ.", nameof(model.DipTangIds));
 
-            var p = await db.TuiXachs.Include(x => x.HinhAnhTuis).FirstOrDefaultAsync(x => x.maTui == maTui, cancellationToken);
+            var p = await db.TuiXachs.Include(x => x.HinhAnhTuis).Include(x => x.DipTangs).FirstOrDefaultAsync(x => x.maTui == maTui, cancellationToken);
             if (p == null) return ServiceResult.Fail("Không tìm thấy sản phẩm.");
 
             // khóa lạc quan: dòng đã đổi kể từ lúc admin mở form (khách đặt/hủy đơn, người khác sửa) thì từ chối lưu.
@@ -182,6 +188,8 @@ namespace DoAnLTW.Areas.Admin.Services
             if (!keepCurrentStock) p.soLuong = model.SoLuong;
             p.moTa = model.MoTa;
             p.badge = model.Badge;
+            p.DipTangs.Clear();
+            foreach (var occasion in occasions) p.DipTangs.Add(occasion);
 
             string? savedFile = null;
             string? oldFile = null;
@@ -300,6 +308,9 @@ namespace DoAnLTW.Areas.Admin.Services
 
             model.ThuongHieuOptions = await db.ThuongHieus
                 .Select(th => new SelectListItem { Value = th.maThuongHieu.ToString(), Text = th.tenThuongHieu })
+                .ToListAsync(cancellationToken);
+            model.DipTangOptions = await db.DipTangs.OrderBy(x => x.Id)
+                .Select(x => new SelectListItem { Value = x.Id.ToString(), Text = x.Ten })
                 .ToListAsync(cancellationToken);
         }
 

@@ -39,6 +39,18 @@
 }
 
 <partial name="Partials/_HeroSlider" />
+@if (Model.Occasions.Count > 0)
+{
+    <section class="container my-5" aria-labelledby="occasionHeading">
+        <h2 id="occasionHeading" class="h4 fw-bold mb-3">Mua theo dịp</h2>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var occasion in Model.Occasions)
+            {
+                <a class="btn btn-outline-dark rounded-pill" asp-controller="Catalog" asp-action="Index" asp-route-occasion="@occasion.Slug">@occasion.Ten</a>
+            }
+        </div>
+    </section>
+}
 <partial name="Partials/_HotProducts" model="Model" />
 @await Component.InvokeAsync("FlashSaleBanner")
 <partial name="Partials/_FeaturedBrands" model="Model" />

@@ -155,6 +155,7 @@ public partial class ChatProductSearch(DbContext_TuiXach db, IProductPricingServ
             .Include(p => p.ThuongHieu)
             .Include(p => p.KhuyenMai)
             .Include(p => p.HinhAnhTuis)
+            .Include(p => p.DipTangs)
             .Where(p => p.soLuong > 0);              // chỉ gợi ý sản phẩm còn hàng
 
         if (categoryIds.Count > 0) query = query.Where(p => categoryIds.Contains(p.maLoai));
@@ -169,7 +170,7 @@ public partial class ChatProductSearch(DbContext_TuiXach db, IProductPricingServ
             var percent = price.DonGiaGoc > 0 ? (int)Math.Round(price.SoTienGiam / price.DonGiaGoc * 100m) : 0;
             var image = p.HinhAnhTuis.OrderByDescending(h => h.laAnhChinh).ThenBy(h => h.thuTu).FirstOrDefault()?.tenHinhAnh;
 
-            var haystack = " " + VietnameseText.Normalize($"{p.tenTui} {p.moTa} {p.badge} {p.LoaiTui?.tenLoai} {p.ThuongHieu?.tenThuongHieu}") + " ";
+            var haystack = " " + VietnameseText.Normalize($"{p.tenTui} {p.moTa} {p.badge} {p.LoaiTui?.tenLoai} {p.ThuongHieu?.tenThuongHieu} {string.Join(" ", p.DipTangs.Select(d => d.Ten))}") + " ";
             var score = keywords.Count(k => haystack.Contains(" " + k + " "));
 
             return new Candidate(

@@ -64,6 +64,15 @@
                 </div>
 
                 <h1 class="fw-bold oswald-font mb-3" style="font-size: 2.2rem;">@Model.Product.tenTui</h1>
+                @if (Model.Product.DipTangs.Count > 0)
+                {
+                    <div class="d-flex flex-wrap gap-2 mb-3" aria-label="Dịp tặng phù hợp">
+                        @foreach (var occasion in Model.Product.DipTangs)
+                        {
+                            <a class="badge bg-light text-dark border text-decoration-none" asp-controller="Catalog" asp-action="Index" asp-route-occasion="@occasion.Slug">@occasion.Ten</a>
+                        }
+                    </div>
+                }
 
                 <!-- giá và khuyến mãi -->
                 <div class="p-3 bg-light rounded-3 my-3 border">

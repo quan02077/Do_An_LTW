@@ -73,6 +73,16 @@
             </div>
 
             <fieldset class="mb-24">
+                <legend class="body-title mb-10">Dịp tặng phù hợp</legend>
+                @foreach (var item in Model.DipTangOptions)
+                {
+                    <label class="d-inline-flex align-items-center gap-2 me-3 mb-2">
+                        <input type="checkbox" name="DipTangIds" value="@item.Value" checked="@Model.DipTangIds.Contains(int.Parse(item.Value))" /> @item.Text
+                    </label>
+                }
+            </fieldset>
+
+            <fieldset class="mb-24">
                 <div class="body-title mb-10">Nhãn nổi bật (Badge)</div>
                 <div class="select">
                     <select asp-for="Badge" class="w-100 p-3 border rounded-3 bg-white">

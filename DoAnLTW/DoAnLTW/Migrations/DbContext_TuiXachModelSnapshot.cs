@@ -264,6 +264,32 @@ namespace DoAnLTW.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.DipTang", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("Ten")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("DipTangs");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.DonHang", b =>
                 {
                     b.Property<int>("maDH")
@@ -958,6 +984,21 @@ namespace DoAnLTW.Migrations
                     b.ToTable("YeuThichs");
                 });
 
+            modelBuilder.Entity("TuiXachDipTang", b =>
+                {
+                    b.Property<int>("DipTangId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaTui")
+                        .HasColumnType("int");
+
+                    b.HasKey("DipTangId", "MaTui");
+
+                    b.HasIndex("MaTui");
+
+                    b.ToTable("TuiXachDipTang");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.CauHinhCuaHang", b =>
                 {
                     b.HasOne("DoAnLTW.Models.TaiKhoan", "NguoiCapNhat")
@@ -1169,6 +1210,21 @@ namespace DoAnLTW.Migrations
                     b.Navigation("KhachHang");
 
                     b.Navigation("TuiXach");
+                });
+
+            modelBuilder.Entity("TuiXachDipTang", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.DipTang", null)
+                        .WithMany()
+                        .HasForeignKey("DipTangId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DoAnLTW.Models.TuiXach", null)
+                        .WithMany()
+                        .HasForeignKey("MaTui")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.CuocTroChuyen", b =>

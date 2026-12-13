@@ -1,4 +1,4 @@
-@model DoAnLTW.ViewModels.CatalogIndexViewModel
+﻿@model DoAnLTW.ViewModels.CatalogIndexViewModel
 @{
     ViewData["Title"] = "Bộ Sưu Tập Túi Xách & Balo";
     string ResolveImage(string? path)
@@ -32,13 +32,13 @@
 
     <!-- tab phân loại thương hiệu -->
     <div class="brand-tabs" id="brandTabs">
-        <a href="@Url.Action("Index", "Catalog", new { category = Model.SelectedCategory, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, sort = Model.SelectedSort })" 
+        <a href="@Url.Action("Index", "Catalog", new { category = Model.SelectedCategory, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, occasion = Model.SelectedOccasion, sort = Model.SelectedSort })"
            class="brand-tab @(string.IsNullOrEmpty(Model.SelectedBrand) || Model.SelectedBrand == "all" ? "active" : "")">
            Tất cả
         </a>
         @foreach (var brandName in Model.Brands)
         {
-            <a href="@Url.Action("Index", "Catalog", new { brand = brandName, category = Model.SelectedCategory, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, sort = Model.SelectedSort })" 
+            <a href="@Url.Action("Index", "Catalog", new { brand = brandName, category = Model.SelectedCategory, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, occasion = Model.SelectedOccasion, sort = Model.SelectedSort })"
                class="brand-tab @(Model.SelectedBrand == brandName ? "active" : "")">
                @brandName
             </a>
@@ -71,6 +71,18 @@
 
                     <!-- bộ lọc loại túi -->
                     <div class="filter-group">
+                        <label class="filter-title" for="occasionFilter">Mua theo dịp</label>
+                        <select id="occasionFilter" name="occasion" class="form-select" onchange="this.form.submit()">
+                            <option value="">Tất cả dịp tặng</option>
+                            @foreach (var occasion in Model.Occasions)
+                            {
+                                <option value="@occasion.Slug" selected="@(Model.SelectedOccasion == occasion.Slug)">@occasion.Ten</option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- bộ lọc loại túi -->
+                    <div class="filter-group">
                         <div class="filter-title">Loại túi</div>
                         <div class="filter-options">
                             @foreach (var cat in Model.Categories)
@@ -82,7 +94,7 @@
                             }
                             @if (!string.IsNullOrEmpty(Model.SelectedCategory))
                             {
-                                <a href="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, sort = Model.SelectedSort })" 
+                                <a href="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, occasion = Model.SelectedOccasion, sort = Model.SelectedSort })"
                                    class="small text-danger text-decoration-none mt-1 d-inline-block">✕ Bỏ chọn loại túi</a>
                             }
                         </div>
@@ -106,7 +118,7 @@
                             </label>
                             @if (!string.IsNullOrEmpty(Model.SelectedPriceRange))
                             {
-                                <a href="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, category = Model.SelectedCategory, q = Model.SearchQuery, sort = Model.SelectedSort })" 
+                                <a href="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, category = Model.SelectedCategory, q = Model.SearchQuery, sort = Model.SelectedSort })"
                                    class="small text-danger text-decoration-none mt-1 d-inline-block">✕ Bỏ chọn khoảng giá</a>
                             }
                         </div>
@@ -130,13 +142,13 @@
                 <div class="d-flex align-items-center gap-2">
                     <label for="sortSelect" class="small text-secondary mb-0 d-none d-sm-inline">Sắp xếp:</label>
                     <select class="sort-select shadow-sm" id="sortSelect" onchange="location = this.value;">
-                        <option value="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, category = Model.SelectedCategory, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, sort = "" })" 
+                        <option value="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, category = Model.SelectedCategory, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, occasion = Model.SelectedOccasion, sort = "" })"
                                 selected="@(string.IsNullOrEmpty(Model.SelectedSort))">Mặc định</option>
-                        <option value="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, category = Model.SelectedCategory, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, sort = "price-asc" })" 
+                        <option value="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, category = Model.SelectedCategory, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, occasion = Model.SelectedOccasion, sort = "price-asc" })"
                                 selected="@(Model.SelectedSort == "price-asc")">Giá: Thấp đến Cao</option>
-                        <option value="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, category = Model.SelectedCategory, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, sort = "price-desc" })" 
+                        <option value="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, category = Model.SelectedCategory, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, occasion = Model.SelectedOccasion, sort = "price-desc" })"
                                 selected="@(Model.SelectedSort == "price-desc")">Giá: Cao đến Thấp</option>
-                        <option value="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, category = Model.SelectedCategory, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, sort = "stock-desc" })" 
+                        <option value="@Url.Action("Index", "Catalog", new { brand = Model.SelectedBrand, category = Model.SelectedCategory, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, occasion = Model.SelectedOccasion, sort = "stock-desc" })"
                                 selected="@(Model.SelectedSort == "stock-desc")">Tồn kho nhiều nhất</option>
                     </select>
                 </div>
@@ -160,7 +172,7 @@
                     {
                         <div class="col-12 col-sm-6 col-lg-4 mb-2">
                             <div class="product-card border p-3 shadow-sm h-100 d-flex flex-column position-relative">
-                                
+
                                 <!-- Khung ảnh túi xách -->
                                 <a asp-controller="Catalog" asp-action="Detail" asp-route-id="@p.MaTui" class="text-decoration-none text-dark d-block">
                                     <div class="product-img-wrap mb-3 text-center" style="height: 220px; display: flex; align-items: center; justify-content: center;">
@@ -219,7 +231,7 @@
                     }
                 </div>
             }
-            @{ var pager = new DoAnLTW.ViewModels.PagerViewModel(Model.Page, Model.TotalPages, Url.Action("Index", "Catalog", new { category = Model.SelectedCategory, brand = Model.SelectedBrand, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, sort = Model.SelectedSort, page = "__PAGE__" }) ?? ""); }
+            @{ var pager = new DoAnLTW.ViewModels.PagerViewModel(Model.Page, Model.TotalPages, Url.Action("Index", "Catalog", new { category = Model.SelectedCategory, brand = Model.SelectedBrand, q = Model.SearchQuery, priceRange = Model.SelectedPriceRange, occasion = Model.SelectedOccasion, sort = Model.SelectedSort, page = "__PAGE__" }) ?? ""); }
             <partial name="_Pager" model="pager" />
         </section>
     </div>

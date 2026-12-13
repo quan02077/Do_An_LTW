@@ -44,6 +44,7 @@ namespace DoAnLTW.Models
         public KhuyenMai? KhuyenMai { get; set; }
 
         public ICollection<HinhAnhTui> HinhAnhTuis { get; set; } = new List<HinhAnhTui>();
+        public ICollection<DipTang> DipTangs { get; set; } = new List<DipTang>();
         public ICollection<ChiTietGioHang> ChiTietGioHangs { get; set; } = new List<ChiTietGioHang>();
         public ICollection<ChiTietDonHang> ChiTietDonHangs { get; set; } = new List<ChiTietDonHang>();
     }

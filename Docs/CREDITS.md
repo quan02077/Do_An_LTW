@@ -1,5 +1,10 @@
 # Nguồn mã và tài nguyên
 
+## Tham khảo ý tưởng
+
+- GIBOR Flower Shop (đồ án tham khảo do chủ dự án cung cấp): tham khảo luồng chọn quà, giao hàng và thanh toán để thiết kế lại các tính năng BaSau. Không sử dụng mã, văn bản hay ảnh từ đồ án này.
+- Phone Store Web (huynhquochuy915, đồ án tham khảo do chủ dự án cung cấp): tham khảo danh mục nghiệp vụ kho và hậu mãi cho kế hoạch mở rộng. Chưa sử dụng mã, văn bản hay ảnh từ đồ án này.
+
 Danh sách dựa trên file đang có trong repo và khai báo dependency. Giấy phép của từng tài nguyên cần được đối chiếu với nguồn gốc trước khi phát hành lại.
 
 ## Thư viện giao diện

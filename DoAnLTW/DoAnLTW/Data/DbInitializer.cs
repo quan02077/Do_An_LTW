@@ -39,6 +39,7 @@ public static class DbInitializer
 
             // chạy cả khi CSDL đã có dữ liệu: chuyển mật khẩu plaintext cũ sang dạng hash.
             await HashLegacyPasswordsAsync(db, passwordService);
+            await SeedOccasionsAsync(db);
 
             if (await db.TuiXachs.AnyAsync())
             {
@@ -128,6 +129,7 @@ public static class DbInitializer
             var allTuis = new[] { t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15 };
             db.TuiXachs.AddRange(allTuis);
             await db.SaveChangesAsync();
+            await SeedOccasionsAsync(db);
 
             // nạp 45 hình ảnh túi (3 góc ảnh / túi)
             var hinhAnhs = new List<HinhAnhTui>();
@@ -151,6 +153,33 @@ public static class DbInitializer
         {
             Console.WriteLine($"[DbInitializer] Lỗi khi nạp dữ liệu: {ex.Message}");
         }
+    }
+
+    // Đơn demo riêng để thử đánh giá; không thay đổi tồn kho hay đơn thật.
+    private static async Task SeedOccasionsAsync(DbContext_TuiXach db)
+    {
+        var defaults = new (string Slug, string Ten)[]
+        {
+            ("sinh-nhat", "Sinh nhật"), ("tot-nghiep", "Tốt nghiệp"),
+            ("cong-so", "Quà công sở"), ("ky-niem", "Kỷ niệm"),
+            ("tan-gia", "Tân gia"), ("tang-me", "Quà tặng mẹ")
+        };
+        var existing = await db.DipTangs.Select(x => x.Slug).ToListAsync();
+        foreach (var item in defaults.Where(x => !existing.Contains(x.Slug)))
+            db.DipTangs.Add(new DipTang { Slug = item.Slug, Ten = item.Ten });
+        await db.SaveChangesAsync();
+        // FEAT-DEMO: chỉ gắn dịp cho mẫu seed nhận diện bằng tên, không thay đổi sản phẩm người dùng tạo.
+        var demoNames = new[] { "Túi đeo chéo nữ CHARLES & KEITH", "Túi đeo vai nữ CHARLES & KEITH", "Balo nam Natoli" };
+        var demoProducts = await db.TuiXachs.Include(x => x.DipTangs).Where(x => demoNames.Contains(x.tenTui)).ToListAsync();
+        var occasions = await db.DipTangs.ToListAsync();
+        foreach (var product in demoProducts)
+        {
+            var slugs = product.tenTui.Contains("Balo", StringComparison.Ordinal) ? new[] { "tot-nghiep", "cong-so" }
+                : new[] { "sinh-nhat", "tang-me", "ky-niem" };
+            foreach (var occasion in occasions.Where(x => slugs.Contains(x.Slug) && product.DipTangs.All(d => d.Id != x.Id)))
+                product.DipTangs.Add(occasion);
+        }
+        await db.SaveChangesAsync();
     }
 
     // Đơn demo riêng để thử đánh giá; không thay đổi tồn kho hay đơn thật.
