@@ -12,7 +12,9 @@ public class OrdersController(
     ICartService cartService,
     IOrderService orderService,
     ICurrentCustomerService currentCustomer,
-    IVietQrService? vietQrService = null) : Controller
+    IVietQrService? vietQrService = null,
+    IStoreSettingsService? storeSettings = null,
+    IShippingFeeService? shippingFeeService = null) : Controller
 {
     [HttpGet]
     // GET: /Orders/Checkout?selected=1&selected=4 (danh sách sản phẩm khách tick chọn trong giỏ)
@@ -40,7 +42,11 @@ public class OrdersController(
         form.KhoaDatHang = Guid.NewGuid();
         form.TongTamTinhDaXem = selectedCart.TongTien;
         form.DaXemUuDaiVip = isVip;
-        return View(new CheckoutPageViewModel(selectedCart, form, isVip));
+        var cfg = storeSettings is not null ? await storeSettings.GetAsync(ct) : null;
+        var giftFee = cfg?.GiftWrapFee ?? StoreSettingKeys.DefaultGiftWrapFee;
+        var freeShipThreshold = cfg?.FreeShippingThreshold ?? StoreSettingKeys.DefaultFreeShippingThreshold;
+        var zones = shippingFeeService is not null ? await shippingFeeService.GetActiveZonesAsync(ct) : [];
+        return View(new CheckoutPageViewModel(selectedCart, form, isVip, giftFee, zones, freeShipThreshold));
     }
 
     [HttpPost]
@@ -90,12 +96,25 @@ public class OrdersController(
             request.TongTamTinhDaXem = selected.TongTien;
             request.DaXemUuDaiVip = isVip;
         }
-        return View(nameof(Checkout), new CheckoutPageViewModel(selected, request, isVip));
+        var cfg = storeSettings is not null ? await storeSettings.GetAsync(ct) : null;
+        var giftFee = cfg?.GiftWrapFee ?? StoreSettingKeys.DefaultGiftWrapFee;
+        var freeShipThreshold = cfg?.FreeShippingThreshold ?? StoreSettingKeys.DefaultFreeShippingThreshold;
+        var zones = shippingFeeService is not null ? await shippingFeeService.GetActiveZonesAsync(ct) : [];
+        return View(nameof(Checkout), new CheckoutPageViewModel(selected, request, isVip, giftFee, zones, freeShipThreshold));
     }
 
     [HttpGet]
     public async Task<IActionResult> History(CancellationToken ct) =>
         View(await orderService.GetHistoryAsync(await currentCustomer.GetRequiredCustomerIdAsync(ct), ct));
+
+    [HttpGet]
+    public async Task<IActionResult> PrintSlip(int id, CancellationToken ct)
+    {
+        var maKh = await currentCustomer.GetRequiredCustomerIdAsync(ct);
+        var order = await orderService.GetByIdAsync(maKh, id, ct);
+        if (order is null) return NotFound();
+        return View("~/Views/Orders/PrintSlip.cshtml", order.ToTrackingResult());
+    }
 
     [HttpGet]
     public async Task<IActionResult> Payment(int id, CancellationToken ct)
@@ -122,6 +141,16 @@ public class OrdersController(
 
         Response.Headers.CacheControl = "private, max-age=300";
         return File(png, "image/png");
+    }
+
+    [HttpGet("/Orders/PaymentStatus/{maDH:int}")]
+    public async Task<IActionResult> PaymentStatus(int maDH, CancellationToken ct)
+    {
+        var maKh = await currentCustomer.GetRequiredCustomerIdAsync(ct);
+        var status = await orderService.GetPaymentStatusAsync(maKh, maDH, ct);
+        if (status is null) return NotFound();
+        Response.Headers.CacheControl = "no-store";
+        return Json(status);
     }
 
     [HttpPost]

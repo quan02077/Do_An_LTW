@@ -16,9 +16,14 @@
 <div class="main-content-wrap">
     <div class="mb-27 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h3>Chi tiết Đơn hàng @Model.MaHienThi</h3>
-        <a asp-action="Index" class="tf-button style-2">
-            <i class="icon-arrow-left"></i> Quay lại danh sách
-        </a>
+        <div class="d-flex gap-2">
+            <a asp-action="PrintSlip" asp-route-id="@Model.MaDH" target="_blank" class="tf-button style-2">
+                <i class="icon-printer"></i> In phiếu giao
+            </a>
+            <a asp-action="Index" class="tf-button style-2">
+                <i class="icon-arrow-left"></i> Quay lại danh sách
+            </a>
+        </div>
     </div>
 
     @if (TempData["Success"] != null)
@@ -75,6 +80,43 @@
                             <i class="icon-map-pin me-1 text-danger"></i> @Model.DiaChiNhan
                         </div>
                     </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.TenNguoiNhan))
+                    {
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Người nhận hàng:</div>
+                            <div class="fw-bold text-dark">@Model.TenNguoiNhan — @Model.SdtNguoiNhan</div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.KhuVucGiao))
+                    {
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Khu vực & giao dự kiến:</div>
+                            <div class="fw-bold text-dark">@Model.KhuVucGiao @(!string.IsNullOrWhiteSpace(Model.ThoiGianGiaoDuKien) ? $"({Model.ThoiGianGiaoDuKien})" : "")</div>
+                        </div>
+                    }
+                    @if (Model.NgayHenGiao.HasValue)
+                    {
+                        <div class="col-sm-6">
+                            <div class="text-muted small">Hẹn ngày giao:</div>
+                            <div class="fw-bold text-dark">@Model.NgayHenGiao.Value.ToString("dd/MM/yyyy") (@Model.KhungGioGiaoHienThi)</div>
+                        </div>
+                    }
+                    @if (Model.LaQuaTang)
+                    {
+                        <div class="col-sm-12">
+                            <div class="p-3 border bg-light">
+                                <div class="fw-bold mb-1">
+                                    <span class="badge bg-dark me-1">ĐƠN QUÀ TẶNG</span>
+                                    @if (Model.GoiQua) { <span class="badge bg-secondary me-1">Gói quà (+@Model.PhiGoiQua.ToString("N0") đ)</span> }
+                                    @if (Model.AnGiaTrenPhieu) { <span class="badge bg-warning text-dark">Ẩn giá trên phiếu giao</span> }
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(Model.LoiNhanThiep))
+                                {
+                                    <div class="small mt-1"><strong>Lời nhắn thiệp:</strong> @Model.LoiNhanThiep</div>
+                                }
+                            </div>
+                        </div>
+                    }
                 </div>
             </div>
         </div>
@@ -135,6 +177,18 @@
         @if (Model.NgayThanhToan is DateTime ngay)
         {
             <p>Ghi nhận lúc @ngay.ToString("dd/MM/yyyy HH:mm") (giờ Việt Nam)</p>
+        }
+        @if (Model.CanHoanTien)
+        {
+            <div class="alert alert-danger" role="alert">
+                <strong>Cần hoàn tiền:</strong> Đơn hàng đã hủy hoặc đã thanh toán trước đó nhưng có giao dịch chuyển khoản mới. Vui lòng kiểm tra mục <a asp-area="Admin" asp-controller="BankTransactions" asp-action="Index">Giao dịch ngân hàng</a>.
+            </div>
+        }
+        @if (Model.CanXuLyThanhToan)
+        {
+            <div class="alert alert-warning" role="alert">
+                <strong>Cần xử lý tay:</strong> Giao dịch chuyển khoản có số tiền lệch hoặc không khớp phương thức thanh toán. Vui lòng kiểm tra mục <a asp-area="Admin" asp-controller="BankTransactions" asp-action="Index">Giao dịch ngân hàng</a>.
+            </div>
         }
         @if (Model.PhuongThucThanhToan == PaymentMethod.ChuyenKhoan)
         {
@@ -202,6 +256,20 @@
                     }
                 </tbody>
                 <tfoot>
+                    @if (Model.GoiQua && Model.PhiGoiQua > 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="text-end py-2">Phí gói quà:</td>
+                            <td class="text-center py-2"><span class="tb-price">@Model.PhiGoiQua.ToString("N0")<small>đ</small></span></td>
+                        </tr>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.KhuVucGiao) || Model.PhiVanChuyen > 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="text-end py-2">Phí vận chuyển:</td>
+                            <td class="text-center py-2"><span class="tb-price">@(Model.PhiVanChuyen == 0 ? "Miễn phí" : $"{Model.PhiVanChuyen:N0}đ")</span></td>
+                        </tr>
+                    }
                     <tr class="table-light">
                         <td colspan="4" class="text-end fw-bold py-3 fs-6">TỔNG CỘNG:</td>
                         <td class="text-center py-3"><span class="tb-price">@Model.TongTien.ToString("N0")<small>đ</small></span></td>

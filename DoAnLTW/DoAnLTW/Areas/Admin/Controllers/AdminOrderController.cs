@@ -23,6 +23,46 @@ namespace DoAnLTW.Areas.Admin.Controllers
             return View(model);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> PrintSlip(int id, CancellationToken cancellationToken)
+        {
+            var model = await orderService.GetByIdAsync(id, cancellationToken);
+            if (model == null) return NotFound();
+            var slip = new DoAnLTW.ViewModels.OrderTrackingResultViewModel
+            {
+                MaDH = model.MaDH,
+                NgayDat = model.NgayDat,
+                TrangThai = model.TrangThai,
+                TenNguoiNhan = string.IsNullOrWhiteSpace(model.TenNguoiNhan) ? model.TenKH : model.TenNguoiNhan,
+                SdtNguoiNhan = string.IsNullOrWhiteSpace(model.SdtNguoiNhan) ? model.SDT : model.SdtNguoiNhan,
+                DiaChiNhan = model.DiaChiNhan,
+                PhuongThucThanhToan = model.PhuongThucThanhToan,
+                TrangThaiThanhToan = model.TrangThaiThanhToan,
+                TongTien = model.TongTien,
+                GhiChu = model.GhiChu,
+                LaQuaTang = model.LaQuaTang,
+                GoiQua = model.GoiQua,
+                PhiGoiQua = model.PhiGoiQua,
+                AnGiaTrenPhieu = model.AnGiaTrenPhieu,
+                LoiNhanThiep = model.LoiNhanThiep,
+                NgayHenGiao = model.NgayHenGiao,
+                KhungGioGiao = model.KhungGioGiao,
+                PhiVanChuyen = model.PhiVanChuyen,
+                KhuVucGiao = model.KhuVucGiao,
+                ThoiGianGiaoDuKien = model.ThoiGianGiaoDuKien,
+                ChiTietDonHangs = model.ChiTietDonHangs.Select(i => new DoAnLTW.ViewModels.OrderTrackingItemViewModel
+                {
+                    MaTui = i.MaTui,
+                    TenTui = i.TenTui,
+                    HinhAnh = i.HinhAnh,
+                    SoLuong = i.SoLuong,
+                    DonGia = i.DonGia,
+                    ThanhTien = i.ThanhTien
+                }).ToList()
+            };
+            return View("~/Views/Orders/PrintSlip.cshtml", slip);
+        }
+
         [HttpPost]
         [Authorize(Roles = Roles.Admin)]
         [ValidateAntiForgeryToken]

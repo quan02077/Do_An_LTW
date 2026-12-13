@@ -21,6 +21,14 @@ flowchart LR
 
 ## Mô hình dữ liệu
 
+`DipTang` có `Slug` duy nhất và quan hệ nhiều nhiều với `TuiXach` qua bảng `TuiXachDipTang` (khóa ghép). Catalog lọc dịp bằng truy vấn SQL; Admin gắn dịp qua form sản phẩm, kiểm tra mã dịp tồn tại trước khi lưu. `DbInitializer` nạp các dịp mặc định và gắn mẫu `FEAT-DEMO` theo tên sản phẩm seed.
+
+Nhãn sản phẩm F3: `ProductBadgeService` tổng hợp số lượng bán của đơn chưa hủy trong 30 ngày, lấy tối đa 5 mã bán chạy và cache 2 phút; `NgayTao` xác định nhãn Mới trong 14 ngày. Giảm giá lấy từ giá áp dụng, sắp hết từ tồn kho 1–3. Nhãn tay chỉ hiện VIP/Cao cấp. Thanh thông báo dùng `IStoreSettingsService` trên layout người dùng.
+
+`ThongSoTui` liên kết 1–1 với `TuiXach`, khóa chính cũng là mã túi; thông số kích thước/trọng lượng phải dương khi có. Catalog đọc sản phẩm liên quan cùng loại hoặc dịp. Danh sách so sánh (tối đa 3 ID) và đã xem gần đây (tối đa 8 ID) lưu cookie HttpOnly, SameSite Lax, 30 ngày; mọi ID được tra lại từ CSDL trước khi hiển thị.
+
+Yêu cầu thiết kế F4 lưu `YeuCauThietKe` và tối đa ba `AnhThamKhaoThietKe`. Ảnh được kiểm tra magic bytes, đặt tên GUID và lưu trong `App_Data/DesignRequests` ngoài web root; endpoint ảnh kiểm quyền khách sở hữu hoặc vai BackOffice. Chuyển trạng thái bằng `ExecuteUpdateAsync` với điều kiện trạng thái cũ và mã khách (khi khách quyết định), mỗi lượt chỉ một cập nhật thành công. SignalR thông báo trạng thái cho nhóm khách và Admin sau khi ghi CSDL.
+
 Tên dưới đây chủ yếu là tên entity trong `DbContext_TuiXach`; `NgayLe` và `BannerAnh` ánh xạ lần lượt sang bảng `NgayLeCache` và `BannerAnhCache`. Khóa ghép của hai bảng chi tiết và của `YeuThich` được cấu hình trong DbContext. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` (mỗi khách một đánh giá cho mỗi sản phẩm) và CHECK `soSao` từ 1 đến 5.
 
 ```mermaid
@@ -32,6 +40,13 @@ erDiagram
   KhachHang ||--o{ DonHang : maKH
   DonHang ||--o{ ChiTietDonHang : maDH
   TuiXach ||--o{ ChiTietDonHang : maTui
+  TuiXach ||--o| ThongSoTui : MaTui
+  TuiXach ||--o{ TuiXachDipTang : MaTui
+  DipTang ||--o{ TuiXachDipTang : DipTangId
+  KhachHang ||--o{ YeuCauThietKe : MaKH
+  YeuCauThietKe ||--o{ AnhThamKhaoThietKe : YeuCauThietKeId
+  DonHang ||--o{ GiaoDichNganHang : MaDH
+  TaiKhoan ||--o{ NhatKyCauHinh : NguoiSuaId
   ThuongHieu ||--o{ TuiXach : maThuongHieu
   LoaiTui ||--o{ TuiXach : maLoai
   KhuyenMai |o--o{ TuiXach : maKM
@@ -50,6 +65,15 @@ erDiagram
   DonHang { int maDH PK int maKH FK }
   ChiTietDonHang { int maDH PK int maTui PK }
   TuiXach { int maTui PK }
+  ThongSoTui { int MaTui PK string ChatLieu string MauSac decimal RongCm decimal CaoCm decimal SauCm int TrongLuongGram }
+  DipTang { int Id PK string Slug UK string Ten }
+  TuiXachDipTang { int MaTui PK int DipTangId PK }
+  YeuCauThietKe { int Id PK int MaKH FK string TrangThai decimal GiaBao }
+  AnhThamKhaoThietKe { int Id PK int YeuCauThietKeId FK string TenLuu }
+  GiaoDichNganHang { int Id PK int MaDH FK string MaGiaoDich UK }
+  CauHinhCuaHang { string Khoa PK string GiaTri }
+  NhatKyCauHinh { int Id PK string Khoa int NguoiSuaId FK }
+  PhiVanChuyenKhuVuc { int Id PK string MaKhuVuc UK string TenKhuVuc decimal PhiShip }
   ThuongHieu { int maThuongHieu PK }
   LoaiTui { int maLoai PK }
   KhuyenMai { int maKM PK }
@@ -280,3 +304,14 @@ Mức cô lập: các luồng ghi nghiệp vụ (đặt/hủy/báo chuyển kho�
 - Ảnh sản phẩm bị Admin đổi/xóa lúc trang đang hiển thị: 404 ảnh tạm thời, đã có `onerror` thay ảnh mặc định; không sửa thêm.
 
 Tham khảo (chỉ ý tưởng, không sao chép mã): đồ án môn Hệ quản trị CSDL của nhóm (`Database-management-system`, `CSDL/QL_LinhKien_PC.sql`) minh họa 5 lỗi đồng thời cổ điển và giao tác bán hàng có rollback; các test `ClassicConcurrencySqlServerTests` chứng minh tương ứng trên web BaSau.
+# G1 — Sổ kho
+
+`DbContext_TuiXach.SaveChanges` ghi `LichSuTonKho` cùng lệnh lưu khi `TuiXach.soLuong` thay đổi. Migration `AddStockLedgerAndReceipts` ghi số dư đầu kỳ cho sản phẩm đang có. Phiếu nhập nhiều dòng dùng khóa ứng dụng theo mã yêu cầu, khóa sản phẩm theo thứ tự mã và chỉ số unique của mã yêu cầu để tránh nhập lặp.
+
+```mermaid
+erDiagram
+  TuiXach ||--o{ LichSuTonKho : co
+  TuiXach ||--o{ DongPhieuNhapKho : duoc_nhap
+  PhieuNhapKho ||--|{ DongPhieuNhapKho : gom
+  DonHang o|--o{ LichSuTonKho : tham_chieu
+```

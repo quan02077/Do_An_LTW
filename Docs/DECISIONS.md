@@ -1,5 +1,21 @@
 # Nhật ký quyết định kỹ thuật
 
+## F4. Yêu cầu thiết kế theo trạng thái
+
+Ảnh tham khảo lưu ngoài web root và được phục vụ qua controller có kiểm quyền. Báo giá chỉ chuyển từ Mới; khách chỉ có thể chấp nhận/từ chối báo giá của chính mình; hoàn tất chỉ từ Chấp nhận. `UPDATE` có điều kiện làm claim nguyên tử, nên hai nhân viên không thể cùng ghi báo giá. Tệp mới tạo được xóa nếu ghi CSDL thất bại.
+
+## F8. Thông số và so sánh sản phẩm
+
+Thông số dùng bảng 1–1 riêng để không ép toàn bộ sản phẩm cũ phải có dữ liệu. Danh sách so sánh và đã xem lưu ID trong cookie HttpOnly; server giới hạn số lượng, kiểm tra ID còn tồn tại và đọc thông tin mới từ CSDL. Seed thông số chỉ cho ba tên sản phẩm demo đã biết.
+
+## F2. Dịp tặng là danh mục nhiều nhiều
+
+`DipTang.Slug` duy nhất để tạo URL ổn định; bảng nối `TuiXachDipTang` có khóa ghép để không gắn trùng. Form Admin sửa danh sách dịp cùng sản phẩm và vẫn dùng `RowVersion` hiện có để ngăn ghi đè khi lưu đồng thời. Các dịp mặc định được seed idempotent; chỉ mẫu sản phẩm seed nhận diện bằng tên được gắn dịp mẫu.
+
+## F3. Nhãn sản phẩm dựa trên dữ liệu
+
+Nhãn Bán chạy lấy top 5 theo số lượng bán 30 ngày, bỏ đơn đã hủy; cache 2 phút giảm truy vấn. Ngày tạo thêm vào sản phẩm; bản ghi cũ nhận mốc năm 0001 để không bị gắn nhãn Mới sai khi nâng cấp. Nhãn thủ công VIP/Cao cấp độc lập với nhãn tự tính.
+
 Các mục dưới đây mô tả quyết định có dấu vết trong mã hoặc PR; không đại diện cho biên bản thảo luận của nhóm. Nguồn PR có thể tra bằng số PR trong kho GitHub.
 
 ## 1. Bỏ workflow GitHub Actions cho kami review
@@ -86,3 +102,6 @@ Các mục dưới đây mô tả quyết định có dấu vết trong mã ho�
 | Bối cảnh | Quyết định | Lý do | Hệ quả | Nguồn PR/commit |
 |---|---|---|---|---|
 |  |  |  |  |  |
+# G1 — Sổ kho
+
+Lịch sử có dòng `Đầu kỳ` khi nâng cấp dữ liệu cũ, nhờ đó tổng biến động có nghĩa rõ ràng. Xóa sản phẩm sẽ xóa lịch sử tương ứng theo quan hệ hiện tại; nếu cần lưu lịch sử sau khi xóa sản phẩm, nên chuyển sang ngừng kinh doanh mềm ở giai đoạn sau.

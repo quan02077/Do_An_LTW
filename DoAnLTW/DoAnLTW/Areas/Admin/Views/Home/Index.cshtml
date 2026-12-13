@@ -64,7 +64,7 @@
             @if (Model.TopCustomers.Count == 0) { <p>Chưa có dữ liệu.</p> }
             @foreach (var item in Model.TopCustomers) { <div class="d-flex justify-content-between"><span>@item.Name</span><strong>@item.Spending.ToString("N0") ₫</strong></div> }
         </div></div>
-        <div class="col-12 col-xl-4"><div class="wg-box h-100"><h5>Sản phẩm sắp hết hàng</h5>
+        <div class="col-12 col-xl-4"><div class="wg-box h-100"><h5>Sản phẩm sắp hết hàng</h5><a asp-area="Admin" asp-controller="Inventory" asp-action="Index">Xem lịch sử tồn kho</a>
             @if (Model.LowStockProducts.Count == 0) { <p>Không có sản phẩm sắp hết hàng.</p> }
             @foreach (var item in Model.LowStockProducts) { <div class="d-flex justify-content-between"><a asp-area="Admin" asp-controller="Product" asp-action="Edit" asp-route-id="@item.Id">@item.Name</a><strong>@item.Quantity</strong></div> }
         </div></div>

@@ -1,8 +1,18 @@
 # Kế hoạch kiểm thử
 
+F2: `GiftOccasionTests` kiểm tra lọc Catalog bằng slug và nhãn dịp trên dữ liệu Detail. Sau migration `AddGiftOccasions`, kiểm tra thủ công trang chủ → lọc theo dịp → Detail và form Admin sửa sản phẩm ở 390px; đặc biệt kiểm tra khi hai nhân viên sửa cùng sản phẩm thì `RowVersion` từ chối lượt lưu trễ.
+
+F3: `ProductBadgeTests` kiểm tra số bán 30 ngày loại đơn đã hủy/cũ và biên bốn khoảng giá. Kiểm tra thủ công nhãn đa loại trên card và thanh thông báo khi Admin bật/tắt, sửa nội dung.
+
+F8: `CatalogCompareTests` kiểm tra cookie so sánh giới hạn ba ID và tải thông số từ CSDL. Kiểm tra thủ công màn Detail tab Thông số/Mô tả, so sánh ngang ở 390px, sản phẩm đã xem qua nhiều trang và dữ liệu seed mẫu.
+
+F4: `CustomDesignTests` kiểm ảnh có đuôi giả và đua hai báo giá trên SQL Server thật. Kiểm tra thủ công khách gửi yêu cầu → nhân viên báo giá → khách chấp nhận/từ chối → nhân viên hoàn tất; thử truy cập ID/ảnh của khách khác, kiểm 429 sau ba lần/giờ và giao diện 390px.
+
+F9: chạy `python Docs/generate_data_dictionary.py`, đối chiếu số bảng/cột với snapshot hiện tại; render Mermaid trong `Docs/DFD.md` và phần ER của `Docs/ARCHITECTURE.md`. Từ điển phải được tạo lại sau mỗi migration mới.
+
 ## Kết quả thực thi
 
-Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy cuối (13/12/2026): **1073 passed, 0 failed, 47 skipped, tổng 1120**; có `BASAU_TEST_SQLSERVER_MASTER` thì **1120 passed, 0 failed, 0 skipped** (đã chạy 2 lượt liên tiếp đều đạt). Các ca skipped là test SQL Server thật (xem mục Kịch bản đua và test SQL Server thật). Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc gián tiếp và một cảnh báo xUnit2031. Các số 938/943 ở các mục probe bên dưới là số tại thời điểm ghi probe, không phải kết quả hiện tại.
+Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy cuối (13/12/2026): **1119 passed, 0 failed, 50 skipped, tổng 1169** (nhánh `feat-mo-rong`, F1–F9 + G1, sau khi đồng bộ main PR #73); có `BASAU_TEST_SQLSERVER_MASTER` thì **1169 passed, 0 failed, 0 skipped** (đã chạy 2 lượt liên tiếp đều đạt). Đã thử thật trên app cổng 5495: đặt quà tặng → thanh toán QR → webhook giả lập (hợp lệ tự chuyển Đã thanh toán; sai chữ ký 401, timestamp cũ 401, trùng mã giao dịch `duplicate`, sai số tiền `manual_review`, tiền đến lần hai `refund_required`), IDOR `PaymentStatus` 404, yêu cầu thiết kế Mới → Đã báo giá → Chấp nhận → Hoàn tất (ảnh giả bị từ chối), migration Up/Down trên bản sao DB dev. Các ca skipped là test SQL Server thật (xem mục Kịch bản đua và test SQL Server thật). Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc gián tiếp và một cảnh báo xUnit2031. Các số 938/943 ở các mục probe bên dưới là số tại thời điểm ghi probe, không phải kết quả hiện tại.
 
 ## Chiến lược
 
@@ -256,3 +266,6 @@ Kết quả tại thời điểm hoàn thành `race-fix` (13/12/2026): 1029 pass
   - Loại bỏ toàn bộ `DateTime.Today`/`DateTime.Now` trong `DoAnLTW.Tests` sang mốc cố định / `MutableClock` + `TimeProvider`.
   - **Kiểm chứng app thật cổng `5470`** (DB tạm `BaSau_RevokeLive_*` chạy đủ migration từ `InitialCreate` → `AddAccountPhienQuyen`): thăng cấp `ngocanh` làm nhân viên → `/Admin=200`, `/api/support-chat/conversations=200`; admin gỡ quyền → DB `Khách hàng | PhienQuyen=3`, ngay lập tức cookie cũ gọi `/Admin=302` (về `/Account/Login`), `/api/support-chat/conversations=401`, `/api/chat/handoff=401`.
 - **Tổng kết test hiện tại (13/12/2026):** mặc định **1073 passed, 0 failed, 47 skipped (tổng 1120)**; với SQL Server LocalDB thật (`BASAU_TEST_SQLSERVER_MASTER`) **1120 passed, 0 failed, 0 skipped** (đã chạy 2 lượt liên tiếp đều đạt).
+# G1 — Sổ tồn kho
+
+`StockLedgerSqlServerTests.ConcurrentStockChanges_PreserveLedgerSum` chạy SQL Server thật, kiểm tra tổng biến động bằng tồn hiện tại sau các thay đổi đồng thời. Bộ kiểm thử SQL đầy đủ phải tiếp tục xanh để xác nhận các luồng đặt và hủy đơn không bị ảnh hưởng.

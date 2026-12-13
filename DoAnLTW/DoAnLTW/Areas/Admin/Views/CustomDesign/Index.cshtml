@@ -1,0 +1,7 @@
+@model List<DoAnLTW.Models.YeuCauThietKe>
+@{ ViewData["Title"] = "Yêu cầu thiết kế"; }
+<div class="main-content-wrap"><h1 class="h3 mb-4">Yêu cầu thiết kế</h1>
+    <div class="wg-box"><div class="table-responsive"><table class="table"><thead><tr><th scope="col">Mã</th><th scope="col">Loại túi</th><th scope="col">Ngân sách</th><th scope="col">Trạng thái</th><th scope="col">Cập nhật</th></tr></thead><tbody>
+    @foreach (var item in Model) { <tr><td><a asp-action="Detail" asp-route-id="@item.Id">#@item.Id</a></td><td>@item.LoaiTui</td><td>@item.NganSach.ToString("N0") ₫</td><td>@item.TrangThai</td><td>@item.CapNhatLuc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td></tr> }
+    </tbody></table></div></div>
+</div>

@@ -1,7 +1,25 @@
 @model DoAnLTW.ViewModels.CheckoutPageViewModel
+@using System.Text.Json
+@using DoAnLTW.Constants
 @using DoAnLTW.Services
 @{
     ViewData["Title"] = "Thanh toán";
+    var todayVn = VietnamTime.Now.Date;
+    var minDeliveryDate = todayVn.AddDays(DeliverySchedule.MinDaysAhead).ToString("yyyy-MM-dd");
+    var maxDeliveryDate = todayVn.AddDays(DeliverySchedule.MaxDaysAhead).ToString("yyyy-MM-dd");
+    var baseAfterVip = Model.IsVip ? Model.Cart.TongTien - Math.Round(Model.Cart.TongTien * 0.05m) : Model.Cart.TongTien;
+    var zones = Model.ShippingZones ?? [];
+    var provinces = zones.Select(z => z.TinhThanh).Distinct().ToList();
+    var zonesJson = JsonSerializer.Serialize(zones.Select(z => new
+    {
+        id = z.Id,
+        province = z.TinhThanh,
+        district = z.QuanHuyen ?? "",
+        label = z.NhanHienThi,
+        fee = z.PhiShip,
+        threshold = z.NguongMienPhi ?? Model.FreeShippingThreshold,
+        eta = z.ThoiGianGiaoDuKien
+    }));
 }
 
 <section class="shop-page">
@@ -57,6 +75,106 @@
                 <label asp-for="Checkout.DiaChiNhan" class="form-label"></label>
                 <textarea asp-for="Checkout.DiaChiNhan" class="form-control" rows="3" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành"></textarea>
                 <span asp-validation-for="Checkout.DiaChiNhan" class="text-danger"></span>
+            </div>
+
+            @if (zones.Count > 0)
+            {
+                <h2>Khu vực giao hàng & phí vận chuyển</h2>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="ddlShippingProvince" class="form-label">Tỉnh / Thành phố</label>
+                        <select id="ddlShippingProvince" name="Checkout.TinhThanhGiao" class="form-select">
+                            <option value="">-- Chọn tỉnh / thành phố --</option>
+                            @foreach (var p in provinces)
+                            {
+                                <option value="@p" selected="@(Model.Checkout.TinhThanhGiao == p)">@p</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="ddlShippingZone" class="form-label">Quận / Huyện / Khu vực</label>
+                        <select id="ddlShippingZone" name="Checkout.KhuVucGiaoId" class="form-select" aria-describedby="shippingQuoteHint">
+                            <option value="">-- Chọn khu vực giao hàng --</option>
+                            @foreach (var z in zones)
+                            {
+                                <option value="@z.Id" selected="@(Model.Checkout.KhuVucGiaoId == z.Id)">@z.NhanHienThi (@z.PhiShip.ToString("N0") đ)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <div id="shippingQuoteHint" class="small text-secondary" role="status" aria-live="polite">
+                            @if (Model.FreeShippingThreshold > 0)
+                            {
+                                <span>Miễn phí vận chuyển cho đơn từ <strong>@Model.FreeShippingThreshold.ToString("N0") đ</strong>.</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <h2>Hẹn ngày & khung giờ giao</h2>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="Checkout.NgayHenGiao" class="form-label"></label>
+                    <input asp-for="Checkout.NgayHenGiao" type="date" class="form-control" min="@minDeliveryDate" max="@maxDeliveryDate" />
+                    <span asp-validation-for="Checkout.NgayHenGiao" class="text-danger"></span>
+                    <small class="text-secondary">Không bắt buộc. Nếu chọn, chỉ từ ngày mai đến tối đa 30 ngày tới.</small>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Checkout.KhungGioGiao" class="form-label"></label>
+                    <select asp-for="Checkout.KhungGioGiao" class="form-select">
+                        <option value="">-- Không hẹn khung giờ --</option>
+                        @foreach (var slot in DeliverySchedule.Slots)
+                        {
+                            <option value="@slot.Key">@slot.Value</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Checkout.KhungGioGiao" class="text-danger"></span>
+                </div>
+            </div>
+
+            <h2>Đặt làm quà tặng</h2>
+            <div class="border p-3 mb-3 bg-light">
+                <div class="form-check">
+                    <input asp-for="Checkout.LaQuaTang" class="form-check-input" id="chkLaQuaTang" aria-controls="giftOptionsPanel" aria-expanded="@(Model.Checkout.LaQuaTang ? "true" : "false")" />
+                    <label class="form-check-label fw-semibold" for="chkLaQuaTang">Đặt làm quà tặng (nhập người nhận riêng, viết thiệp, gói quà)</label>
+                </div>
+                <div id="giftOptionsPanel" class="mt-3 @(Model.Checkout.LaQuaTang ? "" : "d-none")">
+                    <p class="small text-secondary mb-2">Nếu người nhận quà khác thông tin ở trên, nhập riêng tại đây (để trống nếu dùng thông tin người nhận phía trên):</p>
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-6">
+                            <label asp-for="Checkout.TenNguoiNhanQua" class="form-label small"></label>
+                            <input asp-for="Checkout.TenNguoiNhanQua" class="form-control form-control-sm" placeholder="Họ tên người nhận quà" />
+                            <span asp-validation-for="Checkout.TenNguoiNhanQua" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Checkout.SdtNguoiNhanQua" class="form-label small"></label>
+                            <input asp-for="Checkout.SdtNguoiNhanQua" class="form-control form-control-sm" inputmode="tel" placeholder="0xxxxxxxxx" />
+                            <span asp-validation-for="Checkout.SdtNguoiNhanQua" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Checkout.DiaChiNhanQua" class="form-label small"></label>
+                            <input asp-for="Checkout.DiaChiNhanQua" class="form-control form-control-sm" placeholder="Địa chỉ người nhận quà" />
+                            <span asp-validation-for="Checkout.DiaChiNhanQua" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label asp-for="Checkout.LoiNhanThiep" class="form-label small"></label>
+                        <textarea asp-for="Checkout.LoiNhanThiep" class="form-control form-control-sm" rows="2" maxlength="@DeliverySchedule.MaxGiftMessageLength" id="txtLoiNhanThiep" placeholder="Chúc mừng sinh nhật... (tối đa 200 ký tự)"></textarea>
+                        <div class="d-flex justify-content-between">
+                            <span asp-validation-for="Checkout.LoiNhanThiep" class="text-danger small"></span>
+                            <small class="text-muted"><span id="giftMsgCount">@((Model.Checkout.LoiNhanThiep ?? "").Length)</span>/@DeliverySchedule.MaxGiftMessageLength</small>
+                        </div>
+                    </div>
+                    <div class="form-check mb-1">
+                        <input asp-for="Checkout.GoiQua" class="form-check-input" id="chkGoiQua" />
+                        <label class="form-check-label" for="chkGoiQua">Gói quà cao cấp (+<strong>@Model.GiftWrapFee.ToString("N0") đ</strong>)</label>
+                    </div>
+                    <div class="form-check">
+                        <input asp-for="Checkout.AnGiaTrenPhieu" class="form-check-input" id="chkAnGia" />
+                        <label class="form-check-label" for="chkAnGia">Ẩn giá sản phẩm trên phiếu giao hàng</label>
+                    </div>
+                </div>
             </div>
 
             <h2>Phương thức thanh toán</h2>
@@ -118,23 +236,23 @@
             @if (Model.IsVip)
             {
                 var giamGiaVip = Math.Round(Model.Cart.TongTien * 0.05m);
-                var tongSauGiam = Model.Cart.TongTien - giamGiaVip;
                 <div class="summary-line text-success mb-2">
                     <span><i class="bi bi-star-fill text-warning me-1"></i>Ưu đãi VIP (-5%)</span>
                     <strong>-@giamGiaVip.ToString("N0") đ</strong>
                 </div>
-                <div class="summary-total">
-                    <span>Tổng thanh toán</span>
-                    <strong class="text-danger">@tongSauGiam.ToString("N0") đ</strong>
-                </div>
             }
-            else
-            {
-                <div class="summary-total">
-                    <span>Tổng thanh toán</span>
-                    <strong>@Model.Cart.TongTien.ToString("N0") đ</strong>
-                </div>
-            }
+            <div id="summaryGiftWrapRow" class="summary-line mb-2 @(Model.Checkout.LaQuaTang && Model.Checkout.GoiQua ? "" : "d-none")">
+                <span>Phí gói quà</span>
+                <strong>+@Model.GiftWrapFee.ToString("N0") đ</strong>
+            </div>
+            <div id="summaryShippingRow" class="summary-line mb-2 d-none">
+                <span>Phí vận chuyển <small id="summaryShippingEta" class="text-muted"></small></span>
+                <strong id="summaryShippingFee">0 đ</strong>
+            </div>
+            <div class="summary-total">
+                <span>Tổng thanh toán</span>
+                <strong id="checkoutTotalAmount" class="@(Model.IsVip ? "text-danger" : "")" data-base-total="@baseAfterVip.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" data-gift-fee="@Model.GiftWrapFee.ToString("0", System.Globalization.CultureInfo.InvariantCulture)">@((baseAfterVip + (Model.Checkout.LaQuaTang && Model.Checkout.GoiQua ? Model.GiftWrapFee : 0m)).ToString("N0")) đ</strong>
+            </div>
         </aside>
     </form>
 </section>
@@ -146,4 +264,103 @@
     <script src="~/lib/leaflet/leaflet.js" asp-append-version="true"></script>
 
     <script src="~/js/map.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var chkGift = document.getElementById("chkLaQuaTang");
+            var panel = document.getElementById("giftOptionsPanel");
+            var chkWrap = document.getElementById("chkGoiQua");
+            var chkHide = document.getElementById("chkAnGia");
+            var wrapRow = document.getElementById("summaryGiftWrapRow");
+            var totalEl = document.getElementById("checkoutTotalAmount");
+            var msgEl = document.getElementById("txtLoiNhanThiep");
+            var countEl = document.getElementById("giftMsgCount");
+
+            function recalc() {
+                if (!totalEl) return;
+                var baseTotal = Number(totalEl.dataset.baseTotal || "0");
+                var giftFee = Number(totalEl.dataset.giftFee || "0");
+                var shipFee = Number(totalEl.dataset.shipFee || "0");
+                var includeGift = !!(chkGift && chkGift.checked && chkWrap && chkWrap.checked);
+                if (wrapRow) wrapRow.classList.toggle("d-none", !includeGift);
+                var total = baseTotal + shipFee + (includeGift ? giftFee : 0);
+                totalEl.textContent = total.toLocaleString("vi-VN") + " đ";
+            }
+            window.recalcCheckoutTotal = recalc;
+
+            if (chkGift && panel) {
+                chkGift.addEventListener("change", function () {
+                    panel.classList.toggle("d-none", !chkGift.checked);
+                    chkGift.setAttribute("aria-expanded", chkGift.checked ? "true" : "false");
+                    if (chkGift.checked && chkHide && !chkHide.dataset.userTouched) {
+                        chkHide.checked = true;
+                    }
+                    recalc();
+                });
+            }
+            if (chkHide) chkHide.addEventListener("change", function () { chkHide.dataset.userTouched = "1"; });
+            if (chkWrap) chkWrap.addEventListener("change", recalc);
+            if (msgEl && countEl) {
+                msgEl.addEventListener("input", function () { countEl.textContent = String(msgEl.value.length); });
+            }
+
+            var shippingZones = @Html.Raw(zonesJson);
+            var ddlProvince = document.getElementById("ddlShippingProvince");
+            var ddlZone = document.getElementById("ddlShippingZone");
+            var shipHint = document.getElementById("shippingQuoteHint");
+            var shipRow = document.getElementById("summaryShippingRow");
+            var shipFeeEl = document.getElementById("summaryShippingFee");
+            var shipEtaEl = document.getElementById("summaryShippingEta");
+
+            function updateShippingDisplay() {
+                if (!ddlZone || !totalEl) return;
+                var selectedId = Number(ddlZone.value || "0");
+                var zone = shippingZones.find(function (z) { return z.id === selectedId; });
+                if (!zone) {
+                    totalEl.dataset.shipFee = "0";
+                    if (shipRow) shipRow.classList.add("d-none");
+                    recalc();
+                    return;
+                }
+                var baseTotal = Number(totalEl.dataset.baseTotal || "0");
+                var isFree = zone.threshold > 0 && baseTotal >= zone.threshold;
+                var appliedFee = isFree ? 0 : zone.fee;
+                totalEl.dataset.shipFee = String(appliedFee);
+                if (shipRow) shipRow.classList.remove("d-none");
+                if (shipFeeEl) shipFeeEl.textContent = isFree ? "Miễn phí" : ("+" + appliedFee.toLocaleString("vi-VN") + " đ");
+                if (shipEtaEl) shipEtaEl.textContent = "(" + zone.eta + ")";
+                if (shipHint) {
+                    shipHint.textContent = zone.label + " — Dự kiến giao: " + zone.eta + (isFree
+                        ? " (Đã đạt ngưỡng miễn phí vận chuyển!)"
+                        : (zone.threshold > 0 ? (" — Phí: " + zone.fee.toLocaleString("vi-VN") + " đ (Miễn phí từ " + zone.threshold.toLocaleString("vi-VN") + " đ)") : (" — Phí: " + zone.fee.toLocaleString("vi-VN") + " đ")));
+                }
+                recalc();
+            }
+
+            if (ddlProvince && ddlZone) {
+                ddlProvince.addEventListener("change", function () {
+                    var p = ddlProvince.value;
+                    var filtered = p ? shippingZones.filter(function (z) { return z.province === p; }) : shippingZones;
+                    ddlZone.innerHTML = "";
+                    if (filtered.length !== 1) {
+                        var emptyOpt = document.createElement("option");
+                        emptyOpt.value = "";
+                        emptyOpt.textContent = "-- Chọn khu vực giao hàng --";
+                        ddlZone.appendChild(emptyOpt);
+                    }
+                    filtered.forEach(function (z) {
+                        var opt = document.createElement("option");
+                        opt.value = String(z.id);
+                        opt.textContent = (z.district ? z.district : z.province) + " (" + z.fee.toLocaleString("vi-VN") + " đ)";
+                        ddlZone.appendChild(opt);
+                    });
+                    if (filtered.length === 1) ddlZone.value = String(filtered[0].id);
+                    updateShippingDisplay();
+                });
+                ddlZone.addEventListener("change", updateShippingDisplay);
+                updateShippingDisplay();
+            }
+
+            recalc();
+        })();
+    </script>
 }

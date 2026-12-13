@@ -33,7 +33,7 @@
                 <div class="hp-item">
                     <div class="product-card border p-3 rounded shadow-sm text-center position-relative h-100 d-flex flex-column bg-white">
                         <!-- nhãn sản phẩm (giảm giá, bán chạy, hàng mới, hết hàng, sắp hết) -->
-                        <partial name="_ProductTags" model="new DoAnLTW.ViewModels.ProductTagsModel(product.PhanTramGiam, product.SoLuongTonKho, product.Badge, true)" />
+                        <partial name="_ProductTags" model="new DoAnLTW.ViewModels.ProductTagsModel(product.PhanTramGiam, product.SoLuongTonKho, product.Badge, true, product.IsBestSeller, product.IsNew)" />
 
                         <!-- ảnh sản phẩm có link chi tiết -->
                         <a href="/Catalog/Detail?id=@product.MaTui" class="text-decoration-none text-dark d-block">

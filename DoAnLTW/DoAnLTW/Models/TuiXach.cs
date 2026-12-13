@@ -32,6 +32,8 @@ namespace DoAnLTW.Models
 
         public string? moTa { get; set; }
 
+        public DateTime NgayTao { get; set; } = DateTime.UtcNow;
+
         // mã phiên bản dòng do SQL Server tự tăng mỗi lần dòng đổi: form Admin mang theo giá trị này để
         // lần lưu bị từ chối nếu giữa chừng có đơn đặt/hủy làm tồn kho đổi (chống ghi đè mất cập nhật).
         [Timestamp]
@@ -44,6 +46,8 @@ namespace DoAnLTW.Models
         public KhuyenMai? KhuyenMai { get; set; }
 
         public ICollection<HinhAnhTui> HinhAnhTuis { get; set; } = new List<HinhAnhTui>();
+        public ICollection<DipTang> DipTangs { get; set; } = new List<DipTang>();
+        public ThongSoTui? ThongSo { get; set; }
         public ICollection<ChiTietGioHang> ChiTietGioHangs { get; set; } = new List<ChiTietGioHang>();
         public ICollection<ChiTietDonHang> ChiTietDonHangs { get; set; } = new List<ChiTietDonHang>();
     }

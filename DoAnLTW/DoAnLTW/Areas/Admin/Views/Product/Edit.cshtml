@@ -73,14 +73,23 @@
             </div>
 
             <fieldset class="mb-24">
+                <legend class="body-title mb-10">Dịp tặng phù hợp</legend>
+                @foreach (var item in Model.DipTangOptions)
+                {
+                    <label class="d-inline-flex align-items-center gap-2 me-3 mb-2">
+                        <input type="checkbox" name="DipTangIds" value="@item.Value" checked="@Model.DipTangIds.Contains(int.Parse(item.Value))" /> @item.Text
+                    </label>
+                }
+            </fieldset>
+            <partial name="_Specs" model="Model" />
+
+            <fieldset class="mb-24">
                 <div class="body-title mb-10">Nhãn nổi bật (Badge)</div>
                 <div class="select">
                     <select asp-for="Badge" class="w-100 p-3 border rounded-3 bg-white">
                         <option value="">-- Không có nhãn --</option>
-                        <option value="Best Seller">Best Seller (Bán chạy)</option>
-                        <option value="Sale Off">Sale Off (Giảm giá)</option>
-                        <option value="New Arrival">New Arrival (Hàng mới)</option>
-                        <option value="Hot">Hot (Nổi bật)</option>
+                        <option value="VIP">VIP</option>
+                        <option value="Cao cấp">Cao cấp</option>
                     </select>
                 </div>
                 <span asp-validation-for="Badge" class="text-danger small mt-1 d-block"></span>

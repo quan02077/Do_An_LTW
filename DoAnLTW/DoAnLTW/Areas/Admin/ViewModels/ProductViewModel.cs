@@ -55,6 +55,14 @@ public class ProductViewModel
 // 3. Dùng chung cho Form Thêm mới và Chỉnh sửa sản phẩm
 public class ProductFormViewModel
 {
+    [StringLength(100)] public string? ChatLieu { get; set; }
+    [StringLength(80)] public string? MauSac { get; set; }
+    [Range(0.1, 9999)] public decimal? RongCm { get; set; }
+    [Range(0.1, 9999)] public decimal? CaoCm { get; set; }
+    [Range(0.1, 9999)] public decimal? SauCm { get; set; }
+    [Range(1, 100000)] public int? TrongLuongGram { get; set; }
+    public List<int> DipTangIds { get; set; } = new();
+    public List<SelectListItem> DipTangOptions { get; set; } = new();
     public int MaTui { get; set; }
 
     [Display(Name = "Mã túi")]

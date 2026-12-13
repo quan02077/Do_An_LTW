@@ -94,6 +94,10 @@
                                         <a asp-action="Detail" asp-route-id="@item.MaDH" class="body-title-2 fw-bold text-primary">
                                             @item.MaHienThi
                                         </a>
+                                        @if (item.LaQuaTang)
+                                        {
+                                            <div><span class="badge bg-dark mt-1">Quà tặng</span></div>
+                                        }
                                     </td>
                                     <td>
                                         <div class="fw-bold text-dark">@item.TenKH</div>

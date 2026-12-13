@@ -22,6 +22,34 @@ namespace DoAnLTW.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("DoAnLTW.Models.AnhThamKhaoThietKe", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("LoaiTep")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TenLuu")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("YeuCauThietKeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("YeuCauThietKeId");
+
+                    b.ToTable("AnhThamKhaoThietKes");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.ApiCacheEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -115,6 +143,42 @@ namespace DoAnLTW.Migrations
                         .HasFilter("[Khoa] IS NOT NULL");
 
                     b.ToTable("BannerAnhCache");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.CauHinhCuaHang", b =>
+                {
+                    b.Property<string>("Khoa")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("CapNhatBoi")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CapNhatLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("GiaTri")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("KieuDuLieu")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MoTa")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Khoa");
+
+                    b.HasIndex("CapNhatBoi");
+
+                    b.ToTable("CauHinhCuaHang", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CauHinhCuaHang_KieuDuLieu", "[KieuDuLieu] IN (N'string', N'decimal', N'int', N'bool')");
+                        });
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.ChiTietDonHang", b =>
@@ -228,6 +292,32 @@ namespace DoAnLTW.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.DipTang", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("Ten")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("DipTangs");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.DonHang", b =>
                 {
                     b.Property<int>("maDH")
@@ -235,6 +325,15 @@ namespace DoAnLTW.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("maDH"));
+
+                    b.Property<bool>("anGiaTrenPhieu")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("canHoanTien")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("canXuLyThanhToan")
+                        .HasColumnType("bit");
 
                     b.Property<string>("diaChiNhan")
                         .IsRequired()
@@ -245,8 +344,26 @@ namespace DoAnLTW.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<bool>("goiQua")
+                        .HasColumnType("bit");
+
                     b.Property<Guid?>("khoaDatHang")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("khuVucGiao")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("khungGioGiao")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("laQuaTang")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("loiNhanThiep")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("maGiamGia")
                         .HasMaxLength(30)
@@ -258,8 +375,17 @@ namespace DoAnLTW.Migrations
                     b.Property<DateTime>("ngayDat")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("ngayHenGiao")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("ngayThanhToan")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal>("phiGoiQua")
+                        .HasColumnType("decimal(15,2)");
+
+                    b.Property<decimal>("phiVanChuyen")
+                        .HasColumnType("decimal(15,2)");
 
                     b.Property<string>("phuongThucThanhToan")
                         .IsRequired()
@@ -278,6 +404,10 @@ namespace DoAnLTW.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("thoiGianGiaoDuKien")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.Property<decimal>("tongTien")
                         .HasColumnType("decimal(15,2)");
@@ -304,6 +434,12 @@ namespace DoAnLTW.Migrations
 
                     b.ToTable("DonHangs", t =>
                         {
+                            t.HasCheckConstraint("CK_DonHang_khungGioGiao", "[khungGioGiao] IS NULL OR [khungGioGiao] IN (N'08-12', N'13-17', N'18-21')");
+
+                            t.HasCheckConstraint("CK_DonHang_phiGoiQua", "[phiGoiQua] >= 0");
+
+                            t.HasCheckConstraint("CK_DonHang_phiVanChuyen", "[phiVanChuyen] >= 0");
+
                             t.HasCheckConstraint("CK_DonHang_phuongThucThanhToan", "[phuongThucThanhToan] IN (N'COD', N'ChuyenKhoan')");
 
                             t.HasCheckConstraint("CK_DonHang_tongTien", "[tongTien] >= 0");
@@ -311,6 +447,92 @@ namespace DoAnLTW.Migrations
                             t.HasCheckConstraint("CK_DonHang_trangThai", "[trangThai] IN (N'Chờ duyệt', N'Đang giao', N'Hoàn tất', N'Đã hủy')");
 
                             t.HasCheckConstraint("CK_DonHang_trangThaiThanhToan", "[trangThaiThanhToan] IN (N'ChuaThanhToan', N'ChoXacNhan', N'DaThanhToan')");
+                        });
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.DongPhieuNhapKho", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("MaTui")
+                        .HasColumnType("int");
+
+                    b.Property<long>("PhieuNhapKhoId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SoLuong")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaTui");
+
+                    b.HasIndex("PhieuNhapKhoId", "MaTui")
+                        .IsUnique();
+
+                    b.ToTable("DongPhieuNhapKhos");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.GiaoDichNganHang", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("DaXuLyThuCong")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("GhiChuXuLy")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int?>("MaDH")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MaGiaoDich")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("NhanLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NoiDung")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<decimal>("SoTien")
+                        .HasColumnType("decimal(15,2)");
+
+                    b.Property<DateTime>("ThoiGianGiaoDich")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TrangThaiXuLy")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaDH");
+
+                    b.HasIndex("MaGiaoDich")
+                        .IsUnique();
+
+                    b.HasIndex("TrangThaiXuLy", "DaXuLyThuCong");
+
+                    b.ToTable("GiaoDichNganHang", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_GiaoDichNganHang_SoTien", "[SoTien] > 0");
+
+                            t.HasCheckConstraint("CK_GiaoDichNganHang_TrangThaiXuLy", "[TrangThaiXuLy] IN (N'DaKhop', N'CanHoanTien', N'CanXuLyTay', N'KhongKhopDon')");
                         });
                 });
 
@@ -449,6 +671,52 @@ namespace DoAnLTW.Migrations
                     b.ToTable("KhuyenMais");
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.LichSuTonKho", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Loai")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("MaDH")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaTui")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("NguoiThucHienId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SoLuongThayDoi")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("TaoLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ThamChieu")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("TonSau")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaDH");
+
+                    b.HasIndex("NguoiThucHienId");
+
+                    b.HasIndex("MaTui", "TaoLuc");
+
+                    b.ToTable("LichSuTonKhos");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.LoaiTui", b =>
                 {
                     b.Property<int>("maLoai")
@@ -507,6 +775,49 @@ namespace DoAnLTW.Migrations
                     b.ToTable("NgayLeCache", (string)null);
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.NhatKyCauHinh", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("GiaTriCu")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("GiaTriMoi")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Khoa")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("NguoiSuaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NguoiSuaTen")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("SuaLuc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NguoiSuaId");
+
+                    b.HasIndex("SuaLuc");
+
+                    b.HasIndex("Khoa", "SuaLuc");
+
+                    b.ToTable("NhatKyCauHinh", (string)null);
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.PasswordResetToken", b =>
                 {
                     b.Property<int>("Id")
@@ -544,6 +855,98 @@ namespace DoAnLTW.Migrations
                     b.ToTable("PasswordResetTokens", (string)null);
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.PhiVanChuyenKhuVuc", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("HoatDong")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MaKhuVuc")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<decimal?>("NguongMienPhi")
+                        .HasColumnType("decimal(15,2)");
+
+                    b.Property<decimal>("PhiShip")
+                        .HasColumnType("decimal(15,2)");
+
+                    b.Property<string>("QuanHuyen")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("TenKhuVuc")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("ThoiGianGiaoDuKien")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("ThuTu")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TinhThanh")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaKhuVuc")
+                        .IsUnique();
+
+                    b.HasIndex("TinhThanh", "QuanHuyen");
+
+                    b.ToTable("PhiVanChuyenKhuVuc", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PhiVanChuyenKhuVuc_NguongMienPhi", "[NguongMienPhi] IS NULL OR [NguongMienPhi] >= 0");
+
+                            t.HasCheckConstraint("CK_PhiVanChuyenKhuVuc_PhiShip", "[PhiShip] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.PhieuNhapKho", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("GhiChu")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("MaYeuCau")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("NguoiThucHienId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("TaoLuc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaYeuCau")
+                        .IsUnique();
+
+                    b.HasIndex("NguoiThucHienId");
+
+                    b.ToTable("PhieuNhapKhos");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.TaiKhoan", b =>
                 {
                     b.Property<int>("maTK")
@@ -578,6 +981,45 @@ namespace DoAnLTW.Migrations
                         .IsUnique();
 
                     b.ToTable("TaiKhoans");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.ThongSoTui", b =>
+                {
+                    b.Property<int>("MaTui")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("CaoCm")
+                        .HasColumnType("decimal(8,1)");
+
+                    b.Property<string>("ChatLieu")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MauSac")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<decimal?>("RongCm")
+                        .HasColumnType("decimal(8,1)");
+
+                    b.Property<decimal?>("SauCm")
+                        .HasColumnType("decimal(8,1)");
+
+                    b.Property<int?>("TrongLuongGram")
+                        .HasColumnType("int");
+
+                    b.HasKey("MaTui");
+
+                    b.ToTable("ThongSoTuis", t =>
+                        {
+                            t.HasCheckConstraint("CK_ThongSoTui_Cao", "[CaoCm] IS NULL OR [CaoCm] > 0");
+
+                            t.HasCheckConstraint("CK_ThongSoTui_Rong", "[RongCm] IS NULL OR [RongCm] > 0");
+
+                            t.HasCheckConstraint("CK_ThongSoTui_Sau", "[SauCm] IS NULL OR [SauCm] > 0");
+
+                            t.HasCheckConstraint("CK_ThongSoTui_TrongLuong", "[TrongLuongGram] IS NULL OR [TrongLuongGram] > 0");
+                        });
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.ThuongHieu", b =>
@@ -649,6 +1091,9 @@ namespace DoAnLTW.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("maTui"));
 
+                    b.Property<DateTime>("NgayTao")
+                        .HasColumnType("datetime2");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -697,6 +1142,67 @@ namespace DoAnLTW.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.YeuCauThietKe", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CapNhatLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ChatLieu")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("GhiChu")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal?>("GiaBao")
+                        .HasColumnType("decimal(15,2)");
+
+                    b.Property<string>("LoaiTui")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("MaKH")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MauSac")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<decimal>("NganSach")
+                        .HasColumnType("decimal(15,2)");
+
+                    b.Property<string>("PhanHoi")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("TaoLuc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaKH", "TaoLuc");
+
+                    b.ToTable("YeuCauThietKes", t =>
+                        {
+                            t.HasCheckConstraint("CK_YeuCauThietKe_NganSach", "[NganSach] > 0");
+                        });
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.YeuThich", b =>
                 {
                     b.Property<int>("maKH")
@@ -713,6 +1219,42 @@ namespace DoAnLTW.Migrations
                     b.HasIndex("maTui");
 
                     b.ToTable("YeuThichs");
+                });
+
+            modelBuilder.Entity("TuiXachDipTang", b =>
+                {
+                    b.Property<int>("DipTangId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaTui")
+                        .HasColumnType("int");
+
+                    b.HasKey("DipTangId", "MaTui");
+
+                    b.HasIndex("MaTui");
+
+                    b.ToTable("TuiXachDipTang");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.AnhThamKhaoThietKe", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.YeuCauThietKe", "YeuCauThietKe")
+                        .WithMany("AnhThamKhao")
+                        .HasForeignKey("YeuCauThietKeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("YeuCauThietKe");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.CauHinhCuaHang", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.TaiKhoan", "NguoiCapNhat")
+                        .WithMany()
+                        .HasForeignKey("CapNhatBoi")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("NguoiCapNhat");
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.ChiTietDonHang", b =>
@@ -794,6 +1336,35 @@ namespace DoAnLTW.Migrations
                     b.Navigation("KhachHang");
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.DongPhieuNhapKho", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.TuiXach", "TuiXach")
+                        .WithMany()
+                        .HasForeignKey("MaTui")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DoAnLTW.Models.PhieuNhapKho", "PhieuNhapKho")
+                        .WithMany("DongPhieu")
+                        .HasForeignKey("PhieuNhapKhoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PhieuNhapKho");
+
+                    b.Navigation("TuiXach");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.GiaoDichNganHang", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.DonHang", "DonHang")
+                        .WithMany()
+                        .HasForeignKey("MaDH")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("DonHang");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.GioHang", b =>
                 {
                     b.HasOne("DoAnLTW.Models.KhachHang", "KhachHang")
@@ -827,6 +1398,41 @@ namespace DoAnLTW.Migrations
                     b.Navigation("TaiKhoan");
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.LichSuTonKho", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.DonHang", "DonHang")
+                        .WithMany()
+                        .HasForeignKey("MaDH")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DoAnLTW.Models.TuiXach", "TuiXach")
+                        .WithMany()
+                        .HasForeignKey("MaTui")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DoAnLTW.Models.TaiKhoan", "NguoiThucHien")
+                        .WithMany()
+                        .HasForeignKey("NguoiThucHienId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("DonHang");
+
+                    b.Navigation("NguoiThucHien");
+
+                    b.Navigation("TuiXach");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.NhatKyCauHinh", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.TaiKhoan", "NguoiSua")
+                        .WithMany()
+                        .HasForeignKey("NguoiSuaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("NguoiSua");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.PasswordResetToken", b =>
                 {
                     b.HasOne("DoAnLTW.Models.TaiKhoan", "TaiKhoan")
@@ -836,6 +1442,27 @@ namespace DoAnLTW.Migrations
                         .IsRequired();
 
                     b.Navigation("TaiKhoan");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.PhieuNhapKho", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.TaiKhoan", "NguoiThucHien")
+                        .WithMany()
+                        .HasForeignKey("NguoiThucHienId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("NguoiThucHien");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.ThongSoTui", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.TuiXach", "TuiXach")
+                        .WithOne("ThongSo")
+                        .HasForeignKey("DoAnLTW.Models.ThongSoTui", "MaTui")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TuiXach");
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.TinNhan", b =>
@@ -879,6 +1506,17 @@ namespace DoAnLTW.Migrations
                     b.Navigation("ThuongHieu");
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.YeuCauThietKe", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.KhachHang", "KhachHang")
+                        .WithMany()
+                        .HasForeignKey("MaKH")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("KhachHang");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.YeuThich", b =>
                 {
                     b.HasOne("DoAnLTW.Models.KhachHang", "KhachHang")
@@ -896,6 +1534,21 @@ namespace DoAnLTW.Migrations
                     b.Navigation("KhachHang");
 
                     b.Navigation("TuiXach");
+                });
+
+            modelBuilder.Entity("TuiXachDipTang", b =>
+                {
+                    b.HasOne("DoAnLTW.Models.DipTang", null)
+                        .WithMany()
+                        .HasForeignKey("DipTangId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DoAnLTW.Models.TuiXach", null)
+                        .WithMany()
+                        .HasForeignKey("MaTui")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.CuocTroChuyen", b =>
@@ -930,6 +1583,11 @@ namespace DoAnLTW.Migrations
                     b.Navigation("TuiXachs");
                 });
 
+            modelBuilder.Entity("DoAnLTW.Models.PhieuNhapKho", b =>
+                {
+                    b.Navigation("DongPhieu");
+                });
+
             modelBuilder.Entity("DoAnLTW.Models.TaiKhoan", b =>
                 {
                     b.Navigation("KhachHang");
@@ -947,6 +1605,13 @@ namespace DoAnLTW.Migrations
                     b.Navigation("ChiTietGioHangs");
 
                     b.Navigation("HinhAnhTuis");
+
+                    b.Navigation("ThongSo");
+                });
+
+            modelBuilder.Entity("DoAnLTW.Models.YeuCauThietKe", b =>
+                {
+                    b.Navigation("AnhThamKhao");
                 });
 #pragma warning restore 612, 618
         }

@@ -1,0 +1,12 @@
+@model DoAnLTW.ViewModels.ProductFormViewModel
+<fieldset class="mb-24">
+    <legend class="body-title mb-10">Thông số sản phẩm</legend>
+    <div class="row g-3">
+        <div class="col-12 col-sm-6"><label asp-for="ChatLieu" class="form-label">Chất liệu</label><input asp-for="ChatLieu" class="form-control" /><span asp-validation-for="ChatLieu" class="text-danger"></span></div>
+        <div class="col-12 col-sm-6"><label asp-for="MauSac" class="form-label">Màu sắc</label><input asp-for="MauSac" class="form-control" /><span asp-validation-for="MauSac" class="text-danger"></span></div>
+        <div class="col-6 col-sm-3"><label asp-for="RongCm" class="form-label">Rộng (cm)</label><input asp-for="RongCm" type="number" step="0.1" class="form-control" /><span asp-validation-for="RongCm" class="text-danger"></span></div>
+        <div class="col-6 col-sm-3"><label asp-for="CaoCm" class="form-label">Cao (cm)</label><input asp-for="CaoCm" type="number" step="0.1" class="form-control" /><span asp-validation-for="CaoCm" class="text-danger"></span></div>
+        <div class="col-6 col-sm-3"><label asp-for="SauCm" class="form-label">Sâu (cm)</label><input asp-for="SauCm" type="number" step="0.1" class="form-control" /><span asp-validation-for="SauCm" class="text-danger"></span></div>
+        <div class="col-6 col-sm-3"><label asp-for="TrongLuongGram" class="form-label">Trọng lượng (g)</label><input asp-for="TrongLuongGram" type="number" class="form-control" /><span asp-validation-for="TrongLuongGram" class="text-danger"></span></div>
+    </div>
+</fieldset>

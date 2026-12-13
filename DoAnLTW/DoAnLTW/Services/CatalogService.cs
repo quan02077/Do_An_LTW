@@ -14,9 +14,11 @@ public interface ICatalogService
         string? priceRange,
         string? sort,
         CancellationToken ct = default,
-        int page = 1);
+        int page = 1,
+        string? occasion = null);
 
     Task<ProductDetailViewModel?> GetDetailAsync(int id, CancellationToken ct = default);
+    Task<List<ProductCardItemViewModel>> GetCardsAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
 }
 
 public interface IFlashSaleService
@@ -24,7 +26,8 @@ public interface IFlashSaleService
     Task<FlashSaleIndexViewModel> GetFlashSaleAsync(int? kmId, CancellationToken ct = default);
 }
 
-public class CatalogService(DbContext_TuiXach db, IProductPricingService pricingService, TimeProvider? timeProvider = null) : ICatalogService, IFlashSaleService
+public class CatalogService(DbContext_TuiXach db, IProductPricingService pricingService, TimeProvider? timeProvider = null,
+    IProductBadgeService? badgeService = null) : ICatalogService, IFlashSaleService
 {
     private DateTime VietnamNow => VietnamTime.GetNow(timeProvider);
     private static string ResolveImageUrl(string? path)
@@ -36,7 +39,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         return "/HinhAnh/" + path;
     }
 
-    private ProductCardItemViewModel BuildProductCard(TuiXach product, DateTime now)
+    private ProductCardItemViewModel BuildProductCard(TuiXach product, DateTime now, IReadOnlySet<int> bestSellers)
     {
         var price = pricingService.GetPrice(product, now);
         double phanTram = 0;
@@ -60,7 +63,9 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             phanTram,
             mainImg,
             product.soLuong,
-            product.badge
+            product.badge,
+            bestSellers.Contains(product.maTui),
+            product.NgayTao >= DateTime.UtcNow.AddDays(-14)
         );
     }
 
@@ -72,7 +77,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         string? priceRange,
         string? sort,
         CancellationToken ct = default,
-        int page = 1)
+        int page = 1,
+        string? occasion = null)
     {
         q = SearchText.Clean(q);   // từ khóa quá dài (vài nghìn ký tự) từng làm trang trả lỗi 500
         var now = VietnamNow;
@@ -88,6 +94,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Select(c => c.tenLoai)
             .Distinct()
             .ToListAsync(ct);
+        var occasions = await db.DipTangs.AsNoTracking().OrderBy(x => x.Id).ToListAsync(ct);
 
         var query = db.TuiXachs
             .AsNoTracking()
@@ -108,6 +115,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         {
             query = query.Where(t => t.LoaiTui != null && t.LoaiTui.tenLoai == category);
         }
+        if (!string.IsNullOrWhiteSpace(occasion))
+            query = query.Where(t => t.DipTangs.Any(d => d.Slug == occasion));
 
         // tim kiem
         if (!string.IsNullOrWhiteSpace(q))
@@ -118,7 +127,23 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         }
 
         // loc theo gia
-        if (priceRange == "under700k")
+        if (priceRange == "under500k")
+        {
+            query = query.Where(t => t.donGia < 500000);
+        }
+        else if (priceRange == "500k-1m")
+        {
+            query = query.Where(t => t.donGia >= 500000 && t.donGia < 1000000);
+        }
+        else if (priceRange == "1m-2m")
+        {
+            query = query.Where(t => t.donGia >= 1000000 && t.donGia <= 2000000);
+        }
+        else if (priceRange == "over2m")
+        {
+            query = query.Where(t => t.donGia > 2000000);
+        }
+        else if (priceRange == "under700k")
         {
             query = query.Where(t => t.donGia < 700000);
         }
@@ -145,7 +170,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         page = Math.Clamp(page, 1, totalPages);
         var list = await query.Skip((page - 1) * 12).Take(12).ToListAsync(ct);
 
-        var productCards = list.Select(productItem => BuildProductCard(productItem, now)).ToList();
+        var bestSellers = badgeService is null ? new HashSet<int>() : await badgeService.GetBestSellerIdsAsync(ct);
+        var productCards = list.Select(productItem => BuildProductCard(productItem, now, bestSellers)).ToList();
 
         return new CatalogIndexViewModel
         {
@@ -154,12 +180,25 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             Page = page,
             Brands = brands,
             Categories = categories,
+            Occasions = occasions,
+            SelectedOccasion = occasion,
             SelectedBrand = brand,
             SelectedCategory = category,
             SearchQuery = q,
             SelectedPriceRange = priceRange,
             SelectedSort = sort
         };
+    }
+
+    // 2. Lay chi tiet 1 san pham kem san pham lien quan
+    public async Task<List<ProductCardItemViewModel>> GetCardsAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+    {
+        var products = await db.TuiXachs.AsNoTracking().Include(x => x.ThuongHieu).Include(x => x.LoaiTui)
+            .Include(x => x.KhuyenMai).Include(x => x.HinhAnhTuis)
+            .Where(x => ids.Contains(x.maTui)).ToListAsync(ct);
+        var bestSellers = badgeService is null ? new HashSet<int>() : await badgeService.GetBestSellerIdsAsync(ct);
+        return ids.Select(id => products.FirstOrDefault(x => x.maTui == id))
+            .Where(x => x is not null).Select(x => BuildProductCard(x!, VietnamNow, bestSellers)).ToList();
     }
 
     // 2. Lay chi tiet 1 san pham kem san pham lien quan
@@ -173,6 +212,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Include(t => t.LoaiTui)
             .Include(t => t.KhuyenMai)
             .Include(t => t.HinhAnhTuis)
+            .Include(t => t.DipTangs)
+            .Include(t => t.ThongSo)
             .FirstOrDefaultAsync(t => t.maTui == id, ct);
 
         if (product == null) return null;
@@ -195,20 +236,24 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             images.Add("/HinhAnh/tui1_1.png");
         }
 
+        var occasionIds = product.DipTangs.Select(x => x.Id).ToArray();
         var relatedList = await db.TuiXachs
             .AsNoTracking()
             .Include(t => t.ThuongHieu)
             .Include(t => t.LoaiTui)
             .Include(t => t.KhuyenMai)
             .Include(t => t.HinhAnhTuis)
-            .Where(t => t.maLoai == product.maLoai && t.maTui != product.maTui)
+            .Where(t => t.maTui != product.maTui && (t.maLoai == product.maLoai || t.DipTangs.Any(d => occasionIds.Contains(d.Id))))
             .Take(4)
             .ToListAsync(ct);
 
-        var relatedCards = relatedList.Select(productItem => BuildProductCard(productItem, now)).ToList();
+        var bestSellers = badgeService is null ? new HashSet<int>() : await badgeService.GetBestSellerIdsAsync(ct);
+        var relatedCards = relatedList.Select(productItem => BuildProductCard(productItem, now, bestSellers)).ToList();
 
         return new ProductDetailViewModel
         {
+            IsBestSeller = bestSellers.Contains(product.maTui),
+            IsNew = product.NgayTao >= DateTime.UtcNow.AddDays(-14),
             Product = product,
             DonGiaGoc = price.DonGiaGoc,
             DonGiaHienTai = price.DonGiaApDung,
@@ -247,7 +292,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
 
         var products = await query.ToListAsync(ct);
 
-        var productCards = products.Select(productItem => BuildProductCard(productItem, now)).ToList();
+        var bestSellers = badgeService is null ? new HashSet<int>() : await badgeService.GetBestSellerIdsAsync(ct);
+        var productCards = products.Select(productItem => BuildProductCard(productItem, now, bestSellers)).ToList();
 
         return new FlashSaleIndexViewModel
         {

@@ -1,5 +1,13 @@
 # API và kênh thời gian thực
 
+Catalog MVC hỗ trợ `GET /Catalog?occasion={slug}`; `slug` phải khớp `DipTang.Slug`, giá trị không tồn tại trả danh sách rỗng. `GET /Catalog/Detail/{id}` hiện các dịp gắn với sản phẩm. Đây là endpoint HTML công khai, không thuộc Swagger API.
+
+`GET /Catalog?priceRange=under500k|500k-1m|1m-2m|over2m` lọc theo đơn giá niêm yết, có thể kết hợp `category`, `brand`, `occasion`; các giá trị cũ vẫn được hỗ trợ cho liên kết đã lưu.
+
+`GET /Catalog/Compare?add={id}` thêm sản phẩm hợp lệ vào cookie so sánh tối đa 3 ID; `?remove={id}` bỏ ID. `GET /Catalog/Detail/{id}` cập nhật cookie sản phẩm đã xem gần đây, tối đa 8 ID. Cookie chỉ chứa ID, không chứa dữ liệu cá nhân.
+
+Yêu cầu thiết kế MVC: `GET/POST /CustomDesign/Create` (khách đăng nhập, POST anti-forgery và 3 lượt/giờ), `GET /CustomDesign` và `/Detail/{id}` chỉ dữ liệu của mình, `POST /CustomDesign/Decide` chỉ khi Đã báo giá. BackOffice dùng `/Admin/CustomDesign` để xem, báo giá và hoàn tất. Ảnh tham khảo chỉ qua endpoint `Image/{id}` có kiểm quyền; không phục vụ trực tiếp như tệp tĩnh.
+
 Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trường Development; tài liệu JSON tại `/swagger/v1/swagger.json`. Có thể bật riêng bằng cấu hình `Swagger:Enabled=true` (ví dụ biến môi trường `Swagger__Enabled=true`); production mặc định tắt. Swagger chỉ liệt kê endpoint `/api/`. Ảnh chụp Swagger UI (chụp từ ứng dụng đang chạy):
 
 ![Swagger UI](img/swagger-ui.png)
@@ -41,3 +49,6 @@ Các API quản trị dạng MVC trong `Areas/Admin/Controllers/` và các actio
 - `GET /Admin/Review?page=`, `POST /Admin/Review/Delete` (`id`, anti-forgery): Admin/Staff xem (20 dòng/trang) và xóa đánh giá.
 - `GET /Admin/Home?days=` (thống kê) và `GET /Admin/Home/RevenueCsv?from=&to=` (tải `doanh-thu.csv`, khoảng tối đa 366 ngày, sai khoảng: 400): Admin/Staff.
 - `GET /Orders/PaymentQr/{maDH}`: khách đăng nhập (`[Authorize]`, `[KhachHangOnly]`), chỉ chủ đơn chuyển khoản đang `Chờ duyệt` và `Chưa thanh toán` mới nhận được ảnh PNG mã VietQR chuẩn EMVCo NAPAS 247 do server tự sinh và lưu `ApiCache`, kèm `Cache-Control: private, max-age=300`. Đơn của khách khác (IDOR), đơn COD hoặc đơn đã hủy/đã xác nhận đều trả `404`.
+# G1 — Quản lý kho
+
+Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId`, `type`, `from`, `to`, `page`), `GET /Admin/Inventory/Export` (CSV tối đa 10.000 dòng), `GET /Admin/Inventory/Receive`, `POST /Admin/Inventory/Receive` (CSRF, `RequestKey` chống lặp, `Lines[i].ProductId` và `Lines[i].Quantity`).

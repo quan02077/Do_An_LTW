@@ -37,7 +37,7 @@
         <!-- hình ảnh sản phẩm và thumbnail gallery -->
         <div class="col-lg-6 text-center">
             <div class="main-img-container bg-light rounded-4 p-4 shadow-sm position-relative d-flex align-items-center justify-content-center" style="min-height: 460px;">
-                <partial name="_ProductTags" model="new DoAnLTW.ViewModels.ProductTagsModel(Model.PhanTramGiam, Model.Product.soLuong, Model.Product.badge, true)" />
+                <partial name="_ProductTags" model="new DoAnLTW.ViewModels.ProductTagsModel(Model.PhanTramGiam, Model.Product.soLuong, Model.Product.badge, true, Model.IsBestSeller, Model.IsNew)" />
                 <img src="@ResolveImage(Model.HinhAnhs.FirstOrDefault())" id="mainProductImg" class="img-fluid" style="max-height: 400px; object-fit: contain; transition: transform 0.3s ease;" alt="@Model.Product.tenTui">
             </div>
 
@@ -64,6 +64,15 @@
                 </div>
 
                 <h1 class="fw-bold oswald-font mb-3" style="font-size: 2.2rem;">@Model.Product.tenTui</h1>
+                @if (Model.Product.DipTangs.Count > 0)
+                {
+                    <div class="d-flex flex-wrap gap-2 mb-3" aria-label="Dịp tặng phù hợp">
+                        @foreach (var occasion in Model.Product.DipTangs)
+                        {
+                            <a class="badge bg-light text-dark border text-decoration-none" asp-controller="Catalog" asp-action="Index" asp-route-occasion="@occasion.Slug">@occasion.Ten</a>
+                        }
+                    </div>
+                }
 
                 <!-- giá và khuyến mãi -->
                 <div class="p-3 bg-light rounded-3 my-3 border">
@@ -131,10 +140,16 @@
                         <button type="submit" class="btn btn-outline-danger btn-favorite rounded-pill" id="favoriteButton" aria-pressed="@(favorite ? "true" : "false")">@(favorite ? "♥ Đã yêu thích" : "♡ Yêu thích")</button>
                     </form>
                 } else { <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path" class="btn btn-outline-danger btn-favorite rounded-pill mt-3">♡ Yêu thích</a> }
+                <a asp-controller="Catalog" asp-action="Compare" asp-route-add="@Model.Product.maTui" class="btn btn-outline-dark rounded-pill mt-3 ms-2">Thêm vào so sánh</a>
 
                 <!-- bảng thông số chi tiết -->
                 <div class="mt-4 pt-3 border-top">
-                    <div class="fw-bold text-uppercase text-secondary mb-3 small">Thông số sản phẩm</div>
+                    <ul class="nav nav-tabs mb-3" role="tablist">
+                        <li class="nav-item" role="presentation"><button class="nav-link active" id="specs-tab" data-bs-toggle="tab" data-bs-target="#specs-panel" type="button" role="tab" aria-controls="specs-panel" aria-selected="true">Thông số</button></li>
+                        <li class="nav-item" role="presentation"><button class="nav-link" id="description-tab" data-bs-toggle="tab" data-bs-target="#description-panel" type="button" role="tab" aria-controls="description-panel" aria-selected="false">Mô tả</button></li>
+                    </ul>
+                    <div class="tab-content">
+                    <div class="tab-pane fade show active" id="specs-panel" role="tabpanel" aria-labelledby="specs-tab">
                     <table class="table table-sm table-borderless small mb-0">
                         <tbody>
                             <tr>
@@ -157,8 +172,20 @@
                                 <td class="text-muted">Tồn kho hiện tại:</td>
                                 <td class="fw-bold">@Model.Product.soLuong cái</td>
                             </tr>
+                            @if (Model.Product.ThongSo is { } specs)
+                            {
+                                <tr><td class="text-muted">Chất liệu:</td><td>@(specs.ChatLieu ?? "Đang cập nhật")</td></tr>
+                                <tr><td class="text-muted">Màu sắc:</td><td>@(specs.MauSac ?? "Đang cập nhật")</td></tr>
+                                <tr><td class="text-muted">Kích thước:</td><td>@specs.RongCm × @specs.CaoCm × @specs.SauCm cm</td></tr>
+                                <tr><td class="text-muted">Trọng lượng:</td><td>@specs.TrongLuongGram g</td></tr>
+                            }
                         </tbody>
                     </table>
+                    </div>
+                    <div class="tab-pane fade" id="description-panel" role="tabpanel" aria-labelledby="description-tab">
+                        <p>@(string.IsNullOrWhiteSpace(Model.Product.moTa) ? "Mô tả sản phẩm đang được cập nhật..." : Model.Product.moTa)</p>
+                    </div>
+                    </div>
                 </div>
 
             </div>
@@ -186,16 +213,6 @@
         @{ var reviewPagerUrl = (Url.Action("Detail", "Catalog", new { id = Model.Product.maTui, reviewPage = "__PAGE__" }) ?? $"/Catalog/Detail/{Model.Product.maTui}?reviewPage=__PAGE__") + "#reviews"; }
         <partial name="_Pager" model="new DoAnLTW.ViewModels.PagerViewModel(reviewPage.Page, reviewPage.TotalPages, reviewPagerUrl)" />
     </div></section>
-
-    <!-- mô tả chi tiết sản phẩm -->
-    <div class="row mt-5 mx-0">
-        <div class="col-12 p-4 bg-light rounded-4 border">
-            <h2 class="h4 fw-bold oswald-font border-bottom pb-3 mb-3">MÔ TẢ SẢN PHẨM</h2>
-            <p class="fs-5 leading-relaxed text-secondary mb-0">
-                @(string.IsNullOrWhiteSpace(Model.Product.moTa) ? "Mô tả sản phẩm đang được cập nhật..." : Model.Product.moTa)
-            </p>
-        </div>
-    </div>
 
     <!-- sản phẩm liên quan cùng loại túi -->
     @if (Model.RelatedProducts.Count > 0)
@@ -225,6 +242,18 @@
                 }
             </div>
         </div>
+    }
+    @if (ViewBag.RecentProducts is List<DoAnLTW.ViewModels.ProductCardItemViewModel> recent && recent.Count > 0)
+    {
+        <section class="mt-5" aria-labelledby="recentHeading">
+            <h2 id="recentHeading" class="h4 fw-bold">Sản phẩm đã xem gần đây</h2>
+            <div class="row g-3">
+                @foreach (var item in recent)
+                {
+                    <div class="col-6 col-md-3"><a asp-action="Detail" asp-route-id="@item.MaTui" class="d-block border p-3 text-decoration-none text-dark h-100"><img src="@ResolveImage(item.HinhAnh)" alt="@item.TenTui" class="img-fluid mb-2" loading="lazy" /><span>@item.TenTui</span></a></div>
+                }
+            </div>
+        </section>
     }
 </div>
 

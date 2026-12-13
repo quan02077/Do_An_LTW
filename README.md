@@ -2,6 +2,16 @@
 
 Website thương mại điện tử chuyên kinh doanh các sản phẩm túi xách thời trang cao cấp (**BaSau Bags Store**), được phát triển trên nền tảng **ASP.NET Core 8 MVC** và **Entity Framework Core**.
 
+Các mở rộng đang triển khai gồm cấu hình cửa hàng, đặt quà tặng, phí vận chuyển theo khu vực, đối soát chuyển khoản bằng webhook và mua theo dịp. Khách có thể lọc Catalog theo dịp; nhân viên gắn dịp khi thêm hoặc sửa sản phẩm.
+
+Catalog có bộ lọc giá nhanh dưới 500 nghìn, 500 nghìn–1 triệu, 1–2 triệu và trên 2 triệu; thẻ sản phẩm tự hiện nhãn Bán chạy, Mới, Giảm giá, Sắp hết theo dữ liệu hiện tại.
+
+Trang Detail hiển thị tab Thông số, sản phẩm liên quan cùng loại/dịp và sản phẩm đã xem gần đây. Người dùng có thể so sánh tối đa ba túi xách tại `/Catalog/Compare`.
+
+Khách hàng có thể gửi yêu cầu thiết kế riêng tại `/CustomDesign/Create`, theo dõi báo giá và phản hồi tại “Yêu cầu của tôi”; nhân viên xử lý trong khu quản trị.
+
+Tài liệu mở rộng: [Từ điển dữ liệu](Docs/DATA_DICTIONARY.md), [DFD cấp 0–1](Docs/DFD.md), [Kiến trúc và ER](Docs/ARCHITECTURE.md).
+
 ## 🎯 Sơ Đồ & Đặc Tả 14 Use Case Nghiệp Vụ (`QL_TuiXach`)
 
 Hệ thống được thiết kế theo chuẩn UML Use Case Diagram gồm **3 Tác nhân (Actors)** và **14 Use Case**:
@@ -200,3 +210,6 @@ Hiện repo đã có `Docs/img/swagger-ui.png` (ảnh Swagger UI, đã liên k�
 - [Kiến trúc](Docs/ARCHITECTURE.md), [API](Docs/API.md), [hiệu năng](Docs/PERFORMANCE.md), [hệ thống giao diện](Docs/DESIGN_SYSTEM.md), [kế hoạch test](Docs/TESTPLAN.md), [ma trận quyền](Docs/ROLE_MATRIX.md)
 - [Phân công](Docs/TASKS.md), [ghi chú họp](Docs/MEETING_NOTES.md), [đánh giá đồng đẳng](Docs/PEER_REVIEW.md), [quyết định](Docs/DECISIONS.md), [đóng góp](Docs/CREDITS.md), [hướng dẫn cộng tác](CONTRIBUTING.md)
 
+# Sổ tồn kho
+
+Khu vực quản trị có lịch sử biến động tồn, phiếu nhập nhiều dòng, xuất CSV và cảnh báo tồn thấp có thể cấu hình. Dữ liệu cũ được ghi số dư đầu kỳ khi áp dụng migration `AddStockLedgerAndReceipts`.

@@ -1,3 +1,7 @@
+@inject DoAnLTW.Services.IStoreSettingsService StoreSettings
+@{
+    var storeCfg = await StoreSettings.GetAsync();
+}
 <footer class="site-footer w-100 text-white pt-5 pb-3 mt-auto">
     <div class="container pb-4">
         <div class="row g-4 justify-content-between">
@@ -40,18 +44,21 @@
             <div class="col-lg-4 col-md-7 col-6">
                 <h6 class="text-white text-uppercase mb-3 footer-col-title">Liên hệ & Hỗ trợ</h6>
                 <div class="footer-contact-item">
-                    <span>140 Lê Trọng Tấn, P. Tây Thạnh, Q. Tân Phú, TP. Hồ Chí Minh</span>
+                    <span>@storeCfg.Address</span>
                 </div>
+                @if (!string.IsNullOrWhiteSpace(storeCfg.Email))
+                {
+                    <div class="footer-contact-item">
+                        <a href="mailto:@storeCfg.Email" class="footer-contact-link">
+                            @storeCfg.Email
+                        </a>
+                    </div>
+                }
                 <div class="footer-contact-item">
-                    <a href="mailto:support@basaubags.vn" class="footer-contact-link">
-                        support@basaubags.vn
-                    </a>
-                </div>
-                <div class="footer-contact-item">
-                    <span>(028) 3816 3318 · Hỗ trợ 08:00 – 21:00</span>
+                    <span>Hotline: @storeCfg.Hotline</span>
                 </div>
                 <div class="footer-contact-item mb-0">
-                    <span>Mở cửa: 08:00 – 21:30 (Thứ 2 – Chủ Nhật)</span>
+                    <span>Mở cửa: @storeCfg.OpeningHours</span>
                 </div>
             </div>
         </div>

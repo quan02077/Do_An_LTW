@@ -1,0 +1,12 @@
+@model DoAnLTW.Areas.Admin.Controllers.InventoryController.ReceiptInput
+@{ ViewData["Title"] = "Nhập kho"; }
+<main class="container py-4">
+    <h1>Lập phiếu nhập kho</h1>
+    <form asp-action="Receive" method="post" class="row g-3">
+        @Html.AntiForgeryToken()
+        <input asp-for="RequestKey" type="hidden" />
+        <div class="col-12"><label asp-for="Note" class="form-label">Ghi chú</label><input asp-for="Note" class="form-control" maxlength="300" /></div>
+        @for (var i = 0; i < 5; i++) { <div class="col-sm-8"><label for="product-@i" class="form-label">Sản phẩm @(i + 1)</label><select id="product-@i" name="Lines[@i].ProductId" class="form-select"><option value="0">Chọn sản phẩm</option>@foreach (Microsoft.AspNetCore.Mvc.Rendering.SelectListItem product in ViewBag.Products) { <option value="@product.Value">@product.Text</option> }</select></div><div class="col-sm-4"><label for="quantity-@i" class="form-label">Số lượng</label><input id="quantity-@i" name="Lines[@i].Quantity" type="number" min="0" max="100000" value="0" class="form-control" /></div> }
+        <div class="col-12"><button type="submit" class="btn btn-primary">Lưu phiếu nhập</button></div>
+    </form>
+</main>

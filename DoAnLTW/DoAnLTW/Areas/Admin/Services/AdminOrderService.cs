@@ -68,7 +68,12 @@ namespace DoAnLTW.Areas.Admin.Services
                     TongTien = d.tongTien,
                     TrangThai = d.trangThai,
                     TrangThaiThanhToan = d.trangThaiThanhToan,
-                    DiaChiNhan = d.diaChiNhan
+                    DiaChiNhan = d.diaChiNhan,
+                    LaQuaTang = d.laQuaTang,
+                    NgayHenGiao = d.ngayHenGiao,
+                    KhungGioGiao = d.khungGioGiao,
+                    CanHoanTien = d.canHoanTien,
+                    CanXuLyThanhToan = d.canXuLyThanhToan
                 })
                 .ToListAsync(cancellationToken);
 
@@ -124,6 +129,21 @@ namespace DoAnLTW.Areas.Admin.Services
                 TrangThaiThanhToan = donHang.trangThaiThanhToan,
                 NgayThanhToan = donHang.ngayThanhToan,
                 DiaChiNhan = donHang.diaChiNhan,
+                TenNguoiNhan = donHang.tenNguoiNhan,
+                SdtNguoiNhan = donHang.sdtNguoiNhan,
+                GhiChu = donHang.ghiChu,
+                LaQuaTang = donHang.laQuaTang,
+                GoiQua = donHang.goiQua,
+                PhiGoiQua = donHang.phiGoiQua,
+                AnGiaTrenPhieu = donHang.anGiaTrenPhieu,
+                LoiNhanThiep = donHang.loiNhanThiep,
+                NgayHenGiao = donHang.ngayHenGiao,
+                KhungGioGiao = donHang.khungGioGiao,
+                PhiVanChuyen = donHang.phiVanChuyen,
+                KhuVucGiao = donHang.khuVucGiao,
+                ThoiGianGiaoDuKien = donHang.thoiGianGiaoDuKien,
+                CanHoanTien = donHang.canHoanTien,
+                CanXuLyThanhToan = donHang.canXuLyThanhToan,
                 // chỉ đưa ra các trạng thái được phép chuyển tới từ trạng thái hiện tại
                 TrangThaiOptions = OrderStatus.GetNextStatuses(donHang.trangThai)
                     .Select(s => new SelectListItem { Value = s, Text = s })
