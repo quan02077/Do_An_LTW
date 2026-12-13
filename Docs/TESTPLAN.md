@@ -276,3 +276,9 @@ Kết quả tại thời điểm hoàn thành `race-fix` (13/12/2026): 1029 pass
 ## Kết quả giai đoạn 2 (nhánh `feat-phan-2`, G2–G9, bỏ G10)
 
 Mặc định **1154 passed, 0 failed, 59 skipped (tổng 1213)**; với `BASAU_TEST_SQLSERVER_MASTER` **1213 passed, 0 failed, 0 skipped** (chạy 2 lượt liên tiếp đều đạt). `has-pending-model-changes` sạch. Ứng dụng thật đã mở thử các trang `/`, `/Warranty`, `/Catalog/Quiz`, `/api/search/suggest`, `/Account/VerifyEmail`; các trang cần đăng nhập chuyển hướng đúng. Chưa chạy lại Up/Down migration trên bản sao DB dev và chưa thử luồng đặt hàng tay ở giai đoạn này (hết quota), phần đua đã có test SQL thật. Không tạo dữ liệu FEAT-DEMO nên không cần dọn.
+
+## Kiểm tra cuối: mã giảm giá có giới hạn (13/12/2026)
+
+Trên ứng dụng thật `http://127.0.0.1:5480` dùng LocalDB `QL_TuiXach`: đăng nhập Admin, tạo mã tạm `TESTLIMIT1213` giảm 10%, tối đa 1 lần/khách và 2 lượt tổng; đăng nhập `minhquan`, thêm TX15 vào giỏ, chọn khu vực Quận 1 và COD, nhập mã, đặt thành công đơn `DH3012`. Thêm lại TX15, nhập cùng mã và đặt lần hai: checkout giữ nguyên giỏ và hiển thị **“Mã giảm giá này đã được sử dụng.”**. Giới hạn tổng được kiểm bằng `PromotionLimitTests.LastTotalSlot_TwoCustomersAtOnce_OnlyOneOrderGetsIt` trên SQL Server thật; chưa thực hiện lượt đặt thứ hai từ tài khoản khác trên giao diện.
+
+Dọn thử nghiệm: hủy `DH3012` để hoàn tồn kho, xóa TX15 khỏi giỏ, rồi trong một giao dịch SQL xóa hai dòng sổ kho gắn với đơn đã hủy, đơn `DH3012` và khuyến mãi `KM06`. Kiểm tra sau dọn: 0 dòng `DonHangs.maDH=3012`, 0 dòng `KhuyenMais.maKM=6`, 0 dòng `LichSuTonKhos.MaDH=3012`, 0 dòng giỏ TX15 của `minhquan`.
