@@ -1,6 +1,6 @@
 # Ma trận rà soát validate
 
-Trạng thái: rà soát ưu tiên theo rủi ro ngày 13/12/2026 (hai đợt). Bảng ghi các luồng đã kiểm tra trực tiếp; chưa phải kiểm kê toàn bộ endpoint. Kết quả HTTP chi tiết nằm ở cuối [TESTPLAN.md](TESTPLAN.md).
+Trạng thái: rà soát ưu tiên theo rủi ro ngày 13/12/2026 (ba đợt). Bảng ghi các luồng đã kiểm tra trực tiếp; chưa phải kiểm kê toàn bộ endpoint. Kết quả HTTP chi tiết nằm ở cuối [TESTPLAN.md](TESTPLAN.md).
 
 | Form/endpoint | Trường | Luật server | Luật client | Test |
 |---|---|---|---|---|
@@ -29,8 +29,9 @@ Trạng thái: rà soát ưu tiên theo rủi ro ngày 13/12/2026 (hai đợt). 
 | POST /Wishlist/Toggle, ReviewUpsert, ReviewDelete; /Cart/Add, Update, Remove | maTui, soSao, maDG, số lượng, returnUrl | Mã khách lấy từ claim; sao 1–5, nội dung ≤ 1000; xóa đánh giá lọc theo chủ; số lượng 1–99; `returnUrl` qua `Url.IsLocalUrl` | Form chi tiết/giỏ | ReviewServiceTests, CartTests, HTTP khách khác xóa đánh giá, sản phẩm 0/âm/lạ, returnUrl `//`/`https://` |
 | POST /TradeIn/Create; GET /TradeIn/Lookup, Image | loại, thương hiệu, hạng, tình trạng, ghi chú, ảnh | Required, độ dài, hạng/tình trạng thuộc bảng giá, rate limit; tra cứu theo chủ sở hữu | Form Create | TradeInTests, HTTP hạng sai, ghi chú 1001, 429 khi gửi liên tục |
 | POST /api/payments/webhook (số tiền) | amount | Số tiền 0,01–1.000.000.000.000 (khớp `decimal(15,2)` và CHECK > 0), ngoài khoảng hoặc quá 2 chữ số thập phân (vd 1000.001) trả 400 `invalid_payload`, không làm tròn | Không áp dụng | BankWebhookTests.SignedAmountOutsideColumnRange, HTTP chữ ký thật |
+| Mọi form (thông báo lỗi gán dữ liệu, 400/405, gửi hai lần) | số/ngày/GUID sai kiểu, token hết hạn, GET vào route POST | Thông báo `ModelBindingMessageProvider` tiếng Việt; 400/405 khi điều hướng HTML dựng trang tiếng Việt (`/Home/StatusPage`), API/hub giữ thân rỗng | `form-guard.js` khóa nút submit sau khi gửi (8 giây), mọi view có `asp-validation-for` nạp `_ValidationScriptsPartial` | ModelBindingMessagesTests, HttpPagesTests, StaticAssetsNoCdnTests, HTTP vòng 3 |
 | Tất cả POST MVC trừ webhook | CSRF token | ValidateAntiForgeryToken | Form tạo token | PostAntiforgeryAuditTests |
 
 ## Còn cần rà soát
 
-Danh sách trên vẫn chưa phải kiểm kê từng trường của mọi endpoint. Hai đợt HTTP có đăng nhập đã bao phủ Auth, IDOR, Admin POST, webhook, API công khai, redirect và 404/500. Chưa kiểm tra bằng client thật: SignalR hub chat (chỉ đọc mã), reverse geocode (môi trường không có Internet, trả 503), gửi email thật, và các ca đua nhiều tài khoản trên giao diện (đã có test SQL Server thật cho phần đua).
+Danh sách trên vẫn chưa phải kiểm kê từng trường của mọi endpoint. Ba đợt HTTP có đăng nhập (đợt 3: client/Razor, XSS, giỏ/đặt hàng biên, phân trang/tìm kiếm, lỗi Production, log) đã bao phủ Auth, IDOR, Admin POST, webhook, API công khai, redirect và 404/500. Chưa kiểm tra bằng client thật: SignalR hub chat (chỉ đọc mã và negotiate), `aria-invalid`/`aria-describedby` (chưa gắn tự động), form-guard/jQuery Validate trong trình duyệt, reverse geocode (môi trường không có Internet, trả 503), gửi email thật, và các ca đua nhiều tài khoản trên giao diện (đã có test SQL Server thật cho phần đua).
