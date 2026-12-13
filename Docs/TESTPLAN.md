@@ -296,3 +296,7 @@ Tìm kiếm: gõ `Jamlos` mở listbox và đổi `aria-expanded`; ArrowDown đ�
 ## Widget trả góp trên trang thật (13/12/2026)
 
 Thêm tạm sản phẩm `ZZ_TEST_INSTALLMENT_20261213` (maTui 1016, 3.500.000 đ, tồn 1) vào `QL_TuiXach`, mở `/Catalog/Detail/1016` trong Orca Browser tại 1280px. Widget “Trả góp tham khảo” hiện 3, 6, 12 tháng với số góp mỗi tháng lần lượt **1.167.000 đ**, **593.000 đ**, **327.000 đ**; nhãn thông báo đây là ước tính và cửa hàng chưa nhận trả góp trực tuyến. Đã xóa sản phẩm tạm, kiểm tra `TuiXachs.maTui=1016` còn 0 dòng; không sửa giá hoặc dữ liệu của sản phẩm thật.
+
+## Giới hạn tổng lượt: hai khách trên giao diện thật (13/12/2026)
+
+Admin tạo mã tạm `TESTTOTAL1213` giảm 10%, mỗi khách tối đa 1 lượt và **tổng tối đa 1 lượt**. Khách `minhquan` thêm TX15, chọn giao COD tới Quận 1, nhập mã và đặt thành công `DH4012`; DB có đúng 1 dòng `KhuyenMaiSuDung` cho mã. Sau khi đăng xuất, khách thứ hai `ngocanh` thêm TX15 và đặt cùng mã: checkout hiển thị **“Mã giảm giá đã hết lượt sử dụng.”**, không tạo đơn thứ hai, lượt dùng vẫn là 1 và giỏ của khách thứ hai vẫn giữ sản phẩm để sửa lựa chọn. Đã xóa sản phẩm khỏi giỏ khách thứ hai, hủy `DH4012` để hoàn tồn, rồi xóa hai dòng sổ kho của đơn đã hủy, đơn và khuyến mãi trong giao dịch SQL có kiểm tra điều kiện; sau dọn còn 0 đơn/mã/giỏ/sản phẩm trả góp tạm.
