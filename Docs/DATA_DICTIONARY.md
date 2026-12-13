@@ -567,3 +567,7 @@ Entity: `YeuThich`. Khóa chính: `maKH, maTui`.
 Chỉ mục: `maTui` (thường).
 
 Quan hệ: `maKH` → `KhachHang` (xóa: Cascade); `maTui` → `TuiXach` (xóa: Cascade).
+
+## Bảng mới giai đoạn 2
+
+`SerialTuis` (serial bảo hành, hạn cố định), `BangGiaThuCus`, `YeuCauThuCus`, `AnhThuCus` (thu cũ), `KhuyenMaiSuDungs` (duy nhất MaKH+MaGiamGia+MaDH), `DiaChiGiaoHangs` (một mặc định/khách, chỉ mục lọc), `DonHangLichSus` (dòng thời gian đơn), `GoiTraGops`, `MaXacMinhEmails` (hash OTP, không lưu mã), `NhatKyEmails`. Cột mới: `KhuyenMai.GioiHanMoiNguoi/TongLuotToiDa/DonToiThieu`, `TaiKhoan.EmailDaXacMinh` (mặc định true).
