@@ -322,7 +322,7 @@ if (app.Environment.IsDevelopment())
 
 // configure the http request pipeline.
 // Sau reverse proxy: chỉ khi ForwardedHeaders:Enabled=true và có KnownProxies mới tin X-Forwarded-*.
-var forwardedHeaders = DoAnLTW.Infrastructure.ForwardedHeadersSetup.Build(app.Configuration);
+var forwardedHeaders = DoAnLTW.Infrastructure.ForwardedHeadersSetup.Build(app.Configuration, app.Logger);
 if (forwardedHeaders is not null) app.UseForwardedHeaders(forwardedHeaders);
 app.Use(async (context, next) =>
 {

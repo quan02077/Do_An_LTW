@@ -12,17 +12,24 @@ public static class ForwardedHeadersSetup
     public const string SectionName = "ForwardedHeaders";
 
     /// <summary>Trả về null khi tính năng tắt hoặc bật nhưng không có proxy hợp lệ nào (không tin header bừa).</summary>
-    public static ForwardedHeadersOptions? Build(IConfiguration configuration)
+    public static ForwardedHeadersOptions? Build(IConfiguration configuration, ILogger? logger = null)
     {
         var section = configuration.GetSection(SectionName);
         if (!section.GetValue("Enabled", false)) return null;
 
-        var proxies = (section.GetSection("KnownProxies").Get<string[]>() ?? [])
-            .Select(p => IPAddress.TryParse(p?.Trim(), out var ip) ? ip : null)
-            .Where(ip => ip is not null)
-            .Cast<IPAddress>()
-            .ToList();
-        if (proxies.Count == 0) return null;
+        var raw = section.GetSection("KnownProxies").Get<string[]>() ?? [];
+        var proxies = new List<IPAddress>();
+        foreach (var entry in raw)
+        {
+            if (IPAddress.TryParse(entry?.Trim(), out var ip)) proxies.Add(ip);
+            else logger?.LogWarning("ForwardedHeaders:KnownProxies chứa giá trị không phải IP hợp lệ: '{Value}' (bị bỏ qua).", entry);
+        }
+        if (proxies.Count == 0)
+        {
+            logger?.LogWarning("ForwardedHeaders:Enabled=true nhưng ForwardedHeaders:KnownProxies rỗng hoặc không có IP hợp lệ: " +
+                "X-Forwarded-* sẽ bị BỎ QUA. Cần cấu hình KnownProxies là IP của reverse proxy.");
+            return null;
+        }
 
         var options = new ForwardedHeadersOptions
         {
