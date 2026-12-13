@@ -9,14 +9,14 @@ public interface IProductBadgeService
     Task<IReadOnlySet<int>> GetBestSellerIdsAsync(CancellationToken ct = default);
 }
 
-public sealed class ProductBadgeService(DbContext_TuiXach db, IMemoryCache cache) : IProductBadgeService
+public sealed class ProductBadgeService(DbContext_TuiXach db, IMemoryCache cache, TimeProvider? timeProvider = null) : IProductBadgeService
 {
     public async Task<IReadOnlySet<int>> GetBestSellerIdsAsync(CancellationToken ct = default)
     {
         if (cache.TryGetValue("products:best-sellers:30d", out HashSet<int>? cached) && cached is not null)
             return cached;
 
-        var since = VietnamTime.Now.AddDays(-30);
+        var since = VietnamTime.GetNow(timeProvider).AddDays(-30);
         var ids = await db.ChiTietDonHangs.AsNoTracking()
             .Where(x => x.DonHang != null && x.DonHang.ngayDat >= since && x.DonHang.trangThai != OrderStatus.DaHuy)
             .GroupBy(x => x.maTui)
