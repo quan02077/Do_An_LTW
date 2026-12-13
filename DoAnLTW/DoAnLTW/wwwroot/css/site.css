@@ -249,3 +249,21 @@ body {
 .menu-toggle { border: 0; background: transparent; padding: 0.5rem; }
 .dropdown.menu-dismissed .mega-menu { display: none; }
 #searchSuggestList a:focus-visible { outline-offset: -3px !important; }
+
+/* Trang So sánh: ảnh đại diện, cột nhãn cố định khi cuộn ngang (390px) */
+.compare-wrap { -webkit-overflow-scrolling: touch; scroll-behavior: smooth; border-radius: .75rem; }
+.compare-wrap:focus-visible { outline: 3px solid #258cfb; outline-offset: 2px; }
+.compare-table { min-width: 640px; background: #fff; }
+.compare-table .compare-label { position: sticky; left: 0; z-index: 1; background: #f5f2ee; min-width: 110px; max-width: 120px; color: #1f1a17; }
+.compare-head { min-width: 180px; text-align: center; vertical-align: top; font-weight: 400; }
+.compare-thumb-link { display: block; width: 160px; height: 160px; margin: 0 auto .6rem; border-radius: .75rem; overflow: hidden; border: 1px solid #e4e4e7; background: #fff; }
+.compare-thumb { width: 160px; height: 160px; object-fit: cover; display: block; transition: transform .25s ease; }
+.compare-thumb-link:hover .compare-thumb { transform: scale(1.05); }
+.compare-name { display: block; font-weight: 700; color: #18181b; text-decoration: none; }
+.compare-name:hover { text-decoration: underline; }
+.compare-price { color: #b91c1c; font-weight: 700; margin: .25rem 0; }
+.compare-remove { display: inline-block; font-size: .875rem; color: #b91c1c; padding: .2rem .4rem; border-radius: .35rem; }
+.compare-name:focus-visible, .compare-remove:focus-visible, .compare-thumb-link:focus-visible { outline: 3px solid #258cfb; outline-offset: 2px; }
+.compare-extra { display: flex; gap: .4rem; }
+.compare-extra img { width: 48px; height: 48px; object-fit: cover; border-radius: .4rem; border: 1px solid #e4e4e7; }
+@media (prefers-reduced-motion: reduce) { .compare-wrap { scroll-behavior: auto; } .compare-thumb { transition: none; } }
