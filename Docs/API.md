@@ -68,3 +68,18 @@ Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId
 | `/Catalog/Quiz` | Tìm túi hợp bạn (chấm điểm bằng quy tắc) |
 | `/Account/VerifyEmail`, `POST /Account/ResendVerification` | Xác minh email OTP (khi bật cờ) |
 | `/Admin/Installment`, `/Admin/EmailLog` | Gói trả góp tham khảo, nhật ký email |
+
+## REST chỉ đọc v1
+
+Các endpoint sau chỉ hỗ trợ `GET`, trả JSON và giới hạn 120 lượt/phút theo tài khoản hoặc IP. Đơn hàng dùng cookie đăng nhập; khách chưa đăng nhập nhận 401. Đơn không thuộc khách nhận 404. Tham số phân trang sai nhận ProblemDetails 400 tiếng Việt. `pageSize` tối đa 50.
+
+| Endpoint | Tham số | Phản hồi |
+| --- | --- | --- |
+| `GET /api/v1/products` | `page`, `pageSize`, `categoryId`, `brandId`, `q` (tên), `sort` (`newest`, `price-asc`, `price-desc`, `stock-desc`) | `PageDto<ProductDto>` |
+| `GET /api/v1/products/{id}` | ID sản phẩm | `ProductDto` hoặc 404 |
+| `GET /api/v1/categories` | Không | Mảng `{id,name}` |
+| `GET /api/v1/brands` | Không | Mảng `{id,name}` |
+| `GET /api/v1/orders/mine` | `page`, `pageSize` | `PageDto<OrderDto>` của khách hiện tại |
+| `GET /api/v1/orders/mine/{id}` | ID đơn hàng | `OrderDto` của khách hiện tại hoặc 404 |
+
+Ví dụ: `GET /api/v1/products?page=1&pageSize=2&categoryId=1&sort=price-asc` trả `{"items":[{"id":1,"name":"Túi mẫu","categoryId":1,"brandId":2,"price":350000,"stock":3}],"page":1,"pageSize":2,"total":1}`. `GET /api/v1/orders/mine/5` trả `{"id":5,"placedAt":"2026-01-01T10:00:00","total":350000,"status":"Chờ duyệt","paymentStatus":"Chưa thanh toán"}` khi đúng chủ đơn. DTO không chứa thông tin người nhận, email, giá vốn hoặc RowVersion.
