@@ -300,3 +300,9 @@ Thêm tạm sản phẩm `ZZ_TEST_INSTALLMENT_20261213` (maTui 1016, 3.500.000 �
 ## Giới hạn tổng lượt: hai khách trên giao diện thật (13/12/2026)
 
 Admin tạo mã tạm `TESTTOTAL1213` giảm 10%, mỗi khách tối đa 1 lượt và **tổng tối đa 1 lượt**. Khách `minhquan` thêm TX15, chọn giao COD tới Quận 1, nhập mã và đặt thành công `DH4012`; DB có đúng 1 dòng `KhuyenMaiSuDung` cho mã. Sau khi đăng xuất, khách thứ hai `ngocanh` thêm TX15 và đặt cùng mã: checkout hiển thị **“Mã giảm giá đã hết lượt sử dụng.”**, không tạo đơn thứ hai, lượt dùng vẫn là 1 và giỏ của khách thứ hai vẫn giữ sản phẩm để sửa lựa chọn. Đã xóa sản phẩm khỏi giỏ khách thứ hai, hủy `DH4012` để hoàn tồn, rồi xóa hai dòng sổ kho của đơn đã hủy, đơn và khuyến mãi trong giao dịch SQL có kiểm tra điều kiện; sau dọn còn 0 đơn/mã/giỏ/sản phẩm trả góp tạm.
+# Rà soát validate (13/12/2026, nhánh validate-audit)
+
+- Sổ địa chỉ: phát hiện tên người nhận và địa chỉ chỉ gồm khoảng trắng có thể qua `Required` trong một số đường gọi service, rồi được `Trim` thành rỗng. Đã thêm kiểm tra model và service, test dữ liệu trắng, và thông báo lỗi gắn trường trong form Add.
+- Đã kiểm tra mã nguồn của checkout, thiết kế upload và phí ship Admin để ghi ma trận tại `Docs/VALIDATION_MATRIX.md`; chưa chạy thử HTTP có đăng nhập cho các luồng này trong lượt rà soát này.
+- `dotnet test DoAnLTW/DoAnLTW.Tests/DoAnLTW.Tests.csproj --no-build --filter FullyQualifiedName~AddressBookTests`: 5 đạt, 1 SQL bỏ qua.
+- Suite mặc định: 1.157 đạt, 59 bỏ qua; suite với `BASAU_TEST_SQLSERVER_MASTER` theo chỉ dẫn: 1.216 đạt, 0 bỏ qua. Chưa chạy app thật bằng curl/trình duyệt trong lượt này; các ca HTTP có đăng nhập vẫn cần kiểm tra riêng.

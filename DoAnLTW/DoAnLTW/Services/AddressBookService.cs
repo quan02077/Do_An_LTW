@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DoAnLTW.Services;
 
-public sealed class AddressInput
+public sealed class AddressInput : IValidatableObject
 {
     [Required(ErrorMessage = "Vui lòng chọn nhãn.")] public string Nhan { get; set; } = "Nhà";
     [Required(ErrorMessage = "Vui lòng nhập tên người nhận."), StringLength(100)] public string TenNguoiNhan { get; set; } = string.Empty;
@@ -14,6 +14,16 @@ public sealed class AddressInput
     [Required(ErrorMessage = "Vui lòng nhập địa chỉ."), StringLength(255)] public string DiaChi { get; set; } = string.Empty;
     [StringLength(100)] public string? TinhThanh { get; set; }
     public bool MacDinh { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (string.IsNullOrWhiteSpace(TenNguoiNhan))
+            yield return new ValidationResult("Vui lòng nhập tên người nhận.", [nameof(TenNguoiNhan)]);
+        if (string.IsNullOrWhiteSpace(DiaChi))
+            yield return new ValidationResult("Vui lòng nhập địa chỉ.", [nameof(DiaChi)]);
+        if (TinhThanh is not null && TinhThanh.Length > 0 && string.IsNullOrWhiteSpace(TinhThanh))
+            yield return new ValidationResult("Tỉnh/thành không được chỉ chứa khoảng trắng.", [nameof(TinhThanh)]);
+    }
 }
 
 public interface IAddressBookService
@@ -38,7 +48,9 @@ public sealed class AddressBookService(DbContext_TuiXach db) : IAddressBookServi
         db.DiaChiGiaoHangs.AsNoTracking().FirstOrDefaultAsync(x => x.MaKH == maKh && x.MacDinh, ct);
 
     private static string? Validate(AddressInput input) =>
-        !DiaChiGiaoHang.Nhans.Contains(input.Nhan) ? "Nhãn địa chỉ không hợp lệ." : null;
+        !Validator.TryValidateObject(input, new ValidationContext(input), new List<ValidationResult>(), true)
+            ? "Thông tin địa chỉ chưa hợp lệ."
+            : !DiaChiGiaoHang.Nhans.Contains(input.Nhan) ? "Nhãn địa chỉ không hợp lệ." : null;
 
     public async Task<ServiceResult> AddAsync(int maKh, AddressInput input, CancellationToken ct = default)
     {
