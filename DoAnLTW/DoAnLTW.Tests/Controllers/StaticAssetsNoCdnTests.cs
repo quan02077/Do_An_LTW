@@ -97,4 +97,21 @@ public class StaticAssetsNoCdnTests
             Assert.True(new FileInfo(full).Length > 0, $"Tệp cục bộ rỗng: {rel}");
         }
     }
+
+    [Fact]
+    public void BothLayouts_LoadFormGuard_AndFormsWithValidationLoadValidationScripts()
+    {
+        var appRoot = FindAppRoot();
+        Assert.True(File.Exists(Path.Combine(appRoot, "wwwroot", "js", "form-guard.js")));
+        foreach (var layout in new[] { "Views/Shared/_Layout_user.cshtml", "Areas/Admin/Views/Shared/_Layout_admin.cshtml" })
+            Assert.Contains("form-guard.js", File.ReadAllText(Path.Combine(appRoot, layout)));
+
+        // view có asp-validation-for nhưng không nạp jQuery Validate thì không có kiểm tra phía client.
+        var missing = Directory.EnumerateFiles(appRoot, "*.cshtml", SearchOption.AllDirectories)
+            .Where(f => !Path.GetFileName(f).StartsWith("_") && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Select(f => (f, text: File.ReadAllText(f)))
+            .Where(x => x.text.Contains("asp-validation-for") && !x.text.Contains("_ValidationScriptsPartial"))
+            .Select(x => Path.GetRelativePath(appRoot, x.f)).ToList();
+        Assert.Empty(missing);
+    }
 }
