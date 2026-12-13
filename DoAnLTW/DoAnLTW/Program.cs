@@ -243,6 +243,12 @@ builder.Services.AddRateLimiter(limiter =>
     limiter.OnRejected = async (context, token) =>
     {
         context.HttpContext.Response.Headers.RetryAfter = "10";
+        var request = context.HttpContext.Request;
+        var wantsJson = request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+            || request.Headers.XRequestedWith == "XMLHttpRequest"
+            || request.Headers.Accept.Any(value => value?.Contains("application/json", StringComparison.OrdinalIgnoreCase) == true);
+        if (!wantsJson && request.Headers.Accept.Any(value => value?.Contains("text/html", StringComparison.OrdinalIgnoreCase) == true))
+            return;
         context.HttpContext.Response.ContentType = "application/json; charset=utf-8";
         await context.HttpContext.Response.WriteAsync("{\"error\":\"Bạn gửi hơi nhanh, vui lòng thử lại sau ít giây.\"}", token);
     };
@@ -365,8 +371,8 @@ app.UseWhen(context =>
     branch.Use(async (context, next) =>
     {
         await next();
-        // Middleware phía trên chỉ dựng trang cho 404/400/405 (thân rỗng); giữ nguyên 403/429/500.
-        if (context.Response.StatusCode is not (StatusCodes.Status404NotFound or StatusCodes.Status400BadRequest or StatusCodes.Status405MethodNotAllowed))
+        // Dựng trang cho 404/400/405 và 429 HTML có thân rỗng.
+        if (context.Response.StatusCode is not (StatusCodes.Status404NotFound or StatusCodes.Status400BadRequest or StatusCodes.Status405MethodNotAllowed or StatusCodes.Status429TooManyRequests))
         {
             var feature = context.Features.Get<IStatusCodePagesFeature>();
             if (feature != null) feature.Enabled = false;

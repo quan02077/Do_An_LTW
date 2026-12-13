@@ -42,7 +42,7 @@ namespace DoAnLTW.Controllers
         public IActionResult StatusPage(int code)
         {
             if (code == StatusCodes.Status404NotFound) return NotFoundPage();
-            var status = code == StatusCodes.Status405MethodNotAllowed ? code : StatusCodes.Status400BadRequest;
+            var status = code is StatusCodes.Status405MethodNotAllowed or StatusCodes.Status429TooManyRequests ? code : StatusCodes.Status400BadRequest;
             Response.StatusCode = status;
             return View("StatusError", status);
         }
