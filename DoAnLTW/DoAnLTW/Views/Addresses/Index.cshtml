@@ -26,10 +26,10 @@
             <div asp-validation-summary="All" class="text-danger" role="alert"></div>
             <div class="row g-3">
                 <div class="col-sm-4"><label asp-for="Nhan" class="form-label">Nhãn</label><select asp-for="Nhan" class="form-select">@foreach (var n in DoAnLTW.Models.DiaChiGiaoHang.Nhans) { <option>@n</option> }</select></div>
-                <div class="col-sm-8"><label asp-for="TenNguoiNhan" class="form-label">Tên người nhận</label><input asp-for="TenNguoiNhan" class="form-control" maxlength="100" required /></div>
-                <div class="col-sm-5"><label asp-for="Sdt" class="form-label">Số điện thoại</label><input asp-for="Sdt" class="form-control" inputmode="tel" maxlength="10" required /></div>
+                <div class="col-sm-8"><label asp-for="TenNguoiNhan" class="form-label">Tên người nhận</label><input asp-for="TenNguoiNhan" class="form-control" maxlength="100" required aria-describedby="TenNguoiNhan-error" /><span asp-validation-for="TenNguoiNhan" id="TenNguoiNhan-error" class="text-danger"></span></div>
+                <div class="col-sm-5"><label asp-for="Sdt" class="form-label">Số điện thoại</label><input asp-for="Sdt" class="form-control" type="tel" inputmode="numeric" pattern="0[0-9]{9}" maxlength="10" required aria-describedby="Sdt-error" /><span asp-validation-for="Sdt" id="Sdt-error" class="text-danger"></span></div>
                 <div class="col-sm-7"><label asp-for="TinhThanh" class="form-label">Tỉnh/thành (tùy chọn)</label><input asp-for="TinhThanh" class="form-control" maxlength="100" /></div>
-                <div class="col-12"><label asp-for="DiaChi" class="form-label">Địa chỉ</label><input asp-for="DiaChi" class="form-control" maxlength="255" required /></div>
+                <div class="col-12"><label asp-for="DiaChi" class="form-label">Địa chỉ</label><input asp-for="DiaChi" class="form-control" maxlength="255" required aria-describedby="DiaChi-error" /><span asp-validation-for="DiaChi" id="DiaChi-error" class="text-danger"></span></div>
                 <div class="col-12 form-check ms-2"><input asp-for="MacDinh" class="form-check-input" /><label asp-for="MacDinh" class="form-check-label">Đặt làm địa chỉ mặc định</label></div>
             </div>
             <button type="submit" class="btn btn-dark mt-3">Lưu địa chỉ</button>

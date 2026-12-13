@@ -97,6 +97,24 @@ public class BankWebhookTests
     }
 
     [Theory]
+    [InlineData("0.001")]
+    [InlineData("1000000000001")]
+    [InlineData("99999999999999999999")]
+    public async Task SignedAmountOutsideColumnRange_Returns400_InsteadOfDatabaseError(string amount)
+    {
+        var (svc, db, order) = CreateScenario();
+        using var _ = db;
+
+        var raw = "{\"transactionId\":\"TX-RANGE\",\"amount\":" + amount + ",\"description\":\"BASAU " + order.MaHienThi + "\"}";
+        var ts = FixedNow.ToUnixTimeSeconds();
+        var res = await svc.ProcessSignedAsync(raw, ts.ToString(), BankWebhookService.ComputeSignature(TestSecret, ts, raw));
+
+        Assert.Equal(400, res.StatusCode);
+        Assert.Equal("invalid_payload", res.Outcome);
+        Assert.Empty(await db.GiaoDichNganHangs.ToListAsync());
+    }
+
+    [Theory]
     [InlineData(-301)]
     [InlineData(301)]
     public async Task ReplayTimestampOutside5Minutes_Returns401(long offsetSeconds)

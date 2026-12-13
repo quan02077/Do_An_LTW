@@ -300,3 +300,58 @@ Thêm tạm sản phẩm `ZZ_TEST_INSTALLMENT_20261213` (maTui 1016, 3.500.000 �
 ## Giới hạn tổng lượt: hai khách trên giao diện thật (13/12/2026)
 
 Admin tạo mã tạm `TESTTOTAL1213` giảm 10%, mỗi khách tối đa 1 lượt và **tổng tối đa 1 lượt**. Khách `minhquan` thêm TX15, chọn giao COD tới Quận 1, nhập mã và đặt thành công `DH4012`; DB có đúng 1 dòng `KhuyenMaiSuDung` cho mã. Sau khi đăng xuất, khách thứ hai `ngocanh` thêm TX15 và đặt cùng mã: checkout hiển thị **“Mã giảm giá đã hết lượt sử dụng.”**, không tạo đơn thứ hai, lượt dùng vẫn là 1 và giỏ của khách thứ hai vẫn giữ sản phẩm để sửa lựa chọn. Đã xóa sản phẩm khỏi giỏ khách thứ hai, hủy `DH4012` để hoàn tồn, rồi xóa hai dòng sổ kho của đơn đã hủy, đơn và khuyến mãi trong giao dịch SQL có kiểm tra điều kiện; sau dọn còn 0 đơn/mã/giỏ/sản phẩm trả góp tạm.
+# Rà soát validate (13/12/2026, nhánh validate-audit)
+
+- Sổ địa chỉ: phát hiện tên người nhận và địa chỉ chỉ gồm khoảng trắng có thể qua `Required` trong một số đường gọi service, rồi được `Trim` thành rỗng. Đã thêm kiểm tra model và service, test dữ liệu trắng, và thông báo lỗi gắn trường trong form Add.
+- Đã kiểm tra mã nguồn của checkout, thiết kế upload và phí ship Admin để ghi ma trận tại `Docs/VALIDATION_MATRIX.md`; chưa chạy thử HTTP có đăng nhập cho các luồng này trong lượt rà soát này.
+- `dotnet test DoAnLTW/DoAnLTW.Tests/DoAnLTW.Tests.csproj --no-build --filter FullyQualifiedName~AddressBookTests`: 5 đạt, 1 SQL bỏ qua.
+- Suite mặc định: 1.157 đạt, 59 bỏ qua; suite với `BASAU_TEST_SQLSERVER_MASTER` theo chỉ dẫn: 1.216 đạt, 0 bỏ qua. Chưa chạy app thật bằng curl/trình duyệt trong lượt này; các ca HTTP có đăng nhập vẫn cần kiểm tra riêng.
+
+## Tiếp tục rà soát Auth, IDOR, Admin và API
+
+- Auth: Login trước đây không giới hạn độ dài tên/mật khẩu; ForgotPassword thiếu trần email; ResetPassword thiếu trần token; Login/Register/ForgotPassword/ResetPassword/VerifyEmail thiếu rate limit ở action. Đã thêm giới hạn server/client và policy theo IP, test 6 ca.
+- Đơn công khai: GET `/OrderTracking` trước đây gọi service khi mã và SĐT sai định dạng, trong khi POST có ModelState. Đã thống nhất validate cả hai phương thức, sửa regex SĐT (loại dấu `|`), giới hạn mã và rate limit 10 lượt/10 phút/IP; test 4 ca. Kiểm tra mã nguồn các truy cập đơn, serial, thiết kế, thu cũ, giỏ, yêu thích, đánh giá và chat cho thấy ID khách lấy từ claim, các truy cập theo ID lọc chủ sở hữu.
+- Admin: form sản phẩm nhận ID loại/thương hiệu 0 hoặc âm qua `[Required]` vì kiểu `int`, và tên sản phẩm/khuyến mãi/loại/thương hiệu chỉ gồm khoảng trắng có thể lọt qua `Required`. Đã chặn ở model, test 2 ca. Phần giá/tồn/ảnh đã có kiểm tra trong service.
+- API: quote phí ship đã có trần tiền nhưng thiếu trần độ dài tỉnh/quận và kiểm tra zoneId âm; đã thêm 400 trước khi truy vấn, test 2 ca. Test phản chiếu xác nhận mọi action `[HttpPost]` của MVC đều có antiforgery, ngoại lệ webhook HMAC.
+- HTTP app thật trên `127.0.0.1:5581`, LocalDB `QL_TuiXach`: đăng nhập `minhquan` và `admin` đều 302 đúng trang dù `ReturnUrl=https://evil.example/`; khách đọc `/Orders/PrintSlip/6`, `/Orders/Payment/6`, `/Orders/PaymentStatus/6`, `/Warranty/MyOrder/6` của khách khác nhận 404; design/thu cũ mã không có nhận 404. Đăng ký, email quên mật khẩu, OTP, địa chỉ, thiết kế upload với dữ liệu sai trả 200 kèm lỗi; Admin sản phẩm giá/tồn âm và khuyến mãi 101%/ngày kết thúc trước ngày bắt đầu trả form lỗi; đổi mật khẩu sai chuyển về Profile với TempData lỗi. Bản build cuối bằng SDK 8: trang Login 200, 404 thật, search suggest chuỗi 500 ký tự trả 200/`[]`, shipping zoneId âm trả 400, Admin tên chỉ khoảng trắng trả form 200, webhook thiếu chữ ký trả 503 vì khóa webhook chưa cấu hình trong môi trường chạy.
+- Test cuối: SDK 8.0.428 build app Razor 0 lỗi; test project target .NET 10 dùng SDK 11 và `-p:BuildProjectReferences=false` sau khi app build bằng SDK 8: mặc định 1.172 đạt, 59 bỏ qua; SQL thật 1.231 đạt, 0 bỏ qua. SDK 11 trực tiếp build Razor của project .NET 8 báo nhiều lỗi cú pháp ở các view có sẵn, vì vậy không dùng SDK 11 để biên dịch app. Không còn DB `BaSau_*` tạm; các POST thử đều không hợp lệ, không tạo bản ghi thử trong DB dev. Đã khôi phục `appsettings.json` từ Git sau khi chạy.
+
+Chưa hoàn thành kiểm thử HTTP của checkout thành công, upload ảnh hợp lệ, sổ kho, trạng thái đơn và role management. Webhook HMAC không thể thử nhánh chữ ký hợp lệ khi môi trường chạy chưa có khóa; các trường hợp này còn test xUnit/service tương ứng và cần một lượt kiểm thử môi trường đầy đủ.
+
+### Bổ sung HTTP checkout và upload
+
+Trên app thật, khách `minhquan` thêm tạm sản phẩm `maTui=1` vào giỏ (302), mở checkout chọn sản phẩm (200), rồi POST dữ liệu người nhận trắng, SĐT `abc`, ngày hẹn giao 2020 và lời nhắn quà 201 ký tự: form trả 200 kèm lỗi validation, không tạo đơn. Đã xóa sản phẩm khỏi giỏ bằng POST `/Cart/Remove`; SQL xác nhận giỏ khách còn 0 dòng. POST `/CustomDesign/Create` với `fake.jpg` khai MIME `image/jpeg` nhưng bytes `not-an-image` trả form 200; SQL xác nhận 0 yêu cầu thiết kế, không còn dữ liệu thử. Chưa chạy checkout thành công trong lượt này vì cần dọn liên quan tồn kho/sổ kho/đơn.
+
+### Bổ sung IDOR thiết kế có bản ghi thật
+
+Khách `minhquan` tạo yêu cầu thiết kế tạm không kèm ảnh (Id 3, MaKH 1). Chủ xem `/CustomDesign/Detail/3` được 200; khách `ngocanh` xem cùng URL và POST `/CustomDesign/Decide` với antiforgery hợp lệ đều nhận 404. Đã xóa chính xác bản ghi `Id=3`, `MaKH=1`, nhãn `AUDIT_TEMP_20261213`, trạng thái `Mới` trong giao dịch SQL; kiểm tra còn 0 dòng, và khôi phục `appsettings.json`.
+
+### Bổ sung IDOR thu cũ có bản ghi thật
+
+Khách `minhquan` tạo yêu cầu thu cũ tạm (Id 1, MaKH 1, mã tra `559D692F94048709`); chủ tra cứu được 200, khách `ngocanh` tra cùng mã nhận 404. Đã xóa đúng bản ghi thử theo Id/MaKH/mã/nhãn/trạng thái trong giao dịch SQL, kiểm tra còn 0 dòng và khôi phục `appsettings.json`. Lệnh xóa đầu tiên bị SQL từ chối do thiếu `QUOTED_IDENTIFIER`; lệnh thứ hai đặt đúng SET options và xóa thành công.
+
+
+## Rà soát đợt 2: Auth, IDOR, Admin, API công khai (13/12/2026, nhánh validate-audit)
+
+Chạy app thật (build SDK 11, target net8.0) tại `http://127.0.0.1:5590`, LocalDB `QL_TuiXach`, `Payments__WebhookSecret` đặt tạm bằng biến môi trường (không sửa `appsettings.json`). Đăng nhập thật bằng `admin`, `minhquan`, `ngocanh`; mọi dữ liệu thử được xóa bằng SQL trong giao dịch và đếm lại.
+
+**Lỗi tìm thấy và đã sửa (đều từng trả 500):**
+- Số thập phân quá lớn (`99999999999999999999`) ở đơn giá sản phẩm, đơn tối thiểu khuyến mãi, phí ship/ngưỡng miễn phí, phí gói quà/ngưỡng freeship trong cấu hình cửa hàng và ngân sách thiết kế: `Range(int,int)` trên thuộc tính `decimal` ném `OverflowException`. Đã đổi sang `Range(typeof(decimal), ...)`; giờ trả form 200 kèm lỗi trường.
+- `/Admin/Inventory` và `/Admin/Inventory/Export` với `from=0001-01-01` hoặc `to=9999-12-31` tràn `DateTime`; đã kẹp ngày vào 2000–2100. `/Admin/Home/RevenueCsv?to=9999-12-31` cũng 500, nay trả 400 như ngày ngoài khoảng.
+- Webhook ngân hàng đã ký hợp lệ với `amount` 0,001 hoặc lớn hơn cột `decimal(15,2)` lưu thất bại bằng 500 (CHECK/overflow); nay trả 400 `invalid_payload`. `SimulateDev` của Admin (Development) được bảo vệ theo cùng đường đó.
+
+**Đã chạy HTTP có đăng nhập, kết quả đúng, không cần sửa:**
+- Auth: 14 lần đăng nhập sai liên tiếp bị 429 từ lần thứ 9 (cộng cả các lần đăng nhập trước đó); ForgotPassword 429 từ lần 6, VerifyEmail từ lần 6, tra cứu bảo hành từ lần 11, tra cứu đơn từ lần 11, thu cũ báo 429 khi gửi liên tục. `ReturnUrl` dạng `//evil.com`, `https://evil.com`, `/\evil.com` luôn về `/`, `/Catalog` được giữ. Hồ sơ: email của khách khác, ngày sinh 0001/1800/2999, tên trắng/101 ký tự, SĐT 11 số đều bị từ chối; trường `VaiTro`, `MaKH`, `IsVip` gửi kèm không đổi DB. Đổi mật khẩu trùng/ngắn/xác nhận lệch/sai mật khẩu hiện tại/101 ký tự đều không đổi mật khẩu (đăng nhập `123456` vẫn được).
+- IDOR: `ngocanh` xóa đánh giá 2 của khách khác, hủy đơn `DH5012` của `minhquan`, xem `PrintSlip/Payment/PaymentStatus/Warranty/MyOrder` của đơn đó nhận 404 hoặc không đổi dữ liệu; số đánh giá vẫn 5 và đơn vẫn `Chờ duyệt`. Yêu thích và giỏ hàng chỉ thao tác trên khách đăng nhập; `maTui` 0/âm/không tồn tại trả 400 hoặc báo lỗi, số lượng 0/-1/100/overflow không vào giỏ. `returnUrl` của `/Cart/Add` chỉ nhận đường dẫn nội bộ.
+- Đặt hàng thật: COD sản phẩm TX15 tạo `DH5012` (3 cái, tồn 12 → 9, sổ kho `Bán -3`). Admin đổi `Hoàn tất` từ `Chờ duyệt` và trạng thái `zzz` bị từ chối, `Đang giao` được, quay về `Chờ duyệt` bị từ chối, khách gọi UpdateStatus bị chuyển AccessDenied, `Đã hủy` hoàn tồn về 12 (`Hủy hoàn 3`), gọi lại không hoàn lần hai, `Hoàn tất` sau hủy bị từ chối. Mã khu vực 99999 không tồn tại rơi về khu vực theo tỉnh/quận (Quận 1), không tạo đơn sai khu vực.
+- Sổ kho: phiếu nhập tạm `zzaudit1213` nhập 2 cái TX15 gửi hai lần cùng `RequestKey` chỉ cộng một lần (12 → 14); số lượng âm/100001/overflow, trùng sản phẩm, sản phẩm không tồn tại, khóa 65 ký tự, ghi chú 301 ký tự, không dòng nào đều bị từ chối; khách gọi bị AccessDenied.
+- Upload ảnh sản phẩm thật: file `.jpg` bytes giả, `.svg`, `.php`, không đuôi, `.png` chứa `<?php` bị từ chối với lỗi đúng; file 6 MB bị chặn ở giới hạn 2 MB; `.png` hợp lệ và tên `../../evil.png` được lưu bằng tên GUID nên không thoát thư mục. Sửa sản phẩm với `RowVersion` cũ bị chặn; `MaTui` trong body khác URL không sửa sản phẩm khác.
+- Admin khác: Role: tự hạ quyền Admin, id không tồn tại/âm/`abc` và `staff=maybe` đều không đổi dữ liệu; cấu hình cửa hàng với hotline trắng, phí âm/chữ, bảo hành 0, tồn thấp 1001, địa chỉ 301 ký tự, email sai, thanh toán một nửa, liên kết `javascript:` và `/\evil` bị từ chối; xóa sản phẩm đã có đơn, loại/thương hiệu đang dùng, id không tồn tại không làm hỏng dữ liệu; trả góp `soThang` âm/99999, lãi/phí overflow không đổi bảng gói.
+- Webhook (chữ ký HMAC thật): thiếu/sai chữ ký, timestamp cũ/sai, sai khóa, JSON hỏng, `null`, mảng, số tiền âm/chuỗi, mã giao dịch trắng, `occurredAt` năm 9999/0001/chuỗi lạ, mã giao dịch 300 ký tự, nội dung 50 KB: không 500; nội dung trên 64 KB trả 413; giao dịch trùng trả `duplicate`.
+- API công khai: quiz và catalog với tham số 8.000 ký tự, trang âm/overflow, `kmId` âm/overflow, tìm gợi ý chuỗi SQL, UTF-8 hỏng, geo lat/lon chữ/ngoài phạm vi/`NaN`/`1e999`, tile `z/x/y` sai: không 500 (URL quá dài trả 414 của Kestrel); `/appsettings.json`, `/.git/config`, `/web.config` 404; trang 404 và `/Home/Error` render.
+
+**Chưa kiểm tra:** SignalR hub chat (chỉ đọc mã: mã khách lấy từ claim, có rate gate và kiểm tra độ dài); reverse geocode thật vì môi trường không ra Internet (trả 503, phần kiểm tra tham số vẫn 400); gửi email thật.
+
+**Test tự động sau đợt này:** mặc định 1.181 đạt, 59 bỏ qua (tổng 1.240); với `BASAU_TEST_SQLSERVER_MASTER` trỏ LocalDB, 1.240 đạt, 0 bỏ qua; không còn DB `BaSau_*`. Test mới: `AdminOverflowBoundaryTests` (4 ca) và `SignedAmountOutsideColumnRange_Returns400_InsteadOfDatabaseError` (3 dòng dữ liệu).
+
+**Dọn dữ liệu:** xóa sản phẩm thử `ZZ_*` cùng ảnh và sổ kho, đơn `DH5012` cùng sổ kho/timeline, phiếu nhập `zzaudit1213`, giao dịch ngân hàng `ZZ-AUDIT-*`/`ZZ-SIM-*`, và các dòng `CauHinhCuaHang`/`NhatKyCauHinh` do một lần lưu cấu hình thử (các bảng này rỗng trước đó, mặc định hiệu lực không đổi). Kiểm tra sau dọn: 15 sản phẩm, tồn TX15 = 12, 4 đơn, 5 khuyến mãi, 5 đánh giá, 0 giao dịch ngân hàng, 0 phiếu nhập; `appsettings.json` không bị sửa.

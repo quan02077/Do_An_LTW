@@ -1,6 +1,7 @@
 using DoAnLTW.Models;
 using DoAnLTW.Services;
 using DoAnLTW.Tests.TestHelpers;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -8,6 +9,19 @@ namespace DoAnLTW.Tests.Services;
 
 public class AddressBookTests
 {
+    [Theory]
+    [InlineData("   ", "1 Lê Lợi")]
+    [InlineData("An", " \t ")]
+    public async Task WhitespaceFieldsAreRejectedBeforeWriting(string name, string address)
+    {
+        using var db = TestDbContextFactory.Create();
+        var input = Input(address);
+        input.TenNguoiNhan = name;
+        Assert.False(Validator.TryValidateObject(input, new ValidationContext(input), new List<ValidationResult>(), true));
+        Assert.False((await new AddressBookService(db).AddAsync(1, input)).Success);
+        Assert.Empty(db.DiaChiGiaoHangs);
+    }
+
     private static AddressInput Input(string diaChi = "1 Lê Lợi", bool def = false) =>
         new() { Nhan = "Nhà", TenNguoiNhan = "An", Sdt = "0901234567", DiaChi = diaChi, MacDinh = def };
 

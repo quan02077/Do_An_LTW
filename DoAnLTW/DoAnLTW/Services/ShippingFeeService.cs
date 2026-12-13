@@ -52,10 +52,10 @@ public sealed class ShippingZoneEditModel
     [StringLength(100, ErrorMessage = "Quận/huyện tối đa 100 ký tự.")]
     public string? QuanHuyen { get; set; }
 
-    [Range(0, 5_000_000, ErrorMessage = "Phí ship phải từ 0 đến 5.000.000đ.")]
+    [Range(typeof(decimal), "0", "5000000", ErrorMessage = "Phí ship phải từ 0 đến 5.000.000đ.")]
     public decimal PhiShip { get; set; }
 
-    [Range(0, 100_000_000, ErrorMessage = "Ngưỡng miễn phí phải từ 0 đến 100.000.000đ.")]
+    [Range(typeof(decimal), "0", "100000000", ErrorMessage = "Ngưỡng miễn phí phải từ 0 đến 100.000.000đ.")]
     public decimal? NguongMienPhi { get; set; }
 
     [Required(ErrorMessage = "Vui lòng nhập thời gian giao dự kiến.")]

@@ -27,14 +27,14 @@
 
             <div class="mb-3">
                 <label asp-for="TenDangNhap" class="form-label text-uppercase fw-bold small text-secondary">Tên đăng nhập *</label>
-                <input asp-for="TenDangNhap" class="form-control rounded-3" autocomplete="username" placeholder="Nhập tên đăng nhập" />
-                <span asp-validation-for="TenDangNhap" class="text-danger small"></span>
+                <input asp-for="TenDangNhap" class="form-control rounded-3" autocomplete="username" maxlength="50" required aria-describedby="login-user-error" placeholder="Nhập tên đăng nhập" />
+                <span asp-validation-for="TenDangNhap" id="login-user-error" class="text-danger small"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="MatKhau" class="form-label text-uppercase fw-bold small text-secondary">Mật khẩu *</label>
-                <input asp-for="MatKhau" class="form-control rounded-3 password-field" id="loginPassword" autocomplete="current-password" placeholder="Nhập mật khẩu" />
-                <span asp-validation-for="MatKhau" class="text-danger small"></span>
+                <input asp-for="MatKhau" class="form-control rounded-3 password-field" id="loginPassword" autocomplete="current-password" maxlength="100" required aria-describedby="login-password-error" placeholder="Nhập mật khẩu" />
+                <span asp-validation-for="MatKhau" id="login-password-error" class="text-danger small"></span>
             </div>
 
             <div class="d-flex justify-content-between align-items-center mb-3">

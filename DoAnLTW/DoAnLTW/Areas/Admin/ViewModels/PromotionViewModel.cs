@@ -68,7 +68,7 @@ namespace DoAnLTW.Areas.Admin.ViewModels
         [Display(Name = "Tổng lượt dùng tối đa")]
         public int? TongLuotToiDa { get; set; }
 
-        [Range(0, 1000000000, ErrorMessage = "Đơn tối thiểu phải từ 0 đến 1.000.000.000 đ.")]
+        [Range(typeof(decimal), "0", "1000000000", ErrorMessage = "Đơn tối thiểu phải từ 0 đến 1.000.000.000 đ.")]
         [Display(Name = "Đơn tối thiểu (₫)")]
         public decimal? DonToiThieu { get; set; }
 
@@ -85,6 +85,8 @@ namespace DoAnLTW.Areas.Admin.ViewModels
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
+            if (string.IsNullOrWhiteSpace(TenKM))
+                yield return new ValidationResult("Vui lòng nhập tên khuyến mãi.", [nameof(TenKM)]);
             if (!string.IsNullOrWhiteSpace(MaGiamGia) && SelectedMaTui.Count > 0)
                 yield return new ValidationResult("Chiến dịch dùng mã toàn đơn không chọn sản phẩm riêng.", new[] { nameof(MaGiamGia), nameof(SelectedMaTui) });
             if (NgayBatDau < NgayNhoNhat || NgayBatDau > NgayLonNhat)

@@ -12,7 +12,7 @@ public sealed class CustomDesignInput
     [Required, StringLength(80)] public string LoaiTui { get; set; } = string.Empty;
     [Required, StringLength(80)] public string MauSac { get; set; } = string.Empty;
     [Required, StringLength(100)] public string ChatLieu { get; set; } = string.Empty;
-    [Range(100000, 1000000000)] public decimal NganSach { get; set; }
+    [Range(typeof(decimal), "100000", "1000000000")] public decimal NganSach { get; set; }
     [StringLength(1000)] public string? GhiChu { get; set; }
     public List<IFormFile> AnhThamKhao { get; set; } = new();
 }

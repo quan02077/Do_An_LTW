@@ -26,12 +26,17 @@ public sealed class InventoryController(DbContext_TuiXach db) : AdminBaseControl
         public int Quantity { get; set; }
     }
 
+    private static readonly DateTime MinFilterDate = new(2000, 1, 1);
+    private static readonly DateTime MaxFilterDate = new(2100, 12, 31);
+
     // TaoLuc lưu UTC; ngày lọc do Admin nhập theo giờ Việt Nam (UTC+7, không có giờ mùa hè) nên quy đổi trước khi so sánh.
     internal static IQueryable<LichSuTonKho> ApplyDateRange(IQueryable<LichSuTonKho> query, DateTime? from, DateTime? to)
     {
         var offset = TimeSpan.FromHours(7);
-        if (from.HasValue) { var utc = from.Value.Date - offset; query = query.Where(x => x.TaoLuc >= utc); }
-        if (to.HasValue) { var utc = to.Value.Date.AddDays(1) - offset; query = query.Where(x => x.TaoLuc < utc); }
+        // ngày do Admin nhập có thể là 0001-01-01 hoặc 9999-12-31: kẹp vào khoảng hợp lý để phép cộng/trừ không tràn DateTime (từng gây lỗi 500).
+        static DateTime Bound(DateTime d) => d.Date < MinFilterDate ? MinFilterDate : d.Date > MaxFilterDate ? MaxFilterDate : d.Date;
+        if (from.HasValue) { var utc = Bound(from.Value) - offset; query = query.Where(x => x.TaoLuc >= utc); }
+        if (to.HasValue) { var utc = Bound(to.Value).AddDays(1) - offset; query = query.Where(x => x.TaoLuc < utc); }
         return query;
     }
 

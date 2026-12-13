@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DoAnLTW.Controllers;
 
@@ -19,6 +20,7 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("auth-login")]
     public async Task<IActionResult> Login(LoginViewModel request, CancellationToken ct)
     {
         if (!ModelState.IsValid) return View(request);
@@ -65,6 +67,7 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("auth-email")]
     public async Task<IActionResult> Register(RegisterViewModel request, CancellationToken ct)
     {
         if (!ModelState.IsValid) return View(request);
@@ -103,7 +106,7 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
     [HttpGet]
     public IActionResult VerifyEmail(string? user) => View(new VerifyEmailViewModel { User = user ?? string.Empty });
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("verify-email")]
     public async Task<IActionResult> VerifyEmail(VerifyEmailViewModel request, CancellationToken ct)
     {
         if (emailVerification is null || !ModelState.IsValid) return View(request);
@@ -203,6 +206,7 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("auth-email")]
     public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model, CancellationToken ct)
     {
         if (!ModelState.IsValid) return View(model);
@@ -224,6 +228,7 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("auth-email")]
     public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model, CancellationToken ct)
     {
         if (!ModelState.IsValid) return View(model);
