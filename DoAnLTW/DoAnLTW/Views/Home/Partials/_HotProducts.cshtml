@@ -19,7 +19,7 @@
             <h2 class="fw-bold oswald-font mb-1" style="font-size: 2rem; line-height: 1.4;">TÚI XÁCH BÁN CHẠY & NỔI BẬT</h2>
             <p class="text-secondary small mb-0">Các mẫu túi xách và balo được chọn lọc nhiều nhất trong tháng (@Model.HotProducts.Count sản phẩm)</p>
         </div>
-        <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-dark rounded-pill px-4 btn-sm fw-bold">Tất cả sản phẩm</a>
+        <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-dark btn-sm">Tất cả sản phẩm</a>
     </div>
 
     @if (Model.HotProducts != null && Model.HotProducts.Any())
@@ -71,14 +71,14 @@
                                     <input type="hidden" name="MaTui" value="@product.MaTui" />
                                     <input type="hidden" name="SoLuong" value="1" />
                                     <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
-                                    <button type="submit" class="btn btn-dark w-100 rounded-pill fw-bold py-2">
+                                    <button type="submit" class="btn btn-dark w-100">
                                         <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ
                                     </button>
                                 </form>
                             }
                             else
                             {
-                                <button type="button" class="btn btn-secondary w-100 rounded-pill fw-bold py-2" disabled>
+                                <button type="button" class="btn btn-secondary w-100" disabled>
                                     Hết hàng
                                 </button>
                             }

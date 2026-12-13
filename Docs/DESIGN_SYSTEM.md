@@ -38,3 +38,19 @@ Form Admin mới dùng `.bs-form` thay cho `form-style-1` (lớp cũ ép ô đ�
 Trang 404 tại `Views/Home/NotFound.cshtml` dùng layout khách, nút về trang chủ và danh mục, hiển thị khi điều hướng HTML tới URL không tồn tại. `Error.cshtml` vẫn là view lỗi 500. Chưa có tài liệu token thiết kế độc lập hoặc ảnh chụp màn hình đã được nhóm xác minh.
 
 <!-- TODO: nhóm bổ sung ảnh chụp thật vào Docs/img/design-*.png và ghi chú thiết bị, kích thước màn hình. -->
+
+## Nút bấm toàn site
+
+`wwwroot/css/buttons.css` được nạp cuối ở layout khách và Admin. Cả ba cỡ có góc vuông (`--btn-radius: 0`), viền 1px, icon và chữ căn giữa. SM cao 32px, MD cao 44px, LG cao 52px. Màu chính đen, danger đỏ, outline trắng có viền, ghost trong suốt. MD/LG đáp ứng vùng chạm tối thiểu 44px trên điện thoại.
+
+| Nút / trang | Trước | Sau |
+| --- | --- | --- |
+| Thêm giỏ / Chi tiết, thanh toán / Giỏ và Checkout, gửi form chính | Bootstrap/utility và CSS riêng, cao không đồng nhất | LG 52px, đầy chiều ngang khối |
+| Yêu thích, so sánh / Chi tiết | Nút đỏ nhỏ lệch trái, nút so sánh khác cao | MD 44px, lưới hai cột đều nhau |
+| Giảm/tăng và ô số lượng / Chi tiết, Giỏ | Nút nhỏ và ô nhập khác chiều cao | MD 44px, nút icon vuông 44px |
+| Tìm kiếm, đăng nhập, đăng ký, khôi phục tài khoản, lưu hồ sơ / khách | Padding và font riêng từng form | MD 44px hoặc LG 52px với hành động chính |
+| Thao tác trong thẻ sản phẩm, flash sale, bảng Admin, so sánh | Nhiều kích thước tùy vùng | SM 32px; nhóm cùng hàng dùng cùng cỡ |
+| Thanh tiện ích header, phân trang, menu, thông báo, chat, modal | Link/button tự đặt tên có chiều cao và góc khác nhau | SM 32px cho tiện ích/chip, MD 44px cho phân trang/menu, LG 52px cho chat FAB |
+| Huy hiệu xoay 360° / Trang chủ | Cao khoảng 31,8px | SM 32px |
+
+Giữ nguyên `id`, `name`, `asp-*` và selector JS khi thay class. Thanh tiện ích trên điện thoại cuộn ngang, không ngắt chữ từng ký tự.

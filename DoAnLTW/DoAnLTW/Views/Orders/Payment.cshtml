@@ -38,7 +38,7 @@
     }
     <div id="payment-live-status" class="alert alert-success d-none" role="status" aria-live="polite">
         <strong>Đã thanh toán thành công!</strong> Hệ thống đã tự động xác nhận giao dịch chuyển khoản cho đơn @Model.MaHienThi.
-        <a asp-action="History" class="btn btn-dark btn-sm ms-2">Xem đơn hàng</a>
+        <a asp-action="History" class="btn btn-dark btn-sm">Xem đơn hàng</a>
     </div>
     <div id="payment-cancelled-status" class="alert alert-danger d-none" role="alert">
         Đơn @Model.MaHienThi đã bị hủy. Nếu bạn đã chuyển khoản, cửa hàng sẽ liên hệ hoàn tiền.
@@ -71,7 +71,7 @@
                 <form asp-action="ConfirmTransferred" asp-route-id="@Model.MaDH" method="post">
                     <p>Nếu ngân hàng đã báo chuyển thành công, chỉ cần bấm nút bên dưới.
                        Nếu chưa chuyển, bạn có thể quay lại đơn này để thanh toán sau.</p>
-                    <button type="submit" name="xacNhanDaChuyen" value="true" class="btn btn-dark">Tôi đã chuyển khoản</button>
+                    <button type="submit" name="xacNhanDaChuyen" value="true" class="btn btn-dark btn-lg">Tôi đã chuyển khoản</button>
                 </form>
             </div>
         </div>

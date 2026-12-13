@@ -42,8 +42,8 @@
                 </div>
                 <div class="bs-field">
                     <label asp-for="PhanTramGiam" class="bs-label">Phần trăm giảm (%) <span class="bs-req" aria-hidden="true">*</span></label>
-                    <input type="number" min="0" max="100" placeholder="Ví dụ: 20" asp-for="PhanTramGiam" aria-describedby="PhanTramGiam-hint PhanTramGiam-err" />
-                    <div class="bs-hint" id="PhanTramGiam-hint">Nhập số từ 0 đến 100.</div>
+                    <input type="number" min="1" max="100" placeholder="Ví dụ: 20" asp-for="PhanTramGiam" aria-describedby="PhanTramGiam-hint PhanTramGiam-err" />
+                    <div class="bs-hint" id="PhanTramGiam-hint">Nhập số từ 1 đến 100.</div>
                     <span asp-validation-for="PhanTramGiam" id="PhanTramGiam-err" class="bs-error"></span>
                 </div>
                 <div class="bs-field">

@@ -81,7 +81,7 @@
             <span class="text-secondary small fw-bold text-uppercase">Bấm vào chiến dịch để lọc sản phẩm:</span>
             @if (Model.SelectedKmId.HasValue && Model.SelectedKmId.Value > 0)
             {
-                <a asp-controller="FlashSale" asp-action="Index" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-bold">
+                <a asp-controller="FlashSale" asp-action="Index" class="btn btn-outline-dark btn-sm">
                     ✕ Xem tất cả khuyến mãi
                 </a>
             }
@@ -139,7 +139,7 @@
         {
             <div class="text-center py-5">
                 <p class="text-secondary">Hiện tại chưa có sản phẩm nào thuộc chương trình khuyến mãi này.</p>
-                <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-dark rounded-pill px-4 btn-sm fw-bold">Xem tất cả túi xách</a>
+                <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-dark btn-sm">Xem tất cả túi xách</a>
             </div>
         }
         else
@@ -172,7 +172,7 @@
                                     <span class="text-danger fw-bold">@p.DonGiaHienTai.ToString("N0") ₫</span>
                                 </div>
                                 <div class="d-flex gap-2">
-                                    <a asp-controller="Catalog" asp-action="Detail" asp-route-id="@p.MaTui" class="btn btn-outline-dark rounded-pill fw-bold py-1 flex-grow-1 text-center small">
+                                    <a asp-controller="Catalog" asp-action="Detail" asp-route-id="@p.MaTui" class="btn btn-outline-dark flex-grow-1 text-center">
                                         Chi tiết
                                     </a>
                                     @if (p.SoLuongTonKho > 0)
@@ -182,7 +182,7 @@
                                             <input type="hidden" name="MaTui" value="@p.MaTui" />
                                             <input type="hidden" name="SoLuong" value="1" />
                                             <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
-                                            <button type="submit" class="btn btn-dark rounded-pill fw-bold py-1 px-3 small">Thêm</button>
+                                            <button type="submit" class="btn btn-dark">Thêm</button>
                                         </form>
                                     }
                                 </div>

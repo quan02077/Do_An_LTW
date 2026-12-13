@@ -35,7 +35,10 @@
                                 </a>
                                 <a asp-action="Detail" asp-route-id="@item.Product.maTui" class="compare-name">@item.Product.tenTui</a>
                                 <div class="compare-price">@item.DonGiaHienTai.ToString("N0") ₫</div>
-                                <a class="compare-remove" asp-action="Compare" asp-route-remove="@item.Product.maTui" aria-label="Xóa @item.Product.tenTui khỏi so sánh">Xóa khỏi so sánh</a>
+                                <div class="btn-stack mt-2">
+                                    <a class="btn btn-sm btn-outline-dark" asp-action="Detail" asp-route-id="@item.Product.maTui" aria-label="Xem chi tiết @item.Product.tenTui">Xem chi tiết</a>
+                                    <a class="btn btn-sm btn-outline-danger compare-remove" asp-action="Compare" asp-route-remove="@item.Product.maTui" aria-label="Xóa @item.Product.tenTui khỏi so sánh">Xóa khỏi so sánh</a>
+                                </div>
                             </th>
                         }
                     </tr>
