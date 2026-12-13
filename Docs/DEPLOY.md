@@ -9,7 +9,7 @@ Không bao giờ ghi giá trị thật (chuỗi kết nối, mật khẩu, khóa
 1. **Bản Production KHÔNG tự migrate và KHÔNG tự seed.** Trong `Program.cs`, `DbInitializer.InitializeAsync` (gọi `Database.MigrateAsync()` và nạp dữ liệu mẫu) chỉ chạy khi `ASPNETCORE_ENVIRONMENT=Development`. Ở Production, app kết nối thẳng vào DB và giả định schema đã có. Vì vậy cần tạo schema theo [mục 2](#2-tạo-schema-trong-db).
 2. **Production không có tài khoản admin sẵn.** Tài khoản `admin` và các tài khoản demo chỉ do `DbInitializer` (Development) tạo. Xem [mục 3](#3-tạo-tài-khoản-quản-trị-đầu-tiên).
 3. File `.env` chỉ được đọc ở Development. Ở host, dùng biến môi trường của host.
-4. `appsettings.json` trong repo có chuỗi kết nối LocalDB/`localhost` và thông tin ngân hàng mẫu (`BankTransfer`). Phải ghi đè bằng biến môi trường trên host; không sửa rồi commit.
+4. `appsettings.json` trong repo có chuỗi kết nối LocalDB/`localhost`, email gửi (`EmailSettings:SenderEmail`) và tài khoản nhận chuyển khoản (`BankTransfer`) là **giá trị của chủ dự án**, không phải dữ liệu giả; tài liệu này không lặp lại các giá trị đó. Trước khi triển khai cho người khác dùng, phải ghi đè bằng biến môi trường trên host (xem mục 4 bên dưới); không sửa rồi commit.
 
 ## 1. Chuẩn bị
 
@@ -47,7 +47,7 @@ dotnet ef database update
 
 Tài khoản SQL cần quyền tạo bảng, ràng buộc, chỉ mục (ví dụ `db_ddladmin` + `db_datareader`/`db_datawriter`, hoặc `db_owner` cho lần đầu). Số bảng hiện tại là 40 `DbSet` trong `DbContext_TuiXach`; thời gian chạy toàn bộ migration trên DB trống chưa được nhóm đo trên host.
 
-> Ghi chú về `MigrateAsync()`: nếu một ngày nhóm muốn app tự migrate khi khởi động ở Production, cần sửa mã (hiện chưa có). Tài liệu này không giả định điều đó. Dòng "app tự áp migration khi chạy" trong [MIGRATIONS_CHANGELOG.md](MIGRATIONS_CHANGELOG.md) chỉ đúng ở Development.
+> Ghi chú về `MigrateAsync()`: nếu một ngày nhóm muốn app tự migrate khi khởi động ở Production, cần sửa mã (hiện chưa có). [MIGRATIONS_CHANGELOG.md](MIGRATIONS_CHANGELOG.md) mô tả việc tự áp migration khi chạy app, và điều đó chỉ đúng ở Development.
 
 ## 3. Tạo tài khoản quản trị đầu tiên
 
@@ -66,10 +66,10 @@ ASP.NET Core đọc khóa dạng `A:B` từ biến môi trường `A__B` (hai d�
 |---|---|---|
 | `ConnectionStrings__DefaultConnection` | Có | Chuỗi kết nối SQL Server của host. Không dùng giá trị `localhost` trong repo. |
 | `Payments__WebhookSecret` | Chỉ khi dùng webhook | Khóa HMAC-SHA256 cho `POST /api/payments/webhook`. Để trống thì webhook trả 503 `unconfigured` và trang Admin/BankTransactions báo chưa cấu hình. Dùng chuỗi ngẫu nhiên dài, không dùng lại mật khẩu khác. |
-| `EmailSettings__SenderEmail` | Nếu gửi mail | Địa chỉ gửi (mặc định trong `appsettings.json` là một địa chỉ mẫu; ghi đè bằng của bạn). |
+| `EmailSettings__SenderEmail` | Nếu gửi mail | Địa chỉ gửi. Giá trị trong `appsettings.json` là của chủ dự án; ghi đè bằng địa chỉ của bạn trước khi triển khai cho người khác dùng. |
 | `EmailSettings__AppPassword` | Nếu gửi mail | "Mật khẩu ứng dụng" Gmail 16 ký tự (bật xác minh 2 bước trước). **Để trống thì không gửi mail**; đặt hàng vẫn thành công. |
 | `EmailSettings__SmtpServer`, `__Port`, `__SecureSocket` | Không | Mặc định `smtp.gmail.com`, `587`, `StartTls`. Chỉ đổi nếu dùng SMTP khác. |
-| `BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName` | Nên | Tài khoản nhận chuyển khoản dùng để sinh VietQR. Giá trị trong `appsettings.json` chỉ là mẫu; ghi đè bằng tài khoản thật của cửa hàng (cũng sửa được trong Admin → Cấu hình cửa hàng). |
+| `BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName` | Có | Tài khoản nhận chuyển khoản dùng để sinh VietQR. Giá trị trong `appsettings.json` là của chủ dự án; phải ghi đè bằng tài khoản của cửa hàng trước khi triển khai cho người khác dùng (cũng sửa được trong Admin → Cấu hình cửa hàng). Không ghi số tài khoản hay email thật vào tài liệu hoặc repo. |
 | `Chatbot__Groq__ApiKey`, `Chatbot__OpenRouter__ApiKey` | Không | Không có khóa thì chatbot dùng gợi ý từ CSDL. |
 | `Pixabay__ApiKey` | Không | Không có khóa thì banner dùng ảnh nền sẵn có. |
 | `Auth__RequireEmailVerification` | Không | `true` để bắt xác minh email khi đăng ký (cần SMTP chạy được). Mặc định `false`. |
@@ -159,4 +159,4 @@ Ghi chú: repo **không** có thư mục `wwwroot/uploads`; ảnh sản phẩm n
 | Tải ảnh sản phẩm báo lỗi hoặc ảnh mất sau publish | Thiếu quyền ghi hoặc publish ghi đè | Xem [mục 6](#6-thư-mục-cần-quyền-ghi) |
 | Rate limit làm khách bị 429 cùng lúc | Sau proxy, mọi khách chung một IP | Bật `ForwardedHeaders__*` ở mục 4 |
 | Chat không kết nối được | WebSocket bị tắt ở host/proxy | Bật WebSocket; kiểm tra proxy cho phép `/hubs/*` |
-| POST ảnh lớn trả 400 (không phải 413) | Giới hạn thân yêu cầu mặc định của Kestrel (~30 MB) | Hành vi đã biết, xem README mục "Phạm vi & hạn chế đã biết" |
+| POST thân lớn (ví dụ ảnh) trả 400, không phải 413 | Vượt giới hạn mặc định của Kestrel/IIS | Chưa xác định chính xác nguyên nhân/ngưỡng; webhook riêng trả 413 khi thân >64KB. Xem README mục "Phạm vi & hạn chế đã biết" |

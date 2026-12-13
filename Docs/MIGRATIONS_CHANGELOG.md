@@ -11,7 +11,7 @@ tên bảng/cột PascalCase/camelCase, VARCHAR→nvarchar, DATE/DATETIME→date
 1. `git pull` (lấy migration mới).
 2. Cập nhật CSDL bằng một trong hai cách:
    - `cd DoAnLTW/DoAnLTW` rồi `dotnet ef database update`
-   - hoặc chỉ cần chạy app: `DbInitializer` gọi `Database.MigrateAsync()` khi khởi động nên tự áp migration còn thiếu.
+   - hoặc (chỉ ở môi trường Development) chạy app: `DbInitializer` gọi `Database.MigrateAsync()` khi khởi động nên tự áp migration còn thiếu. **Production không tự migrate**: phải chạy `dotnet ef database update` hoặc `dotnet ef migrations script --idempotent` rồi chạy script, xem [DEPLOY.md](DEPLOY.md).
 3. CSDL mới hoàn toàn: tạo DB trống (tên khớp `ConnectionStrings:DefaultConnection`) rồi làm bước 2; app tự seed dữ liệu mẫu khi bảng `TuiXachs` trống.
 4. Nếu migration báo lỗi dữ liệu (xem cột "Cần làm", ví dụ `AddRaceSafetyConstraints` dừng khi trùng tên đăng nhập/email/tên loại/thương hiệu): xử lý dữ liệu rồi chạy lại.
 

@@ -204,7 +204,7 @@ Mục này chỉ ghi điều có bằng chứng trong repo; điều chưa ai ch�
 | `DbSet` trong `DbContext_TuiXach` (bảng) | 40 |
 | Controller khách / JSON API (`Controllers/`) | 22 |
 | Controller khu quản trị (`Areas/Admin/Controllers`, gồm `AdminBaseController`) | 17 |
-| Test xUnit (`dotnet test DoAnLTW/DoAnLTW.sln`, có `BASAU_TEST_SQLSERVER_MASTER` trỏ LocalDB) | **1273 đạt, 0 lỗi, 0 bỏ qua** (chạy 14/12/2026) |
+| Test xUnit (`dotnet test DoAnLTW/DoAnLTW.sln`, có `BASAU_TEST_SQLSERVER_MASTER` trỏ LocalDB) | **1276 đạt** (đếm ngày 14/12/2026 sau PR #89) |
 
 Không đặt `BASAU_TEST_SQLSERVER_MASTER` thì các ca đua cần SQL Server thật bị bỏ qua. Kịch bản thiết bị thật và SMTP cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md).
 
@@ -219,7 +219,7 @@ Không đặt `BASAU_TEST_SQLSERVER_MASTER` thì các ca đua cần SQL Server t
 
 ### Thanh toán là mô phỏng
 
-Không có cổng thanh toán hay API ngân hàng thật. COD do admin chuyển trạng thái; chuyển khoản dùng mã VietQR sinh ở server, xác nhận thủ công hoặc qua webhook HMAC tự gọi (xem "Luồng tính năng"). Tài khoản nhận tiền trong `appsettings.json` (`BankTransfer`) là giá trị mẫu, đổi ở môi trường triển khai.
+Không có cổng thanh toán hay API ngân hàng thật. COD do admin chuyển trạng thái; chuyển khoản dùng mã VietQR sinh ở server, xác nhận thủ công hoặc qua webhook HMAC tự gọi (xem "Luồng tính năng"). Tài khoản nhận tiền (`BankTransfer`) và email gửi trong `appsettings.json` là của chủ dự án; phải ghi đè bằng biến môi trường trước khi triển khai cho người khác dùng (xem [DEPLOY.md](Docs/DEPLOY.md)).
 
 ### Bảo mật và dữ liệu demo
 
@@ -233,7 +233,7 @@ Từ [TESTPLAN.md](Docs/TESTPLAN.md) và [DEMO_RUN.md](Docs/DEMO_RUN.md) (mức 
 
 - `form-guard.js` khóa nút gửi form và **tự mở khóa sau 8 giây**; với tải ảnh lên chậm hơn 8 giây, khách vẫn có thể bấm gửi lần hai (gửi trùng). Chỉ checkout có khóa đặt hàng riêng ở phía server.
 - `aria-invalid`/`aria-describedby` không tự gắn khi form lỗi (cần script trợ năng riêng).
-- Thân yêu cầu ~40 MB trả **400**, không phải 413 (hành vi mặc định của Kestrel, giới hạn ~30 MB).
+- Thân yêu cầu quá lớn vượt giới hạn mặc định của Kestrel/IIS thì nhận **400**, không phải 413 (chưa xác định chính xác nguyên nhân/ngưỡng; webhook riêng trả 413 khi thân >64KB).
 - Gửi form đăng ký quá 10 lần/10 phút/IP nhận 429 với JSON thô, không phải trang thân thiện.
 - Trang Lịch sử tồn kho: mã phiếu dài ở cột "Tham chiếu" đè lên cột "Lúc" ở 1280 px.
 - Khi chưa có khóa AI, chatbot báo trợ lý "đang bận" và chỉ trả gợi ý nhanh.
