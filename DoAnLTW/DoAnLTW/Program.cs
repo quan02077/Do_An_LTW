@@ -156,6 +156,18 @@ var chatbotOptions = builder.Configuration.GetSection(ChatbotOptions.SectionName
 builder.Services.AddRateLimiter(limiter =>
 {
     limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    limiter.AddPolicy("auth-login", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 10, Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6, QueueLimit = 0
+        }));
+    limiter.AddPolicy("auth-email", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 5, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
+        }));
     limiter.AddPolicy("chat", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
         partitionKey: httpContext.User.Identity?.Name ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
         factory: _ => new SlidingWindowRateLimiterOptions
