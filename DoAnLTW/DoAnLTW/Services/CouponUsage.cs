@@ -9,6 +9,7 @@ public static class CouponUsage
 {
     public static async Task ReleaseAsync(DbContext_TuiXach db, int maDh, CancellationToken ct)
     {
+        db.KhuyenMaiSuDungs.RemoveRange(await db.KhuyenMaiSuDungs.Where(x => x.MaDH == maDh).ToListAsync(ct));
         var vouchers = await db.YeuCauThuCus.Where(x => x.MaDHSuDung == maDh).ToListAsync(ct);
         foreach (var voucher in vouchers)
         {

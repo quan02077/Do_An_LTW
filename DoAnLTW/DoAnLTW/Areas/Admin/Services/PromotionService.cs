@@ -51,6 +51,7 @@ namespace DoAnLTW.Areas.Admin.Services
                     NgayBatDau = km.ngayBatDau,
                     NgayKetThuc = km.ngayKetThuc,
                     TrangThai = km.trangThai,
+                    GioiHanMoiNguoi = km.GioiHanMoiNguoi, TongLuotToiDa = km.TongLuotToiDa, DonToiThieu = km.DonToiThieu,
                     // tick sẵn những túi đang thuộc khuyến mãi này
                     SelectedMaTui = km.TuiXachs.Select(t => t.maTui).ToList()
                 })
@@ -84,7 +85,8 @@ namespace DoAnLTW.Areas.Admin.Services
                     phanTramGiam = model.PhanTramGiam,
                     ngayBatDau = model.NgayBatDau,
                     ngayKetThuc = model.NgayKetThuc,
-                    trangThai = model.TrangThai
+                    trangThai = model.TrangThai,
+                    GioiHanMoiNguoi = model.GioiHanMoiNguoi, TongLuotToiDa = model.TongLuotToiDa, DonToiThieu = model.DonToiThieu
                 };
 
                 var selectedBags = await LoadSelectedBagsAsync(selectedIds, cancellationToken);
@@ -128,6 +130,9 @@ namespace DoAnLTW.Areas.Admin.Services
                 promotion.ngayBatDau = model.NgayBatDau;
                 promotion.ngayKetThuc = model.NgayKetThuc;
                 promotion.trangThai = model.TrangThai;
+                promotion.GioiHanMoiNguoi = model.GioiHanMoiNguoi;
+                promotion.TongLuotToiDa = model.TongLuotToiDa;
+                promotion.DonToiThieu = model.DonToiThieu;
 
                 var removedBags = await db.TuiXachs
                     .Where(t => t.maKM == maKM && !selectedIds.Contains(t.maTui))
@@ -223,6 +228,7 @@ namespace DoAnLTW.Areas.Admin.Services
         {
             var code = value?.Trim().ToUpperInvariant();
             if (string.IsNullOrEmpty(code)) return null;
+            if (code.StartsWith(YeuCauThuCu.VoucherPrefix, StringComparison.Ordinal)) throw new InvalidOperationException("Tiền tố TC- dành riêng cho mã thu cũ đổi mới.");
             if (code == "SINHNHAT") throw new InvalidOperationException("SINHNHAT là mã dành riêng cho sinh nhật khách hàng.");
             if (await db.KhuyenMais.AnyAsync(x => x.maGiamGia == code && x.maKM != currentId, ct))
                 throw new InvalidOperationException("Mã giảm giá đã tồn tại.");
