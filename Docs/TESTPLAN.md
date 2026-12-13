@@ -391,7 +391,7 @@ Test sau vòng 3: suite mặc định 1.212 đạt, 59 bỏ qua; với `BASAU_TE
 F8b: `CatalogCompareTests.GetCompareAsync_ReturnsMainImageFallbackAndKeepsOrder` kiểm tra trang So sánh có ảnh đại diện (ảnh chính trước), fallback `tui1_1.png` khi chưa có ảnh, giữ thứ tự và lấy dữ liệu bằng 1 truy vấn; thủ công: ảnh vuông 160px ở 1280px và cuộn ngang cột nhãn cố định ở 390px (`Docs/minh-chung/so-sanh-*.png`).
 ## Đồng bộ nút
 
-Đo bằng `scripts/do-nut.js` trong trình duyệt Orca tại `http://localhost:5840`, dùng `getBoundingClientRect()` và `getComputedStyle()`; các trang trong iframe `srcdoc` rộng 390/768/1280px. Kết quả vòng đầu lưu ở `Docs/minh-chung/nut-do-lan1.txt` (trước khi sửa huy hiệu xoay 360°). Trang Chi tiết túi sau sửa, 390px: 11 nút nhìn thấy, gồm 4 SM (32px), 5 MD (44px), 2 LG (52px), toàn bộ bán kính 0px, không tràn chữ. Ảnh `nut-truoc-chi-tiet-390.png` dựng lại CSS cũ bằng cách tắt `buttons.css` và bỏ lưới nút phụ; ảnh `nut-sau-chi-tiet-390.png` là giao diện mới, cùng viewport và vị trí cuộn.
+Đo bằng `scripts/do-nut.js` trong trình duyệt Orca tại `http://localhost:5840`, dùng `getBoundingClientRect()` và `getComputedStyle()`; các trang trong iframe `srcdoc` rộng 390/768/1280px. Trang Chi tiết túi sau sửa, 390px: 11 nút nhìn thấy, gồm 4 SM (32px), 5 MD (44px), 2 LG (52px), toàn bộ bán kính 0px, không tràn chữ. Ảnh `nut-truoc-chi-tiet-390.png` dựng lại CSS cũ bằng cách tắt `buttons.css` và bỏ lưới nút phụ; ảnh `nut-sau-chi-tiet-390.png` là giao diện mới, cùng viewport và vị trí cuộn.
 
 Vòng đầu ở 1280/390px đã quét Trang chủ, Catalog, Chi tiết, Flash Sale, Login, Register, Forgot Password, Order Tracking, Quiz; các trang khách đăng nhập gồm Compare, Cart, Checkout, History, Profile, Addresses, Wishlist, Custom Design, Trade In, Warranty. Các nút đo được có bán kính 0px và không tràn; riêng huy hiệu xoay 360° ở Trang chủ đo 31,8px, đã sửa về token SM. Vòng quét Admin ban đầu lỗi fetch nên chưa có kết luận số đo Admin.
 
@@ -409,3 +409,5 @@ Sau khi đăng nhập Admin, quét 22 route ở 390px và 1280px: dữ liệu t�
 Admin Category ở 390px: 22 SM, 2 MD; Promotion Add: 2 MD. Các số của trang Admin là kích thước CSS trước `body { zoom: 90% }`; ảnh chụp hiển thị nhỏ hơn theo hệ số zoom. Đã kiểm tra SQL Server master sau test: chỉ còn database `BaSau_Demo`, không có database `BaSau_*` tạm do test tạo.
 
 Kiểm thử: `dotnet test DoAnLTW/DoAnLTW.Tests/DoAnLTW.Tests.csproj --no-build --no-restore` mặc định: 1.213 pass, 59 skip (test SQL); với `BASAU_TEST_SQLSERVER_MASTER='Server=(localdb)\\MSSQLLocalDB;Database=master;Integrated Security=true;TrustServerCertificate=true'`: 1.272 pass, 0 skip. Không tạo dữ liệu thử trong `QL_TuiXach` khi chụp ảnh.
+
+Đo lại Admin tại 390px trên Đơn hàng, Sản phẩm, Danh mục, Khuyến mãi, Chat hỗ trợ, Cấu hình và Phí ship: nút “Tìm” ở Sản phẩm tràn 3px trước sửa, sau sửa không còn nút nào có `scrollWidth > clientWidth` hoặc `scrollHeight > clientHeight`; các cỡ 32/44/52px giữ nguyên.
