@@ -15,6 +15,13 @@ namespace DoAnLTW.Areas.Admin.Controllers
             return View(model);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Export(string? keyword, string? trangThai, CancellationToken cancellationToken)
+        {
+            var bytes = await orderService.ExportCsvAsync(keyword, trangThai, cancellationToken);
+            return File(bytes, "text/csv; charset=utf-8", "don-hang.csv");
+        }
+
         // 2. Chi tiết đơn hàng
         public async Task<IActionResult> Detail(int id, CancellationToken cancellationToken)
         {

@@ -101,19 +101,10 @@ public class AdminStatsService(DbContext_TuiXach db, TimeProvider? timeProvider 
             (d.phuongThucThanhToan != PaymentMethod.ChuyenKhoan || d.trangThaiThanhToan == PaymentStatus.DaThanhToan))
             .Select(d => new { d.maDH, d.ngayDat, d.tongTien, Name = d.KhachHang != null ? d.KhachHang.hoTen : "Khách hàng" })
             .OrderBy(d => d.ngayDat).ThenBy(d => d.maDH).ToListAsync(ct);
-        static string Cell(string? value)
-        {
-            value ??= "";
-            var trimmedSpaces = value.TrimStart(' ');
-            var trimmed = value.TrimStart();
-            if (trimmedSpaces.Length > 0 && "=+-@\t\r\n".Contains(trimmedSpaces[0]) ||
-                trimmed.Length > 0 && "=+-@".Contains(trimmed[0])) value = "'" + value;
-            return "\"" + value.Replace("\"", "\"\"") + "\"";
-        }
         var csv = new StringBuilder("Mã đơn,Ngày đặt,Khách hàng,Doanh thu\r\n");
         foreach (var row in rows)
-            csv.Append(Cell($"DH{row.maDH:D2}")).Append(',').Append(Cell(row.ngayDat.ToString("dd/MM/yyyy"))).Append(',')
-                .Append(Cell(row.Name)).Append(',').Append(row.tongTien.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append("\r\n");
+            csv.Append(CsvCell.Escape($"DH{row.maDH:D2}")).Append(',').Append(CsvCell.Escape(row.ngayDat.ToString("dd/MM/yyyy"))).Append(',')
+                .Append(CsvCell.Escape(row.Name)).Append(',').Append(row.tongTien.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append("\r\n");
         // GetBytes không tự thêm BOM: ghép preamble để Excel nhận đúng UTF-8 (dấu tiếng Việt).
         var utf8 = new UTF8Encoding(true);
         return utf8.GetPreamble().Concat(utf8.GetBytes(csv.ToString())).ToArray();

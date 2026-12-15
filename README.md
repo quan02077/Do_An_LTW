@@ -131,6 +131,19 @@ flowchart LR
 
 Trình duyệt gọi MVC controller hoặc JSON API/SignalR hub; controller gọi service, service dùng EF Core `DbContext_TuiXach` và SQL Server. Các tác vụ nền đồng bộ ngày lễ, ảnh banner, làm nóng trang chủ và gửi email đơn hàng. Xem [kiến trúc, ERD và luồng](Docs/ARCHITECTURE.md). Ứng dụng nhắm `.NET 8`; dự án xUnit nhắm `.NET 10`. Các thư viện chính từ csproj gồm EF Core 8, MailKit, Swashbuckle; giao diện có Bootstrap, Leaflet và model-viewer. Danh sách đầy đủ: [CREDITS.md](Docs/CREDITS.md).
 
+| Thành phần | Công nghệ/thư viện | Vai trò |
+| --- | --- | --- |
+| Web | ASP.NET Core 8 MVC | Trang và controller |
+| Dữ liệu | EF Core 8, SQL Server/LocalDB | Truy cập và lưu dữ liệu |
+| Chat | SignalR | Tin nhắn thời gian thực |
+| Bảo vệ truy cập | Cookie authentication, ASP.NET Core rate limiter | Đăng nhập và giới hạn yêu cầu |
+| Thanh toán | VietQR | Mã QR chuyển khoản |
+| Email | MailKit, hàng đợi SMTP | Gửi email đơn hàng trong nền |
+| API | REST API v1 chỉ đọc | Cung cấp dữ liệu JSON |
+| Giao diện | Bootstrap, Bootstrap Icons, Leaflet, model-viewer | Bố cục, biểu tượng, bản đồ và xem mô hình |
+| Kiểm thử | xUnit, Playwright E2E | Kiểm thử ứng dụng và trình duyệt |
+| CI | GitHub Actions | Chạy kiểm tra tự động |
+
 ## Chuẩn bị môi trường và chạy
 
 Cần .NET SDK 8 cho ứng dụng, .NET SDK 10 khi chạy test, SQL Server hoặc LocalDB và một `DefaultConnection` trỏ tới CSDL riêng của máy. Cấu hình chuỗi kết nối qua user secrets, biến môi trường `ConnectionStrings__DefaultConnection` hoặc appsettings local không commit. Nếu dùng chatbot/ảnh từ dịch vụ ngoài, xem `DoAnLTW/DoAnLTW/.env.example` và thiết lập khóa ở môi trường cục bộ; không lưu khóa vào repo. Trong Development, `DbInitializer` áp migration và seed dữ liệu khi DB kết nối được. **Ở Production không có bước này** (`Program.cs` chỉ gọi `DbInitializer` khi `IsDevelopment()`): cần chạy script migration thủ công và tự tạo tài khoản quản trị; hướng dẫn từng bước ở [Docs/DEPLOY.md](Docs/DEPLOY.md).
@@ -153,6 +166,14 @@ Cần .NET SDK 8 cho ứng dụng, .NET SDK 10 khi chạy test, SQL Server hoặ
 ## Vai trò và tài khoản demo
 
 Khách vãng lai xem sản phẩm; khách đăng nhập quản lý giỏ/đơn và chat; vai trò BackOffice gồm `Quản trị viên` (Admin) và `Nhân viên bán hàng`; `Khách hàng` là vai trò riêng, còn VIP là `KhachHang.isVip = true` của khách hàng, không phải vai trò đăng nhập riêng. Khu vực quản trị (`Areas/Admin`) yêu cầu `Quản trị viên` hoặc `Nhân viên bán hàng`; riêng quản lý quyền (`/Admin/RoleManagement`) chỉ dành cho Quản trị viên. Vai trò cũ `Người bán` (`Roles.LegacySeller`) chỉ còn là hằng số tương thích cho dữ liệu cũ (migration `SplitBackOfficeRoles` đã chuyển các tài khoản này sang vai trò mới). Xem [ma trận quyền](Docs/ROLE_MATRIX.md). `DbInitializer.cs` seed tài khoản `admin`, `minhquan`, `ngocanh`, `thanhhoa`, `quanghuy`, `thimai` khi CSDL chưa có sản phẩm; mật khẩu demo xem ngay trong file seed, không dùng tài khoản này ở môi trường công khai.
+
+| Vai trò | Tên đăng nhập demo | Chức năng nên thử | Cách vào |
+| --- | --- | --- | --- |
+| Khách vãng lai | Không cần tài khoản | Xem sản phẩm `/Catalog`; đăng ký `/Account/Register`; xem trang chủ `/` | Mở trực tiếp trang web |
+| Khách hàng | `minhquan` | Giỏ hàng `/Cart`; lịch sử đơn `/Orders/History`; chat với cửa hàng; theo dõi đơn | Đăng nhập hoặc chọn khách hàng tại `/demo` |
+| Quản trị viên | `admin` | Dashboard `/Admin`; đơn hàng `/Admin/AdminOrder`; quyền `/Admin/RoleManagement`; tồn kho `/Admin/Inventory` | Đăng nhập hoặc cho phép tài khoản admin tại `/demo` |
+
+Mật khẩu demo xem hằng `DbInitializer.DemoPassword` hoặc dùng trang `/demo` để vào không cần mật khẩu. `/demo` mặc định tắt; chỉ trong Development, bật bằng `Demo__QuickLogin__Enabled=true`. Muốn vào vai admin, đặt thêm `Demo__QuickLogin__Accounts__1=admin`. Xem [hướng dẫn demo](Docs/GRADING_DEMO.md).
 
 ## Cấu trúc thư mục
 
