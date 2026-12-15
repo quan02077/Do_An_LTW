@@ -219,7 +219,7 @@ Không đặt `BASAU_TEST_SQLSERVER_MASTER` thì các ca đua cần SQL Server t
 
 ### Thanh toán là mô phỏng
 
-Không có cổng thanh toán hay API ngân hàng thật. COD do admin chuyển trạng thái; chuyển khoản dùng mã VietQR sinh ở server, xác nhận thủ công hoặc qua webhook HMAC tự gọi (xem "Luồng tính năng"). Tài khoản nhận tiền (`BankTransfer`) và email gửi trong `appsettings.json` là của chủ dự án; phải ghi đè bằng biến môi trường trước khi triển khai cho người khác dùng (xem [DEPLOY.md](Docs/DEPLOY.md)).
+Không có cổng thanh toán hay API ngân hàng thật. COD do admin chuyển trạng thái; chuyển khoản dùng mã VietQR sinh ở server, xác nhận thủ công hoặc qua webhook HMAC tự gọi (xem "Luồng tính năng"). Số tài khoản, tên người nhận (`BankTransfer`) và email gửi trong `appsettings.json` là giá trị giả; khi triển khai thật phải ghi đè bằng các biến môi trường `BankTransfer__AccountNo`, `BankTransfer__AccountName`, `EmailSettings__SenderEmail` (xem [DEPLOY.md](Docs/DEPLOY.md)).
 
 ### Bảo mật và dữ liệu demo
 

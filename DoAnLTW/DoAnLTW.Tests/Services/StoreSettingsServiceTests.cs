@@ -19,8 +19,8 @@ public class StoreSettingsServiceTests
         new ConfigurationBuilder().AddInMemoryCollection(values ?? new Dictionary<string, string?>
         {
             ["BankTransfer:BankId"] = "970407",
-            ["BankTransfer:AccountNo"] = "190012345678",
-            ["BankTransfer:AccountName"] = "BASAU BAGS"
+            ["BankTransfer:AccountNo"] = "0123456789",
+            ["BankTransfer:AccountName"] = "NGUYEN VAN A"
         }).Build();
 
     [Fact]
@@ -34,8 +34,8 @@ public class StoreSettingsServiceTests
 
         Assert.Equal(ShopInfo.Hotline, s.Hotline);
         Assert.Equal("970407", s.BankId);
-        Assert.Equal("190012345678", s.BankAccountNo);
-        Assert.Equal("BASAU BAGS", s.BankAccountName);
+        Assert.Equal("0123456789", s.BankAccountNo);
+        Assert.Equal("NGUYEN VAN A", s.BankAccountName);
         Assert.Equal(20000m, s.GiftWrapFee);
         Assert.Equal(500000m, s.FreeShippingThreshold);
         Assert.True(s.AnnouncementEnabled);

@@ -117,3 +117,4 @@ Vòng đời đơn hiện có không có trạng thái “Đã giao”; `Hoàn t
 - **G7 Xác minh email:** cờ `Auth:RequireEmailVerification` mặc định TẮT; tài khoản cũ mặc định đã xác minh. Nhật ký email ghi lúc xếp hàng đợi (trạng thái "Đã xếp hàng"), không lưu mã OTP.
 - **G9 Khuyến mãi:** giới hạn mỗi người (mặc định 1), tổng lượt và đơn tối thiểu; bản ghi sử dụng gỡ khi hủy đơn, migration backfill từ đơn cũ.
 - **Chatbot:** thêm ý định `trade_in`, `installment`, `bag_finder` trả lời từ dữ liệu thật.
+- **Cấu hình công khai dùng dữ liệu giả.** `EmailSettings:SenderEmail`, `BankTransfer:AccountNo` và `BankTransfer:AccountName` trong `appsettings.json` là giá trị giả; khi triển khai thật phải ghi đè bằng biến môi trường tương ứng trên host, không commit thông tin thật.
