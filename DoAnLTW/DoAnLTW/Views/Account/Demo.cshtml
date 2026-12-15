@@ -1,0 +1,46 @@
+@model IReadOnlyList<TaiKhoan>
+@{
+    ViewData["Title"] = "Dùng thử BaSau";
+    Layout = "_Layout_user";
+}
+<div class="container py-5" style="max-width: 1100px">
+    @if (ViewBag.OutsideDevelopment == true)
+    {
+        <div class="alert alert-danger fw-bold" role="alert">Chế độ demo đang BẬT — chỉ dùng trên máy/DB demo</div>
+    }
+    <h1>Dùng thử BaSau</h1>
+    <p>Chọn vai để khám phá cửa hàng và trang quản trị bằng dữ liệu mẫu.</p>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <p>Đang đăng nhập: <strong>@User.Identity.Name</strong></p>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <a class="btn btn-outline-dark btn-sm" href="#demo-roles">Đổi vai</a>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-outline-danger btn-sm" type="submit">Đăng xuất</button>
+            </form>
+        </div>
+    }
+    <div id="demo-roles" class="row g-3">
+        @foreach (var account in Model)
+        {
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="border h-100 p-4 d-flex flex-column gap-3">
+                    <h2 class="h4 mb-0">@account.vaiTro</h2>
+                    <p class="mb-0">Tài khoản mẫu: @account.tenDangNhap</p>
+                    <form action="/demo/login" method="post" class="mt-auto">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="username" value="@account.tenDangNhap" />
+                        <button type="submit" class="btn btn-dark btn-lg w-100">Vào với vai @account.vaiTro</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+    <section class="mt-5" aria-labelledby="grading-title">
+        <h2 id="grading-title" class="h4">Chấm thử nhanh</h2>
+        <p class="mb-1">1. Chọn Khách hàng để xem sản phẩm và đặt đơn mẫu.</p>
+        <p class="mb-1">2. Trở lại trang này, chọn Quản trị để xem đơn và dashboard.</p>
+        <p>3. Xem đầy đủ các bước trong <a href="https://github.com/quan02077/Do_An_LTW/blob/main/Docs/GRADING_DEMO.md">hướng dẫn chấm thử</a>.</p>
+    </section>
+</div>

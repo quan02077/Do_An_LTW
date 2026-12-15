@@ -160,3 +160,7 @@ Ghi chú: repo **không** có thư mục `wwwroot/uploads`; ảnh sản phẩm n
 | Rate limit làm khách bị 429 cùng lúc | Sau proxy, mọi khách chung một IP | Bật `ForwardedHeaders__*` ở mục 4 |
 | Chat không kết nối được | WebSocket bị tắt ở host/proxy | Bật WebSocket; kiểm tra proxy cho phép `/hubs/*` |
 | POST thân lớn (ví dụ ảnh) trả 400, không phải 413 | Vượt giới hạn mặc định của Kestrel/IIS | Chưa xác định chính xác nguyên nhân/ngưỡng; webhook riêng trả 413 khi thân >64KB. Xem README mục "Phạm vi & hạn chế đã biết" |
+
+## CẢNH BÁO đăng nhập nhanh demo
+
+Không bật `Demo__QuickLogin__Enabled` trên site công khai có dữ liệu thật và **không đưa `admin` vào allowlist trên site công khai**. Mặc định allowlist chỉ có `minhquan`; quyền quản trị chỉ đăng nhập nhanh khi người vận hành thêm tên `admin` tường minh. Nếu cần cho giảng viên chấm, dùng máy và DB demo chỉ chứa dữ liệu mẫu, bật rõ `Demo__QuickLogin__Enabled=true`, đặt `Demo__QuickLogin__Accounts__1=admin` nếu cần vai quản trị, và (ngoài Development) `Demo__QuickLogin__AllowOutsideDevelopment=true`. Đặt lại tính năng về tắt ngay sau khi chấm.

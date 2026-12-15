@@ -322,6 +322,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 
 var app = builder.Build();
+if (app.Configuration.GetValue<bool>("Demo:QuickLogin:Enabled") && !app.Environment.IsDevelopment())
+{
+    if (app.Configuration.GetValue<bool>("Demo:QuickLogin:AllowOutsideDevelopment"))
+        app.Logger.LogWarning("DEMO QUICK LOGIN IS ENABLED outside Development. Use only a demo machine and demo database.");
+    else
+        app.Logger.LogWarning("Demo quick login requested outside Development without AllowOutsideDevelopment; endpoints remain disabled.");
+}
 
 // chỉ môi trường phát triển tự áp dụng migration và nạp dữ liệu demo.
 if (app.Environment.IsDevelopment())
@@ -401,6 +408,17 @@ app.UseStaticFiles(new StaticFileOptions
             : 86400;
         context.Context.Response.Headers.CacheControl = $"public,max-age={seconds}";
     }
+});
+
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/demo", StringComparison.OrdinalIgnoreCase)
+        && !DoAnLTW.Infrastructure.DemoQuickLogin.Enabled(app.Configuration, app.Environment))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next();
 });
 
 app.UseRouting();
