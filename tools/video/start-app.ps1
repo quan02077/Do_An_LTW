@@ -6,10 +6,12 @@ $out = Join-Path $PSScriptRoot 'out'
 $stateFile = Join-Path $out 'app-state.json'
 $dbName = 'BaSau_Video'
 function MasterConnection {
-    if (-not $env:BASAU_VIDEO_SQLSERVER_MASTER) { throw 'Set BASAU_VIDEO_SQLSERVER_MASTER to a SQL Server master connection string.' }
-    $normalized = $env:BASAU_VIDEO_SQLSERVER_MASTER -replace '(?i)Trust Server Certificate', 'TrustServerCertificate'
+    $normalized = if ($env:BASAU_VIDEO_SQLSERVER_MASTER) { $env:BASAU_VIDEO_SQLSERVER_MASTER } else { 'Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=master;Integrated Security=True;Encrypt=True;Trust Server Certificate=True' }
+    $normalized = $normalized -replace '(?i)Trust Server Certificate', 'TrustServerCertificate'
     $b = New-Object System.Data.SqlClient.SqlConnectionStringBuilder($normalized)
     $b['Initial Catalog'] = 'master'
+    # LocalDB's legacy System.Data.SqlClient provider cannot negotiate encryption for DDL.
+    $b['Encrypt'] = $false
     return $b
 }
 function Sql([string]$query) {
@@ -36,8 +38,14 @@ if ($Action -eq 'stop') {
 if (Test-Path $stateFile) { throw 'A video app is already tracked. Run start-app.ps1 stop first.' }
 New-Item -ItemType Directory -Force $out | Out-Null
 $base = MasterConnection
-$app = New-Object System.Data.SqlClient.SqlConnectionStringBuilder($base.ConnectionString)
-$app['Initial Catalog'] = $dbName
+$appConnection = 'Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=BaSau_Video;Integrated Security=True;Encrypt=True;Trust Server Certificate=True'
+if ($env:BASAU_VIDEO_SQLSERVER_MASTER) {
+    $appBuilder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder($base.ConnectionString)
+    $appBuilder['Initial Catalog'] = $dbName
+    $appBuilder['Encrypt'] = $true
+    $appBuilder['TrustServerCertificate'] = $true
+    $appConnection = $appBuilder.ConnectionString
+}
 Sql "IF DB_ID(N'$dbName') IS NULL CREATE DATABASE [$dbName]"
 dotnet publish (Join-Path $web 'DoAnLTW.csproj') -c Release -o (Join-Path $out 'publish')
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed; run dotnet build-server shutdown if Razor errors appear.' }
@@ -47,7 +55,7 @@ $oldConn = $env:ConnectionStrings__DefaultConnection
 $oldUrls = $env:ASPNETCORE_URLS
 try {
     $env:ASPNETCORE_ENVIRONMENT = 'Development'
-    $env:ConnectionStrings__DefaultConnection = $app.ConnectionString
+    $env:ConnectionStrings__DefaultConnection = $appConnection
     $env:ASPNETCORE_URLS = "http://127.0.0.1:$Port"
     $proc = Start-Process dotnet -ArgumentList @("`"$dll`"") -WorkingDirectory $web -PassThru -RedirectStandardOutput (Join-Path $out 'app.log') -RedirectStandardError (Join-Path $out 'app-error.log') -WindowStyle Hidden
 } finally {

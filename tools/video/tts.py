@@ -19,8 +19,11 @@ async def main():
     if not args.silent:
         import edge_tts
     for entry in entries:
-        if not args.silent:
-            await edge_tts.Communicate(entry["narration"], "vi-VN-NamMinhNeural").save(str(OUT / (entry["key"] + ".mp3")))
+        audio = OUT / (entry["key"] + ".mp3")
+        if args.silent:
+            audio.unlink(missing_ok=True)
+        else:
+            await edge_tts.Communicate(entry["narration"], "vi-VN-NamMinhNeural").save(str(audio))
         (OUT / (entry["key"] + ".srt")).write_text(f"1\n{stamp(0)} --> {stamp(5)}\n{entry['narration']}\n", encoding="utf-8")
 
 

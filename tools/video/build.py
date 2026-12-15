@@ -40,11 +40,11 @@ def main():
         key = entry["key"]
         video = Path(entry["video"])
         audio = OUT / (key + ".mp3")
-        seconds = max(duration(video), duration(audio) + 0.8 if audio.exists() else 5.0)
+        seconds = max(duration(video) - 0.8, duration(audio) + 0.8 if audio.exists() else 5.0)
         clip = OUT / f"part-{i}.mp4"
-        filter_video = f"scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,tpad=stop_mode=clone:stop_duration={seconds},trim=duration={seconds},setpts=PTS-STARTPTS"
+        filter_video = f"trim=start=0.8,setpts=PTS-STARTPTS,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,tpad=stop_mode=clone:stop_duration={seconds},trim=duration={seconds},setpts=PTS-STARTPTS"
         if not args.soft_subs:
-            filter_video += f",subtitles={key}.srt"
+            filter_video += f",subtitles={key}.srt:force_style='FontSize=10,MarginV=18'"
         cmd = ["ffmpeg", "-y", "-i", str(video)]
         if audio.exists():
             cmd += ["-i", str(audio), "-filter_complex", f"[0:v]{filter_video}[v];[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,apad,atrim=duration={seconds}[a]", "-map", "[v]", "-map", "[a]"]

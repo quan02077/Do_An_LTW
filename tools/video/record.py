@@ -1,79 +1,111 @@
-import argparse
-import getpass
+"""Record the three real BaSau demo flows; credentials come from environment."""
 import json
 import os
-import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from scenes import SCENES
 
 OUT = Path(__file__).parent / "out"
+BASE = "http://127.0.0.1:5088"
 
 
-def credentials(role):
-    prefix = "BASAU_VIDEO_" + role.upper() + "_"
-    username = os.getenv(prefix + "USER") or input(f"{role} username (blank to skip login): ")
-    if not username:
-        return None
-    return username, os.getenv(prefix + "PASSWORD") or getpass.getpass(f"{role} password: ")
+def login(browser, role):
+    ctx = browser.new_context()
+    p = ctx.new_page()
+    p.goto(BASE + "/Account/Login")
+    p.locator("[name=TenDangNhap]").fill(os.environ[f"BASAU_VIDEO_{role}_USER"])
+    p.locator("[name=MatKhau]").fill(os.environ[f"BASAU_VIDEO_{role}_PASSWORD"])
+    p.get_by_role("button", name="ĐĂNG NHẬP").click()
+    p.wait_for_load_state("domcontentloaded")
+    if "/Account/Login" in p.url: raise RuntimeError(f"{role} login failed")
+    state = ctx.storage_state()
+    ctx.close()
+    return state
 
 
 def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--url", default="http://127.0.0.1:5088")
-    p.add_argument("--scene", choices=[s.key for s in SCENES])
-    p.add_argument("--browser", choices=["chromium", "msedge"], default="chromium")
-    p.add_argument("--smoke", action="store_true", help="Record a local pipeline test without the app")
-    args = p.parse_args()
     OUT.mkdir(exist_ok=True)
-    selected = [s for s in SCENES if not args.scene or s.key == args.scene]
-    if args.smoke:
-        from scenes import Scene
-        selected = [Scene("smoke", "Kiểm tra pipeline", "Đây là cảnh thử quy trình quay và dựng video.", "anonymous", (("html", "<html><body style='font:64px Arial;background:#f5eee5;padding:100px'>BaSau video test</body></html>"),))]
+    entries = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True, channel="msedge" if args.browser == "msedge" else None)
-        try:
-            manifest = []
-            for scene in selected:
-                context = browser.new_context(viewport={"width": 1920, "height": 1080})
-                if scene.role != "anonymous":
-                    creds = credentials(scene.role)
-                    if creds:
-                        page = context.new_page()
-                        page.goto(args.url + "/Account/Login")
-                        page.locator("[name=TenDangNhap]").fill(creds[0])
-                        page.locator("[name=MatKhau]").fill(creds[1])
-                        page.locator("button[type=submit]").click()
-                        page.wait_for_load_state("domcontentloaded")
-                        if "/Account/Login" in page.url:
-                            raise RuntimeError(f"Login failed for {scene.role}")
-                        page.close()
-                storage = context.storage_state()
-                context.close()
-                context = browser.new_context(viewport={"width": 1920, "height": 1080}, storage_state=storage, record_video_dir=str(OUT), record_video_size={"width": 1920, "height": 1080})
-                page = context.new_page()
-                video = page.video
-                try:
-                    for action, target in scene.actions:
-                        if action == "goto":
-                            page.goto(args.url + target, wait_until="domcontentloaded")
-                        elif action == "html":
-                            page.set_content(target)
-                        elif action == "click":
-                            page.locator(target).first.click(timeout=3000)
-                        page.wait_for_timeout(1700)
-                    page.wait_for_timeout(800)
-                finally:
-                    page.close()
-                    context.close()
-                raw = Path(video.path())
-                destination = OUT / f"{scene.key}.webm"
-                raw.replace(destination)
-                manifest.append({"key": scene.key, "title": scene.title, "narration": scene.narration, "video": str(destination)})
-            (OUT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-        finally:
-            browser.close()
+        browser = pw.chromium.launch(headless=True)
+        states = {"CUSTOMER": login(browser, "CUSTOMER"), "ADMIN": login(browser, "ADMIN")}
+
+        def capture(key, title, narration, role, action):
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900}, storage_state=states[role], record_video_dir=str(OUT), record_video_size={"width": 1440, "height": 900})
+            p = ctx.new_page()
+            p.on("dialog", lambda d: d.accept())
+            p.add_init_script("""document.addEventListener('DOMContentLoaded',()=>{let s=document.createElement('style');s.textContent='input[type=email],input[type=tel],input[name*=Sdt],input[name*=sdt],input[name*=DiaChi],textarea[name*=DiaChi]{filter:blur(12px)!important}';document.head.appendChild(s);let clean=()=>{let w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){if(n.parentElement?.closest('script,style'))continue;n.textContent=n.textContent.replace(/minhquan@gmail\\.com/gi,'demo@example.invalid').replace(/0901234567/g,'09xxxxxxxx').replace(/Nguyễn Nhật Minh Quân/g,'Khách Demo')}};clean();new MutationObserver(clean).observe(document.body,{childList:true,subtree:true})})""")
+            try:
+                action(p)
+                p.wait_for_timeout(1800)
+            finally:
+                states[role] = ctx.storage_state()
+                video = p.video
+                p.close()
+                ctx.close()
+            path = OUT / f"{key}.webm"
+            Path(video.path()).replace(path)
+            entries.append({"key": key, "title": title, "narration": narration, "video": str(path)})
+
+        def promotion(p):
+            p.goto(BASE + "/Admin/Promotion/Add")
+            p.locator("[name=TenKM]").fill("Ưu đãi demo")
+            p.locator("[name=PhanTramGiam]").fill("10")
+            p.locator("[name=MaGiamGia]").fill("DEMO10")
+            p.locator("form[action*='Promotion/Add'] button[type=submit]").click()
+            p.wait_for_url("**/Admin/Promotion**")
+        capture("promotion", "Khuyến mãi", "Quản trị tạo mã DEMO10 giảm mười phần trăm cho toàn đơn.", "ADMIN", promotion)
+
+        capture("search", "Tìm túi", "Khách tìm túi trong danh mục và xem các mẫu đang bán.", "CUSTOMER", lambda p: p.goto(BASE + "/Catalog?keyword=tui"))
+
+        def compare(p):
+            p.goto(BASE + "/Catalog/Compare?add=1")
+            p.goto(BASE + "/Catalog/Compare?add=2")
+            if p.locator("img").count() < 2: raise RuntimeError("Compare has no images")
+        capture("compare", "So sánh", "Hai mẫu túi được đặt cạnh nhau để so sánh ảnh và thông số.", "CUSTOMER", compare)
+
+        def cart(p):
+            p.goto(BASE + "/Catalog/Detail/1")
+            p.get_by_role("button", name="THÊM VÀO GIỎ HÀNG").click()
+            p.goto(BASE + "/Cart")
+            if "Giỏ hàng đang trống" in p.locator("body").inner_text(): raise RuntimeError("Cart empty")
+        capture("cart", "Chi tiết và giỏ hàng", "Khách xem chi tiết sản phẩm, thêm túi vào giỏ và kiểm tra tổng tiền.", "CUSTOMER", cart)
+
+        def checkout(p):
+            p.goto(BASE + "/Orders/Checkout?selected=1")
+            p.locator("[name='Checkout.TenNguoiNhan']").fill("Khách Demo")
+            p.locator("[name='Checkout.SdtNguoiNhan']").fill("0900000000")
+            p.locator("[name='Checkout.DiaChiNhan']").fill("Địa chỉ demo, Quận 1, TP. Hồ Chí Minh")
+            p.locator("[name='Checkout.MaGiamGia']").fill("DEMO10")
+            p.locator("#ddlShippingProvince").select_option(index=1)
+            p.locator("#ddlShippingZone").select_option(index=1)
+            p.locator("#payment-COD").check()
+            p.locator("form[action*='Orders/Checkout'] button[type=submit]").click()
+            p.wait_for_load_state("domcontentloaded")
+            if "/Orders/Checkout" in p.url: raise RuntimeError("Checkout validation: " + str(p.locator(".text-danger").all_inner_texts()))
+        capture("checkout", "Đặt hàng COD", "Khách nhập mã DEMO10, chọn giao hàng và đặt đơn COD.", "CUSTOMER", checkout)
+
+        def orders(p):
+            p.goto(BASE + "/Admin/AdminOrder")
+            p.locator("a[href*='AdminOrder/Detail']").first.click()
+            for status in ("Đang giao", "Hoàn tất"):
+                p.locator("select[name=trangThai]").last.select_option(label=status)
+                p.locator("form[action*='UpdateStatus'] button[type=submit]").click()
+                p.wait_for_load_state("domcontentloaded")
+        capture("orders", "Xử lý đơn", "Quản trị chuyển đơn sang đang giao rồi hoàn tất.", "ADMIN", orders)
+        capture("revenue", "Doanh thu", "Dashboard quản trị hiển thị doanh thu sau khi hoàn tất đơn.", "ADMIN", lambda p: p.goto(BASE + "/Admin"))
+
+        def validation(p):
+            p.goto(BASE + "/Account/Register")
+            p.locator("form[action*='Account/Register'] button[type=submit]").click()
+            if not p.locator(".text-danger:visible").count(): raise RuntimeError("No validation shown")
+        capture("validation", "Kiểm tra biểu mẫu", "Biểu mẫu đăng ký báo lỗi tiếng Việt khi thiếu dữ liệu.", "CUSTOMER", validation)
+
+        def access(p):
+            p.goto(BASE + "/Admin")
+            if "AccessDenied" not in p.url: raise RuntimeError("Customer not denied admin")
+        capture("access", "Phân quyền", "Khách không được truy cập khu vực quản trị.", "CUSTOMER", access)
+        (OUT / "manifest.json").write_text(json.dumps(entries, ensure_ascii=False, indent=2), encoding="utf-8")
+        browser.close()
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == "__main__": main()
