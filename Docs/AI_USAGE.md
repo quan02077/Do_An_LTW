@@ -46,7 +46,3 @@ Nhóm tự điền; để trống nếu chưa làm, không điền thay.
 | Giải thích được mã khi giảng viên hỏi | **NHÓM ĐIỀN** | **NHÓM ĐIỀN** | |
 
 **NHÓM ĐIỀN:** tuyên bố cuối của nhóm (ví dụ: "chúng em chịu trách nhiệm về toàn bộ nội dung nộp") và ngày xác nhận.
-
-## Video demo
-
-Trợ lý AI đã hỗ trợ viết kịch bản và công cụ Playwright/FFmpeg cho video demo. Giọng `vi-VN-NamMinhNeural` là giọng tổng hợp, nhưng lần dựng 15/12/2026 không có giọng vì dịch vụ TTS đóng kết nối; video dùng phụ đề tiếng Việt. Nhóm phải xem lại toàn bộ hình, phụ đề, dữ liệu hiển thị và xác nhận nội dung trước khi chia sẻ.
