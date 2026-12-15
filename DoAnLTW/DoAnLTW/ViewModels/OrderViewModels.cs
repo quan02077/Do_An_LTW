@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using DoAnLTW.Constants;
 using DoAnLTW.Services;
+using DoAnLTW.Infrastructure;
 
 namespace DoAnLTW.ViewModels;
 
@@ -70,15 +71,6 @@ public class CheckoutViewModel
     [StringLength(20)]
     [Display(Name = "Khung giờ giao")]
     public string? KhungGioGiao { get; set; }
-
-    [Display(Name = "Khu vực giao hàng")]
-    public int? KhuVucGiaoId { get; set; }
-
-    [StringLength(100)]
-    public string? TinhThanhGiao { get; set; }
-
-    [StringLength(100)]
-    public string? QuanHuyenGiao { get; set; }
 
     // khóa chống đặt trùng, sinh ở trang thanh toán: bấm đúp, F5 sau POST, hai tab... chỉ tạo đúng một đơn.
     public Guid? KhoaDatHang { get; set; }
@@ -169,11 +161,9 @@ public record CheckoutPageViewModel(
     CartViewModel Cart,
     CheckoutViewModel Checkout,
     bool IsVip = false,
-    decimal GiftWrapFee = StoreSettingKeys.DefaultGiftWrapFee,
-    IReadOnlyList<ShippingZoneDto>? ShippingZones = null,
-    decimal FreeShippingThreshold = StoreSettingKeys.DefaultFreeShippingThreshold);
+    decimal GiftWrapFee = 20000m);
 
-public record PaymentViewModel(int MaDH, decimal TongTien, DateTime? GiuHangDen = null)
+public record PaymentViewModel(int MaDH, decimal TongTien, DateTime? GiuHangDen = null, decimal PhiVanChuyen = 0m)
 {
     public string MaHienThi => $"DH{MaDH:D2}";
     public string NoiDung => $"BASAU {MaHienThi}";

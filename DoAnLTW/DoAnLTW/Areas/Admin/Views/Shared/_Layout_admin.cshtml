@@ -125,18 +125,6 @@
                                             <div class="text">Quản lý quyền</div>
                                         </a>
                                     </li>
-                                    <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/StoreSettings") ? "active" : "")">
-                                        <a asp-area="Admin" asp-controller="StoreSettings" asp-action="Index">
-                                            <div class="icon"><i class="icon-settings"></i></div>
-                                            <div class="text">Cấu hình cửa hàng</div>
-                                        </a>
-                                    </li>
-                                    <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/ShippingFee") ? "active" : "")">
-                                        <a asp-area="Admin" asp-controller="ShippingFee" asp-action="Index">
-                                            <div class="icon"><i class="icon-truck"></i></div>
-                                            <div class="text">Phí vận chuyển</div>
-                                        </a>
-                                    </li>
                                     <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/BankTransactions") ? "active" : "")">
                                         <a asp-area="Admin" asp-controller="BankTransactions" asp-action="Index">
                                             <div class="icon"><i class="icon-credit-card"></i></div>

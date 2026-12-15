@@ -74,7 +74,7 @@ ASP.NET Core đọc khóa dạng `A:B` từ biến môi trường `A__B` (hai d�
 | `EmailSettings__SenderEmail` | Nếu gửi mail | Địa chỉ gửi. Giá trị trong `appsettings.json` là giả; ghi đè bằng địa chỉ gửi thật trên host. |
 | `EmailSettings__AppPassword` | Nếu gửi mail | "Mật khẩu ứng dụng" Gmail 16 ký tự (bật xác minh 2 bước trước). **Để trống thì không gửi mail**; đặt hàng vẫn thành công. |
 | `EmailSettings__SmtpServer`, `__Port`, `__SecureSocket` | Không | Mặc định `smtp.gmail.com`, `587`, `StartTls`. Chỉ đổi nếu dùng SMTP khác. |
-| `BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName` | Có | Tài khoản nhận chuyển khoản dùng để sinh VietQR. `BankTransfer__AccountNo` và `BankTransfer__AccountName` trong repo là giá trị giả; phải ghi đè bằng tài khoản của cửa hàng trên host khi triển khai thật (cũng sửa được trong Admin → Cấu hình cửa hàng). `BankTransfer__BankId` là mã ngân hàng công khai; đặt theo ngân hàng nhận tiền nếu khác. Không ghi số tài khoản hay email thật vào tài liệu hoặc repo. |
+| `BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName` | Có | Tài khoản nhận chuyển khoản dùng để sinh VietQR. Giá trị trong repo là giả; ghi đè trên host khi triển khai thật. `BankTransfer__BankId` là mã ngân hàng công khai. Không ghi thông tin thật vào repo. |
 | `Chatbot__Groq__ApiKey`, `Chatbot__OpenRouter__ApiKey` | Không | Không có khóa thì chatbot dùng gợi ý từ CSDL. |
 | `Pixabay__ApiKey` | Không | Không có khóa thì banner dùng ảnh nền sẵn có. |
 | `Auth__RequireEmailVerification` | Không | `true` để bắt xác minh email khi đăng ký (cần SMTP chạy được). Mặc định `false`. |
@@ -171,3 +171,21 @@ Kết quả thử cục bộ và các bước còn cần xác nhận trên host:
 ## CẢNH BÁO đăng nhập nhanh demo
 
 Không bật `Demo__QuickLogin__Enabled` trên site công khai có dữ liệu thật và **không đưa `admin` vào allowlist trên site công khai**. Mặc định allowlist chỉ có `minhquan`; quyền quản trị chỉ đăng nhập nhanh khi người vận hành thêm tên `admin` tường minh. Nếu cần cho giảng viên chấm, dùng máy và DB demo chỉ chứa dữ liệu mẫu, bật rõ `Demo__QuickLogin__Enabled=true`, đặt `Demo__QuickLogin__Accounts__1=admin` nếu cần vai quản trị, và (ngoài Development) `Demo__QuickLogin__AllowOutsideDevelopment=true`. Đặt lại tính năng về tắt ngay sau khi chấm.
+
+### StoreSettings
+
+The appsettings.json values are public placeholders. Before applying the migration that drops CauHinhCuaHang, copy any admin-edited values into environment variables. Restart the application after changing settings.
+
+| Environment variable | Purpose |
+|---|---|
+| `StoreSettings__StoreName` | StoreName |
+| `StoreSettings__Hotline` | Hotline |
+| `StoreSettings__Email` | Email |
+| `StoreSettings__Address` | Address |
+| `StoreSettings__OpeningHours` | OpeningHours |
+| `StoreSettings__GiftWrapFee` | GiftWrapFee |
+| `StoreSettings__LowStockThreshold` | LowStockThreshold |
+| `StoreSettings__WarrantyMonths` | WarrantyMonths |
+| `StoreSettings__Announcement__Enabled` | Announcement__Enabled |
+| `StoreSettings__Announcement__Text` | Announcement__Text |
+| `StoreSettings__Announcement__Link` | Announcement__Link |

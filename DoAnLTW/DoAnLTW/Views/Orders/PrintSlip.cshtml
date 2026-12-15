@@ -1,10 +1,10 @@
 @model DoAnLTW.ViewModels.OrderTrackingResultViewModel
 @using DoAnLTW.Constants
 @using DoAnLTW.Services
-@inject IStoreSettingsService StoreSettings
+@inject Microsoft.Extensions.Options.IOptions<DoAnLTW.Infrastructure.StoreSettings> StoreSettings
 @{
     Layout = null;
-    var cfg = await StoreSettings.GetAsync();
+    var cfg = StoreSettings.Value;
     var hidePrice = Model.LaQuaTang && Model.AnGiaTrenPhieu;
 }
 <!DOCTYPE html>
@@ -116,13 +116,10 @@
                             <td class="text-end">@Model.PhiGoiQua.ToString("N0") đ</td>
                         </tr>
                     }
-                    @if (!string.IsNullOrWhiteSpace(Model.KhuVucGiao) || Model.PhiVanChuyen > 0)
-                    {
-                        <tr>
-                            <td colspan="3" class="text-end">Phí vận chuyển:</td>
-                            <td class="text-end">@(Model.PhiVanChuyen == 0 ? "Miễn phí" : $"{Model.PhiVanChuyen:N0} đ")</td>
-                        </tr>
-                    }
+                    <tr>
+                        <td colspan="3" class="text-end">Phí vận chuyển:</td>
+                        <td class="text-end">@(Model.PhiVanChuyen > 0 ? $"{Model.PhiVanChuyen:N0} đ" : "Miễn phí")</td>
+                    </tr>
                     <tr>
                         <td colspan="3" class="text-end fw-bold">Tổng cộng:</td>
                         <td class="text-end fw-bold">@Model.TongTien.ToString("N0") đ</td>

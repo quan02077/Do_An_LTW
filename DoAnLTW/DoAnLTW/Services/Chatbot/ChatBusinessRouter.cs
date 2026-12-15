@@ -39,7 +39,7 @@ public static class ChatBusinessRouter
         if ((message.Contains("ví", StringComparison.OrdinalIgnoreCase) || message.Contains("bóp", StringComparison.OrdinalIgnoreCase))
             && Regex.IsMatch(norm, @"(?:^| )(?:co|ban|con) (?:vi|bop)(?: (?:khong|ko|k|ha|a|hong|chua|hok))?(?: (?:shop|ban|nhe|vay|a))?$")) return new("catalog_types");
         var product = Has(padded, "tui", "tote", "balo", "clutch", "deo cheo", "deo vai", "san pham");
-        if (Has(padded, "giao hang", "phi ship", "ship", "freeship", "free ship", "van chuyen", "giao nhanh", "bao lau giao") && !product) return new("shipping", null, norm);
+        if (Has(padded, "giao hang", "phi ship", "phi giao", "ship", "freeship", "free ship", "van chuyen", "giao nhanh", "bao lau giao") && !product) return new("shipping", null, norm);
         if (Has(padded, "khuyen mai", "dang giam gia", "flash sale", "uu dai", "sale") && !product) return new("promotions");
         return null;
     }

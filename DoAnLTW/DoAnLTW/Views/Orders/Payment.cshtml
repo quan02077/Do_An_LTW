@@ -1,15 +1,14 @@
 @model DoAnLTW.ViewModels.PaymentViewModel
 @using System.Globalization
 @using DoAnLTW.ViewModels
-@inject DoAnLTW.Services.IStoreSettingsService StoreSettings
+@inject IConfiguration Configuration
 
 @{
     ViewData["Title"] = $"Thanh toán {Model.MaHienThi}";
-    var settings = await StoreSettings.GetAsync();
-    var bankId = settings.BankId?.Trim();
-    var stk = settings.BankAccountNo?.Trim();
-    var ten = settings.BankAccountName?.Trim();
-    var hasBankInfo = settings.HasBankInfo && PaymentViewModel.SoTienHopLe(Model.TongTien);
+    var bankId = Configuration["BankTransfer:BankId"]?.Trim();
+    var stk = Configuration["BankTransfer:AccountNo"]?.Trim();
+    var ten = Configuration["BankTransfer:AccountName"]?.Trim();
+    var hasBankInfo = !string.IsNullOrWhiteSpace(bankId) && !string.IsNullOrWhiteSpace(stk) && !string.IsNullOrWhiteSpace(ten) && PaymentViewModel.SoTienHopLe(Model.TongTien);
     var qrUrl = hasBankInfo
         ? Url.Action("PaymentQr", "Orders", new { maDH = Model.MaDH })
         : null;
@@ -63,6 +62,7 @@
                 <p>Số tài khoản: <strong>@stk</strong>
                     <button type="button" class="btn btn-outline-dark btn-sm" data-copy="@stk">Copy STK</button>
                 </p>
+                <p>Phí vận chuyển: <strong>@(Model.PhiVanChuyen > 0 ? $"{Model.PhiVanChuyen:N0} ₫" : "Miễn phí")</strong></p>
                 <p>Số tiền: <strong>@Model.TongTien.ToString("N0") ₫</strong></p>
                 <p>Nội dung: <strong>@Model.NoiDung</strong>
                     <button type="button" class="btn btn-outline-dark btn-sm" data-copy="@Model.NoiDung">Copy nội dung</button>

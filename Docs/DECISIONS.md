@@ -109,7 +109,7 @@ Các mục dưới đây mô tả quyết định có dấu vết trong mã ho�
 Lịch sử có dòng `Đầu kỳ` khi nâng cấp dữ liệu cũ, nhờ đó tổng biến động có nghĩa rõ ràng. Xóa sản phẩm sẽ xóa lịch sử tương ứng theo quan hệ hiện tại; nếu cần lưu lịch sử sau khi xóa sản phẩm, nên chuyển sang ngừng kinh doanh mềm ở giai đoạn sau.
 # G2 — Bảo hành
 
-Vòng đời đơn hiện có không có trạng thái “Đã giao”; `Hoàn tất` là thời điểm cấp serial. Số tháng bảo hành đọc từ cấu hình cửa hàng tại thời điểm cấp và lưu hạn cố định trên từng serial.
+Vòng đời đơn hiện có không có trạng thái “Đã giao”; `Hoàn tất` là thời điểm cấp serial. Số tháng bảo hành đọc từ `IOptions<StoreSettings>` (`appsettings.json`, trước PR #108 đọc từ bảng cấu hình đã gỡ) tại thời điểm cấp và lưu hạn cố định trên từng serial.
 
 # G3–G9 — Giai đoạn 2
 
@@ -126,3 +126,7 @@ Vòng đời đơn hiện có không có trạng thái “Đã giao”; `Hoàn t
 ## Verification-code table merge
 
 Email OTP and password-reset tokens share the one-time-code table `MaXacThucs`, reducing 40 DbSets to 39. `Muoi` is nullable because OTP uses a per-code HMAC salt while reset tokens store SHA-256 hashes. A filtered unique index on `MaTK` applies only to `Loai = XacMinhEmail` so an account has one OTP but may have multiple reset tokens. `MaXacThucCleanupService` removes used codes and expired reset tokens hourly by default; expired OTP rows are retained for another 24 hours.
+
+### StoreSettings via Options Pattern; free shipping for all orders (2026-12-15)
+
+The three tables CauHinhCuaHang, NhatKyCauHinh and PhiVanChuyenKhuVuc are outside the graded scope. Removing them reduces DbSets from 39 to 36, at the cost of removing admin UI editing. IOptions<StoreSettings> reads store metadata, gift wrap fee, low-stock threshold, warranty months, and announcement once per app run, so changes require a restart; VietQR bank account settings remain under `BankTransfer` (`IConfiguration`, `BankTransfer__BankId`/`BankTransfer__AccountNo`/`BankTransfer__AccountName`) unchanged from `main`. appsettings.json contains only public placeholder values; deployment uses environment variables. Shipping is free for all new orders (no minimum threshold): new orders store `phiVanChuyen = 0` and null `khuVucGiao`/`thoiGianGiaoDuKien` because both text columns are nullable, and UI views display "Phí vận chuyển: Miễn phí". Existing orders retain their captured values.

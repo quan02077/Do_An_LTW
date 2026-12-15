@@ -1,5 +1,7 @@
 using System.Text;
 using DoAnLTW.Data;
+using DoAnLTW.Infrastructure;
+using Microsoft.Extensions.Options;
 using DoAnLTW.Constants;
 using DoAnLTW.ViewModels;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +14,7 @@ public interface IAdminStatsService
     Task<byte[]> ExportRevenueCsvAsync(DateTime from, DateTime to, CancellationToken ct = default);
 }
 
-public class AdminStatsService(DbContext_TuiXach db, TimeProvider? timeProvider = null) : IAdminStatsService
+public class AdminStatsService(DbContext_TuiXach db, TimeProvider? timeProvider = null, IOptions<StoreSettings>? storeSettings = null) : IAdminStatsService
 {
     private DateTime Now => VietnamTime.GetNow(timeProvider);
 
@@ -27,10 +29,7 @@ public class AdminStatsService(DbContext_TuiXach db, TimeProvider? timeProvider 
         var yearStart = monthStart.AddMonths(-11);
         var paidOrders = db.DonHangs.AsNoTracking().Where(d => d.trangThai == OrderStatus.HoanTat &&
             (d.phuongThucThanhToan != PaymentMethod.ChuyenKhoan || d.trangThaiThanhToan == PaymentStatus.DaThanhToan));
-        var rawThreshold = await db.CauHinhCuaHangs.AsNoTracking().Where(x => x.Khoa == StoreSettingKeys.LowStockThreshold)
-            .Select(x => x.GiaTri).FirstOrDefaultAsync(ct);
-        var lowThreshold = int.TryParse(rawThreshold, out var configuredThreshold) && configuredThreshold is >= 1 and <= 1000
-            ? configuredThreshold : 5;
+        var lowThreshold = storeSettings?.Value.LowStockThreshold ?? new StoreSettings().LowStockThreshold;
         var summary = await db.DonHangs.AsNoTracking().GroupBy(_ => 1).Select(g => new
         {
             Revenue = g.Sum(d => d.trangThai == OrderStatus.HoanTat &&

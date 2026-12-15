@@ -168,8 +168,7 @@ public interface IVietQrService
 public sealed class VietQrService(
     IConfiguration config,
     IApiCacheService apiCache,
-    ILogger<VietQrService> logger,
-    IStoreSettingsService? storeSettings = null) : IVietQrService
+    ILogger<VietQrService> logger) : IVietQrService
 {
     private static readonly TimeSpan CacheTtl = TimeSpan.FromDays(7);
 
@@ -183,19 +182,8 @@ public sealed class VietQrService(
         if (payment is null || !PaymentViewModel.SoTienHopLe(payment.TongTien))
             return null;
 
-        string? bankId;
-        string? accountNo;
-        if (storeSettings is not null)
-        {
-            var settings = await storeSettings.GetAsync(ct);
-            bankId = settings.BankId?.Trim();
-            accountNo = settings.BankAccountNo?.Trim();
-        }
-        else
-        {
-            bankId = config["BankTransfer:BankId"]?.Trim();
-            accountNo = config["BankTransfer:AccountNo"]?.Trim();
-        }
+        var bankId = config["BankTransfer:BankId"]?.Trim();
+        var accountNo = config["BankTransfer:AccountNo"]?.Trim();
         var bin = VietQrPayloadBuilder.ResolveBankBin(bankId);
         if (bin is null || string.IsNullOrWhiteSpace(accountNo))
             return null;

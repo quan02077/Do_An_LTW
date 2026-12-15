@@ -1,5 +1,7 @@
 using DoAnLTW.Constants;
 using DoAnLTW.Data;
+using DoAnLTW.Infrastructure;
+using Microsoft.Extensions.Options;
 using DoAnLTW.Models;
 using DoAnLTW.ViewModels;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +15,7 @@ public interface IChatBusinessService
 
 public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService current, IOrderService orders,
     ILogger<ChatBusinessService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null,
-    IStoreSettingsService? storeSettings = null, IShippingFeeService? shippingFees = null) : IChatBusinessService
+    IOptions<StoreSettings>? storeSettings = null) : IChatBusinessService
 {
     private static ChatResponse Answer(string intent, string reply, bool staff = false, ChatLink[]? links = null, string[]? suggestions = null) =>
         new(reply, "business", [], staff, intent, links ?? [], suggestions ?? []);
@@ -125,7 +127,7 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
 
     private async Task<ChatResponse> Warranty(int maKh, CancellationToken ct)
     {
-        var settings = storeSettings is not null ? await storeSettings.GetAsync(ct) : null;
+        var settings = storeSettings?.Value;
         var hotline = settings?.Hotline ?? ShopInfo.Hotline;
         var latest = await db.SerialTuis.AsNoTracking().Where(x => x.DonHang.maKH == maKh)
             .OrderByDescending(x => x.NgayBan).Select(x => new { x.MaDH, x.HanBaoHanh }).FirstOrDefaultAsync(ct);
@@ -154,7 +156,7 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
 
     private async Task<ChatResponse> Returns(CancellationToken ct)
     {
-        var hotline = storeSettings is not null ? (await storeSettings.GetAsync(ct)).Hotline : ShopInfo.Hotline;
+        var hotline = storeSettings?.Value.Hotline ?? ShopInfo.Hotline;
         return Answer("returns", $"{ShopInfo.ReturnsContact} {hotline}. Nhân viên sẽ tư vấn điều kiện đổi trả cụ thể cho bạn.", true);
     }
 
@@ -162,57 +164,13 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
     {
         if (storeSettings is null)
             return Answer("contact", $"Bạn có thể liên hệ Hotline {ShopInfo.Hotline}. Mình chưa có địa chỉ và giờ mở cửa để cung cấp chính xác.", true);
-        var s = await storeSettings.GetAsync(ct);
+        var s = storeSettings.Value;
         var emailPart = string.IsNullOrWhiteSpace(s.Email) ? "" : $"\nEmail: {Safe(s.Email, 100)}";
         return Answer("contact",
             $"Thông tin liên hệ Basau Bags:\nHotline: {Safe(s.Hotline, 60)}\nĐịa chỉ: {Safe(s.Address, 200)}\nGiờ mở cửa: {Safe(s.OpeningHours, 120)}{emailPart}",
             false, [Link("Xem sản phẩm", "/Catalog")]);
     }
 
-    private async Task<ChatResponse> Shipping(string? rawQuery, CancellationToken ct)
-    {
-        if (shippingFees is null)
-            return Answer("shipping", "Mình chưa có dữ liệu phí hoặc thời gian giao hàng chính xác. Nhân viên sẽ hỗ trợ bạn kiểm tra theo địa chỉ nhận hàng.", true);
-
-        var zones = await shippingFees.GetActiveZonesAsync(ct);
-        if (zones.Count == 0)
-            return Answer("shipping", "Bảng phí vận chuyển hiện đang cập nhật. Nhân viên sẽ hỗ trợ bạn kiểm tra theo địa chỉ nhận hàng.", true);
-
-        var threshold = storeSettings is not null
-            ? (await storeSettings.GetAsync(ct)).FreeShippingThreshold
-            : StoreSettingKeys.DefaultFreeShippingThreshold;
-
-        var freeNote = threshold > 0 ? $"Miễn phí vận chuyển cho đơn từ {Money(threshold)}." : "";
-
-        if (!string.IsNullOrWhiteSpace(rawQuery))
-        {
-            var matched = zones.FirstOrDefault(z =>
-                (!string.IsNullOrWhiteSpace(z.QuanHuyen) && rawQuery.Contains(VietnameseText.Normalize(z.QuanHuyen), StringComparison.Ordinal)) ||
-                (string.IsNullOrWhiteSpace(z.QuanHuyen) && rawQuery.Contains(VietnameseText.Normalize(z.TinhThanh), StringComparison.Ordinal)));
-            if (matched is not null)
-            {
-                var zoneFree = matched.NguongMienPhi ?? threshold;
-                var zoneFreeText = zoneFree > 0 ? $" Miễn phí cho đơn từ {Money(zoneFree)}." : "";
-                return Answer("shipping",
-                    $"Phí vận chuyển khu vực {Safe(matched.NhanHienThi, 80)}: {Money(matched.PhiShip)}, thời gian giao dự kiến: {Safe(matched.ThoiGianGiaoDuKien, 60)}.{zoneFreeText}",
-                    false, [Link("Xem sản phẩm", "/Catalog")]);
-            }
-        }
-
-        var grouped = zones
-            .GroupBy(z => z.TenKhuVuc)
-            .Take(5)
-            .Select(g =>
-            {
-                var first = g.First();
-                var minFee = g.Min(x => x.PhiShip);
-                var maxFee = g.Max(x => x.PhiShip);
-                var feeText = minFee == maxFee ? Money(minFee) : $"{Money(minFee)} – {Money(maxFee)}";
-                return $"- {Safe(g.Key, 60)}: {feeText} ({Safe(first.ThoiGianGiaoDuKien, 40)})";
-            });
-
-        return Answer("shipping",
-            $"Bảng phí vận chuyển hiện tại:\n{string.Join("\n", grouped)}\n{freeNote}".Trim(),
-            false, [Link("Xem sản phẩm", "/Catalog")]);
-    }
+    private Task<ChatResponse> Shipping(string? rawQuery, CancellationToken ct) =>
+        Task.FromResult(Answer("shipping", "Cửa hàng miễn phí vận chuyển cho mọi đơn hàng.", false, [Link("Xem sản phẩm", "/Catalog")]));
 }

@@ -4,7 +4,7 @@
 
 Website thương mại điện tử chuyên kinh doanh các sản phẩm túi xách thời trang cao cấp (**BaSau Bags Store**), được phát triển trên nền tảng **ASP.NET Core 8 MVC** và **Entity Framework Core**.
 
-Các mở rộng đang triển khai gồm cấu hình cửa hàng, đặt quà tặng, phí vận chuyển theo khu vực, đối soát chuyển khoản bằng webhook và mua theo dịp. Khách có thể lọc Catalog theo dịp; nhân viên gắn dịp khi thêm hoặc sửa sản phẩm.
+Các mở rộng gồm cấu hình cửa hàng qua `StoreSettings`, đặt quà tặng, đối soát chuyển khoản bằng webhook và mua theo dịp. Miễn phí vận chuyển cho mọi đơn hàng.
 
 Catalog có bộ lọc giá nhanh dưới 500 nghìn, 500 nghìn–1 triệu, 1–2 triệu và trên 2 triệu; thẻ sản phẩm tự hiện nhãn Bán chạy, Mới, Giảm giá, Sắp hết theo dữ liệu hiện tại.
 
@@ -223,10 +223,10 @@ Mục này chỉ ghi điều có bằng chứng trong repo; điều chưa ai ch�
 
 | Mục | Số |
 |---|---|
-| Migration EF Core (không tính `Designer`/`Snapshot`) | 33 |
-| `DbSet` trong `DbContext_TuiXach` (bảng) | 39 |
-| Controller khách / JSON API (`Controllers/`) | 22 |
-| Controller khu quản trị (`Areas/Admin/Controllers`, gồm `AdminBaseController`) | 17 |
+| Migration EF Core (không tính `Designer`/`Snapshot`) | 34 |
+| `DbSet` trong `DbContext_TuiXach` (bảng) | 36 |
+| Controller khách / JSON API (`Controllers/`) | 21 |
+| Controller khu quản trị (`Areas/Admin/Controllers`, gồm `AdminBaseController`) | 15 |
 | Test xUnit (`dotnet test DoAnLTW/DoAnLTW.sln`, có `BASAU_TEST_SQLSERVER_MASTER` trỏ LocalDB) | **1276 đạt** (đếm ngày 14/12/2026 sau PR #89) |
 
 Không đặt `BASAU_TEST_SQLSERVER_MASTER` thì các ca đua cần SQL Server thật bị bỏ qua. Kịch bản thiết bị thật và SMTP cần nhóm ghi kết quả thủ công trong [TESTPLAN.md](Docs/TESTPLAN.md).
@@ -265,7 +265,7 @@ Từ [TESTPLAN.md](Docs/TESTPLAN.md) và [DEMO_RUN.md](Docs/DEMO_RUN.md) (mức 
 
 ### Ngoài phạm vi
 
-Không có: cổng thanh toán thật, tích hợp đơn vị vận chuyển (phí ship tính theo bảng vùng tự cấu hình), ứng dụng di động, đa ngôn ngữ (chỉ tiếng Việt), kiểm thử tải.
+Không có: cổng thanh toán thật, tích hợp đơn vị vận chuyển, ứng dụng di động, đa ngôn ngữ (chỉ tiếng Việt), kiểm thử tải.
 
 Tài liệu API tương tác mở tại `/swagger` trong Development; xem [API.md](Docs/API.md) để bật bằng cấu hình khi cần.
 
@@ -296,3 +296,7 @@ Browser E2E: see [Docs/TESTPLAN.md](Docs/TESTPLAN.md#e2e-trình-duyệt) for Chr
 
 # [Kết quả kiểm chứng dịch vụ ngoài và thời gian thực](Docs/KIEM_CHUNG_DICH_VU.md)
 
+
+### StoreSettings
+
+Store details, gift wrap fee, low-stock threshold, warranty duration, and announcement are read from the `StoreSettings` section in `appsettings.json`. VietQR bank account settings remain in `BankTransfer` (`BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName`). Repository values are public placeholders; override them through environment variables and restart the application after changes. Admin settings and shipping-fee pages have been removed. Shipping is free for all new orders (`phiVanChuyen = 0`, no minimum threshold); existing orders retain their stored fee. Before applying the migration that drops the three old tables, copy any DB-edited settings to configuration or environment variables.

@@ -13,7 +13,7 @@ public class GiftOrderTests
 {
     private static readonly DateTimeOffset FixedNow = new(2026, 12, 13, 10, 0, 0, TimeSpan.FromHours(7));
 
-    private static (OrderService Service, DoAnLTW.Data.DbContext_TuiXach Db, int MaKh, int MaTui) CreateScenario(decimal giftWrapFee = 20000m)
+    private static (OrderService Service, DoAnLTW.Data.DbContext_TuiXach Db, int MaKh, int MaTui) CreateScenario(decimal giftWrapFee = 20000m, decimal productPrice = 400000m)
     {
         var db = TestDbContextFactory.Create();
         var th = new ThuongHieu { tenThuongHieu = "BrandGift" };
@@ -22,7 +22,7 @@ public class GiftOrderTests
         db.LoaiTuis.Add(lt);
         db.SaveChanges();
 
-        var product = new TuiXach { tenTui = "Túi Quà Tặng", maThuongHieu = th.maThuongHieu, maLoai = lt.maLoai, donGia = 400000m, soLuong = 5 };
+        var product = new TuiXach { tenTui = "Túi Quà Tặng", maThuongHieu = th.maThuongHieu, maLoai = lt.maLoai, donGia = productPrice, soLuong = 5 };
         var tk = new TaiKhoan { tenDangNhap = "giftbuyer", matKhau = "x", vaiTro = Roles.Customer };
         db.TuiXachs.Add(product);
         db.TaiKhoans.Add(tk);
@@ -38,10 +38,7 @@ public class GiftOrderTests
         db.ChiTietGioHangs.Add(new ChiTietGioHang { maGioHang = cart.maGioHang, maTui = product.maTui, soLuong = 1 });
         db.SaveChanges();
 
-        var settings = new Mock<IStoreSettingsService>();
-        settings.Setup(x => x.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new StoreSettingsSnapshot(
-            ShopInfo.Hotline, StoreSettingKeys.DefaultAddress, StoreSettingKeys.DefaultOpeningHours, StoreSettingKeys.DefaultEmail,
-            "", "", "", giftWrapFee, 500000m, true, "", ""));
+        var settings = Microsoft.Extensions.Options.Options.Create(new DoAnLTW.Infrastructure.StoreSettings { GiftWrapFee = giftWrapFee });
 
         var service = new OrderService(
             db,
@@ -51,7 +48,7 @@ public class GiftOrderTests
             NullLogger<OrderService>.Instance,
             new MutableClock(FixedNow),
             null,
-            settings.Object);
+            settings);
 
         return (service, db, kh.maKH, product.maTui);
     }
@@ -64,6 +61,70 @@ public class GiftOrderTests
         DiaChiNhan = "123 Lê Lợi, Q.1, TP.HCM",
         PhuongThucThanhToan = PaymentMethod.COD
     };
+
+    [Theory]
+    [InlineData(100000)]
+    [InlineData(400000)]
+    [InlineData(600000)]
+    public async Task NewOrdersHaveNoSeparateShippingFeeAtAnySubtotal(decimal productPrice)
+    {
+        var (service, db, maKh, maTui) = CreateScenario(productPrice: productPrice);
+        using (db)
+        {
+            var order = await service.CheckoutAsync(maKh, BaseRequest(maTui));
+            Assert.Equal(0m, order.PhiVanChuyen);
+            Assert.Equal(productPrice, order.TongTien);
+            var persisted = await db.DonHangs.SingleAsync(x => x.maDH == order.MaDonHang);
+            Assert.Equal(0m, persisted.phiVanChuyen);
+        }
+    }
+
+    [Fact]
+    public async Task NewOrderTotalEqualsItemsPlusGiftMinusDiscountWithoutShipping()
+    {
+        var (service, db, maKh, maTui) = CreateScenario(giftWrapFee: 20000m, productPrice: 200000m);
+        using (db)
+        {
+            var customer = await db.KhachHangs.SingleAsync(x => x.maKH == maKh);
+            customer.isVip = true;
+            await db.SaveChangesAsync();
+
+            var req = BaseRequest(maTui);
+            req.PhuongThucThanhToan = PaymentMethod.ChuyenKhoan;
+            req.LaQuaTang = true;
+            req.GoiQua = true;
+
+            var order = await service.CheckoutAsync(maKh, req);
+            Assert.Equal(0m, order.PhiVanChuyen);
+            Assert.Equal(20000m, order.PhiGoiQua);
+            Assert.Equal(210000m, order.TongTien);
+
+            var payment = await service.GetPaymentAsync(maKh, order.MaDonHang);
+            Assert.NotNull(payment);
+            Assert.Equal(0m, payment!.PhiVanChuyen);
+            Assert.Equal(210000m, payment.TongTien);
+        }
+    }
+
+    [Fact]
+    public async Task ExistingOrderRetainsCapturedShippingFee()
+    {
+        var (service, db, maKh, maTui) = CreateScenario();
+        using (db)
+        {
+            var created = await service.CheckoutAsync(maKh, BaseRequest(maTui));
+            var persisted = await db.DonHangs.SingleAsync(x => x.maDH == created.MaDonHang);
+            persisted.phiVanChuyen = 25000m;
+            persisted.khuVucGiao = "Historical zone";
+            persisted.tongTien += 25000m;
+            await db.SaveChangesAsync();
+
+            var historical = await service.GetByIdAsync(maKh, created.MaDonHang);
+            Assert.NotNull(historical);
+            Assert.Equal(25000m, historical.PhiVanChuyen);
+            Assert.Equal(425000m, historical.TongTien);
+        }
+    }
 
     [Fact]
     public async Task GiftCheckout_WithWrapAndSeparateRecipient_AddsConfiguredFeeAndSavesFields()

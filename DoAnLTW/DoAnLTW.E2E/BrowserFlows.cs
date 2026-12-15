@@ -1,4 +1,4 @@
-﻿using DoAnLTW.Data;
+using DoAnLTW.Data;
 using Microsoft.Playwright;
 
 namespace DoAnLTW.E2E;
@@ -153,17 +153,24 @@ public sealed class BrowserFlows(AppFixture app)
         await page.Locator("form[action*='/Cart/Add'] button[type=submit]").ClickAsync();
         await page.GotoAsync(app.BaseUrl + "/Cart");
         Assert.True(await page.Locator(".cart-item").IsVisibleAsync());
+        var cartBody = await page.Locator("body").InnerTextAsync();
+        Assert.Contains("Phí vận chuyển", cartBody);
+        Assert.Contains("Miễn phí", cartBody);
         await page.Locator("#checkoutButton").ClickAsync();
+        var checkoutBody = await page.Locator("body").InnerTextAsync();
+        Assert.Contains("Phí vận chuyển", checkoutBody);
+        Assert.Contains("Miễn phí", checkoutBody);
         await page.Locator("#Checkout_TenNguoiNhan").FillAsync("Khách E2E");
         await page.Locator("#Checkout_SdtNguoiNhan").FillAsync("0901234567");
         await page.Locator("#Checkout_DiaChiNhan").FillAsync("12 Nguyễn Văn Bảo, TP.HCM");
-        await page.Locator("#ddlShippingProvince").SelectOptionAsync(new SelectOptionValue { Index = 1 });
-        await page.Locator("#ddlShippingZone").SelectOptionAsync(new SelectOptionValue { Index = 1 });
         await page.Locator("#payment-COD").CheckAsync();
         page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
         await page.Locator("form[action*='/Orders/Checkout'] button[type=submit]").ClickAsync();
         await page.WaitForURLAsync("**/Orders/History");
-        Assert.Contains("Đã tạo đơn hàng", await page.Locator("body").InnerTextAsync());
+        var historyBody = await page.Locator("body").InnerTextAsync();
+        Assert.Contains("Đã tạo đơn hàng", historyBody);
+        Assert.Contains("Phí vận chuyển", historyBody);
+        Assert.Contains("Miễn phí", historyBody);
         var orderLink = page.Locator("a[href*='/Orders/PrintSlip/']").First;
         var href = await orderLink.GetAttributeAsync("href");
         var id = int.Parse(href!.Split('/').Last());
@@ -173,6 +180,9 @@ public sealed class BrowserFlows(AppFixture app)
         await adminPage.GotoAsync(app.BaseUrl + "/Admin/AdminOrder");
         Assert.Contains($"DH{id:D2}", await adminPage.Locator("body").InnerTextAsync());
         await adminPage.GotoAsync(app.BaseUrl + "/Admin/AdminOrder/Detail/" + id);
+        var adminDetailBody = await adminPage.Locator("body").InnerTextAsync();
+        Assert.Contains("Phí vận chuyển", adminDetailBody, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Miễn phí", adminDetailBody, StringComparison.OrdinalIgnoreCase);
         await adminPage.Locator("select[name=trangThai]").SelectOptionAsync(new SelectOptionValue { Label = "Đang giao" });
         await adminPage.Locator("form[action*='UpdateStatus'] button[type=submit]").ClickAsync();
         Assert.Contains("Đang giao", await adminPage.Locator("body").InnerTextAsync());
@@ -199,6 +209,20 @@ public sealed class BrowserFlows(AppFixture app)
         Assert.Equal(404, response!.Status);
         Assert.Contains("404", await page.Locator("body").InnerTextAsync());
         Assert.True(await page.GetByRole(AriaRole.Link, new() { Name = "Về trang chủ" }).IsVisibleAsync());
+    });
+
+    [E2EFact] public Task StoreSettingsAndRemovedShippingPages() => Run(nameof(StoreSettingsAndRemovedShippingPages), async page =>
+    {
+        await page.GotoAsync(app.BaseUrl);
+        var body = await page.Locator("body").InnerTextAsync();
+        Assert.Contains("(028) 3816 3318", body);
+        Assert.Contains("Miễn phí vận chuyển cho mọi đơn hàng — Hỗ trợ gói quà & viết thiệp theo yêu cầu", body);
+        Assert.DoesNotContain("đơn từ 500", body);
+        foreach (var path in new[] { "/api/shipping/quote?subTotal=100000", "/Admin/StoreSettings", "/Admin/ShippingFee" })
+        {
+            var response = await page.GotoAsync(app.BaseUrl + path);
+            Assert.Equal(404, response!.Status);
+        }
     });
 }
 

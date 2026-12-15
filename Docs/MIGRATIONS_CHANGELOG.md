@@ -44,9 +44,9 @@ Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi đ�
 | 20261212202754_AddApiCache | PR #71 | Bảng mới ApiCache (3 index) | Lưu cache mọi API ngoài vào DB | — |
 | 20261212210247_AddPasswordResetTokens | PR #72 | Bảng mới PasswordResetTokens | Token đặt lại mật khẩu trong DB | — |
 | 20261212210506_AddAccountPhienQuyen | PR #72 | TaiKhoans: +PhienQuyen (default 1) | Gỡ quyền có hiệu lực ngay | — |
-| 20261213000849_AddStoreSettings | PR #74 | Bảng mới CauHinhCuaHang, NhatKyCauHinh | Cấu hình cửa hàng + nhật ký sửa | — |
+| 20261213000849_AddStoreSettings | PR #74 | Bảng mới CauHinhCuaHang, NhatKyCauHinh | Cấu hình cửa hàng + nhật ký sửa *(đã gỡ ở PR #108)* | Đã xóa bảng tại `20261215152829_MoveStoreSettingsToConfiguration` |
 | 20261213001210_AddGiftAndScheduledDelivery | PR #74 | DonHangs: +laQuaTang, goiQua, phiGoiQua, anGiaTrenPhieu, loiNhanThiep, ngayHenGiao, khungGioGiao; CK_DonHang_khungGioGiao/phiGoiQua | Đặt quà tặng, hẹn giờ giao | — |
-| 20261213001559_AddRegionalShippingFees | PR #74 | DonHangs: +phiVanChuyen, khuVucGiao, thoiGianGiaoDuKien; CK_DonHang_phiVanChuyen; bảng mới PhiVanChuyenKhuVuc | Phí ship theo khu vực | — |
+| 20261213001559_AddRegionalShippingFees | PR #74 | DonHangs: +phiVanChuyen, khuVucGiao, thoiGianGiaoDuKien; CK_DonHang_phiVanChuyen; bảng mới PhiVanChuyenKhuVuc | Phí ship theo khu vực *(bảng vùng đã gỡ ở PR #108)* | Đã xóa bảng `PhiVanChuyenKhuVuc` tại `20261215152829_MoveStoreSettingsToConfiguration` |
 | 20261213001903_AddBankWebhookTransactions | PR #74 | DonHangs: +canHoanTien, canXuLyThanhToan; bảng mới GiaoDichNganHang | Webhook giao dịch ngân hàng | — |
 | 20261213002321_AddGiftOccasions | PR #74 | Bảng mới DipTangs, TuiXachDipTang | Dịp tặng quà | — |
 | 20261213002907_AddComputedProductBadges | PR #74 | TuiXachs: +NgayTao (default 0001-01-01) | Badge tính tự động (hàng mới…) | Dòng cũ có NgayTao = 0001-01-01 |
@@ -62,3 +62,5 @@ Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi đ�
 | 20261213022512_AddEmailVerification | PR #75 | TaiKhoans: +EmailDaXacMinh (default 1); bảng mới MaXacMinhEmails, NhatKyEmails | Xác minh email OTP | Tài khoản cũ mặc định đã xác minh |
 
 | 20261215145201_MergeVerificationCodes | Verification-code merge | `MaXacThucs` replaces `MaXacMinhEmails` and `PasswordResetTokens`; copies rows in Up and Down | 39 DbSets | No plaintext codes or tokens |
+
+| 20261215152829_MoveStoreSettingsToConfiguration | StoreSettings Options | Drops CauHinhCuaHang, NhatKyCauHinh and PhiVanChuyenKhuVuc; Down recreates constraints and indexes without data | 36 DbSets; copy DB settings into environment variables before Up | Up permanently deletes rows in the three tables |

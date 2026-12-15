@@ -20,11 +20,11 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    K[Khách] -->|giỏ, người nhận, quà tặng, khu vực| C((Checkout))
+    K[Khách] -->|giỏ, người nhận, quà tặng| C((Checkout))
     C -->|đọc giá, khuyến mãi, tồn| P[(TuiXach, KhuyenMai)]
     C -->|đọc giới hạn lượt và ghi lượt dùng trong giao dịch| U[(KhuyenMaiSuDung)]
     C -->|đọc địa chỉ đã lưu| D[(DiaChiGiaoHang)]
-    C -->|đọc phí ship, phí gói quà| S[(PhiVanChuyenKhuVuc, CauHinhCuaHang)]
+    C -->|đọc phí gói quà| S[(StoreSettings trong appsettings.json)]
     C -->|ghi đơn, chi tiết, trừ tồn nguyên tử| O[(DonHang, ChiTietDonHang)]
     C -->|ghi thay đổi trạng thái| L[(DonHangLichSu)]
     O --> Q((VietQR))
@@ -58,7 +58,7 @@ flowchart LR
 flowchart LR
     K[Khách đăng nhập] -->|câu hỏi| G((ScopeGuard))
     G --> R((ChatBusinessRouter))
-    R -->|đơn, phí ship, cấu hình| D[(DonHang, PhiVanChuyenKhuVuc, CauHinhCuaHang)]
+    R -->|đơn| D[(DonHang)]
     R -->|tư vấn túi và dịp tặng| P((ChatProductSearch))
     P --> T[(TuiXach, DipTang, KhuyenMai)]
     D --> A((Câu trả lời theo mẫu))
