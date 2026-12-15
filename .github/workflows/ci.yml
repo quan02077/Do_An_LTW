@@ -23,11 +23,18 @@ jobs:
       - name: Start LocalDB
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           $instance = "BaSauCI$env:GITHUB_RUN_ID"
-          sqllocaldb create $instance
-          sqllocaldb start $instance
-          "BASAU_TEST_SQLSERVER_MASTER=Server=(localdb)\$instance;Database=master;Integrated Security=true;TrustServerCertificate=true" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "BASAU_LOCALDB_INSTANCE=$instance" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          sqllocaldb versions
+          sqllocaldb create $instance -s
+          if ($LASTEXITCODE -ne 0) {
+            $errorLog = Join-Path $env:LOCALAPPDATA "Microsoft\Microsoft SQL Server Local DB\Instances\$instance\error.log"
+            if (Test-Path $errorLog) { Get-Content $errorLog -Tail 100 }
+            throw "LocalDB instance $instance failed to start."
+          }
+          sqllocaldb info $instance
+          "BASAU_TEST_SQLSERVER_MASTER=Server=(localdb)\$instance;Database=master;Integrated Security=true;TrustServerCertificate=true" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Restore
         run: dotnet restore DoAnLTW/DoAnLTW.sln --nologo
       - name: Build
