@@ -414,3 +414,8 @@ Kiểm thử: `dotnet test DoAnLTW/DoAnLTW.Tests/DoAnLTW.Tests.csproj --no-build
 
 Đo lại Admin tại 390px trên Đơn hàng, Sản phẩm, Danh mục, Khuyến mãi, Chat hỗ trợ, Cấu hình và Phí ship: nút “Tìm” ở Sản phẩm tràn 3px trước sửa, sau sửa không còn nút nào có `scrollWidth > clientWidth` hoặc `scrollHeight > clientHeight`; các cỡ 32/44/52px giữ nguyên.
 - Admin Cấp VIP (Quản lý quyền tài khoản), 390/768/1280px: sau sửa nút "Cấp VIP" và "Trao quyền nhân viên" không cắt chữ, không tràn trang (scrollW = clientW, docOverflow 0), giữ 3 cỡ 32/44/52 và bán kính 0px; so sánh `Docs/minh-chung/nut-truoc-admin-quyen-390.png` và `nut-sau-admin-quyen-390.png` (đều dưới 400KB).
+
+## E2E trình duyệt
+
+Project `DoAnLTW/DoAnLTW.E2E` chạy Chromium headless trên Kestrel và LocalDB tạm `BaSau_E2E_<guid>`. Mặc định các ca được skip để `dotnet test DoAnLTW/DoAnLTW.sln` không cần trình duyệt. Trên Windows: build project, chạy `powershell -ExecutionPolicy Bypass -File DoAnLTW/DoAnLTW.E2E/bin/Debug/net10.0/playwright.ps1 install chromium`, đặt `BASAU_TEST_SQLSERVER_MASTER='Server=(localdb)\MSSQLLocalDB;Database=master;Integrated Security=true;TrustServerCertificate=true'` và `BASAU_E2E=1`, sau đó `dotnet test DoAnLTW/DoAnLTW.E2E`. Trên môi trường có Playwright CLI: `playwright install chromium` trước `BASAU_E2E=1 dotnet test DoAnLTW/DoAnLTW.E2E`. Ảnh lỗi nằm ở `TestResults/e2e` và được CI upload khi job lỗi.
+

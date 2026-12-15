@@ -269,3 +269,6 @@ Khu vực quản trị có lịch sử biến động tồn, phiếu nhập nhi�
 # Bảo hành điện tử
 
 Mỗi túi nhận một mã serial khi đơn Hoàn tất. Khách có thể tra cứu bảo hành tại `/Warranty` hoặc xem mã trong lịch sử đơn của mình.
+
+Browser E2E: see [Docs/TESTPLAN.md](Docs/TESTPLAN.md#e2e-trình-duyệt) for Chromium, LocalDB and `BASAU_E2E=1` setup.
+
