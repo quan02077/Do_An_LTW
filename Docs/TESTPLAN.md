@@ -417,5 +417,7 @@ Kiểm thử: `dotnet test DoAnLTW/DoAnLTW.Tests/DoAnLTW.Tests.csproj --no-build
 
 ## E2E trình duyệt
 
+CI đặt `BASAU_E2E_REQUIRED=1` để thiếu cờ chạy, SQL Server hoặc Chromium làm E2E thất bại thay vì skip. Job kiểm TRX có ít nhất 10 ca đã chạy và không có ca skip.
+
 Project `DoAnLTW/DoAnLTW.E2E` chạy Chromium headless trên Kestrel và LocalDB tạm `BaSau_E2E_<guid>`. Mặc định các ca được skip để `dotnet test DoAnLTW/DoAnLTW.sln` không cần trình duyệt. Trên Windows: build project, chạy `powershell -ExecutionPolicy Bypass -File DoAnLTW/DoAnLTW.E2E/bin/Debug/net10.0/playwright.ps1 install chromium`, đặt `BASAU_TEST_SQLSERVER_MASTER='Server=(localdb)\MSSQLLocalDB;Database=master;Integrated Security=true;TrustServerCertificate=true'` và `BASAU_E2E=1`, sau đó `dotnet test DoAnLTW/DoAnLTW.E2E`. Trên môi trường có Playwright CLI: `playwright install chromium` trước `BASAU_E2E=1 dotnet test DoAnLTW/DoAnLTW.E2E`. Ảnh lỗi nằm ở `TestResults/e2e` và được CI upload khi job lỗi.
 

@@ -11,6 +11,7 @@ public sealed class E2EFactAttribute : FactAttribute
 {
     public E2EFactAttribute()
     {
+        if (Environment.GetEnvironmentVariable("BASAU_E2E_REQUIRED") == "1") return;
         if (Environment.GetEnvironmentVariable("BASAU_E2E") != "1") Skip = "Set BASAU_E2E=1 to run browser tests.";
         else if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("BASAU_TEST_SQLSERVER_MASTER"))) Skip = "Set BASAU_TEST_SQLSERVER_MASTER.";
         else if (!BrowserInstalled()) Skip = "Install Chromium with playwright install chromium.";
@@ -35,7 +36,12 @@ public sealed class AppFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        if (Environment.GetEnvironmentVariable("BASAU_E2E") != "1") return;
+        if (Environment.GetEnvironmentVariable("BASAU_E2E") != "1")
+        {
+            if (Environment.GetEnvironmentVariable("BASAU_E2E_REQUIRED") == "1")
+                throw new InvalidOperationException("BASAU_E2E_REQUIRED=1 requires BASAU_E2E=1.");
+            return;
+        }
         _master = Environment.GetEnvironmentVariable("BASAU_TEST_SQLSERVER_MASTER") ?? throw new InvalidOperationException("Missing SQL master connection.");
         var connection = new SqlConnectionStringBuilder(_master) { InitialCatalog = _name, TrustServerCertificate = true };
         using var listener = new TcpListener(IPAddress.Loopback, 0);
