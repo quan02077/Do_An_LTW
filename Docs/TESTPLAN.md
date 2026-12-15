@@ -1,5 +1,7 @@
 # Kế hoạch kiểm thử
 
+CI chạy restore, build Release và toàn bộ xUnit trên GitHub Actions Windows 2022 với LocalDB tạm; kết quả TRX được lưu thành artifact.
+
 F2: `GiftOccasionTests` kiểm tra lọc Catalog bằng slug và nhãn dịp trên dữ liệu Detail. Sau migration `AddGiftOccasions`, kiểm tra thủ công trang chủ → lọc theo dịp → Detail và form Admin sửa sản phẩm ở 390px; đặc biệt kiểm tra khi hai nhân viên sửa cùng sản phẩm thì `RowVersion` từ chối lượt lưu trễ.
 
 F3: `ProductBadgeTests` kiểm tra số bán 30 ngày loại đơn đã hủy/cũ và biên bốn khoảng giá. Kiểm tra thủ công nhãn đa loại trên card và thanh thông báo khi Admin bật/tắt, sửa nội dung.

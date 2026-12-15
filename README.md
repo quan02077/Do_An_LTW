@@ -1,3 +1,5 @@
+![CI](https://github.com/quan02077/Do_An_LTW/actions/workflows/ci.yml/badge.svg)
+
 # ĐỒ ÁN LẬP TRÌNH WEB - SHOP TÚI XÁCH & BALO THỜI TRANG BASAU 👜
 
 Website thương mại điện tử chuyên kinh doanh các sản phẩm túi xách thời trang cao cấp (**BaSau Bags Store**), được phát triển trên nền tảng **ASP.NET Core 8 MVC** và **Entity Framework Core**.
