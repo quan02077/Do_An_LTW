@@ -56,7 +56,7 @@ public sealed class AppFixture : IAsyncLifetime
         {
             WorkingDirectory = webRoot, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
             Environment = { ["ASPNETCORE_ENVIRONMENT"] = "Development", ["ConnectionStrings__DefaultConnection"] = connection.ConnectionString,
-                ["Auth__RequireEmailVerification"] = "false" }
+                ["Auth__RequireEmailVerification"] = "false", ["Demo__QuickLogin__Enabled"] = "true" }
         }) ?? throw new InvalidOperationException("Could not start app.");
         var log = new System.Text.StringBuilder();
         _app.OutputDataReceived += (_, e) => { if (e.Data != null) lock (log) log.AppendLine(e.Data); };

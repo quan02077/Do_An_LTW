@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Claims;
 using DoAnLTW.Models;
+using DoAnLTW.Data;
+using DoAnLTW.Infrastructure;
 using DoAnLTW.Services;
 using DoAnLTW.ViewModels;
 using Microsoft.AspNetCore.Authentication;
@@ -8,6 +10,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 
 namespace DoAnLTW.Controllers;
 
@@ -15,6 +18,43 @@ namespace DoAnLTW.Controllers;
 // toàn bộ truy cập CSDL và quy tắc nghiệp vụ tài khoản nằm trong AccountService.
 public class AccountController(IAccountService accountService, ILogger<AccountController> logger, IEmailVerificationService? emailVerification = null) : Controller
 {
+    [HttpGet("/demo")]
+    public async Task<IActionResult> Demo(CancellationToken ct)
+    {
+        var config = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+        var environment = HttpContext.RequestServices.GetRequiredService<IHostEnvironment>();
+        if (!DemoQuickLogin.Enabled(config, environment)) return NotFound();
+
+        var allowed = DemoQuickLogin.Accounts(config);
+        var db = HttpContext.RequestServices.GetRequiredService<DbContext_TuiXach>();
+        var accounts = await db.TaiKhoans.AsNoTracking()
+            .Where(x => allowed.Contains(x.tenDangNhap))
+            .ToListAsync(ct);
+        ViewBag.OutsideDevelopment = !environment.IsDevelopment();
+        return View(accounts.OrderBy(x => x.vaiTro == Roles.Customer ? 0 : x.vaiTro == Roles.Staff ? 1 : 2).ToList());
+    }
+
+    [HttpPost("/demo/login")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("auth-login")]
+    public async Task<IActionResult> DemoLogin(string username, CancellationToken ct)
+    {
+        var config = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+        var environment = HttpContext.RequestServices.GetRequiredService<IHostEnvironment>();
+        if (!DemoQuickLogin.Enabled(config, environment)) return NotFound();
+        if (string.IsNullOrWhiteSpace(username) || !DemoQuickLogin.Accounts(config).Contains(username, StringComparer.Ordinal))
+            return BadRequest();
+
+        var db = HttpContext.RequestServices.GetRequiredService<DbContext_TuiXach>();
+        var account = await db.TaiKhoans.AsNoTracking().SingleOrDefaultAsync(x => x.tenDangNhap == username, ct);
+        if (account is null) return NotFound();
+        await SignInAsync(account);
+        logger.LogWarning("Demo quick login: user {User}, role {Role}, IP {IP}", account.tenDangNhap, account.vaiTro, HttpContext.Connection.RemoteIpAddress);
+        return account.vaiTro is Roles.Admin or Roles.Staff
+            ? RedirectToAction("Index", "Home", new { area = "Admin" })
+            : RedirectToAction("Index", "Home");
+    }
+
     [HttpGet]
     public IActionResult Login(string? returnUrl) => View(new LoginViewModel { ReturnUrl = returnUrl });
 

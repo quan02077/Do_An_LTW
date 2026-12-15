@@ -33,6 +33,31 @@ public sealed class BrowserFlows(AppFixture app)
         await page.WaitForURLAsync(url => !url.Contains("/Account/Login"));
     }
 
+    [E2EFact] public Task DemoCustomerLogin() => Run(nameof(DemoCustomerLogin), async page =>
+    {
+        await page.GotoAsync(app.BaseUrl + "/demo");
+        var screenshots = Path.Combine(Path.GetTempPath(), "basau-demo-login-screenshots");
+        Directory.CreateDirectory(screenshots);
+        await page.SetViewportSizeAsync(390, 844);
+        await page.ScreenshotAsync(new() { Path = Path.Combine(screenshots, "demo-390.png"), FullPage = true });
+        await page.SetViewportSizeAsync(1280, 900);
+        await page.ScreenshotAsync(new() { Path = Path.Combine(screenshots, "demo-1280.png"), FullPage = true });
+        await page.Locator("form:has(input[value='minhquan']) button").ClickAsync();
+        await page.WaitForURLAsync(app.BaseUrl + "/");
+        await page.GotoAsync(app.BaseUrl + "/Account/Profile");
+        Assert.Contains("minhquan", await page.Locator("body").InnerTextAsync());
+        await page.GotoAsync(app.BaseUrl + "/Admin");
+        Assert.Contains("AccessDenied", page.Url);
+    });
+
+    [E2EFact] public Task DemoAdminLogin() => Run(nameof(DemoAdminLogin), async page =>
+    {
+        await page.GotoAsync(app.BaseUrl + "/demo");
+        await page.Locator("form:has(input[value='admin']) button").ClickAsync();
+        await page.WaitForURLAsync("**/Admin");
+        Assert.Contains("/Admin", page.Url);
+    });
+
     [E2EFact] public Task HomeAndCatalog() => Run(nameof(HomeAndCatalog), async page =>
     {
         var home = await page.GotoAsync(app.BaseUrl);

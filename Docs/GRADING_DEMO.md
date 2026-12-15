@@ -1,5 +1,15 @@
 # Lối chấm thử nhanh (5–8 phút)
 
+## Đăng nhập nhanh qua `/demo`
+
+Trên máy và cơ sở dữ liệu demo, đặt `Demo__QuickLogin__Enabled=true` trước khi khởi động ứng dụng. Tính năng chỉ chạy ở môi trường `Development`; ngoài Development cần thêm `Demo__QuickLogin__AllowOutsideDevelopment=true` và trang sẽ hiện cảnh báo đỏ. Mặc định tính năng tắt và `/demo` trả 404.
+
+1. Mở `/demo`, bấm **Vào với vai Khách hàng** để xem cửa hàng và tạo đơn mẫu.
+2. Mở lại `/demo`, bấm **Vào với vai Quản trị viên** để xem dashboard và xử lý đơn.
+3. Dùng **Đổi vai** hoặc **Đăng xuất** trên trang để chuyển phiên. Sau khi chấm, bỏ biến môi trường bật tính năng.
+
+Chỉ các tên trong `Demo:QuickLogin:Accounts` và có sẵn trong CSDL được phép đăng nhập nhanh; mặc định là `minhquan` và `admin`.
+
 Dành cho giảng viên chấm thử BaSau. Mỗi bước nêu URL và kết quả mong đợi. Nhãn đối chiếu:
 
 - **[DEMO #n]**: bước đó đã được nhóm chạy thật và ghi PASS ở bước n của [DEMO_RUN.md](DEMO_RUN.md).

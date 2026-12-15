@@ -1,4 +1,6 @@
 @inject DoAnLTW.Services.IStoreSettingsService StoreSettings
+@inject IConfiguration Configuration
+@inject IWebHostEnvironment Environment
 @{
     var storeCfg = await StoreSettings.GetAsync();
 }
@@ -37,6 +39,10 @@
                             Tra cứu đơn hàng
                         </a>
                     </li>
+                    @if (DoAnLTW.Infrastructure.DemoQuickLogin.Enabled(Configuration, Environment))
+                    {
+                        <li class="mb-2"><a href="/demo" class="footer-link">Dùng thử</a></li>
+                    }
                 </ul>
             </div>
 
