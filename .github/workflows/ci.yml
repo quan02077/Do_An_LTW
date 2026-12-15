@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, quoczai22/e2e]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -55,6 +55,7 @@ jobs:
           if ($env:BASAU_LOCALDB_INSTANCE) {
             sqllocaldb stop $env:BASAU_LOCALDB_INSTANCE -k
             sqllocaldb delete $env:BASAU_LOCALDB_INSTANCE
+          }
   e2e:
     runs-on: windows-2022
     timeout-minutes: 30
@@ -97,5 +98,4 @@ jobs:
           if ($env:BASAU_LOCALDB_INSTANCE) {
             sqllocaldb stop $env:BASAU_LOCALDB_INSTANCE -k
             sqllocaldb delete $env:BASAU_LOCALDB_INSTANCE
-          }
           }
