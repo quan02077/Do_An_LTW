@@ -1,3 +1,5 @@
+> Historical record: references below to regional shipping fees, free-shipping thresholds, admin settings pages, or shipping quote API describe the previous version. Current behavior uses StoreSettings options and does not charge a separate shipping fee on new orders.
+
 # Kịch bản thuyết trình 10–12 phút
 
 Dùng "Người 1…N" làm nhãn vai; **NHÓM ĐIỀN** tên thật và điều chỉnh số người nói. Mặc định ở đây là 4 người. Lời dẫn mẫu chỉ là gợi ý, hãy nói bằng lời của mình. Số liệu chính lấy từ [DEMO_RUN.md](DEMO_RUN.md) và [PERFORMANCE.md](PERFORMANCE.md); đừng nói điều chưa kiểm chứng như đã làm được.

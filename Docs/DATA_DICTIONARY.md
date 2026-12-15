@@ -81,24 +81,6 @@ Entity: `BannerAnh`. Khóa chính: `Hash`.
 
 Chỉ mục: `Khoa` (duy nhất, lọc `[Khoa] IS NOT NULL`).
 
-## `CauHinhCuaHang`
-
-Entity: `CauHinhCuaHang`. Khóa chính: `Khoa`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Khoa` | `nvarchar(64)` | Không |
-| `CapNhatBoi` | `int` | Không |
-| `CapNhatLuc` | `datetime2` | Có |
-| `GiaTri` | `nvarchar(500)` | Có |
-| `KieuDuLieu` | `nvarchar(20)` | Có |
-| `MoTa` | `nvarchar(200)` | Không |
-
-Chỉ mục: `CapNhatBoi` (thường).
-
-CHECK: `CK_CauHinhCuaHang_KieuDuLieu`: `[KieuDuLieu] IN (N'string', N'decimal', N'int', N'bool')`.
-
-Quan hệ: `CapNhatBoi` → `TaiKhoan` (xóa: SetNull).
 
 ## `ChiTietDonHangs`
 
@@ -461,23 +443,6 @@ Entity: `NgayLe`. Khóa chính: `Id`.
 
 Chỉ mục: `Nam` (thường); `Ngay, Ten` (duy nhất).
 
-## `NhatKyCauHinh`
-
-Entity: `NhatKyCauHinh`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `GiaTriCu` | `nvarchar(500)` | Không |
-| `GiaTriMoi` | `nvarchar(500)` | Không |
-| `Khoa` | `nvarchar(64)` | Có |
-| `NguoiSuaId` | `int` | Không |
-| `NguoiSuaTen` | `nvarchar(100)` | Có |
-| `SuaLuc` | `datetime2` | Có |
-
-Chỉ mục: `NguoiSuaId` (thường); `SuaLuc` (thường); `Khoa, SuaLuc` (thường).
-
-Quan hệ: `NguoiSuaId` → `TaiKhoan` (xóa: SetNull).
 
 ## `NhatKyEmails`
 
@@ -509,26 +474,6 @@ Chỉ mục: `MaYeuCau` (duy nhất); `NguoiThucHienId` (thường).
 
 Quan hệ: `NguoiThucHienId` → `TaiKhoan` (xóa: SetNull).
 
-## `PhiVanChuyenKhuVuc`
-
-Entity: `PhiVanChuyenKhuVuc`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `HoatDong` | `bit` | Có |
-| `MaKhuVuc` | `nvarchar(40)` | Có |
-| `NguongMienPhi` | `decimal(15,2)` | Không |
-| `PhiShip` | `decimal(15,2)` | Có |
-| `QuanHuyen` | `nvarchar(100)` | Không |
-| `TenKhuVuc` | `nvarchar(120)` | Có |
-| `ThoiGianGiaoDuKien` | `nvarchar(60)` | Có |
-| `ThuTu` | `int` | Có |
-| `TinhThanh` | `nvarchar(100)` | Có |
-
-Chỉ mục: `MaKhuVuc` (duy nhất); `TinhThanh, QuanHuyen` (thường).
-
-CHECK: `CK_PhiVanChuyenKhuVuc_NguongMienPhi`: `[NguongMienPhi] IS NULL OR [NguongMienPhi] >= 0`; `CK_PhiVanChuyenKhuVuc_PhiShip`: `[PhiShip] >= 0`.
 
 ## `SerialTuis`
 

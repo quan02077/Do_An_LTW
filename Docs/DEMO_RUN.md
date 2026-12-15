@@ -1,3 +1,5 @@
+> Historical record: references below to regional shipping fees, free-shipping thresholds, admin settings pages, or shipping quote API describe the previous version. Current behavior uses StoreSettings options and does not charge a separate shipping fee on new orders.
+
 # Biên bản chạy thử BaSau trên trình duyệt Orca
 
 - Thời điểm: 13/12/2026, khoảng 19:00–20:00 (Asia/Saigon).

@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using DoAnLTW.ViewModels;
+using DoAnLTW.Infrastructure;
+using Microsoft.Extensions.Options;
 using QRCoder;
 
 namespace DoAnLTW.Services;
@@ -166,36 +168,24 @@ public interface IVietQrService
 }
 
 public sealed class VietQrService(
-    IConfiguration config,
+    IOptions<StoreSettings> storeSettings,
     IApiCacheService apiCache,
-    ILogger<VietQrService> logger,
-    IStoreSettingsService? storeSettings = null) : IVietQrService
+    ILogger<VietQrService> logger) : IVietQrService
 {
     private static readonly TimeSpan CacheTtl = TimeSpan.FromDays(7);
 
     public bool IsConfigured =>
-        VietQrPayloadBuilder.ResolveBankBin(config["BankTransfer:BankId"]) is not null
-        && !string.IsNullOrWhiteSpace(config["BankTransfer:AccountNo"])
-        && !string.IsNullOrWhiteSpace(config["BankTransfer:AccountName"]);
+        VietQrPayloadBuilder.ResolveBankBin(storeSettings.Value.BankId) is not null
+        && !string.IsNullOrWhiteSpace(storeSettings.Value.AccountNo)
+        && !string.IsNullOrWhiteSpace(storeSettings.Value.AccountName);
 
     public async Task<byte[]?> GetPaymentQrPngAsync(PaymentViewModel payment, CancellationToken ct = default)
     {
         if (payment is null || !PaymentViewModel.SoTienHopLe(payment.TongTien))
             return null;
 
-        string? bankId;
-        string? accountNo;
-        if (storeSettings is not null)
-        {
-            var settings = await storeSettings.GetAsync(ct);
-            bankId = settings.BankId?.Trim();
-            accountNo = settings.BankAccountNo?.Trim();
-        }
-        else
-        {
-            bankId = config["BankTransfer:BankId"]?.Trim();
-            accountNo = config["BankTransfer:AccountNo"]?.Trim();
-        }
+        var bankId = storeSettings.Value.BankId.Trim();
+        var accountNo = storeSettings.Value.AccountNo.Trim();
         var bin = VietQrPayloadBuilder.ResolveBankBin(bankId);
         if (bin is null || string.IsNullOrWhiteSpace(accountNo))
             return null;

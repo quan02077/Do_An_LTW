@@ -1,4 +1,4 @@
-﻿using DoAnLTW.Data;
+using DoAnLTW.Data;
 using Microsoft.Playwright;
 
 namespace DoAnLTW.E2E;
@@ -157,8 +157,6 @@ public sealed class BrowserFlows(AppFixture app)
         await page.Locator("#Checkout_TenNguoiNhan").FillAsync("Khách E2E");
         await page.Locator("#Checkout_SdtNguoiNhan").FillAsync("0901234567");
         await page.Locator("#Checkout_DiaChiNhan").FillAsync("12 Nguyễn Văn Bảo, TP.HCM");
-        await page.Locator("#ddlShippingProvince").SelectOptionAsync(new SelectOptionValue { Index = 1 });
-        await page.Locator("#ddlShippingZone").SelectOptionAsync(new SelectOptionValue { Index = 1 });
         await page.Locator("#payment-COD").CheckAsync();
         page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
         await page.Locator("form[action*='/Orders/Checkout'] button[type=submit]").ClickAsync();
@@ -199,6 +197,20 @@ public sealed class BrowserFlows(AppFixture app)
         Assert.Equal(404, response!.Status);
         Assert.Contains("404", await page.Locator("body").InnerTextAsync());
         Assert.True(await page.GetByRole(AriaRole.Link, new() { Name = "Về trang chủ" }).IsVisibleAsync());
+    });
+
+    [E2EFact] public Task StoreSettingsAndRemovedShippingPages() => Run(nameof(StoreSettingsAndRemovedShippingPages), async page =>
+    {
+        await page.GotoAsync(app.BaseUrl);
+        var body = await page.Locator("body").InnerTextAsync();
+        Assert.Contains("(028) 3816 3318", body);
+        Assert.Contains("Hỗ trợ gói quà & viết thiệp theo yêu cầu", body);
+        Assert.DoesNotContain("Miễn phí vận chuyển", body);
+        foreach (var path in new[] { "/api/shipping/quote?subTotal=100000", "/Admin/StoreSettings", "/Admin/ShippingFee" })
+        {
+            var response = await page.GotoAsync(app.BaseUrl + path);
+            Assert.Equal(404, response!.Status);
+        }
     });
 }
 

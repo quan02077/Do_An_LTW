@@ -1,3 +1,5 @@
+using DoAnLTW.Infrastructure;
+using Microsoft.Extensions.Options;
 using DoAnLTW.Filters;
 using DoAnLTW.Services;
 using DoAnLTW.ViewModels;
@@ -13,8 +15,7 @@ public class OrdersController(
     IOrderService orderService,
     ICurrentCustomerService currentCustomer,
     IVietQrService? vietQrService = null,
-    IStoreSettingsService? storeSettings = null,
-    IShippingFeeService? shippingFeeService = null,
+    IOptions<StoreSettings>? storeSettings = null,
     IAddressBookService? addressBook = null) : Controller
 {
     [HttpGet]
@@ -49,11 +50,8 @@ public class OrdersController(
         form.KhoaDatHang = Guid.NewGuid();
         form.TongTamTinhDaXem = selectedCart.TongTien;
         form.DaXemUuDaiVip = isVip;
-        var cfg = storeSettings is not null ? await storeSettings.GetAsync(ct) : null;
-        var giftFee = cfg?.GiftWrapFee ?? StoreSettingKeys.DefaultGiftWrapFee;
-        var freeShipThreshold = cfg?.FreeShippingThreshold ?? StoreSettingKeys.DefaultFreeShippingThreshold;
-        var zones = shippingFeeService is not null ? await shippingFeeService.GetActiveZonesAsync(ct) : [];
-        return View(new CheckoutPageViewModel(selectedCart, form, isVip, giftFee, zones, freeShipThreshold));
+        var giftFee = storeSettings?.Value.GiftWrapFee ?? new StoreSettings().GiftWrapFee;
+        return View(new CheckoutPageViewModel(selectedCart, form, isVip, giftFee));
     }
 
     [HttpPost]
@@ -104,11 +102,8 @@ public class OrdersController(
             request.TongTamTinhDaXem = selected.TongTien;
             request.DaXemUuDaiVip = isVip;
         }
-        var cfg = storeSettings is not null ? await storeSettings.GetAsync(ct) : null;
-        var giftFee = cfg?.GiftWrapFee ?? StoreSettingKeys.DefaultGiftWrapFee;
-        var freeShipThreshold = cfg?.FreeShippingThreshold ?? StoreSettingKeys.DefaultFreeShippingThreshold;
-        var zones = shippingFeeService is not null ? await shippingFeeService.GetActiveZonesAsync(ct) : [];
-        return View(nameof(Checkout), new CheckoutPageViewModel(selected, request, isVip, giftFee, zones, freeShipThreshold));
+        var giftFee = storeSettings?.Value.GiftWrapFee ?? new StoreSettings().GiftWrapFee;
+        return View(nameof(Checkout), new CheckoutPageViewModel(selected, request, isVip, giftFee));
     }
 
     [HttpGet]

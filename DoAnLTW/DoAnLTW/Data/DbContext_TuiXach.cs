@@ -103,9 +103,6 @@ namespace DoAnLTW.Data
         public DbSet<ApiCacheEntry> ApiCaches { get; set; }
         public DbSet<DanhGia> DanhGias { get; set; }
         public DbSet<YeuThich> YeuThichs { get; set; }
-        public DbSet<CauHinhCuaHang> CauHinhCuaHangs { get; set; }
-        public DbSet<NhatKyCauHinh> NhatKyCauHinhs { get; set; }
-        public DbSet<PhiVanChuyenKhuVuc> PhiVanChuyenKhuVucs { get; set; }
         public DbSet<GiaoDichNganHang> GiaoDichNganHangs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -310,39 +307,6 @@ namespace DoAnLTW.Data
                 .HasIndex(a => new { a.Nguon, a.HetHanLuc });
             modelBuilder.Entity<ApiCacheEntry>()
                 .HasIndex(a => new { a.Nguon, a.LanTruyCapCuoi });
-
-            modelBuilder.Entity<CauHinhCuaHang>()
-                .ToTable("CauHinhCuaHang", t =>
-                    t.HasCheckConstraint("CK_CauHinhCuaHang_KieuDuLieu", "[KieuDuLieu] IN (N'string', N'decimal', N'int', N'bool')"));
-            modelBuilder.Entity<CauHinhCuaHang>()
-                .HasOne(x => x.NguoiCapNhat)
-                .WithMany()
-                .HasForeignKey(x => x.CapNhatBoi)
-                .OnDelete(DeleteBehavior.SetNull);
-
-            modelBuilder.Entity<NhatKyCauHinh>()
-                .ToTable("NhatKyCauHinh");
-            modelBuilder.Entity<NhatKyCauHinh>()
-                .HasIndex(x => new { x.Khoa, x.SuaLuc });
-            modelBuilder.Entity<NhatKyCauHinh>()
-                .HasIndex(x => x.SuaLuc);
-            modelBuilder.Entity<NhatKyCauHinh>()
-                .HasOne(x => x.NguoiSua)
-                .WithMany()
-                .HasForeignKey(x => x.NguoiSuaId)
-                .OnDelete(DeleteBehavior.SetNull);
-
-            modelBuilder.Entity<PhiVanChuyenKhuVuc>()
-                .ToTable("PhiVanChuyenKhuVuc", t =>
-                {
-                    t.HasCheckConstraint("CK_PhiVanChuyenKhuVuc_PhiShip", "[PhiShip] >= 0");
-                    t.HasCheckConstraint("CK_PhiVanChuyenKhuVuc_NguongMienPhi", "[NguongMienPhi] IS NULL OR [NguongMienPhi] >= 0");
-                });
-            modelBuilder.Entity<PhiVanChuyenKhuVuc>()
-                .HasIndex(x => x.MaKhuVuc)
-                .IsUnique();
-            modelBuilder.Entity<PhiVanChuyenKhuVuc>()
-                .HasIndex(x => new { x.TinhThanh, x.QuanHuyen });
 
             modelBuilder.Entity<GiaoDichNganHang>()
                 .ToTable("GiaoDichNganHang", t =>

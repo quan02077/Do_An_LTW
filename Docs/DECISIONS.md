@@ -126,3 +126,7 @@ Vòng đời đơn hiện có không có trạng thái “Đã giao”; `Hoàn t
 ## Verification-code table merge
 
 Email OTP and password-reset tokens share the one-time-code table `MaXacThucs`, reducing 40 DbSets to 39. `Muoi` is nullable because OTP uses a per-code HMAC salt while reset tokens store SHA-256 hashes. A filtered unique index on `MaTK` applies only to `Loai = XacMinhEmail` so an account has one OTP but may have multiple reset tokens. `MaXacThucCleanupService` removes used codes and expired reset tokens hourly by default; expired OTP rows are retained for another 24 hours.
+
+### StoreSettings via Options Pattern; no separate shipping fee (2026-12-15)
+
+The three tables CauHinhCuaHang, NhatKyCauHinh and PhiVanChuyenKhuVuc are outside the graded scope. Removing them reduces DbSets from 39 to 36, at the cost of removing admin UI editing. IOptions<StoreSettings> reads settings once per app run, so changes require a restart. appsettings.json contains only public placeholder values; deployment uses environment variables. New orders store phiVanChuyen = 0 and null khuVucGiao/thoiGianGiaoDuKien because both text columns are nullable. Existing orders retain their captured values.

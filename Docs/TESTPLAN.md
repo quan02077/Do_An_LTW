@@ -1,3 +1,5 @@
+> Historical record: references below to regional shipping fees, free-shipping thresholds, admin settings pages, or shipping quote API describe the previous version. Current behavior uses StoreSettings options and does not charge a separate shipping fee on new orders.
+
 # Kế hoạch kiểm thử
 
 CI chạy restore, build Release và toàn bộ xUnit trên GitHub Actions Windows 2022 với LocalDB tạm; kết quả TRX được lưu thành artifact.

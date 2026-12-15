@@ -2,6 +2,8 @@ using System.Text;
 using System.Globalization;
 using DoAnLTW.Areas.Admin.ViewModels;
 using DoAnLTW.Data;
+using DoAnLTW.Infrastructure;
+using Microsoft.Extensions.Options;
 using DoAnLTW.Constants;
 using DoAnLTW.Services;
 using DoAnLTW.Models;
@@ -21,7 +23,7 @@ namespace DoAnLTW.Areas.Admin.Services
     }
 
     public class AdminOrderService(DbContext_TuiXach db, INotificationService notificationService,
-        TimeProvider? timeProvider = null) : IAdminOrderService
+        TimeProvider? timeProvider = null, IOptions<StoreSettings>? storeSettings = null) : IAdminOrderService
     {
         // 1. lay danh sach tat ca don hang co loc va tim kiem
         public async Task<AdminOrderIndexViewModel> GetAllAsync(string? keyword = null, string? trangThai = null, CancellationToken cancellationToken = default, int page = 1)
@@ -259,9 +261,7 @@ namespace DoAnLTW.Areas.Admin.Services
                         OrderTimeline.Add(db, maDh, OrderTimelineEvent.DaThanhToan, "Thu tiền khi giao hàng (COD).", "Nhân viên");
                     if (trangThaiMoi == OrderStatus.HoanTat && !await db.SerialTuis.AnyAsync(x => x.MaDH == maDh, cancellationToken))
                     {
-                        var monthsText = await db.CauHinhCuaHangs.AsNoTracking()
-                            .Where(x => x.Khoa == "warranty.months").Select(x => x.GiaTri).FirstOrDefaultAsync(cancellationToken);
-                        var months = int.TryParse(monthsText, out var configured) && configured is >= 1 and <= 120 ? configured : 12;
+                        var months = storeSettings?.Value.WarrantyMonths ?? new StoreSettings().WarrantyMonths;
                         var soldAt = VietnamTime.GetNow(timeProvider);
                         foreach (var line in donHang.ChiTietDonHangs)
                         {

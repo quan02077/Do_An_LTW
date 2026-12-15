@@ -69,3 +69,24 @@ Tài liệu và workflow này **chưa được chạy thử trên tài khoản A
 - **NHÓM ĐIỀN:** Ngày, gói App Service/Azure SQL và khu vực đã thử: `<điền-vào>`
 - **NHÓM ĐIỀN:** Kết quả migration, deploy, WebSocket, upload và checklist: `<điền-vào>`
 - **NHÓM ĐIỀN:** Lỗi phát sinh, cách xử lý và link run Actions: `<điền-vào>`
+
+### StoreSettings
+
+The appsettings.json values are public placeholders. Before applying the migration that drops CauHinhCuaHang, copy any admin-edited values into environment variables. Restart the application after changing settings.
+
+| Environment variable | Purpose |
+|---|---|
+| `StoreSettings__StoreName` | StoreName |
+| `StoreSettings__Hotline` | Hotline |
+| `StoreSettings__Email` | Email |
+| `StoreSettings__Address` | Address |
+| `StoreSettings__OpeningHours` | OpeningHours |
+| `StoreSettings__GiftWrapFee` | GiftWrapFee |
+| `StoreSettings__LowStockThreshold` | LowStockThreshold |
+| `StoreSettings__WarrantyMonths` | WarrantyMonths |
+| `StoreSettings__BankId` | BankId |
+| `StoreSettings__AccountNo` | AccountNo |
+| `StoreSettings__AccountName` | AccountName |
+| `StoreSettings__Announcement__Enabled` | Announcement__Enabled |
+| `StoreSettings__Announcement__Text` | Announcement__Text |
+| `StoreSettings__Announcement__Link` | Announcement__Link |

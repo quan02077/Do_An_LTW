@@ -62,3 +62,5 @@ Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi đ�
 | 20261213022512_AddEmailVerification | PR #75 | TaiKhoans: +EmailDaXacMinh (default 1); bảng mới MaXacMinhEmails, NhatKyEmails | Xác minh email OTP | Tài khoản cũ mặc định đã xác minh |
 
 | 20261215145201_MergeVerificationCodes | Verification-code merge | `MaXacThucs` replaces `MaXacMinhEmails` and `PasswordResetTokens`; copies rows in Up and Down | 39 DbSets | No plaintext codes or tokens |
+
+| 20261215152829_MoveStoreSettingsToConfiguration | StoreSettings Options | Drops CauHinhCuaHang, NhatKyCauHinh and PhiVanChuyenKhuVuc; Down recreates constraints and indexes without data | 36 DbSets; copy DB settings into environment variables before Up | Up permanently deletes rows in the three tables |

@@ -88,16 +88,7 @@ public class VietQrTests
             Options.Create(new ApiCacheOptions()),
             NullLogger<ApiCacheService>.Instance);
 
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["BankTransfer:BankId"] = "970407",
-                ["BankTransfer:AccountNo"] = "0123456789",
-                ["BankTransfer:AccountName"] = "NGUYEN VAN A"
-            })
-            .Build();
-
-        var qrService = new VietQrService(config, cache, NullLogger<VietQrService>.Instance);
+        var qrService = new VietQrService(Options.Create(new DoAnLTW.Infrastructure.StoreSettings()), cache, NullLogger<VietQrService>.Instance);
         var payment = new PaymentViewModel(12, 350_000m);
 
         var png1 = await qrService.GetPaymentQrPngAsync(payment);

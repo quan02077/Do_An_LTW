@@ -96,8 +96,11 @@ builder.Services.AddHostedService<NgayLeSyncService>();
 builder.Services.AddHostedService<MaXacThucCleanupService>();
 builder.Services.Configure<ApiCacheOptions>(builder.Configuration.GetSection(ApiCacheOptions.SectionName));
 builder.Services.AddSingleton<IApiCacheService, ApiCacheService>();
-builder.Services.AddScoped<IStoreSettingsService, StoreSettingsService>();
-builder.Services.AddScoped<IShippingFeeService, ShippingFeeService>();
+builder.Services.AddOptions<DoAnLTW.Infrastructure.StoreSettings>()
+    .Bind(builder.Configuration.GetSection(DoAnLTW.Infrastructure.StoreSettings.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(s => s.Announcement.Link.Length == 0 || s.Announcement.Link.StartsWith('/'), "Announcement.Link must be an internal path or empty.")
+    .ValidateOnStart();
 builder.Services.AddScoped<IBankWebhookService, BankWebhookService>();
 builder.Services.AddScoped<IVietQrService, VietQrService>();
 builder.Services.Configure<GeoProxyOptions>(builder.Configuration.GetSection(GeoProxyOptions.SectionName));

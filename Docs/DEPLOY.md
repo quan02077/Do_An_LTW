@@ -171,3 +171,24 @@ Kết quả thử cục bộ và các bước còn cần xác nhận trên host:
 ## CẢNH BÁO đăng nhập nhanh demo
 
 Không bật `Demo__QuickLogin__Enabled` trên site công khai có dữ liệu thật và **không đưa `admin` vào allowlist trên site công khai**. Mặc định allowlist chỉ có `minhquan`; quyền quản trị chỉ đăng nhập nhanh khi người vận hành thêm tên `admin` tường minh. Nếu cần cho giảng viên chấm, dùng máy và DB demo chỉ chứa dữ liệu mẫu, bật rõ `Demo__QuickLogin__Enabled=true`, đặt `Demo__QuickLogin__Accounts__1=admin` nếu cần vai quản trị, và (ngoài Development) `Demo__QuickLogin__AllowOutsideDevelopment=true`. Đặt lại tính năng về tắt ngay sau khi chấm.
+
+### StoreSettings
+
+The appsettings.json values are public placeholders. Before applying the migration that drops CauHinhCuaHang, copy any admin-edited values into environment variables. Restart the application after changing settings.
+
+| Environment variable | Purpose |
+|---|---|
+| `StoreSettings__StoreName` | StoreName |
+| `StoreSettings__Hotline` | Hotline |
+| `StoreSettings__Email` | Email |
+| `StoreSettings__Address` | Address |
+| `StoreSettings__OpeningHours` | OpeningHours |
+| `StoreSettings__GiftWrapFee` | GiftWrapFee |
+| `StoreSettings__LowStockThreshold` | LowStockThreshold |
+| `StoreSettings__WarrantyMonths` | WarrantyMonths |
+| `StoreSettings__BankId` | BankId |
+| `StoreSettings__AccountNo` | AccountNo |
+| `StoreSettings__AccountName` | AccountName |
+| `StoreSettings__Announcement__Enabled` | Announcement__Enabled |
+| `StoreSettings__Announcement__Text` | Announcement__Text |
+| `StoreSettings__Announcement__Link` | Announcement__Link |

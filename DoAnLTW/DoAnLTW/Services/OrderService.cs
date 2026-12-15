@@ -1,4 +1,6 @@
 using DoAnLTW.Data;
+using DoAnLTW.Infrastructure;
+using Microsoft.Extensions.Options;
 using DoAnLTW.Constants;
 using DoAnLTW.Models;
 using DoAnLTW.ViewModels;
@@ -61,7 +63,7 @@ public interface IOrderService
     Task<int> ExpireUnpaidTransferOrdersAsync(DateTime now, CancellationToken ct = default);
 }
 
-public class OrderService(DbContext_TuiXach db, IProductPricingService pricingService, INotificationService notificationService, IOrderEmailQueue emailQueue, ILogger<OrderService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null, IStoreSettingsService? storeSettings = null, IShippingFeeService? shippingFeeService = null) : IOrderService
+public class OrderService(DbContext_TuiXach db, IProductPricingService pricingService, INotificationService notificationService, IOrderEmailQueue emailQueue, ILogger<OrderService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null, IOptions<StoreSettings>? storeSettings = null) : IOrderService
 {
     private int HoldMinutes => PendingPayment.GetHoldMinutes(configuration);
 
@@ -200,9 +202,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 if (request.GoiQua)
                 {
                     goiQua = true;
-                    phiGoiQua = storeSettings is not null
-                        ? (await storeSettings.GetAsync(ct)).GiftWrapFee
-                        : StoreSettingKeys.DefaultGiftWrapFee;
+                    phiGoiQua = storeSettings?.Value.GiftWrapFee ?? new StoreSettings().GiftWrapFee;
                 }
             }
 
@@ -281,14 +281,9 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 order.tongTien = subTotal;
             }
             var afterDiscount = order.tongTien;
-            if (shippingFeeService is not null && (request.KhuVucGiaoId.HasValue || !string.IsNullOrWhiteSpace(request.TinhThanhGiao)))
-            {
-                var quote = await shippingFeeService.CalculateAsync(request.KhuVucGiaoId, request.TinhThanhGiao, request.QuanHuyenGiao, afterDiscount, ct)
-                    ?? throw new InvalidOperationException("Khu vực giao hàng không hợp lệ hoặc đã ngừng hỗ trợ. Vui lòng chọn lại.");
-                order.phiVanChuyen = quote.PhiApDung;
-                order.khuVucGiao = quote.KhuVucGiao;
-                order.thoiGianGiaoDuKien = quote.ThoiGianGiaoDuKien;
-            }
+            order.phiVanChuyen = 0m;
+            order.khuVucGiao = null;
+            order.thoiGianGiaoDuKien = null;
             order.tongTien = afterDiscount + order.phiGoiQua + order.phiVanChuyen;
 
             if (order.phuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
