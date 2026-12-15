@@ -84,9 +84,6 @@ The appsettings.json values are public placeholders. Before applying the migrati
 | `StoreSettings__GiftWrapFee` | GiftWrapFee |
 | `StoreSettings__LowStockThreshold` | LowStockThreshold |
 | `StoreSettings__WarrantyMonths` | WarrantyMonths |
-| `StoreSettings__BankId` | BankId |
-| `StoreSettings__AccountNo` | AccountNo |
-| `StoreSettings__AccountName` | AccountName |
 | `StoreSettings__Announcement__Enabled` | Announcement__Enabled |
 | `StoreSettings__Announcement__Text` | Announcement__Text |
 | `StoreSettings__Announcement__Link` | Announcement__Link |

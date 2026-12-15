@@ -10,18 +10,15 @@ namespace DoAnLTW.Tests.Services;
 public class StoreSettingsServiceTests
 {
     [Fact]
-    public void DefaultsArePublicPlaceholders()
+    public void DefaultsExcludeBankTransfer()
     {
         var settings = new StoreSettings();
-        Assert.Equal("970407", settings.BankId);
-        Assert.Equal("0123456789", settings.AccountNo);
         Assert.Equal(20000m, settings.GiftWrapFee);
-        Assert.DoesNotContain("v?n chuy?n", settings.Announcement.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.False(typeof(StoreSettings).GetProperties().Any(x => x.Name is "BankId" or "AccountNo" or "AccountName"));
+        Assert.DoesNotContain("vận chuyển", settings.Announcement.Text, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]
-    [InlineData("StoreSettings:AccountNo", "abc")]
-    [InlineData("StoreSettings:BankId", "bad-bank!")]
     [InlineData("StoreSettings:GiftWrapFee", "-1")]
     public void InvalidSettingsFailOnResolution(string key, string value)
     {

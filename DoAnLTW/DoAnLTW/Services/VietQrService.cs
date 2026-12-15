@@ -3,8 +3,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using DoAnLTW.ViewModels;
-using DoAnLTW.Infrastructure;
-using Microsoft.Extensions.Options;
 using QRCoder;
 
 namespace DoAnLTW.Services;
@@ -168,24 +166,24 @@ public interface IVietQrService
 }
 
 public sealed class VietQrService(
-    IOptions<StoreSettings> storeSettings,
+    IConfiguration config,
     IApiCacheService apiCache,
     ILogger<VietQrService> logger) : IVietQrService
 {
     private static readonly TimeSpan CacheTtl = TimeSpan.FromDays(7);
 
     public bool IsConfigured =>
-        VietQrPayloadBuilder.ResolveBankBin(storeSettings.Value.BankId) is not null
-        && !string.IsNullOrWhiteSpace(storeSettings.Value.AccountNo)
-        && !string.IsNullOrWhiteSpace(storeSettings.Value.AccountName);
+        VietQrPayloadBuilder.ResolveBankBin(config["BankTransfer:BankId"]) is not null
+        && !string.IsNullOrWhiteSpace(config["BankTransfer:AccountNo"])
+        && !string.IsNullOrWhiteSpace(config["BankTransfer:AccountName"]);
 
     public async Task<byte[]?> GetPaymentQrPngAsync(PaymentViewModel payment, CancellationToken ct = default)
     {
         if (payment is null || !PaymentViewModel.SoTienHopLe(payment.TongTien))
             return null;
 
-        var bankId = storeSettings.Value.BankId.Trim();
-        var accountNo = storeSettings.Value.AccountNo.Trim();
+        var bankId = config["BankTransfer:BankId"]?.Trim();
+        var accountNo = config["BankTransfer:AccountNo"]?.Trim();
         var bin = VietQrPayloadBuilder.ResolveBankBin(bankId);
         if (bin is null || string.IsNullOrWhiteSpace(accountNo))
             return null;

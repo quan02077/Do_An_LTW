@@ -1,15 +1,14 @@
 @model DoAnLTW.ViewModels.PaymentViewModel
 @using System.Globalization
 @using DoAnLTW.ViewModels
-@inject Microsoft.Extensions.Options.IOptions<DoAnLTW.Infrastructure.StoreSettings> StoreSettings
+@inject IConfiguration Configuration
 
 @{
     ViewData["Title"] = $"Thanh toán {Model.MaHienThi}";
-    var settings = StoreSettings.Value;
-    var bankId = settings.BankId?.Trim();
-    var stk = settings.AccountNo?.Trim();
-    var ten = settings.AccountName?.Trim();
-    var hasBankInfo = (!string.IsNullOrWhiteSpace(settings.BankId) && !string.IsNullOrWhiteSpace(settings.AccountNo) && !string.IsNullOrWhiteSpace(settings.AccountName)) && PaymentViewModel.SoTienHopLe(Model.TongTien);
+    var bankId = Configuration["BankTransfer:BankId"]?.Trim();
+    var stk = Configuration["BankTransfer:AccountNo"]?.Trim();
+    var ten = Configuration["BankTransfer:AccountName"]?.Trim();
+    var hasBankInfo = !string.IsNullOrWhiteSpace(bankId) && !string.IsNullOrWhiteSpace(stk) && !string.IsNullOrWhiteSpace(ten) && PaymentViewModel.SoTienHopLe(Model.TongTien);
     var qrUrl = hasBankInfo
         ? Url.Action("PaymentQr", "Orders", new { maDH = Model.MaDH })
         : null;
