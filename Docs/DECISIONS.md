@@ -1,5 +1,7 @@
 # Nhật ký quyết định kỹ thuật
 
+Hỗ trợ cả Somee/IIS và Azure App Service + Azure SQL; hướng dẫn và workflow Azure chưa kiểm chứng live.
+
 ## F4. Yêu cầu thiết kế theo trạng thái
 
 Ảnh tham khảo lưu ngoài web root và được phục vụ qua controller có kiểm quyền. Báo giá chỉ chuyển từ Mới; khách chỉ có thể chấp nhận/từ chối báo giá của chính mình; hoàn tất chỉ từ Chấp nhận. `UPDATE` có điều kiện làm claim nguyên tử, nên hai nhân viên không thể cùng ghi báo giá. Tệp mới tạo được xóa nếu ghi CSDL thất bại.

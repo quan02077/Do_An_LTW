@@ -1,0 +1,41 @@
+name: Deploy Azure
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_tests:
+        description: 'Chạy test trước khi triển khai (cần SQL Server cho integration tests)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Build
+        run: dotnet build DoAnLTW/DoAnLTW.sln -c Release --nologo
+      - name: Test (tùy chọn)
+        if: ${{ inputs.run_tests }}
+        run: dotnet test DoAnLTW/DoAnLTW.sln -c Release --no-build --nologo
+      - name: Publish
+        run: dotnet publish DoAnLTW/DoAnLTW/DoAnLTW.csproj -c Release -o publish --no-restore --nologo
+      - name: Upload artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: azure-publish
+          path: publish/
+      - name: Deploy
+        uses: azure/webapps-deploy@02a81bead70021f5284939794bcec79c271ab383 # v3.0.8
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: publish/

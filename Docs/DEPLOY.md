@@ -1,5 +1,10 @@
 # Hướng dẫn đưa BaSau lên host (Somee / IIS)
 
+## Chọn nền tảng
+
+- **Somee/IIS:** tiếp tục theo hướng dẫn trong tài liệu này.
+- **Azure App Service + Azure SQL:** xem [DEPLOY_AZURE.md](DEPLOY_AZURE.md). Quy trình Azure chưa được kiểm chứng trên tài khoản thật.
+
 Tài liệu cho người mới. **Trạng thái kiểm chứng:** các bước dưới đây được viết từ mã nguồn và cấu hình trong repo. **Chưa có lần triển khai thật nào lên Somee hay IIS được nhóm chạy và ghi lại**, nên mọi bước đều là "đúng theo mã, chưa thử trên host". Gặp khác biệt thì ghi lại vào mục [Lỗi thường gặp](#lỗi-thường-gặp).
 
 Không bao giờ ghi giá trị thật (chuỗi kết nối, mật khẩu, khóa API) vào file trong repo; repo công khai. Chỉ đặt chúng trong bảng biến môi trường / cấu hình của host.
