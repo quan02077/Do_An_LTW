@@ -1,4 +1,4 @@
-﻿# Bài học kinh nghiệm — ứng viên để nhóm xác nhận
+# Bài học kinh nghiệm — ứng viên để nhóm xác nhận
 
 **Bản nháp do công cụ soạn từ lịch sử Git/PR, không phải lời kể của nhóm. Chỉ nhóm mới được tuyên bố đây là bài học đã rút ra và áp dụng. Mục nào nhóm không đồng ý thì xóa.** Đối chiếu 2026-12-15 bằng `git log origin/main --oneline`, `gh pr list --repo quan02077/Do_An_LTW --state all --limit 300 --json number,title,mergedAt`, `gh pr view N --repo quan02077/Do_An_LTW` và các file được dẫn. “Nguyên nhân” chỉ là giả thuyết kỹ thuật từ thay đổi, cần nhóm xác nhận.
 
