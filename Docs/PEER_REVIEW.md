@@ -13,15 +13,13 @@ Thang 1–5: 1 = cần cải thiện nhiều, 2 = cần cải thiện, 3 = đạ
 
 ## Số liệu Git để tham khảo
 
-Nguồn: `git log --all --format="%ae" --no-merges | Group-Object`. Đếm commit không gộp theo email trên tất cả refs tại thời điểm lập tài liệu; gồm cả nhánh chưa gộp và có thể có commit trùng/được viết lại. Tên và email gộp theo giả định, cần thành viên xác nhận. Orca checkpoint tự động (8 commit) không gán cho thành viên. Số PR chỉ đếm PR do tài khoản GitHub mở, từ `gh pr list --state all --limit 200`; PR mở chưa gộp cũng được tính.
+Đối chiếu 2026-12-15 (UTC). Nguồn: `git fetch origin`; `git log origin/main --no-merges --format=%an | Group-Object`; `gh pr list --repo quan02077/Do_An_LTW --state all --limit 300 --json number,title,author,mergedAt,mergedBy,headRefName`; `gh api graphql` với `repository.pullRequests(first:100, after:...) { nodes { state author { login } reviews { totalCount } } }`. “PR có review” nghĩa là có ít nhất một GitHub review, không tính comment thường. Alias Git dưới đây gộp theo tên công khai đã liên hệ trong repo; cần nhóm xác nhận danh tính. Không suy mức đóng góp từ số đếm.
 
-| Tài khoản / email Git | Commit không merge | PR mở | Ghi chú |
-|---|---:|---:|---|
-| `quoczai22` | 123 | 55 | Có commit merge dưới email khác, nên tổng commit theo người sẽ khác |
-| `quan02077` | 39 | 9 |  |
-| `nguyhaonhien123-lab` | 4 | 1 |  |
-| `Quandztv` | 4 | 0 | Cần xác nhận danh tính |
+| Tài khoản GitHub / tên Git | Commit không merge trên `origin/main` | PR đang mở | PR đã merge | PR có review |
+|---|---:|---:|---:|---:|
+| `quoczai22` / Trịnh Hữu Kiến Quốc | 140 (90 + 50) | 0 | 85 | 6 |
+| `quan02077` / Quan Nguyen / quan | 40 (15 + 23 + 2) | 0 | 9 | 1 |
+| `nguyhaonhien123-lab` / Kai | 4 (3 + 1) | 0 | 1 | 1 |
+| `Quandztv` | 4 | 0 | 0 | 0 |
 
-Không tính dòng thêm/xóa vì chưa đối chiếu được tác động của merge, file sinh và nội dung nhị phân. Số lượng commit/PR không đồng nghĩa mức đóng góp hay chất lượng công việc.
-
-Đối chiếu ngày 2026-12-13 trên nhánh tích hợp (`git log --no-merges --format=%an`, chỉ lịch sử của nhánh hiện tại, không gồm nhánh khác): `quoczai22` 103 + `Trịnh Hữu Kiến Quốc` 13, `quan02077` 14 + `Quan Nguyen` 23 + `quan` 2, `Quandztv` 4, `nguyhaonhien123-lab` 3 + `Kai` 1. Tên tác giả Git chưa được thành viên xác nhận là cùng một người; một phần commit của `quoczai22` có công cụ AI hỗ trợ (xem [CREDITS.md](CREDITS.md)).
+Tổng 8 PR có review: #1, #2, #3, #4, #5, #7, #11, #16. Trong đó #3–#5 không merge; bảng theo tài khoản đứng PR. Số commit/PR và review không đồng nghĩa mức đóng góp hay chất lượng. Một số PR đứng tên `quoczai22` có hỗ trợ AI/worker; xem [AI_USAGE.md](AI_USAGE.md).

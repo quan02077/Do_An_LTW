@@ -283,6 +283,7 @@ Hiện repo đã có `Docs/img/swagger-ui.png` (ảnh Swagger UI, đã liên k�
 - [Hướng dẫn triển khai Somee/IIS](Docs/DEPLOY.md), [hướng dẫn triển khai Azure](Docs/DEPLOY_AZURE.md), [biên bản chạy thử](Docs/DEMO_RUN.md), [từ điển dữ liệu](Docs/DATA_DICTIONARY.md), [DFD](Docs/DFD.md), [lịch sử migration](Docs/MIGRATIONS_CHANGELOG.md), [ma trận kiểm tra dữ liệu vào](Docs/VALIDATION_MATRIX.md)
 - [Kiến trúc](Docs/ARCHITECTURE.md), [API](Docs/API.md), [hiệu năng](Docs/PERFORMANCE.md), [hệ thống giao diện](Docs/DESIGN_SYSTEM.md), [kế hoạch test](Docs/TESTPLAN.md), [ma trận quyền](Docs/ROLE_MATRIX.md)
 - [Phân công](Docs/TASKS.md), [ghi chú họp](Docs/MEETING_NOTES.md), [đánh giá đồng đẳng](Docs/PEER_REVIEW.md), [quyết định](Docs/DECISIONS.md), [đóng góp](Docs/CREDITS.md), [hướng dẫn cộng tác](CONTRIBUTING.md)
+- [Checklist nộp bài](Docs/CHECKLIST_NOP_BAI.md), [ứng viên bài học kinh nghiệm để nhóm xác nhận](Docs/BAI_HOC_KINH_NGHIEM.md)
 
 # Sổ tồn kho
 
