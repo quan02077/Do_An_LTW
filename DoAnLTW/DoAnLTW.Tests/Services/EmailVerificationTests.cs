@@ -31,9 +31,9 @@ public class EmailVerificationTests
         var (db, svc, _, codes) = await SetupAsync(required: false);
         Assert.False(svc.IsRequired);
         Assert.True((await svc.IssueAsync(1)).Success);
-        var row = await db.MaXacMinhEmails.SingleAsync();
+        var row = await db.MaXacThucs.SingleAsync();
         Assert.Equal(6, codes.Single().Length);
-        Assert.DoesNotContain(codes.Single(), new[] { row.MaBam, row.Muoi });
+        Assert.DoesNotContain(codes.Single(), new[] { row.MaBam, row.Muoi! });
         Assert.Equal(64, row.MaBam.Length);
         var log = await db.NhatKyEmails.SingleAsync();
         Assert.Equal("a*@example.com", log.NguoiNhan);
@@ -63,12 +63,13 @@ public class EmailVerificationTests
     [Fact]
     public async Task ExpiredCodeIsRejected_AndResendHasSixtySecondCooldown()
     {
-        var (_, svc, clock, codes) = await SetupAsync();
+        var (db, svc, clock, codes) = await SetupAsync();
         await svc.IssueAsync(1);
         Assert.False((await svc.IssueAsync(1)).Success); // chưa đủ 60 giây
         clock.Advance(TimeSpan.FromSeconds(61));
         Assert.True((await svc.IssueAsync(1)).Success);
         Assert.Equal(2, codes.Count);
+        Assert.Single(await db.MaXacThucs.Where(x => x.Loai == MaXacThuc.XacMinhEmail).ToListAsync());
         clock.Advance(EmailVerificationService.Ttl + TimeSpan.FromSeconds(1));
         Assert.False((await svc.VerifyAsync("an", codes[1])).Success);
     }
@@ -104,6 +105,6 @@ public class EmailVerificationTests
             await new EmailVerificationService(db, config, queue.Object).VerifyAsync(user, (i % 10).ToString("D6"));
         }));
         await using var verify = env.NewContext();
-        Assert.True((await verify.MaXacMinhEmails.SingleAsync()).SoLanThu <= EmailVerificationService.MaxAttempts);
+        Assert.True((await verify.MaXacThucs.SingleAsync()).SoLanThu <= EmailVerificationService.MaxAttempts);
     }
 }

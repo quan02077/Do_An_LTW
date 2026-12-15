@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using DoAnLTW.Data;
 using DoAnLTW.Models;
@@ -18,7 +18,6 @@ public interface IAccountService
     Task<ServiceResult> ChangePasswordAsync(int maTk, string matKhauHienTai, string matKhauMoi, CancellationToken cancellationToken = default);
     Task<ServiceResult> SendResetPasswordEmailAsync(string email, string linkTemplate, CancellationToken cancellationToken = default);
     Task<ServiceResult> ResetPasswordWithTokenAsync(string token, string matKhauMoi, CancellationToken cancellationToken = default);
-    Task<int> CleanupExpiredResetTokensAsync(CancellationToken cancellationToken = default);
 }
 
 public class AccountService(
@@ -238,10 +237,11 @@ public class AccountService(
         var tokenHash = ComputeTokenHash(rawToken);
         var now = _clock.GetUtcNow().UtcDateTime;
 
-        db.PasswordResetTokens.Add(new PasswordResetToken
+        db.MaXacThucs.Add(new MaXacThuc
         {
-            TokenHash = tokenHash,
-            maTK = customer.maTK,
+            MaBam = tokenHash,
+            Loai = MaXacThuc.DatLaiMatKhau,
+            MaTK = customer.maTK,
             TaoLuc = now,
             HetHan = now + ResetTokenTtl
         });
@@ -273,18 +273,18 @@ public class AccountService(
         if (db.Database.IsRelational())
         {
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
-            var affected = await db.PasswordResetTokens
-                .Where(t => t.TokenHash == tokenHash && t.UsedAt == null && t.HetHan > now)
-                .ExecuteUpdateAsync(s => s.SetProperty(t => t.UsedAt, now), ct);
+            var affected = await db.MaXacThucs
+                .Where(t => t.Loai == MaXacThuc.DatLaiMatKhau && t.MaBam == tokenHash && t.DaDungLuc == null && t.HetHan > now)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.DaDungLuc, now), ct);
             if (affected != 1)
             {
                 return ServiceResult.Fail("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (chỉ có hiệu lực trong 15 phút). Vui lòng yêu cầu lại.");
             }
 
-            var maTk = await db.PasswordResetTokens
+            var maTk = await db.MaXacThucs
                 .AsNoTracking()
-                .Where(t => t.TokenHash == tokenHash)
-                .Select(t => t.maTK)
+                .Where(t => t.Loai == MaXacThuc.DatLaiMatKhau && t.MaBam == tokenHash)
+                .Select(t => t.MaTK)
                 .SingleAsync(ct);
 
             var account = await db.TaiKhoans.FirstOrDefaultAsync(x => x.maTK == maTk, ct);
@@ -303,14 +303,14 @@ public class AccountService(
         int inMemoryMaTk;
         lock (InMemoryResetTokenLock)
         {
-            var row = db.PasswordResetTokens.FirstOrDefault(t => t.TokenHash == tokenHash && t.UsedAt == null && t.HetHan > now);
+            var row = db.MaXacThucs.FirstOrDefault(t => t.Loai == MaXacThuc.DatLaiMatKhau && t.MaBam == tokenHash && t.DaDungLuc == null && t.HetHan > now);
             if (row is null)
             {
                 return ServiceResult.Fail("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (chỉ có hiệu lực trong 15 phút). Vui lòng yêu cầu lại.");
             }
 
-            row.UsedAt = now;
-            inMemoryMaTk = row.maTK;
+            row.DaDungLuc = now;
+            inMemoryMaTk = row.MaTK;
             db.SaveChanges();
         }
 
@@ -324,33 +324,6 @@ public class AccountService(
         inMemoryAccount.PhienQuyen++;
         await db.SaveChangesAsync(ct);
         return ServiceResult.Ok();
-    }
-
-    public async Task<int> CleanupExpiredResetTokensAsync(CancellationToken ct = default)
-    {
-        var now = _clock.GetUtcNow().UtcDateTime;
-        if (db.Database.IsRelational())
-        {
-            return await db.PasswordResetTokens
-                .Where(t => t.HetHan <= now || (t.UsedAt != null && t.UsedAt <= now))
-                .ExecuteDeleteAsync(ct);
-        }
-
-        var stale = await db.PasswordResetTokens
-            .Where(t => t.HetHan <= now || (t.UsedAt != null && t.UsedAt <= now))
-            .ToListAsync(ct);
-        if (stale.Count == 0) return 0;
-
-        db.PasswordResetTokens.RemoveRange(stale);
-        try
-        {
-            await db.SaveChangesAsync(ct);
-            return stale.Count;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return 0;
-        }
     }
 
     internal static string ComputeTokenHash(string rawToken) =>

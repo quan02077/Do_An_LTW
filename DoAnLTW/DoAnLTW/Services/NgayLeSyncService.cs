@@ -143,27 +143,7 @@ public sealed class NgayLeSyncService(
             }
         }
 
-        try
-        {
-            using var scope = scopeFactory.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
-            var now = timeProvider.GetUtcNow().UtcDateTime;
-            var deletedTokens = db.Database.IsRelational()
-                ? await db.PasswordResetTokens
-                    .Where(t => t.HetHan <= now || (t.UsedAt != null && t.UsedAt <= now))
-                    .ExecuteDeleteAsync(ct)
-                : 0;
-            if (deletedTokens > 0)
-                logger.LogInformation("Đã dọn {Count} token đặt lại mật khẩu hết hạn.", deletedTokens);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Không dọn được token đặt lại mật khẩu hết hạn; sẽ thử lại ở lượt sau.");
-        }
+
     }
 
     /// <summary>Đồng bộ tất cả năm 2026–2030 chưa có dữ liệu trong DB; bỏ qua năm đã có.</summary>

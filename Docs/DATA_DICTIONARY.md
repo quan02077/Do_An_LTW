@@ -426,24 +426,25 @@ Entity: `LoaiTui`. Khóa chính: `maLoai`.
 
 Chỉ mục: `tenLoai` (duy nhất).
 
-## `MaXacMinhEmails`
+## `MaXacThucs`
 
-Entity: `MaXacMinhEmail`. Khóa chính: `Id`.
+Entity: `MaXacThuc`. Primary key: `Id`. Types: `XacMinhEmail`, `DatLaiMatKhau`.
 
-| Cột | Kiểu SQL Server | Bắt buộc |
+| Column | SQL Server type | Required |
 | --- | --- | --- |
-| `Id` | `int` | Có |
-| `DaDung` | `bit` | Có |
-| `GuiLuc` | `datetime2` | Có |
-| `HetHan` | `datetime2` | Có |
-| `MaBam` | `nvarchar(64)` | Có |
-| `MaTK` | `int` | Có |
-| `Muoi` | `nvarchar(32)` | Có |
-| `SoLanThu` | `int` | Có |
+| `Id` | `int` | Yes |
+| `MaTK` | `int` | Yes |
+| `Loai` | `nvarchar(20)` | Yes |
+| `MaBam` | `nvarchar(64)` | Yes |
+| `Muoi` | `nvarchar(32)` | No |
+| `TaoLuc` | `datetime2` | Yes |
+| `HetHan` | `datetime2` | Yes |
+| `SoLanThu` | `int` | Yes |
+| `DaDungLuc` | `datetime2` | No |
 
-Chỉ mục: `MaTK` (duy nhất).
+Indexes: `MaBam`, `HetHan`; filtered unique `MaTK` where `Loai = 'XacMinhEmail'`.
 
-Quan hệ: `MaTK` → `TaiKhoan` (xóa: Cascade).
+Foreign key: `MaTK` -> `TaiKhoan` (Cascade delete).
 
 ## `NgayLeCache`
 
@@ -491,23 +492,6 @@ Entity: `NhatKyEmail`. Khóa chính: `Id`.
 | `TrangThai` | `nvarchar(30)` | Có |
 
 Chỉ mục: `Luc` (thường).
-
-## `PasswordResetTokens`
-
-Entity: `PasswordResetToken`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `HetHan` | `datetime2` | Có |
-| `TaoLuc` | `datetime2` | Có |
-| `TokenHash` | `nvarchar(64)` | Có |
-| `UsedAt` | `datetime2` | Không |
-| `maTK` | `int` | Có |
-
-Chỉ mục: `HetHan` (thường); `TokenHash` (duy nhất); `maTK` (thường).
-
-Quan hệ: `maTK` → `TaiKhoan` (xóa: Cascade).
 
 ## `PhieuNhapKhos`
 

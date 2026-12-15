@@ -121,3 +121,8 @@ Vòng đời đơn hiện có không có trạng thái “Đã giao”; `Hoàn t
 - **Chatbot:** thêm ý định `trade_in`, `installment`, `bag_finder` trả lời từ dữ liệu thật.
 - **Cấu hình công khai dùng dữ liệu giả.** `EmailSettings:SenderEmail`, `BankTransfer:AccountNo` và `BankTransfer:AccountName` trong `appsettings.json` là giá trị giả; khi triển khai thật phải ghi đè bằng biến môi trường tương ứng trên host, không commit thông tin thật.
 - **Đăng nhập demo:** mặc định tắt và allowlist chỉ có khách `minhquan`; quản trị phải được thêm tường minh trên DB demo, vì đăng nhập không mật khẩu có rủi ro chiếm quyền nếu bật trên site thật.
+
+
+## Verification-code table merge
+
+Email OTP and password-reset tokens share the one-time-code table `MaXacThucs`, reducing 40 DbSets to 39. `Muoi` is nullable because OTP uses a per-code HMAC salt while reset tokens store SHA-256 hashes. A filtered unique index on `MaTK` applies only to `Loai = XacMinhEmail` so an account has one OTP but may have multiple reset tokens. `MaXacThucCleanupService` removes used codes and expired reset tokens hourly by default; expired OTP rows are retained for another 24 hours.

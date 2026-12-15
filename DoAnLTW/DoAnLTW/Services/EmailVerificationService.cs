@@ -63,12 +63,12 @@ public sealed class EmailVerificationService(DbContext_TuiXach db, IConfiguratio
                 .Select(x => new { x.KhachHang!.email, x.KhachHang.hoTen }).FirstOrDefaultAsync(ct);
             if (info?.email is null) return;
             var now = UtcNow;
-            var row = await db.MaXacMinhEmails.SingleOrDefaultAsync(x => x.MaTK == maTk, ct);
-            if (row is not null && !ignoreCooldown && row.GuiLuc > now - ResendCooldown) { tooSoon = true; return; }
+            var row = await db.MaXacThucs.SingleOrDefaultAsync(x => x.MaTK == maTk && x.Loai == MaXacThuc.XacMinhEmail, ct);
+            if (row is not null && !ignoreCooldown && row.TaoLuc > now - ResendCooldown) { tooSoon = true; return; }
             var plain = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D" + CodeLength);
             var salt = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-            row ??= db.MaXacMinhEmails.Add(new MaXacMinhEmail { MaTK = maTk }).Entity;
-            row.Muoi = salt; row.MaBam = Hash(plain, salt); row.HetHan = now + Ttl; row.SoLanThu = 0; row.DaDung = false; row.GuiLuc = now;
+            row ??= db.MaXacThucs.Add(new MaXacThuc { MaTK = maTk, Loai = MaXacThuc.XacMinhEmail }).Entity;
+            row.Muoi = salt; row.MaBam = Hash(plain, salt); row.HetHan = now + Ttl; row.SoLanThu = 0; row.DaDungLuc = null; row.TaoLuc = now;
             await db.SaveChangesAsync(ct);
             code = plain; email = info.email; name = info.hoTen;
         }, Busy, null, ct);
@@ -90,14 +90,14 @@ public sealed class EmailVerificationService(DbContext_TuiXach db, IConfiguratio
         return await ConcurrencyGuard.RunSerializableAsync(db, async () =>
         {
             await ConcurrencyGuard.LockAccountAsync(db, maTk.Value, ct);
-            var row = await db.MaXacMinhEmails.SingleOrDefaultAsync(x => x.MaTK == maTk.Value, ct);
+            var row = await db.MaXacThucs.SingleOrDefaultAsync(x => x.MaTK == maTk.Value && x.Loai == MaXacThuc.XacMinhEmail, ct);
             var now = UtcNow;
-            if (row is null || row.DaDung || row.HetHan < now || row.SoLanThu >= MaxAttempts) return ServiceResult.Fail(Generic);
+            if (row is null || row.DaDungLuc != null || row.HetHan < now || row.SoLanThu >= MaxAttempts) return ServiceResult.Fail(Generic);
             row.SoLanThu++; // đếm lần thử trước khi so sánh và lưu kể cả khi sai: giao tác vẫn commit
-            var ok = CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(row.MaBam), Encoding.ASCII.GetBytes(Hash(code, row.Muoi)));
+            var ok = CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(row.MaBam), Encoding.ASCII.GetBytes(Hash(code, row.Muoi!)));
             if (ok)
             {
-                row.DaDung = true;
+                row.DaDungLuc = now;
                 var account = await db.TaiKhoans.SingleAsync(x => x.maTK == maTk.Value, ct);
                 account.EmailDaXacMinh = true;
             }

@@ -96,7 +96,7 @@ erDiagram
   NgayLeCache { int Id PK int Nam }
   BannerAnhCache { string Hash PK string Khoa }
   ApiCache { int Id PK string Khoa UK string Nguon datetime TaoLuc datetime HetHanLuc int KichThuoc }
-  PasswordResetTokens { int Id PK string TokenHash UK int maTK FK datetime TaoLuc datetime HetHan datetime UsedAt }
+  MaXacThucs { int Id PK int MaTK FK string Loai string MaBam string Muoi datetime TaoLuc datetime HetHan int SoLanThu datetime DaDungLuc }
 ```
 
 ## Luồng đặt hàng và thanh toán
@@ -220,7 +220,7 @@ flowchart LR
 
 | Dịch vụ / API bên ngoài | Nơi lưu | Chính sách hết hạn & dung lượng | Hành vi khi mất mạng / lỗi API |
 | --- | --- | --- | --- |
-| **Tallyfy** (Lịch ngày lễ VN) | Bảng `NgayLeCache` + `IMemoryCache` mỏng (`NgayLeSyncService`, đồng bộ 2026–2030) | Đồng bộ nền hằng ngày (năm hiện tại + kế tiếp); unique `(Ngay, Ten)` | Giữ nguyên dữ liệu trong `NgayLeCache` + `CommercialHolidays` tính tại chỗ; không gọi mạng khi mở trang |
+| **Tallyfy** (Lịch ngày lễ VN) | Bảng `NgayLeCache` + `IMemoryCache` mỏng (`MaXacThucCleanupService`, đồng bộ 2026–2030) | Đồng bộ nền hằng ngày (năm hiện tại + kế tiếp); unique `(Ngay, Ten)` | Giữ nguyên dữ liệu trong `NgayLeCache` + `CommercialHolidays` tính tại chỗ; không gọi mạng khi mở trang |
 | **Pixabay** (Ảnh banner lễ) | Bảng `BannerAnhCache` (29 ảnh seed sẵn `Khoa` + cache theo `Hash`) + đĩa cục bộ | Vĩnh viễn trong DB; chỉ gọi Pixabay khi thiếu và có API key; `BannerImagesController` trả kèm ETag | Phục vụ ảnh seed/đã lưu từ DB; nếu thiếu dùng ảnh `mac-dinh` hoặc `/images/holiday-banner-fallback.png` |
 | **VietQR** (QR chuyển khoản) | Tự sinh EMVCo NAPAS 247 (CRC16-CCITT) ở server bằng `QRCoder`, lưu PNG vào bảng `ApiCache` (`Nguon = vietqr`) | TTL 7 ngày, khóa gồm `maDH` + hash(BIN, STK, số tiền, nội dung), quota nguồn 16 MB; `Cache-Control: private` | **Hoàn toàn offline** (không gọi `img.vietqr.io`); lỗi render thì hiện fallback hướng dẫn chuyển khoản thủ công |
 | **OpenStreetMap Tile** (Ảnh nền bản đồ) | Proxy tải theo nhu cầu `/api/geo/tile/{z}/{x}/{y}.png` → bảng `ApiCache` (`Nguon = osm-tile`) | TTL 14 ngày, mỗi mục ≤ 512 KB, tổng nguồn ≤ 64 MB (dọn hết hạn/LRU), rate limit 120 req/phút, `Cache-Control: public, max-age=86400` + ETag | Phục vụ tile đã lưu (kể cả bản stale); tile chưa lưu trả `204 No Content`, giao diện thông báo nhẹ và vẫn cho nhập địa chỉ tay |
@@ -229,7 +229,7 @@ flowchart LR
 | **Thư viện & phông CDN** (Bootstrap 5.3.3, Icons 1.11.3, SweetAlert2 11.14.5, model-viewer 3.5.0, Leaflet, SignalR, Josefin Sans, Oswald, Inter) | Tệp tĩnh cục bộ trong `wwwroot/lib/` và `wwwroot/font/` (có `asp-append-version="true"`) | Cache trình duyệt 1 năm khi có `?v=`, 30 ngày cho `/lib` | **Hoàn toàn offline**, 0 request ra ngoài origin |
 | **SMTP Email** (Xác nhận đơn / đặt lại mật khẩu) | Không lưu cache (là tác vụ gửi đi); xếp hàng bất đồng bộ qua `OrderEmailQueue` (`System.Threading.Channels`) | Gửi nền không chặn thao tác đặt hàng | Lỗi mạng được ghi log trong `OrderEmailQueue`, không làm lỗi luồng đặt hàng |
 
-- **Đặt lại mật khẩu & thu hồi quyền tức thì:** Token đặt lại mật khẩu lưu vào bảng `PasswordResetTokens` chỉ dưới dạng băm SHA-256 (`TokenHash` unique, không lưu token thô) và tiêu thụ nguyên tử một lần bằng `UPDATE ... WHERE UsedAt IS NULL AND HetHan > @now` kiểm tra đúng 1 dòng ảnh hưởng (`AccountService`), dọn định kỳ trong vòng lặp hằng ngày của `NgayLeSyncService`. Cột `TaiKhoan.PhienQuyen` (mặc định `1`) tăng lên mỗi khi đổi vai trò (`RoleManagementService`), đổi mật khẩu hoặc đặt lại mật khẩu; cookie auth lưu claim `phien_quyen` và `OnValidatePrincipal` đối chiếu trực tiếp với DB để từ chối/đăng xuất ngay cookie lỗi thời, đồng thời `SupportChatHub`/`NotificationHub`/`SupportChatService` kiểm tra lại quyền và `PhienQuyen` trước khi cho phép nhân viên thao tác trên kết nối WebSocket đang mở. `AccountService.UpdateProfileAsync` chạy trong `ConcurrencyGuard.RunSerializableAsync` + `LockAccountAsync(maTK)` để tránh trùng `KhachHang` hoặc ghi đè `ngaySinh` khi 2 request gửi song song.
+- **Đặt lại mật khẩu & thu hồi quyền tức thì:** Token đặt lại mật khẩu lưu vào bảng `MaXacThucs` chỉ dưới dạng băm SHA-256 (`MaBam`, không lưu token thô) và tiêu thụ nguyên tử một lần bằng `UPDATE ... WHERE DaDungLuc IS NULL AND HetHan > @now` kiểm tra đúng 1 dòng ảnh hưởng (`AccountService`), dọn định kỳ trong vòng lặp hằng ngày của `MaXacThucCleanupService`. Cột `TaiKhoan.PhienQuyen` (mặc định `1`) tăng lên mỗi khi đổi vai trò (`RoleManagementService`), đổi mật khẩu hoặc đặt lại mật khẩu; cookie auth lưu claim `phien_quyen` và `OnValidatePrincipal` đối chiếu trực tiếp với DB để từ chối/đăng xuất ngay cookie lỗi thời, đồng thời `SupportChatHub`/`NotificationHub`/`SupportChatService` kiểm tra lại quyền và `PhienQuyen` trước khi cho phép nhân viên thao tác trên kết nối WebSocket đang mở. `AccountService.UpdateProfileAsync` chạy trong `ConcurrencyGuard.RunSerializableAsync` + `LockAccountAsync(maTK)` để tránh trùng `KhachHang` hoặc ghi đè `ngaySinh` khi 2 request gửi song song.
 
 ## Triển khai sau reverse proxy (rate limit theo IP)
 
