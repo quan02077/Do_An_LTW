@@ -4,7 +4,7 @@
 
 Website thương mại điện tử chuyên kinh doanh các sản phẩm túi xách thời trang cao cấp (**BaSau Bags Store**), được phát triển trên nền tảng **ASP.NET Core 8 MVC** và **Entity Framework Core**.
 
-Các mở rộng gồm cấu hình cửa hàng qua `StoreSettings`, đặt quà tặng, đối soát chuyển khoản bằng webhook và mua theo dịp. Đơn mới không tính phí vận chuyển riêng.
+Các mở rộng gồm cấu hình cửa hàng qua `StoreSettings`, đặt quà tặng, đối soát chuyển khoản bằng webhook và mua theo dịp. Miễn phí vận chuyển cho mọi đơn hàng.
 
 Catalog có bộ lọc giá nhanh dưới 500 nghìn, 500 nghìn–1 triệu, 1–2 triệu và trên 2 triệu; thẻ sản phẩm tự hiện nhãn Bán chạy, Mới, Giảm giá, Sắp hết theo dữ liệu hiện tại.
 
@@ -299,4 +299,4 @@ Browser E2E: see [Docs/TESTPLAN.md](Docs/TESTPLAN.md#e2e-trình-duyệt) for Chr
 
 ### StoreSettings
 
-Store details, gift wrap fee, low-stock threshold, warranty duration, and announcement are read from the `StoreSettings` section in `appsettings.json`. VietQR bank account settings remain in `BankTransfer` (`BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName`). Repository values are public placeholders; override them through environment variables and restart the application after changes. Admin settings and shipping-fee pages have been removed. New orders have no separate shipping fee; existing orders retain their stored fee. Before applying the migration that drops the three old tables, copy any DB-edited settings to configuration or environment variables.
+Store details, gift wrap fee, low-stock threshold, warranty duration, and announcement are read from the `StoreSettings` section in `appsettings.json`. VietQR bank account settings remain in `BankTransfer` (`BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName`). Repository values are public placeholders; override them through environment variables and restart the application after changes. Admin settings and shipping-fee pages have been removed. Shipping is free for all new orders (`phiVanChuyen = 0`, no minimum threshold); existing orders retain their stored fee. Before applying the migration that drops the three old tables, copy any DB-edited settings to configuration or environment variables.

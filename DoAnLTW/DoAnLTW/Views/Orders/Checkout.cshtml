@@ -212,6 +212,10 @@
                 <span>Phí gói quà</span>
                 <strong>+@Model.GiftWrapFee.ToString("N0") đ</strong>
             </div>
+            <div class="summary-line mb-2">
+                <span>Phí vận chuyển:</span>
+                <strong>Miễn phí</strong>
+            </div>
             <div class="summary-total">
                 <span>Tổng thanh toán</span>
                 <strong id="checkoutTotalAmount" class="@(Model.IsVip ? "text-danger" : "")" data-base-total="@baseAfterVip.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" data-gift-fee="@Model.GiftWrapFee.ToString("0", System.Globalization.CultureInfo.InvariantCulture)">@((baseAfterVip + (Model.Checkout.LaQuaTang && Model.Checkout.GoiQua ? Model.GiftWrapFee : 0m)).ToString("N0")) đ</strong>

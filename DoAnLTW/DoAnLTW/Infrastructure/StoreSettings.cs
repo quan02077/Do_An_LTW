@@ -19,6 +19,6 @@ public sealed class StoreSettings
 public sealed class StoreAnnouncement
 {
     public bool Enabled { get; set; } = true;
-    public string Text { get; set; } = "Hỗ trợ gói quà & viết thiệp theo yêu cầu";
+    public string Text { get; set; } = "Miễn phí vận chuyển cho mọi đơn hàng — Hỗ trợ gói quà & viết thiệp theo yêu cầu";
     [RegularExpression("^(/.*)?$")] public string Link { get; set; } = "/Catalog";
 }

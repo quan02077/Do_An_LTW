@@ -436,11 +436,11 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
     public async Task<PaymentViewModel?> GetPaymentAsync(int maKh, int maDh, CancellationToken ct = default)
     {
         var row = await DonChoChuyenKhoan(maKh, maDh).AsNoTracking()
-            .Select(d => new { d.maDH, d.tongTien, d.ngayDat })
+            .Select(d => new { d.maDH, d.tongTien, d.ngayDat, d.phiVanChuyen })
             .SingleOrDefaultAsync(ct);
         if (row is null) return null;
         var hold = HoldMinutes;
-        return new PaymentViewModel(row.maDH, row.tongTien, hold > 0 ? row.ngayDat.AddMinutes(hold) : null);
+        return new PaymentViewModel(row.maDH, row.tongTien, hold > 0 ? row.ngayDat.AddMinutes(hold) : null, row.phiVanChuyen);
     }
 
     public async Task<OrderPaymentStatusDto?> GetPaymentStatusAsync(int maKh, int maDh, CancellationToken ct = default)

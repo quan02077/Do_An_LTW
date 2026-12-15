@@ -263,13 +263,10 @@
                             <td class="text-center py-2"><span class="tb-price">@Model.PhiGoiQua.ToString("N0")<small>đ</small></span></td>
                         </tr>
                     }
-                    @if (Model.PhiVanChuyen > 0)
-                    {
-                        <tr>
-                            <td colspan="4" class="text-end py-2">Phí vận chuyển:</td>
-                            <td class="text-center py-2"><span class="tb-price">@($"{Model.PhiVanChuyen:N0}đ")</span></td>
-                        </tr>
-                    }
+                    <tr>
+                        <td colspan="4" class="text-end py-2">Phí vận chuyển:</td>
+                        <td class="text-center py-2"><span class="tb-price">@(Model.PhiVanChuyen > 0 ? $"{Model.PhiVanChuyen:N0}đ" : "Miễn phí")</span></td>
+                    </tr>
                     <tr class="table-light">
                         <td colspan="4" class="text-end fw-bold py-3 fs-6">TỔNG CỘNG:</td>
                         <td class="text-center py-3"><span class="tb-price">@Model.TongTien.ToString("N0")<small>đ</small></span></td>

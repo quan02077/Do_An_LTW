@@ -19,17 +19,21 @@ public class ShippingFeeTests
         Assert.DoesNotContain("shipping", typeof(StoreSettings).GetProperties().Select(x => x.Name), StringComparer.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    public async Task ChatbotShippingAnswerStatesThereIsNoSeparateCharge()
+    [Theory]
+    [InlineData("phí ship bao nhiêu?")]
+    [InlineData("phí giao hàng bao nhiêu?")]
+    [InlineData("có freeship không?")]
+    public async Task ChatbotShippingAnswerStatesFreeShippingForAllOrders(string question)
     {
         using var db = TestDbContextFactory.Create();
         var customer = new Mock<ICurrentCustomerService>();
         customer.Setup(x => x.GetCustomerIdAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
         var chat = new ChatBusinessService(db, customer.Object,
             new Mock<IOrderService>().Object, NullLogger<ChatBusinessService>.Instance);
-        var route = ChatBusinessRouter.Route("phí ship bao nhiêu?", []);
+        var route = ChatBusinessRouter.Route(question, []);
         Assert.NotNull(route);
-        var reply = await chat.AnswerAsync(route!);
-        Assert.Contains("không tính phí vận chuyển riêng", reply.Reply);
+        Assert.Equal("shipping", route!.Intent);
+        var reply = await chat.AnswerAsync(route);
+        Assert.Equal("Cửa hàng miễn phí vận chuyển cho mọi đơn hàng.", reply.Reply);
     }
 }

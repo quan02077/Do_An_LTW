@@ -14,8 +14,9 @@ public class StoreSettingsServiceTests
     {
         var settings = new StoreSettings();
         Assert.Equal(20000m, settings.GiftWrapFee);
-        Assert.False(typeof(StoreSettings).GetProperties().Any(x => x.Name is "BankId" or "AccountNo" or "AccountName"));
-        Assert.DoesNotContain("vận chuyển", settings.Announcement.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(typeof(StoreSettings).GetProperties(), x => x.Name is "BankId" or "AccountNo" or "AccountName");
+        Assert.Equal("Miễn phí vận chuyển cho mọi đơn hàng — Hỗ trợ gói quà & viết thiệp theo yêu cầu", settings.Announcement.Text);
+        Assert.DoesNotContain("500", settings.Announcement.Text, StringComparison.Ordinal);
     }
 
     [Theory]

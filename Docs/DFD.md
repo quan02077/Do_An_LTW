@@ -20,7 +20,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    K[Khách] -->|giỏ, người nhận, quà tặng, khu vực| C((Checkout))
+    K[Khách] -->|giỏ, người nhận, quà tặng| C((Checkout))
     C -->|đọc giá, khuyến mãi, tồn| P[(TuiXach, KhuyenMai)]
     C -->|đọc giới hạn lượt và ghi lượt dùng trong giao dịch| U[(KhuyenMaiSuDung)]
     C -->|đọc địa chỉ đã lưu| D[(DiaChiGiaoHang)]

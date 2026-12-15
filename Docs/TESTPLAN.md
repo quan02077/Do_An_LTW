@@ -1,4 +1,4 @@
-> Historical record: references below to regional shipping fees, free-shipping thresholds, admin settings pages, or shipping quote API describe the previous version. Current behavior uses StoreSettings options and does not charge a separate shipping fee on new orders.
+> Historical record: references below to regional shipping fees, free-shipping thresholds, admin settings pages, or shipping quote API describe the previous version. Current behavior uses StoreSettings options and offers free shipping for all new orders.
 
 # Kế hoạch kiểm thử
 

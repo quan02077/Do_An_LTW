@@ -116,13 +116,10 @@
                             <td class="text-end">@Model.PhiGoiQua.ToString("N0") đ</td>
                         </tr>
                     }
-                    @if (Model.PhiVanChuyen > 0)
-                    {
-                        <tr>
-                            <td colspan="3" class="text-end">Phí vận chuyển:</td>
-                            <td class="text-end">@($"{Model.PhiVanChuyen:N0} đ")</td>
-                        </tr>
-                    }
+                    <tr>
+                        <td colspan="3" class="text-end">Phí vận chuyển:</td>
+                        <td class="text-end">@(Model.PhiVanChuyen > 0 ? $"{Model.PhiVanChuyen:N0} đ" : "Miễn phí")</td>
+                    </tr>
                     <tr>
                         <td colspan="3" class="text-end fw-bold">Tổng cộng:</td>
                         <td class="text-end fw-bold">@Model.TongTien.ToString("N0") đ</td>

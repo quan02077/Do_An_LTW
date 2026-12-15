@@ -63,6 +63,7 @@ public class GiftOrderTests
     };
 
     [Theory]
+    [InlineData(100000)]
     [InlineData(400000)]
     [InlineData(600000)]
     public async Task NewOrdersHaveNoSeparateShippingFeeAtAnySubtotal(decimal productPrice)
@@ -75,6 +76,33 @@ public class GiftOrderTests
             Assert.Equal(productPrice, order.TongTien);
             var persisted = await db.DonHangs.SingleAsync(x => x.maDH == order.MaDonHang);
             Assert.Equal(0m, persisted.phiVanChuyen);
+        }
+    }
+
+    [Fact]
+    public async Task NewOrderTotalEqualsItemsPlusGiftMinusDiscountWithoutShipping()
+    {
+        var (service, db, maKh, maTui) = CreateScenario(giftWrapFee: 20000m, productPrice: 200000m);
+        using (db)
+        {
+            var customer = await db.KhachHangs.SingleAsync(x => x.maKH == maKh);
+            customer.isVip = true;
+            await db.SaveChangesAsync();
+
+            var req = BaseRequest(maTui);
+            req.PhuongThucThanhToan = PaymentMethod.ChuyenKhoan;
+            req.LaQuaTang = true;
+            req.GoiQua = true;
+
+            var order = await service.CheckoutAsync(maKh, req);
+            Assert.Equal(0m, order.PhiVanChuyen);
+            Assert.Equal(20000m, order.PhiGoiQua);
+            Assert.Equal(210000m, order.TongTien);
+
+            var payment = await service.GetPaymentAsync(maKh, order.MaDonHang);
+            Assert.NotNull(payment);
+            Assert.Equal(0m, payment!.PhiVanChuyen);
+            Assert.Equal(210000m, payment.TongTien);
         }
     }
 

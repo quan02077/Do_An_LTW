@@ -172,5 +172,5 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
     }
 
     private Task<ChatResponse> Shipping(string? rawQuery, CancellationToken ct) =>
-        Task.FromResult(Answer("shipping", "Hệ thống không tính phí vận chuyển riêng trong đơn hàng.", false, [Link("Xem sản phẩm", "/Catalog")]));
+        Task.FromResult(Answer("shipping", "Cửa hàng miễn phí vận chuyển cho mọi đơn hàng.", false, [Link("Xem sản phẩm", "/Catalog")]));
 }

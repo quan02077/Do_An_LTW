@@ -163,7 +163,7 @@ public record CheckoutPageViewModel(
     bool IsVip = false,
     decimal GiftWrapFee = 20000m);
 
-public record PaymentViewModel(int MaDH, decimal TongTien, DateTime? GiuHangDen = null)
+public record PaymentViewModel(int MaDH, decimal TongTien, DateTime? GiuHangDen = null, decimal PhiVanChuyen = 0m)
 {
     public string MaHienThi => $"DH{MaDH:D2}";
     public string NoiDung => $"BASAU {MaHienThi}";
