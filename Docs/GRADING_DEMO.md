@@ -10,8 +10,8 @@ Biên bản DEMO_RUN chạy trên LocalDB riêng ở `http://localhost:5810`; t�
 
 ## 1. Chuẩn bị (khoảng 3 phút, làm trước khi chấm)
 
-1. Cần .NET SDK 8 và SQL Server hoặc LocalDB, `DefaultConnection` trỏ tới một CSDL **trống riêng** (xem mục "Chuẩn bị môi trường" trong [README](../README.md)). Không dùng CSDL đang có dữ liệu thật.
-2. Chạy `run.bat` ở thư mục gốc (hoặc F5 trong Visual Studio). Ở môi trường Development, `DbInitializer` tự áp migration và seed dữ liệu mẫu, nên lần đầu có thể chậm vài chục giây. Mở `http://localhost:5226`.
+1. Cần .NET 8 SDK để chạy ứng dụng (`net8.0`); riêng chạy `dotnet test` cần thêm SDK/runtime .NET 10 vì dự án test nhắm `net10.0` (theo README và các `csproj`). Cần SQL Server hoặc LocalDB, `DefaultConnection` trỏ tới một CSDL **trống riêng** (xem mục "Chuẩn bị môi trường" trong [README](../README.md)). Không dùng CSDL đang có dữ liệu thật.
+2. Chạy `run.bat` ở thư mục gốc (hoặc F5 trong Visual Studio). Ở môi trường Development, `DbInitializer` tự áp migration và seed dữ liệu mẫu, nên lần đầu có thể chậm hơn (chưa đo thời gian cụ thể). Mở `http://localhost:5226`.
 3. **Tài khoản demo:** tên đăng nhập `admin` (quản trị) và `minhquan` (khách hàng) do `DbInitializer.cs` seed; mật khẩu xem trong chính file đó (tài liệu này không chép mật khẩu). Có thể thay bằng tự đăng ký một khách mới ở `/Account/Register` [DEMO #08]. Không chụp màn hình trang đăng nhập khi nộp báo cáo vì trang này hiển thị mật khẩu mẫu.
 4. Mở **hai cửa sổ trình duyệt độc lập** (một thường, một ẩn danh hoặc profile khác): một cho khách, một cho admin, để hai phiên không đè nhau [DEMO #20].
 5. Chuẩn bị trước một **mã giảm giá**: seed không có sẵn mã nhập tay. Đăng nhập admin, vào `/Admin/Promotion`, tạo khuyến mãi toàn đơn với mã `DEMO10`, giảm 10% [DEMO #27]. Kiểm tra ngày bắt đầu/kết thúc bao trùm hôm nay (dữ liệu seed dùng ngày cố định).
@@ -30,7 +30,7 @@ Dùng cửa sổ **khách** (đã đăng nhập, ví dụ `minhquan`) cho bướ
 | 6 | Chọn khu vực giao, **COD**, xác nhận hộp thoại | `/Orders/Checkout` | Tạo đơn trạng thái "Chờ duyệt" (DEMO_RUN ghi DH05 trên màn hình 390 px) | [DEMO #14, #34] |
 | 7 | Xem đơn của mình | `/Orders/History`, tra cứu công khai `/OrderTracking` | Đơn hiện trong lịch sử; tra cứu bằng mã + SĐT đúng thì thấy, sai SĐT thì báo lỗi | [DEMO #15] |
 | 8 | **Admin** mở đơn vừa tạo | `/Admin/AdminOrder` | Thấy đơn "Chờ duyệt" cùng người nhận và tổng tiền | [DEMO #14, #21] |
-| 9 | Admin chuyển `Chờ duyệt → Đang giao → Hoàn tất` | `/Admin/AdminOrder` | Mỗi lần UI báo thành công; khi Hoàn tất, COD thành "Đã thanh toán"; đơn bị khóa sau Hoàn tất | [DEMO #21] |
+| 9 | Admin chuyển `Chờ duyệt → Đang giao → Hoàn tất` | `/Admin/AdminOrder` | Mỗi lần UI báo thành công khi DEMO_RUN chạy; khi Hoàn tất, COD thành "Đã thanh toán"; đơn bị khóa sau Hoàn tất | [DEMO #21] |
 | 10 | Quay lại cửa sổ khách, tải lại lịch sử | `/Orders/History` | Timeline 3 bước xanh, "Hoàn tất", "Đã thanh toán" | [DEMO #22] (đã kiểm với một đơn khác của tài khoản khác) |
 | 11 | Admin xem doanh thu, xuất CSV | `/Admin` | Dashboard có biểu đồ doanh thu; nút Tải CSV tải `doanh-thu.csv`. Mở file đối chiếu số trước khi khẳng định khớp | [DEMO #29]; khớp số liệu **[CHƯA KIỂM CHỨNG SỐNG]** |
 

@@ -4,7 +4,7 @@ Tài liệu này ghi lại **việc nhóm dùng công cụ AI** khi làm đồ �
 
 ## Công cụ và quy trình
 
-Dự án có dùng trợ lý AI lập trình: **Claude, Codex và Gemini**, chạy qua quy trình "worker" trong môi trường Orca: mỗi việc giao cho một worker làm trên nhánh/worktree riêng, mở pull request, và PR được một bot review trước khi gộp. Dấu vết kiểm tra được: dòng `Co-Authored-By` trong lịch sử commit, mô tả PR có ghi "Generated with Claude Code".
+Dự án có dùng trợ lý AI lập trình: **Claude, Codex và Gemini**, chạy qua quy trình "worker" trong môi trường Orca: mỗi việc giao cho một worker làm trên nhánh/worktree riêng, mở pull request. Nhiều PR có bình luận của bot review AI (ví dụ kami, CodeRabbit) và được gộp qua GitHub PR; không phải PR nào cũng có, lịch sử PR trên GitHub là bằng chứng. **NHÓM ĐIỀN:** tỉ lệ PR có review và ai bấm gộp. Dấu vết kiểm tra được: dòng `Co-Authored-By` trong lịch sử commit, mô tả PR có ghi "Generated with Claude Code".
 
 **NHÓM ĐIỀN:** phiên bản/gói thực tế của từng công cụ; ai trong nhóm điều khiển công cụ nào; các PR/commit nào dùng Codex hoặc Gemini (lịch sử Git chỉ ghi rõ dấu vết của Claude, nên mức dùng Codex và Gemini là lời khai của nhóm, chưa tự kiểm chứng được từ repo).
 
@@ -15,21 +15,21 @@ Dự án có dùng trợ lý AI lập trình: **Claude, Codex và Gemini**, ch�
 | Mã nguồn (ứng dụng) | Viết và sửa mã theo yêu cầu được giao cho worker | Danh sách PR: [TASKS.md](TASKS.md) |
 | Test | Viết test xUnit, kể cả test đua SQL Server thật | Chạy bằng `dotnet test`; ca cần SQL thật bị bỏ qua nếu thiếu `BASAU_TEST_SQLSERVER_MASTER` |
 | Tài liệu | Soạn/chỉnh tài liệu trong `Docs/`, gồm tài liệu này | Số liệu lấy từ biên bản chạy thật và số đo, xem [DEMO_RUN.md](DEMO_RUN.md), [PERFORMANCE.md](PERFORMANCE.md) |
-| Ảnh chụp tự động | Chụp màn hình ứng dụng chạy thật qua trình duyệt nhúng trong Orca, lưu ở `Docs/minh-chung/` | Là ảnh giao diện thật, không phải ảnh sinh bằng AI; không phải ảnh DevTools Network |
+| Ảnh chụp tự động | Chụp màn hình ứng dụng chạy thật qua trình duyệt nhúng trong Orca, lưu ở `Docs/minh-chung/` | Là ảnh chụp giao diện ứng dụng đang chạy (không phải ảnh minh họa); không phải ảnh DevTools Network |
 | Chạy thử | Chạy ứng dụng, thao tác trình duyệt, ghi biên bản | [DEMO_RUN.md](DEMO_RUN.md) |
 
-Ngoài ra ứng dụng **có tính năng chatbot dùng LLM** (Groq, dự phòng OpenRouter). Đó là tính năng của sản phẩm chứ không phải việc AI viết mã; khi chạy thử chưa cấu hình khóa nên chỉ có đường gợi ý dự phòng.
+Ngoài ra ứng dụng **có tính năng chatbot dùng LLM** (Groq, dự phòng OpenRouter). Đó là tính năng của sản phẩm chứ không phải việc AI viết mã; khi chạy thử chưa cấu hình khóa nên chỉ thấy đường gợi ý dự phòng.
 
 Có tham khảo ý tưởng từ một số repo công khai khác (ghi ở [CREDITS.md](CREDITS.md)); chỉ lấy ý tưởng, mã được viết lại độc lập.
 
 ## Cách nhóm kiểm chứng đầu ra của AI
 
 - **Test tự động:** bộ xUnit trong `DoAnLTW/DoAnLTW.Tests`, gồm test đua với SQL Server thật cho các luồng đặt hàng, hủy, đổi quyền...
-- **Review PR:** mỗi thay đổi đi qua PR và được bot review; nhóm có thể xem lại bình luận trên từng PR.
+- **Review PR:** thay đổi đi qua PR; nhiều PR có bình luận của bot review, nhóm xem lại từng PR để biết PR nào có. **NHÓM ĐIỀN:** ghi ai đã đọc/duyệt từng PR.
 - **Chạy thật:** biên bản [DEMO_RUN.md](DEMO_RUN.md) ghi PASS/FAIL theo từng bước đã thấy qua giao diện, kể cả lỗi chưa sửa.
 - **Quy tắc repo công khai:** không đưa khóa/mật khẩu vào mã hoặc ảnh; file cấu hình chứa giá trị riêng không được commit.
 
-Giới hạn trung thực: test và review bot là dấu vết kiểm tra được, **không đủ để kết luận mọi dòng mã đã được một người đọc kỹ**.
+Giới hạn trung thực: test và review bot (khi có) là dấu vết kiểm tra được, **không đủ để kết luận mọi dòng mã đã được một người đọc kỹ**.
 
 ## Phần người thật chịu trách nhiệm (NHÓM ĐIỀN)
 

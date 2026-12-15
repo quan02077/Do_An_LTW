@@ -1,6 +1,6 @@
 # Kịch bản thuyết trình 10–12 phút
 
-Dùng "Người 1…N" làm nhãn vai; **NHÓM ĐIỀN** tên thật và điều chỉnh số người nói. Mặc định ở đây là 4 người. Lời dẫn mẫu chỉ là gợi ý, hãy nói bằng lời của mình. Mọi số liệu lấy từ [DEMO_RUN.md](DEMO_RUN.md) và [PERFORMANCE.md](PERFORMANCE.md); đừng nói điều chưa kiểm chứng như đã làm được.
+Dùng "Người 1…N" làm nhãn vai; **NHÓM ĐIỀN** tên thật và điều chỉnh số người nói. Mặc định ở đây là 4 người. Lời dẫn mẫu chỉ là gợi ý, hãy nói bằng lời của mình. Số liệu chính lấy từ [DEMO_RUN.md](DEMO_RUN.md) và [PERFORMANCE.md](PERFORMANCE.md); đừng nói điều chưa kiểm chứng như đã làm được.
 
 ## Phân bổ thời gian
 
@@ -37,13 +37,13 @@ Tổng 11 phút, chừa 1 phút đệm.
 
 1. **Tại sao dùng CSDL riêng cho demo?** Để thao tác xóa/sửa khi trình diễn không làm hỏng dữ liệu làm việc; hết buổi chỉ cần xóa DB đó.
 2. **Quyền admin kiểm ở đâu?** Ở server, bằng thuộc tính phân quyền trên controller/action; ẩn nút trên giao diện không phải là bảo vệ. Khách mở `/Admin` bị chuyển tới trang từ chối.
-3. **Khách đổi mã đơn trên URL để xem đơn người khác thì sao?** Truy vấn lọc theo chủ đơn lấy từ phiên đăng nhập; không phải chủ thì nhận trang "Không tìm thấy". Đã thử với phiếu giao, thanh toán, mã QR.
+3. **Khách đổi mã đơn trên URL để xem đơn người khác thì sao?** Truy vấn lọc theo chủ đơn lấy từ phiên đăng nhập; không phải chủ thì nhận trang "Không tìm thấy". Đã thử qua giao diện với phiếu giao, thanh toán, trạng thái thanh toán và mã QR của một đơn [DEMO #32].
 4. **Hai người mua món cuối cùng cùng lúc?** Giao dịch Serializable với khóa khách và khóa dòng sản phẩm: một người thành công, người kia nhận thông báo hết hàng, tồn kho không âm (có CHECK ở DB). Bằng chứng là test SQL Server thật, không phải demo bằng tay.
-5. **Giá thay đổi giữa lúc xem trang thanh toán và bấm đặt?** Form mang theo tổng đã thấy; nếu lệch, hệ thống không đặt mà hiện lại số mới để khách xác nhận.
+5. **Giá thay đổi giữa lúc xem trang thanh toán và bấm đặt?** Form mang theo tổng đã thấy; nếu lệch, hệ thống không đặt mà hiện lại số mới để khách xác nhận (có test, chưa chạy qua giao diện).
 6. **COD tính là đã thanh toán lúc nào?** Khi admin chuyển Hoàn tất; trước đó đơn là chưa thanh toán.
 7. **Upload ảnh sản phẩm được kiểm tra thế nào?** Định dạng JPG/PNG/WEBP, tối đa 2 MB (form ghi rõ), kiểm đuôi/MIME/chữ ký ở service, lưu bằng tên GUID. Đã thử file giả, svg, php, 6 MB trong bảng [VALIDATION_MATRIX.md](VALIDATION_MATRIX.md).
 8. **Vì sao validate cả client lẫn server?** Client để phản hồi nhanh; client có thể bị bỏ qua nên server phải kiểm lại toàn bộ.
-9. **Chatbot có dùng AI không?** Có tích hợp LLM nhưng chưa cấu hình khóa nên khi chạy chỉ có gợi ý dự phòng từ CSDL; chất lượng câu trả lời LLM chưa kiểm chứng. Các câu về đơn, mã giảm giá, phí ship do mã trả mẫu cố định, chỉ đọc.
+9. **Chatbot có dùng AI không?** Có tích hợp LLM nhưng chưa cấu hình khóa nên khi chạy chỉ có gợi ý dự phòng từ CSDL; chất lượng câu trả lời LLM chưa kiểm chứng. Các câu về đơn, mã giảm giá, phí ship do mã trả mẫu cố định (README mô tả bot chỉ đọc; nhóm tự kiểm lại trước khi khẳng định).
 10. **Nhóm có dùng AI để viết không?** Có, và ghi rõ ở [AI_USAGE.md](AI_USAGE.md): nhóm dùng trợ lý lập trình AI, kiểm chứng bằng test và review PR, và phần người chịu trách nhiệm do nhóm tự khai.
 
 Câu có thể bị hỏi thêm: "Đã deploy chưa?" Trả lời thẳng: chưa; có hướng dẫn trong [DEPLOY.md](DEPLOY.md) nhưng viết từ mã, chưa chạy thử trên host.
