@@ -41,10 +41,10 @@ public class ResetTokenRaceTests
             await using (var checkDb = TestDbContextFactory.Create(dbName))
             {
                 var expectedHash = AccountService.ComputeTokenHash(capturedToken!);
-                var row = await checkDb.PasswordResetTokens.SingleAsync(t => t.TokenHash == expectedHash);
-                Assert.NotEqual(capturedToken, row.TokenHash);
-                Assert.Equal(64, row.TokenHash.Length);
-                Assert.Null(row.UsedAt);
+                var row = await checkDb.MaXacThucs.SingleAsync(t => t.MaBam == expectedHash);
+                Assert.NotEqual(capturedToken, row.MaBam);
+                Assert.Equal(64, row.MaBam.Length);
+                Assert.Null(row.DaDungLuc);
             }
 
             async Task<bool> Reset()
@@ -84,9 +84,9 @@ public class ResetTokenRaceTests
             var expiredRes = await svc.ResetPasswordWithTokenAsync(rawToken!, "NewPass123!");
             Assert.False(expiredRes.Success);
 
-            var removed = await svc.CleanupExpiredResetTokensAsync();
+            var removed = await MaXacThucCleanupService.CleanupAsync(db, clock.GetUtcNow().UtcDateTime);
             Assert.Equal(1, removed);
-            Assert.Empty(await db.PasswordResetTokens.ToListAsync());
+            Assert.Empty(await db.MaXacThucs.ToListAsync());
         }
     }
 
@@ -146,9 +146,9 @@ public class ResetTokenRaceTests
             Assert.Equal(1, outcomes.Count(x => x));
 
             await using var verify = env.NewContext();
-            var tokenRow = await verify.PasswordResetTokens.SingleAsync(t => t.TokenHash == hash);
-            Assert.NotNull(tokenRow.UsedAt);
-            Assert.NotEqual(capturedToken, tokenRow.TokenHash);
+            var tokenRow = await verify.MaXacThucs.SingleAsync(t => t.MaBam == hash);
+            Assert.NotNull(tokenRow.DaDungLuc);
+            Assert.NotEqual(capturedToken, tokenRow.MaBam);
 
             // Dùng lại lần nữa sau khi đã tiêu thụ -> phải từ chối
             var replaySvc = new AccountService(verify, passwordService, Mock.Of<IEmailService>(), timeProvider: clock);
@@ -159,9 +159,9 @@ public class ResetTokenRaceTests
         await using (var cleanupDb = env.NewContext())
         {
             var cleanupSvc = new AccountService(cleanupDb, passwordService, Mock.Of<IEmailService>(), timeProvider: clock);
-            var cleaned = await cleanupSvc.CleanupExpiredResetTokensAsync();
+            var cleaned = await MaXacThucCleanupService.CleanupAsync(cleanupDb, clock.GetUtcNow().UtcDateTime);
             Assert.Equal(10, cleaned);
-            Assert.Equal(0, await cleanupDb.PasswordResetTokens.CountAsync());
+            Assert.Equal(0, await cleanupDb.MaXacThucs.CountAsync());
         }
     }
 }

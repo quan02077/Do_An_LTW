@@ -93,6 +93,7 @@ builder.Services.AddHttpClient(NgayLeSyncService.HttpClientName, client =>
     client.Timeout = TimeSpan.FromSeconds(5);
 });
 builder.Services.AddHostedService<NgayLeSyncService>();
+builder.Services.AddHostedService<MaXacThucCleanupService>();
 builder.Services.Configure<ApiCacheOptions>(builder.Configuration.GetSection(ApiCacheOptions.SectionName));
 builder.Services.AddSingleton<IApiCacheService, ApiCacheService>();
 builder.Services.AddScoped<IStoreSettingsService, StoreSettingsService>();

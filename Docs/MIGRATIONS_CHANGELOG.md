@@ -60,3 +60,5 @@ Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi đ�
 | 20261213021822_AddOrderTimeline | PR #75 | Bảng mới DonHangLichSus | Timeline đơn hàng | Migration backfill timeline từ DonHangs |
 | 20261213022247_AddInstallmentPlans | PR #75 | Bảng mới GoiTraGops | Trả góp | — |
 | 20261213022512_AddEmailVerification | PR #75 | TaiKhoans: +EmailDaXacMinh (default 1); bảng mới MaXacMinhEmails, NhatKyEmails | Xác minh email OTP | Tài khoản cũ mặc định đã xác minh |
+
+| 20261215145201_MergeVerificationCodes | Verification-code merge | `MaXacThucs` replaces `MaXacMinhEmails` and `PasswordResetTokens`; copies rows in Up and Down | 39 DbSets | No plaintext codes or tokens |

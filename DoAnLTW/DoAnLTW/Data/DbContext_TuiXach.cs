@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using DoAnLTW.Models;
 using DoAnLTW.Constants;
 using DoAnLTW.Services;
@@ -80,7 +80,7 @@ namespace DoAnLTW.Data
         public DbSet<LichSuTonKho> LichSuTonKhos { get; set; }
         public DbSet<PhieuNhapKho> PhieuNhapKhos { get; set; }
         public DbSet<SerialTui> SerialTuis { get; set; }
-        public DbSet<MaXacMinhEmail> MaXacMinhEmails { get; set; }
+        public DbSet<MaXacThuc> MaXacThucs { get; set; }
         public DbSet<NhatKyEmail> NhatKyEmails { get; set; }
         public DbSet<GoiTraGop> GoiTraGops { get; set; }
         public DbSet<DonHangLichSu> DonHangLichSus { get; set; }
@@ -101,7 +101,6 @@ namespace DoAnLTW.Data
         public DbSet<NgayLe> NgayLes { get; set; }
         public DbSet<BannerAnh> BannerAnhCaches { get; set; }
         public DbSet<ApiCacheEntry> ApiCaches { get; set; }
-        public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
         public DbSet<DanhGia> DanhGias { get; set; }
         public DbSet<YeuThich> YeuThichs { get; set; }
         public DbSet<CauHinhCuaHang> CauHinhCuaHangs { get; set; }
@@ -134,8 +133,11 @@ namespace DoAnLTW.Data
             modelBuilder.Entity<DonHangLichSu>().HasIndex(x => new { x.MaDH, x.TaoLuc });
             modelBuilder.Entity<DonHangLichSu>().HasOne<DonHang>().WithMany(x => x.LichSu).HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<GoiTraGop>().HasIndex(x => x.SoThang).IsUnique();
-            modelBuilder.Entity<MaXacMinhEmail>().HasIndex(x => x.MaTK).IsUnique();
-            modelBuilder.Entity<MaXacMinhEmail>().HasOne<TaiKhoan>().WithMany().HasForeignKey(x => x.MaTK).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<MaXacThuc>().ToTable("MaXacThucs");
+            modelBuilder.Entity<MaXacThuc>().HasIndex(x => x.MaTK).IsUnique().HasFilter("[Loai] = 'XacMinhEmail'");
+            modelBuilder.Entity<MaXacThuc>().HasIndex(x => x.MaBam);
+            modelBuilder.Entity<MaXacThuc>().HasIndex(x => x.HetHan);
+            modelBuilder.Entity<MaXacThuc>().HasOne(x => x.TaiKhoan).WithMany().HasForeignKey(x => x.MaTK).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<NhatKyEmail>().HasIndex(x => x.Luc);
             modelBuilder.Entity<SerialTui>().HasIndex(x => x.MaSerial).IsUnique();
             modelBuilder.Entity<SerialTui>().HasIndex(x => new { x.MaDH, x.MaTui, x.ThuTu }).IsUnique();
@@ -308,21 +310,6 @@ namespace DoAnLTW.Data
                 .HasIndex(a => new { a.Nguon, a.HetHanLuc });
             modelBuilder.Entity<ApiCacheEntry>()
                 .HasIndex(a => new { a.Nguon, a.LanTruyCapCuoi });
-
-            modelBuilder.Entity<PasswordResetToken>()
-                .ToTable("PasswordResetTokens");
-            modelBuilder.Entity<PasswordResetToken>()
-                .HasIndex(t => t.TokenHash)
-                .IsUnique();
-            modelBuilder.Entity<PasswordResetToken>()
-                .HasIndex(t => t.HetHan);
-            modelBuilder.Entity<PasswordResetToken>()
-                .HasIndex(t => t.maTK);
-            modelBuilder.Entity<PasswordResetToken>()
-                .HasOne(t => t.TaiKhoan)
-                .WithMany()
-                .HasForeignKey(t => t.maTK)
-                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<CauHinhCuaHang>()
                 .ToTable("CauHinhCuaHang", t =>
