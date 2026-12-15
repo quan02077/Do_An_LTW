@@ -58,6 +58,28 @@ public sealed class BrowserFlows(AppFixture app)
         Assert.Contains("/Admin", page.Url);
     });
 
+    [E2EFact] public Task AdminOrderCsvButtonAtMobileAndDesktop() => Run(nameof(AdminOrderCsvButtonAtMobileAndDesktop), async page =>
+    {
+        await Login(page, "admin");
+        await page.GotoAsync(app.BaseUrl + "/Admin/AdminOrder?trangThai=Chờ duyệt");
+        var button = page.Locator("a[asp-action='Export'], a[href*='/AdminOrder/Export']").First;
+        Assert.True(await button.IsVisibleAsync());
+        Assert.Contains("trangThai", await button.GetAttributeAsync("href"));
+        var screenshots = Path.Combine(Path.GetTempPath(), "basau-order-csv-screenshots");
+        Directory.CreateDirectory(screenshots);
+        foreach (var width in new[] { 390, 1280 })
+        {
+            await page.SetViewportSizeAsync(width, width == 390 ? 844 : 900);
+            Assert.True(await button.IsVisibleAsync());
+            await page.ScreenshotAsync(new() { Path = Path.Combine(screenshots, $"orders-csv-{width}.png"), FullPage = true });
+        }
+        await using var customerContext = await app.Browser.NewContextAsync();
+        var customerPage = await customerContext.NewPageAsync();
+        await Login(customerPage, "minhquan");
+        await customerPage.GotoAsync(app.BaseUrl + "/Admin/AdminOrder/Export");
+        Assert.Contains("AccessDenied", customerPage.Url);
+    });
+
     [E2EFact] public Task HomeAndCatalog() => Run(nameof(HomeAndCatalog), async page =>
     {
         var home = await page.GotoAsync(app.BaseUrl);

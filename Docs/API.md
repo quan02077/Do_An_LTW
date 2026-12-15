@@ -51,7 +51,7 @@ Các API quản trị dạng MVC trong `Areas/Admin/Controllers/` và các actio
 - `GET /Orders/PaymentQr/{maDH}`: khách đăng nhập (`[Authorize]`, `[KhachHangOnly]`), chỉ chủ đơn chuyển khoản đang `Chờ duyệt` và `Chưa thanh toán` mới nhận được ảnh PNG mã VietQR chuẩn EMVCo NAPAS 247 do server tự sinh và lưu `ApiCache`, kèm `Cache-Control: private, max-age=300`. Đơn của khách khác (IDOR), đơn COD hoặc đơn đã hủy/đã xác nhận đều trả `404`.
 # G1 — Quản lý kho
 
-Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId`, `type`, `from`, `to`, `page`), `GET /Admin/Inventory/Export` (CSV tối đa 10.000 dòng), `GET /Admin/Inventory/Receive`, `POST /Admin/Inventory/Receive` (CSRF, `RequestKey` chống lặp, `Lines[i].ProductId` và `Lines[i].Quantity`).
+Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId`, `type`, `from`, `to`, `page`), `GET /Admin/Inventory/Export` (CSV tối đa 10.000 dòng), `GET /Admin/AdminOrder/Export` (CSV đơn hàng tối đa 10.000 dòng, lọc `keyword` và `trangThai`), `GET /Admin/Inventory/Receive`, `POST /Admin/Inventory/Receive` (CSRF, `RequestKey` chống lặp, `Lines[i].ProductId` và `Lines[i].Quantity`).
 # G2 — Tra cứu bảo hành
 
 `GET/POST /Warranty` nhận serial 32 ký tự hex, POST có CSRF và giới hạn 10 lần/10 phút theo IP; chỉ trả tên sản phẩm và ngày hết hạn. `GET /Warranty/MyOrder/{id}` chỉ khách sở hữu đơn được xem serial thuộc đơn đó.

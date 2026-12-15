@@ -63,6 +63,10 @@
             </div>
         </form>
 
+        <div class="mb-3">
+            <a asp-action="Export" asp-route-keyword="@Model.Keyword" asp-route-trangThai="@Model.SelectedTrangThai" class="btn btn-outline-secondary">Xuất CSV</a>
+        </div>
+
         <div id="adminOrderRealtimeBanner" class="d-none"></div>
 
         <p class="d-md-none text-muted small mb-2">Vuốt ngang bảng để xem thêm thông tin đơn hàng.</p>
