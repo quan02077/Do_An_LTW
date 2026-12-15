@@ -9,7 +9,7 @@ Không bao giờ ghi giá trị thật (chuỗi kết nối, mật khẩu, khóa
 1. **Bản Production KHÔNG tự migrate và KHÔNG tự seed.** Trong `Program.cs`, `DbInitializer.InitializeAsync` (gọi `Database.MigrateAsync()` và nạp dữ liệu mẫu) chỉ chạy khi `ASPNETCORE_ENVIRONMENT=Development`. Ở Production, app kết nối thẳng vào DB và giả định schema đã có. Vì vậy cần tạo schema theo [mục 2](#2-tạo-schema-trong-db).
 2. **Production không có tài khoản admin sẵn.** Tài khoản `admin` và các tài khoản demo chỉ do `DbInitializer` (Development) tạo. Xem [mục 3](#3-tạo-tài-khoản-quản-trị-đầu-tiên).
 3. File `.env` chỉ được đọc ở Development. Ở host, dùng biến môi trường của host.
-4. `appsettings.json` trong repo có chuỗi kết nối LocalDB/`localhost`, email gửi (`EmailSettings:SenderEmail`) và tài khoản nhận chuyển khoản (`BankTransfer`) là **giá trị của chủ dự án**, không phải dữ liệu giả; tài liệu này không lặp lại các giá trị đó. Trước khi triển khai cho người khác dùng, phải ghi đè bằng biến môi trường trên host (xem mục 4 bên dưới); không sửa rồi commit.
+4. `appsettings.json` trong repo có chuỗi kết nối `localhost`; email gửi (`EmailSettings:SenderEmail`) và tài khoản nhận chuyển khoản (`BankTransfer:AccountNo`, `BankTransfer:AccountName`) là **giá trị giả**. Khi triển khai thật, phải ghi đè bằng biến môi trường `EmailSettings__SenderEmail`, `BankTransfer__AccountNo`, `BankTransfer__AccountName` trên host (xem mục 4 bên dưới).
 
 ## 1. Chuẩn bị
 
@@ -66,10 +66,10 @@ ASP.NET Core đọc khóa dạng `A:B` từ biến môi trường `A__B` (hai d�
 |---|---|---|
 | `ConnectionStrings__DefaultConnection` | Có | Chuỗi kết nối SQL Server của host. Không dùng giá trị `localhost` trong repo. |
 | `Payments__WebhookSecret` | Chỉ khi dùng webhook | Khóa HMAC-SHA256 cho `POST /api/payments/webhook`. Để trống thì webhook trả 503 `unconfigured` và trang Admin/BankTransactions báo chưa cấu hình. Dùng chuỗi ngẫu nhiên dài, không dùng lại mật khẩu khác. |
-| `EmailSettings__SenderEmail` | Nếu gửi mail | Địa chỉ gửi. Giá trị trong `appsettings.json` là của chủ dự án; ghi đè bằng địa chỉ của bạn trước khi triển khai cho người khác dùng. |
+| `EmailSettings__SenderEmail` | Nếu gửi mail | Địa chỉ gửi. Giá trị trong `appsettings.json` là giả; ghi đè bằng địa chỉ gửi thật trên host. |
 | `EmailSettings__AppPassword` | Nếu gửi mail | "Mật khẩu ứng dụng" Gmail 16 ký tự (bật xác minh 2 bước trước). **Để trống thì không gửi mail**; đặt hàng vẫn thành công. |
 | `EmailSettings__SmtpServer`, `__Port`, `__SecureSocket` | Không | Mặc định `smtp.gmail.com`, `587`, `StartTls`. Chỉ đổi nếu dùng SMTP khác. |
-| `BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName` | Có | Tài khoản nhận chuyển khoản dùng để sinh VietQR. Giá trị trong `appsettings.json` là của chủ dự án; phải ghi đè bằng tài khoản của cửa hàng trước khi triển khai cho người khác dùng (cũng sửa được trong Admin → Cấu hình cửa hàng). Không ghi số tài khoản hay email thật vào tài liệu hoặc repo. |
+| `BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName` | Có | Tài khoản nhận chuyển khoản dùng để sinh VietQR. `BankTransfer__AccountNo` và `BankTransfer__AccountName` trong repo là giá trị giả; phải ghi đè bằng tài khoản của cửa hàng trên host khi triển khai thật (cũng sửa được trong Admin → Cấu hình cửa hàng). `BankTransfer__BankId` là mã ngân hàng công khai; đặt theo ngân hàng nhận tiền nếu khác. Không ghi số tài khoản hay email thật vào tài liệu hoặc repo. |
 | `Chatbot__Groq__ApiKey`, `Chatbot__OpenRouter__ApiKey` | Không | Không có khóa thì chatbot dùng gợi ý từ CSDL. |
 | `Pixabay__ApiKey` | Không | Không có khóa thì banner dùng ảnh nền sẵn có. |
 | `Auth__RequireEmailVerification` | Không | `true` để bắt xác minh email khi đăng ký (cần SMTP chạy được). Mặc định `false`. |
