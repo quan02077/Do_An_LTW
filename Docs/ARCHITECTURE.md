@@ -25,7 +25,7 @@ flowchart LR
 
 `DipTang` có `Slug` duy nhất và quan hệ nhiều nhiều với `TuiXach` qua bảng `TuiXachDipTang` (khóa ghép). Catalog lọc dịp bằng truy vấn SQL; Admin gắn dịp qua form sản phẩm, kiểm tra mã dịp tồn tại trước khi lưu. `DbInitializer` nạp các dịp mặc định và gắn mẫu `FEAT-DEMO` theo tên sản phẩm seed.
 
-Nhãn sản phẩm F3: `ProductBadgeService` tổng hợp số lượng bán của đơn chưa hủy trong 30 ngày, lấy tối đa 5 mã bán chạy và cache 2 phút; `NgayTao` xác định nhãn Mới trong 14 ngày. Giảm giá lấy từ giá áp dụng, sắp hết từ tồn kho 1–3. Nhãn tay chỉ hiện VIP/Cao cấp. Thanh thông báo dùng `IStoreSettingsService` trên layout người dùng.
+Nhãn sản phẩm F3: `ProductBadgeService` tổng hợp số lượng bán của đơn chưa hủy trong 30 ngày, lấy tối đa 5 mã bán chạy và cache 2 phút; `NgayTao` xác định nhãn Mới trong 14 ngày. Giảm giá lấy từ giá áp dụng, sắp hết từ tồn kho 1–3. Nhãn tay chỉ hiện VIP/Cao cấp. Thanh thông báo dùng `IOptions<StoreSettings>` trên layout người dùng.
 
 `ThongSoTui` liên kết 1–1 với `TuiXach`, khóa chính cũng là mã túi; thông số kích thước/trọng lượng phải dương khi có. Catalog đọc sản phẩm liên quan cùng loại hoặc dịp. Danh sách so sánh (tối đa 3 ID) và đã xem gần đây (tối đa 8 ID) lưu cookie HttpOnly, SameSite Lax, 30 ngày; mọi ID được tra lại từ CSDL trước khi hiển thị.
 

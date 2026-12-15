@@ -21,9 +21,9 @@ Tổng 11 phút, chừa 1 phút đệm.
 
 **Người 1 (mở đầu).** "Nhóm em làm BaSau, website bán túi xách trên ASP.NET Core 8 MVC và SQL Server. Có ba vai trò: khách vãng lai, khách hàng và quản trị/nhân viên. Em xin nói trước phạm vi: chưa có cổng thanh toán thật, chưa deploy lên host, email và chatbot AI chưa cấu hình khóa, nên phần demo dùng COD và gợi ý dự phòng."
 
-**Người 2 (khách).** "Em tìm túi bằng ô tìm kiếm có gợi ý, lọc theo giá, so sánh ba túi, bỏ vào giỏ. Ở bước thanh toán em nhập thử mã sai để thấy báo lỗi, rồi mã đúng thì tổng được giảm. Em chọn khu vực giao, thanh toán khi nhận hàng và đặt. Đơn ở trạng thái Chờ duyệt." (Chỉ rõ dòng tổng sau giảm trên trang thanh toán.)
+**Người 2 (khách).** "Em tìm túi bằng ô tìm kiếm có gợi ý, lọc theo giá, so sánh ba túi, bỏ vào giỏ. Ở bước thanh toán em nhập thử mã sai để thấy báo lỗi, rồi mã đúng thì tổng được giảm; phí vận chuyển hiển thị Miễn phí cho mọi đơn. Em chọn thanh toán khi nhận hàng và đặt. Đơn ở trạng thái Chờ duyệt." (Chỉ rõ dòng tổng sau giảm trên trang thanh toán.)
 
-**Người 3 (admin).** "Em chuyển sang phiên quản trị riêng. Đơn vừa đặt hiện ở danh sách. Em chuyển Chờ duyệt, Đang giao, Hoàn tất; sau khi hoàn tất đơn COD tự thành Đã thanh toán và bị khóa. Quay lại phiên khách sẽ thấy timeline ba bước xanh. Trên dashboard có doanh thu và xuất CSV. Cuối cùng, tài khoản khách mở `/Admin` sẽ bị chặn." (Nếu còn thời gian: tạo túi mới, giá âm bị báo lỗi, đổi ngưỡng miễn phí ship.)
+**Người 3 (admin).** "Em chuyển sang phiên quản trị riêng. Đơn vừa đặt hiện ở danh sách. Em chuyển Chờ duyệt, Đang giao, Hoàn tất; sau khi hoàn tất đơn COD tự thành Đã thanh toán và bị khóa. Quay lại phiên khách sẽ thấy timeline ba bước xanh. Trên dashboard có doanh thu và xuất CSV. Cuối cùng, tài khoản khách mở `/Admin` sẽ bị chặn." (Nếu còn thời gian: tạo túi mới, giá âm bị báo lỗi.)
 
 **Người 4 (kỹ thuật).** "Yêu cầu đi qua middleware, vào controller MVC hoặc controller trong Area Admin, controller gọi service, service dùng EF Core tới SQL Server. Quy tắc nghiệp vụ nằm ở service nên controller mỏng và test được. Validate hai lớp: trình duyệt cho phản hồi nhanh, server mới là lớp quyết định. Về đồng thời, đơn hàng chạy trong giao dịch Serializable có khóa theo khách và khóa dòng sản phẩm, thua cuộc đua thì nhận thông báo thân thiện; có 17 kịch bản đua và test SQL Server thật chứng minh."
 

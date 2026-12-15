@@ -36,7 +36,7 @@ Tài khoản mới đăng ký luôn là khách thường. Quản trị viên có
 Migration `20261130120000_SplitBackOfficeRoles` đổi tài khoản `admin` cũ thành quản trị viên và các tài khoản `Người bán` khác thành nhân viên. Môi trường Development tự chạy migration khi khởi động; môi trường khác cần chạy `dotnet ef database update` khi triển khai.
 # G1 — Kho
 
-Quản trị viên và nhân viên được xem lịch sử tồn, xuất CSV và lập phiếu nhập tại `/Admin/Inventory`. Chỉ quản trị viên sửa ngưỡng cảnh báo tồn thấp trong cấu hình cửa hàng.
+Quản trị viên và nhân viên được xem lịch sử tồn, xuất CSV và lập phiếu nhập tại `/Admin/Inventory`. Ngưỡng cảnh báo tồn thấp đọc từ `StoreSettings:LowStockThreshold` trong `appsettings.json` hoặc biến môi trường (trang quản trị cấu hình đã gỡ ở PR #108).
 # G2 — Bảo hành
 
-Khách vãng lai tra cứu tình trạng bằng serial; khách đăng nhập xem toàn bộ serial của đơn mình; nhân viên và quản trị viên cấp serial gián tiếp khi hoàn tất đơn. Chỉ quản trị viên sửa số tháng bảo hành ở cấu hình cửa hàng.
+Khách vãng lai tra cứu tình trạng bằng serial; khách đăng nhập xem toàn bộ serial của đơn mình; nhân viên và quản trị viên cấp serial gián tiếp khi hoàn tất đơn. Số tháng bảo hành đọc từ `StoreSettings:WarrantyMonths` trong `appsettings.json` hoặc biến môi trường (trang quản trị cấu hình đã gỡ ở PR #108).

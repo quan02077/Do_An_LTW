@@ -37,7 +37,7 @@ Dùng cửa sổ **khách** (đã đăng nhập, ví dụ `minhquan`) cho bướ
 | 3 | Mở chi tiết một túi | `/Catalog/Detail/{id}` | Ảnh, thông số, đánh giá, sản phẩm liên quan; túi từ 3,5 triệu có tính trả góp | [DEMO #05] |
 | 4 | Thêm vào giỏ, đổi số lượng | `/Cart` | Giỏ cập nhật số lượng và tổng; xóa một dòng được | [DEMO #10] |
 | 5 | Thanh toán: chọn/thêm địa chỉ (thử nhập sai để thấy validate), nhập mã `DEMO10` | `/Orders/Checkout` | Địa chỉ sai bị báo lỗi tại ô; mã sai báo lỗi; mã đúng làm tổng giảm. Chỉ trang checkout cho thấy tổng sau giảm, hãy chỉ rõ dòng này | [DEMO #11, #12, #13] |
-| 6 | Chọn khu vực giao, **COD**, xác nhận hộp thoại | `/Orders/Checkout` | Tạo đơn trạng thái "Chờ duyệt" (DEMO_RUN ghi DH05 trên màn hình 390 px) | [DEMO #14, #34] |
+| 6 | Chọn **COD** (phí vận chuyển hiển thị Miễn phí), xác nhận hộp thoại | `/Orders/Checkout` | Tạo đơn trạng thái "Chờ duyệt" (DEMO_RUN ghi DH05 trên màn hình 390 px) | [DEMO #14, #34] |
 | 7 | Xem đơn của mình | `/Orders/History`, tra cứu công khai `/OrderTracking` | Đơn hiện trong lịch sử; tra cứu bằng mã + SĐT đúng thì thấy, sai SĐT thì báo lỗi | [DEMO #15] |
 | 8 | **Admin** mở đơn vừa tạo | `/Admin/AdminOrder` | Thấy đơn "Chờ duyệt" cùng người nhận và tổng tiền | [DEMO #14, #21] |
 | 9 | Admin chuyển `Chờ duyệt → Đang giao → Hoàn tất` | `/Admin/AdminOrder` | Mỗi lần UI báo thành công khi DEMO_RUN chạy; khi Hoàn tất, COD thành "Đã thanh toán"; đơn bị khóa sau Hoàn tất | [DEMO #21] |
