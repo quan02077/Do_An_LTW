@@ -150,6 +150,8 @@ Ghi chú: repo **không** có thư mục `wwwroot/uploads`; ảnh sản phẩm n
 
 ## Lỗi thường gặp
 
+Kết quả thử cục bộ và các bước còn cần xác nhận trên host: [KIEM_CHUNG_DICH_VU.md](KIEM_CHUNG_DICH_VU.md).
+
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
 | 500 ngay khi mở trang, log nói `Invalid object name 'TuiXachs'` hoặc tương tự | Chưa tạo schema (Production không tự migrate) | Làm [mục 2](#2-tạo-schema-trong-db) |
