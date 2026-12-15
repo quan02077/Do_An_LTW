@@ -294,3 +294,5 @@ Mỗi túi nhận một mã serial khi đơn Hoàn tất. Khách có thể tra c
 
 Browser E2E: see [Docs/TESTPLAN.md](Docs/TESTPLAN.md#e2e-trình-duyệt) for Chromium, LocalDB and `BASAU_E2E=1` setup.
 
+# [Kết quả kiểm chứng dịch vụ ngoài và thời gian thực](Docs/KIEM_CHUNG_DICH_VU.md)
+
