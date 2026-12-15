@@ -32,7 +32,7 @@ xUnit dùng EF Core InMemory và mock để kiểm tra service, controller, midd
 
 ## Kiểm thử thủ công
 
-**NHÓM ĐIỀN:** môi trường, người thực hiện, Pass/Fail và đường dẫn bằng chứng (ảnh/video) cho từng dòng. Ô trống nghĩa là chưa chạy, không có nghĩa Pass. Một số dòng dưới đây đã có probe API tự động ghi ở các mục sau, nhưng probe không thay thế kiểm thử thủ công trên trình duyệt.
+**NHÓM ĐIỀN:** môi trường, người thực hiện, Pass/Fail và đường dẫn bằng chứng (ảnh chụp) cho từng dòng. Ô trống nghĩa là chưa chạy, không có nghĩa Pass. Một số dòng dưới đây đã có probe API tự động ghi ở các mục sau, nhưng probe không thay thế kiểm thử thủ công trên trình duyệt.
 
 | Kịch bản | Môi trường | Pass/Fail | Người thực hiện | Bằng chứng |
 | --- | --- | --- | --- | --- |
