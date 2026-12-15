@@ -7,5 +7,5 @@ public static class DemoQuickLogin
         (environment.IsDevelopment() || configuration.GetValue<bool>("Demo:QuickLogin:AllowOutsideDevelopment"));
 
     public static string[] Accounts(IConfiguration configuration) =>
-        configuration.GetSection("Demo:QuickLogin:Accounts").Get<string[]>() ?? ["minhquan", "admin"];
+        configuration.GetSection("Demo:QuickLogin:Accounts").Get<string[]>() ?? ["minhquan"];
 }

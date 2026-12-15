@@ -15,7 +15,7 @@ namespace DoAnLTW.Tests.Controllers;
 
 public class DemoQuickLoginTests
 {
-    private static WebApplicationFactory<Program> Factory(bool enabled, bool allow = false, string environment = "Testing")
+    private static WebApplicationFactory<Program> Factory(bool enabled, bool allow = false, string environment = "Testing", bool includeAdmin = false)
     {
         var name = "DemoLogin_" + Guid.NewGuid().ToString("N");
         var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -24,6 +24,7 @@ public class DemoQuickLoginTests
             builder.UseSetting("https_port", "");
             builder.UseSetting("Demo:QuickLogin:Enabled", enabled.ToString());
             builder.UseSetting("Demo:QuickLogin:AllowOutsideDevelopment", allow.ToString());
+            if (includeAdmin) builder.UseSetting("Demo:QuickLogin:Accounts:1", "admin");
             builder.ConfigureTestServices(services =>
             {
                 services.Remove(services.Single(x => x.ServiceType == typeof(DbContextOptions<DbContext_TuiXach>)));
@@ -64,6 +65,7 @@ public class DemoQuickLoginTests
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Demo:QuickLogin:Enabled"] = "true" }).Build();
         var environment = new MockEnvironment { EnvironmentName = "Development" };
         Assert.True(DemoQuickLogin.Enabled(config, environment));
+        Assert.Equal(["minhquan"], DemoQuickLogin.Accounts(config));
     }
 
     [Fact]
@@ -76,6 +78,7 @@ public class DemoQuickLoginTests
         var html = await page.Content.ReadAsStringAsync();
         Assert.Contains("minhquan", html);
         Assert.DoesNotContain("outsider", html);
+        Assert.DoesNotContain("Vào với vai Quản trị viên", html);
         Assert.Equal(HttpStatusCode.MethodNotAllowed, (await client.GetAsync("/demo/login")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/demo/login", new FormUrlEncodedContent(new Dictionary<string, string> { ["username"] = "admin" }))).StatusCode);
         var token = Regex.Match(html, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
@@ -83,6 +86,9 @@ public class DemoQuickLoginTests
         using var invalid = new HttpRequestMessage(HttpMethod.Post, "/demo/login") { Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["username"] = "outsider", ["__RequestVerificationToken"] = token }) };
         invalid.Headers.Add("Cookie", cookie);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(invalid)).StatusCode);
+        using var admin = new HttpRequestMessage(HttpMethod.Post, "/demo/login") { Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["username"] = "admin", ["__RequestVerificationToken"] = token }) };
+        admin.Headers.Add("Cookie", cookie);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(admin)).StatusCode);
     }
 
     [Theory]
@@ -90,7 +96,7 @@ public class DemoQuickLoginTests
     [InlineData("admin", "/Admin", false)]
     public async Task Demo_sign_in_uses_real_cookie_and_role(string user, string destination, bool customer)
     {
-        using var factory = Factory(true, true);
+        using var factory = Factory(true, true, includeAdmin: !customer);
         using var client = Client(factory);
         var page = await client.GetAsync("/demo");
         var html = await page.Content.ReadAsStringAsync();

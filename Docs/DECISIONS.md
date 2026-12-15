@@ -118,4 +118,4 @@ Vòng đời đơn hiện có không có trạng thái “Đã giao”; `Hoàn t
 - **G9 Khuyến mãi:** giới hạn mỗi người (mặc định 1), tổng lượt và đơn tối thiểu; bản ghi sử dụng gỡ khi hủy đơn, migration backfill từ đơn cũ.
 - **Chatbot:** thêm ý định `trade_in`, `installment`, `bag_finder` trả lời từ dữ liệu thật.
 - **Cấu hình công khai dùng dữ liệu giả.** `EmailSettings:SenderEmail`, `BankTransfer:AccountNo` và `BankTransfer:AccountName` trong `appsettings.json` là giá trị giả; khi triển khai thật phải ghi đè bằng biến môi trường tương ứng trên host, không commit thông tin thật.
-- **Đăng nhập demo:** mặc định tắt; chỉ cho phép tài khoản trong danh sách cấu hình trên DB demo, vì đăng nhập không mật khẩu có rủi ro chiếm quyền nếu bật trên site thật.
+- **Đăng nhập demo:** mặc định tắt và allowlist chỉ có khách `minhquan`; quản trị phải được thêm tường minh trên DB demo, vì đăng nhập không mật khẩu có rủi ro chiếm quyền nếu bật trên site thật.
