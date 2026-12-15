@@ -1,0 +1,158 @@
+﻿using DoAnLTW.Data;
+using Microsoft.Playwright;
+
+namespace DoAnLTW.E2E;
+
+[CollectionDefinition("browser", DisableParallelization = true)]
+public sealed class BrowserCollection : ICollectionFixture<AppFixture> { }
+
+[Collection("browser")]
+public sealed class BrowserFlows(AppFixture app)
+{
+    private async Task Run(string name, Func<IPage, Task> action, ViewportSize? viewport = null)
+    {
+        await using var context = await app.Browser.NewContextAsync(new() { ViewportSize = viewport });
+        var page = await context.NewPageAsync();
+        page.SetDefaultTimeout(15000);
+        try { await action(page); }
+        catch
+        {
+            var dir = Path.Combine(Directory.GetCurrentDirectory(), "TestResults", "e2e");
+            Directory.CreateDirectory(dir);
+            await page.ScreenshotAsync(new() { Path = Path.Combine(dir, name + "-" + DateTime.UtcNow.Ticks + ".png"), FullPage = true });
+            throw;
+        }
+    }
+
+    private async Task Login(IPage page, string username)
+    {
+        await page.GotoAsync(app.BaseUrl + "/Account/Login");
+        await page.Locator("#TenDangNhap").FillAsync(username);
+        await page.Locator("[name=MatKhau]").FillAsync(Environment.GetEnvironmentVariable("BASAU_E2E_DEMO_PASSWORD") ?? DbInitializer.DemoPassword);
+        await page.Locator("form[action*='Login'] button[type=submit]").ClickAsync();
+        await page.WaitForURLAsync(url => !url.Contains("/Account/Login"));
+    }
+
+    [E2EFact] public Task HomeAndCatalog() => Run(nameof(HomeAndCatalog), async page =>
+    {
+        var home = await page.GotoAsync(app.BaseUrl);
+        Assert.Equal(200, home!.Status);
+        var catalog = await page.GotoAsync(app.BaseUrl + "/Catalog");
+        Assert.Equal(200, catalog!.Status);
+        Assert.Contains("Tất cả túi xách", await page.Locator("h1").InnerTextAsync());
+        Assert.True(await page.Locator(".result-count").IsVisibleAsync());
+    });
+
+    [E2EFact] public Task SearchAndFilter() => Run(nameof(SearchAndFilter), async page =>
+    {
+        await page.GotoAsync(app.BaseUrl + "/Catalog?q=ELLY&category=Balo");
+        Assert.Contains("Balo", await page.Locator("h1").InnerTextAsync());
+        Assert.True(await page.Locator("input[name=category][value='Balo']").IsCheckedAsync());
+        Assert.Contains("ELLY", await page.Locator("#main-content").InnerTextAsync());
+    });
+
+    [E2EFact] public Task RegistrationValidationAndSuccess() => Run(nameof(RegistrationValidationAndSuccess), async page =>
+    {
+        await page.GotoAsync(app.BaseUrl + "/Account/Register");
+        await page.Locator("#HoTen").FillAsync("A");
+        await page.Locator("#TenDangNhap").FillAsync("x");
+        await page.Locator("#Email").FillAsync("wrong@example.com");
+        await page.Locator("#SoDienThoai").FillAsync("123");
+        await page.Locator("[name=MatKhau]").FillAsync("123456");
+        await page.Locator("[name=XacNhanMatKhau]").FillAsync("123456");
+        await page.Locator("form[action*='Register'] button[type=submit]").ClickAsync();
+        Assert.Contains("điện thoại", (await page.Locator("body").InnerTextAsync()).ToLowerInvariant());
+        var user = "e2e" + Guid.NewGuid().ToString("N")[..10];
+        await page.Locator("#HoTen").FillAsync("Khách kiểm thử");
+        await page.Locator("#TenDangNhap").FillAsync(user);
+        await page.Locator("#Email").FillAsync(user + "@example.com");
+        await page.Locator("#SoDienThoai").FillAsync("0912345678");
+        await page.Locator("[name=MatKhau]").FillAsync("123456");
+        await page.Locator("[name=XacNhanMatKhau]").FillAsync("123456");
+        await page.Locator("form[action*='Register'] button[type=submit]").ClickAsync();
+        await page.WaitForURLAsync(app.BaseUrl + "/");
+        await page.GotoAsync(app.BaseUrl + "/Account/Profile");
+        Assert.Equal(user, await page.Locator("#TenDangNhap").InputValueAsync());
+    });
+
+    [E2EFact] public Task WrongPasswordShowsError() => Run(nameof(WrongPasswordShowsError), async page =>
+    {
+        await page.GotoAsync(app.BaseUrl + "/Account/Login");
+        await page.Locator("#TenDangNhap").FillAsync("admin");
+        await page.Locator("[name=MatKhau]").FillAsync("incorrect-password");
+        await page.Locator("form[action*='Login'] button[type=submit]").ClickAsync();
+        Assert.Contains("mật khẩu không đúng", await page.Locator("body").InnerTextAsync());
+    });
+
+    [E2EFact] public Task CompareTwoBags() => Run(nameof(CompareTwoBags), async page =>
+    {
+        await page.GotoAsync(app.BaseUrl + "/Catalog/Compare?add=1");
+        await page.GotoAsync(app.BaseUrl + "/Catalog/Compare?add=2");
+        Assert.True(await page.Locator("img").CountAsync() >= 2);
+        Assert.Contains("so sánh", (await page.Locator("body").InnerTextAsync()).ToLowerInvariant());
+    });
+
+    [E2EFact] public Task CustomerCannotEnterAdmin() => Run(nameof(CustomerCannotEnterAdmin), async page =>
+    {
+        await Login(page, "minhquan");
+        await page.GotoAsync(app.BaseUrl + "/Admin");
+        Assert.Contains("AccessDenied", page.Url);
+    });
+
+    [E2EFact] public Task OrderAndAdminStatus() => Run(nameof(OrderAndAdminStatus), async page =>
+    {
+        await Login(page, "minhquan");
+        await page.GotoAsync(app.BaseUrl + "/Catalog/Detail/1");
+        await page.Locator("form[action*='/Cart/Add'] button[type=submit]").ClickAsync();
+        await page.GotoAsync(app.BaseUrl + "/Cart");
+        Assert.True(await page.Locator(".cart-item").IsVisibleAsync());
+        await page.Locator("#checkoutButton").ClickAsync();
+        await page.Locator("#Checkout_TenNguoiNhan").FillAsync("Khách E2E");
+        await page.Locator("#Checkout_SdtNguoiNhan").FillAsync("0901234567");
+        await page.Locator("#Checkout_DiaChiNhan").FillAsync("12 Nguyễn Văn Bảo, TP.HCM");
+        await page.Locator("#ddlShippingProvince").SelectOptionAsync(new SelectOptionValue { Index = 1 });
+        await page.Locator("#ddlShippingZone").SelectOptionAsync(new SelectOptionValue { Index = 1 });
+        await page.Locator("#payment-COD").CheckAsync();
+        page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
+        await page.Locator("form[action*='/Orders/Checkout'] button[type=submit]").ClickAsync();
+        await page.WaitForURLAsync("**/Orders/History");
+        Assert.Contains("Đã tạo đơn hàng", await page.Locator("body").InnerTextAsync());
+        var orderLink = page.Locator("a[href*='/Orders/PrintSlip/']").First;
+        var href = await orderLink.GetAttributeAsync("href");
+        var id = int.Parse(href!.Split('/').Last());
+        await using var admin = await app.Browser.NewContextAsync();
+        var adminPage = await admin.NewPageAsync();
+        await Login(adminPage, "admin");
+        await adminPage.GotoAsync(app.BaseUrl + "/Admin/AdminOrder");
+        Assert.Contains($"DH{id:D2}", await adminPage.Locator("body").InnerTextAsync());
+        await adminPage.GotoAsync(app.BaseUrl + "/Admin/AdminOrder/Detail/" + id);
+        await adminPage.Locator("select[name=trangThai]").SelectOptionAsync(new SelectOptionValue { Label = "Đang giao" });
+        await adminPage.Locator("form[action*='UpdateStatus'] button[type=submit]").ClickAsync();
+        Assert.Contains("Đang giao", await adminPage.Locator("body").InnerTextAsync());
+    });
+
+    [E2EFact] public Task AdminRevenueReport() => Run(nameof(AdminRevenueReport), async page =>
+    {
+        await Login(page, "admin");
+        var response = await page.GotoAsync(app.BaseUrl + "/Admin/Home");
+        Assert.Equal(200, response!.Status);
+        Assert.Contains("doanh thu", (await page.Locator("body").InnerTextAsync()).ToLowerInvariant());
+    });
+
+    [E2EFact] public Task MobileMenuNoHorizontalScroll() => Run(nameof(MobileMenuNoHorizontalScroll), async page =>
+    {
+        await page.GotoAsync(app.BaseUrl);
+        Assert.True(await page.Locator("#mobileMenuToggle").CountAsync() > 0);
+        Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= window.innerWidth"));
+    }, new() { Width = 390, Height = 844 });
+
+    [E2EFact] public Task Friendly404() => Run(nameof(Friendly404), async page =>
+    {
+        var response = await page.GotoAsync(app.BaseUrl + "/missing-e2e-page");
+        Assert.Equal(404, response!.Status);
+        Assert.Contains("404", await page.Locator("body").InnerTextAsync());
+        Assert.True(await page.GetByRole(AriaRole.Link, new() { Name = "Về trang chủ" }).IsVisibleAsync());
+    });
+}
+
+

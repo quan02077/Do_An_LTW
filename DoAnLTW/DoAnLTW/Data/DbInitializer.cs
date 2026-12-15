@@ -8,6 +8,7 @@ namespace DoAnLTW.Data;
 
 public static class DbInitializer
 {
+    public const string DemoPassword = "123456";
     public static async Task InitializeAsync(IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();
@@ -66,7 +67,7 @@ public static class DbInitializer
             // mật khẩu demo vẫn là 123456 nhưng được lưu dưới dạng hash
             foreach (var tk in new[] { admin, tk1, tk2, tk3, tk4, tk5 })
             {
-                tk.matKhau = passwordService.Hash(tk, "123456");
+                tk.matKhau = passwordService.Hash(tk, DemoPassword);
             }
 
             db.TaiKhoans.AddRange(admin, tk1, tk2, tk3, tk4, tk5);
