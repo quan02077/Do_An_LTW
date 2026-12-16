@@ -7,7 +7,7 @@ Các mở rộng gồm cấu hình cửa hàng qua `StoreSettings`, đặt quà 
 ## Chạy đồ án
 
 1. Cài .NET SDK 8 và SQL Server hoặc LocalDB. Nếu chạy test, cài thêm .NET SDK 10.
-2. Đặt chuỗi kết nối qua biến môi trường `ConnectionStrings__DefaultConnection` (xem [các bước cài đặt trên máy mới](Docs/CAI_DAT_NHANH.md)). `appsettings.Local.json` được app đọc nhưng hiện chưa ghi đè được chuỗi kết nối trong `appsettings.json`. Khi chạy ở Development, ứng dụng áp dụng migration và nạp dữ liệu mẫu nếu cần.
+2. Đặt chuỗi kết nối trong `DoAnLTW/DoAnLTW/appsettings.Local.json` (xem [các bước cài đặt trên máy mới](Docs/CAI_DAT_NHANH.md)); có thể dùng biến môi trường `ConnectionStrings__DefaultConnection` thay thế. Khi chạy ở Development, ứng dụng áp dụng migration và nạp dữ liệu mẫu nếu cần.
 3. Mở [run.bat](run.bat) hoặc chạy lệnh dưới đây từ thư mục gốc. Vào `http://localhost:5226` hoặc địa chỉ được in ở terminal.
 
 ```powershell

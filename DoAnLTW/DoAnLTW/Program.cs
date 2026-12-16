@@ -23,10 +23,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 // giá trị placeholder dạng "<điền-khi-deploy>" trong appsettings coi như chưa cấu hình (tính năng tắt hoặc dùng dự phòng).
 // Chạy sau mọi nguồn cấu hình (appsettings.Production.json, biến môi trường...) nên giá trị thật luôn thắng.
-ConfigPlaceholders.Normalize(builder.Configuration);
-
 // cấu hình cục bộ (appsettings.Local.json, không commit): đặt trước biến môi trường để biến môi trường vẫn thắng.
 builder.Configuration.AddLocalSettingsFile(builder.Environment.ContentRootFileProvider);
+ConfigPlaceholders.Normalize(builder.Configuration);
 
 // add services to the container.
 builder.Services.AddControllersWithViews(DoAnLTW.Infrastructure.VietnameseModelBindingMessages.Apply);
