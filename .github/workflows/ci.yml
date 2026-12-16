@@ -234,12 +234,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Shard 1 = nhóm lớp chậm; shard 2 = toàn bộ bộ lọc Integration gốc trừ nhóm đó (hai shard hợp lại đúng bằng bộ lọc cũ).
           - name: Unit và Integration 1
             unit: 'true'
-            integration: 'FullyQualifiedName~SqlServer|FullyQualifiedName~MigrationTests|FullyQualifiedName~DemoQuickLoginTests|FullyQualifiedName~HttpPagesTests|FullyQualifiedName~OrderTrackingRedirectTests|FullyQualifiedName~PermissionRevocationTests|FullyQualifiedName~WarrantyPageTests'
+            integration: 'FullyQualifiedName~ClassicConcurrencySqlServerTests|FullyQualifiedName~OrderRaceSqlServerTests'
           - name: Integration 2
             unit: 'false'
-            integration: 'FullyQualifiedName~GeoProxyTests|FullyQualifiedName~PendingPaymentExpiryTests|FullyQualifiedName~PromotionLimitTests|FullyQualifiedName~EmailVerificationTests|FullyQualifiedName~OrderTimelineTests|FullyQualifiedName~ResetTokenRaceTests|FullyQualifiedName~P32ValidationAuditFixTests'
+            integration: '(FullyQualifiedName~SqlServer|FullyQualifiedName~MigrationTests|FullyQualifiedName~DemoQuickLoginTests|FullyQualifiedName~HttpPagesTests|FullyQualifiedName~OrderTrackingRedirectTests|FullyQualifiedName~PermissionRevocationTests|FullyQualifiedName~WarrantyPageTests|FullyQualifiedName~GeoProxyTests|FullyQualifiedName~PendingPaymentExpiryTests|FullyQualifiedName~PromotionLimitTests|FullyQualifiedName~EmailVerificationTests|FullyQualifiedName~OrderTimelineTests|FullyQualifiedName~ResetTokenRaceTests|FullyQualifiedName~P32ValidationAuditFixTests)&FullyQualifiedName!~ClassicConcurrencySqlServerTests&FullyQualifiedName!~OrderRaceSqlServerTests'
     steps:
       - name: Tải mã nguồn
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
