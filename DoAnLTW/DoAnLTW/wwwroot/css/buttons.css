@@ -222,5 +222,4 @@
 .swal2-styled:focus { box-shadow: none !important; outline: 3px solid var(--btn-focus) !important; outline-offset: 2px; }
 .page-btn { border-radius: var(--btn-radius) !important; }
 .leaflet-bar a { font-size: 1.25rem !important; line-height: 1 !important; }
-/* Hàng hội thoại Admin chứa hai dòng chữ nhưng vẫn là nút LG. */
-.sc-item { height: var(--btn-h-lg) !important; min-height: var(--btn-h-lg) !important; border-radius: var(--btn-radius) !important; }
+.sc-item { height: auto !important; min-height: 76px !important; border-radius: var(--btn-radius) !important; }
