@@ -58,7 +58,6 @@ erDiagram
   KhachHang ||--o{ KhuyenMaiSuDung : MaKH
   KhuyenMai ||--o{ KhuyenMaiSuDung : MaKM
   DonHang ||--o{ KhuyenMaiSuDung : MaDH
-  KhachHang ||--o{ DiaChiGiaoHang : MaKH
   DonHang ||--o{ DonHangLichSu : MaDH
   TaiKhoan { int maTK PK int PhienQuyen }
   KhachHang { int maKH PK int maTK FK }
@@ -79,7 +78,6 @@ erDiagram
   DanhGia { int maDG PK int maTui FK int maKH FK int soSao string noiDung datetime ngayTao }
   YeuThich { int maKH PK int maTui PK datetime ngayThem }
   KhuyenMaiSuDung { long Id PK int MaKH FK int MaKM FK int MaDH FK string MaGiamGia }
-  DiaChiGiaoHang { int Id PK int MaKH FK bool MacDinh }
   DonHangLichSu { int Id PK int MaDH FK string TrangThai }
   GoiTraGop { int Id PK int SoThang UK decimal LaiSuatNamPhanTram decimal PhiPhanTram bool KichHoat }
   BannerAnhCache { string Hash PK string Khoa }

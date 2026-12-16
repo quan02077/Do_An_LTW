@@ -177,57 +177,6 @@ namespace DoAnLTW.Migrations
                         });
                 });
 
-            modelBuilder.Entity("DoAnLTW.Models.DiaChiGiaoHang", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("DiaChi")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
-
-                    b.Property<int>("MaKH")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("MacDinh")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Nhan")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("Sdt")
-                        .IsRequired()
-                        .HasMaxLength(15)
-                        .HasColumnType("nvarchar(15)");
-
-                    b.Property<DateTime>("TaoLuc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("TenNguoiNhan")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("TinhThanh")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("MaKH")
-                        .IsUnique()
-                        .HasDatabaseName("UX_DiaChiGiaoHang_MacDinh")
-                        .HasFilter("[MacDinh] = 1");
-
-                    b.ToTable("DiaChiGiaoHangs");
-                });
-
             modelBuilder.Entity("DoAnLTW.Models.DipTang", b =>
                 {
                     b.Property<int>("Id")
@@ -1190,15 +1139,6 @@ namespace DoAnLTW.Migrations
                     b.Navigation("KhachHang");
 
                     b.Navigation("TuiXach");
-                });
-
-            modelBuilder.Entity("DoAnLTW.Models.DiaChiGiaoHang", b =>
-                {
-                    b.HasOne("DoAnLTW.Models.KhachHang", null)
-                        .WithMany()
-                        .HasForeignKey("MaKH")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.DonHang", b =>

@@ -86,26 +86,6 @@ CHECK: `CK_DanhGia_soSao`: `[soSao] BETWEEN 1 AND 5`.
 
 Quan hệ: `maKH` → `KhachHang` (xóa: Cascade); `maTui` → `TuiXach` (xóa: Cascade).
 
-## `DiaChiGiaoHangs`
-
-Entity: `DiaChiGiaoHang`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `DiaChi` | `nvarchar(255)` | Có |
-| `MaKH` | `int` | Có |
-| `MacDinh` | `bit` | Có |
-| `Nhan` | `nvarchar(20)` | Có |
-| `Sdt` | `nvarchar(15)` | Có |
-| `TaoLuc` | `datetime2` | Có |
-| `TenNguoiNhan` | `nvarchar(100)` | Có |
-| `TinhThanh` | `nvarchar(100)` | Không |
-
-Chỉ mục: `MaKH` (duy nhất, lọc `[MacDinh] = 1`).
-
-Quan hệ: `MaKH` → `KhachHang` (xóa: Cascade).
-
 ## `DipTangs`
 
 Entity: `DipTang`. Khóa chính: `Id`.

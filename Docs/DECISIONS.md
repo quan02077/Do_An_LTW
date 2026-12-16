@@ -10,6 +10,10 @@ Hỗ trợ cả Somee/IIS và Azure App Service + Azure SQL; hướng dẫn và 
 
 Thông số gộp vào `TuiXach` thành sáu cột nullable vì quan hệ 1–1 không cần bảng riêng. Migration chép dữ liệu cũ và chép ngược khi rollback. Danh sách so sánh và đã xem lưu ID trong cookie HttpOnly; server giới hạn số lượng và tra lại dữ liệu từ CSDL.
 
+## P12. Một địa chỉ hồ sơ cho mỗi khách
+
+Bỏ sổ địa chỉ nhiều địa chỉ để giảm một bảng cho đồ án học phần. Checkout lấy tên, số điện thoại, địa chỉ từ `KhachHang`; khách sửa tay trong form và cập nhật địa chỉ hồ sơ ở trang cá nhân (giới hạn 255 ký tự). Đặt hàng không ghi đè hồ sơ.
+
 ## F2. Dịp tặng là danh mục nhiều nhiều
 
 `DipTang.Slug` duy nhất để tạo URL ổn định; bảng nối `TuiXachDipTang` có khóa ghép để không gắn trùng. Form Admin sửa danh sách dịp cùng sản phẩm và vẫn dùng `RowVersion` hiện có để ngăn ghi đè khi lưu đồng thời. Các dịp mặc định được seed idempotent; chỉ mẫu sản phẩm seed nhận diện bằng tên được gắn dịp mẫu.

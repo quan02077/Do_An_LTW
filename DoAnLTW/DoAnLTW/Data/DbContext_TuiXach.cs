@@ -81,7 +81,6 @@ namespace DoAnLTW.Data
         public DbSet<NhatKyEmail> NhatKyEmails { get; set; }
         public DbSet<GoiTraGop> GoiTraGops { get; set; }
         public DbSet<DonHangLichSu> DonHangLichSus { get; set; }
-        public DbSet<DiaChiGiaoHang> DiaChiGiaoHangs { get; set; }
         public DbSet<KhuyenMaiSuDung> KhuyenMaiSuDungs { get; set; }
         public DbSet<DongPhieuNhapKho> DongPhieuNhapKhos { get; set; }
         public DbSet<HinhAnhTui> HinhAnhTuis { get; set; }
@@ -110,8 +109,6 @@ namespace DoAnLTW.Data
             modelBuilder.Entity<KhuyenMaiSuDung>().HasOne<DonHang>().WithMany().HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<KhuyenMaiSuDung>().HasOne<KhuyenMai>().WithMany().HasForeignKey(x => x.MaKM).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<KhuyenMaiSuDung>().HasOne<KhachHang>().WithMany().HasForeignKey(x => x.MaKH).OnDelete(DeleteBehavior.Restrict);
-            modelBuilder.Entity<DiaChiGiaoHang>().HasIndex(x => x.MaKH).IsUnique().HasFilter("[MacDinh] = 1").HasDatabaseName("UX_DiaChiGiaoHang_MacDinh");
-            modelBuilder.Entity<DiaChiGiaoHang>().HasOne<KhachHang>().WithMany().HasForeignKey(x => x.MaKH).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<DonHangLichSu>().HasIndex(x => new { x.MaDH, x.TaoLuc });
             modelBuilder.Entity<DonHangLichSu>().HasOne<DonHang>().WithMany(x => x.LichSu).HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<GoiTraGop>().HasIndex(x => x.SoThang).IsUnique();
