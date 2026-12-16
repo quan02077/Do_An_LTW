@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+# Kế hoạch kiểm thử BaSau Bags
+
+Bản local `64aae8d` chạy với SQL Server có **1.213 ca đạt, 0 lỗi, 0 bỏ qua**. Trên Chrome đã thử đăng nhập, chặn khách vào Admin, đặt COD và thêm loại túi. Bảng bên dưới cho biết phần nào đã thử và phần nào cần chạy lại trên bản nộp. [Ảnh kết quả test](minh-chung/dotnet-test-1213.png)
+=======
 > Historical record: references below to regional shipping fees, free-shipping thresholds, admin settings pages, or shipping quote API describe the previous version. Current behavior uses StoreSettings options and offers free shipping for all new orders.
 
 # Kế hoạch kiểm thử
@@ -5,9 +10,13 @@
 CI chạy restore, build Release và toàn bộ xUnit trên GitHub Actions Windows 2022 với LocalDB tạm; kết quả TRX được lưu thành artifact.
 
 F2: `GiftOccasionTests` kiểm tra lọc Catalog bằng slug và nhãn dịp trên dữ liệu Detail. Sau migration `AddGiftOccasions`, kiểm tra thủ công trang chủ → lọc theo dịp → Detail và form Admin sửa sản phẩm ở 390px; đặc biệt kiểm tra khi hai nhân viên sửa cùng sản phẩm thì `RowVersion` từ chối lượt lưu trễ.
+>>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
-F3: `ProductBadgeTests` kiểm tra số bán 30 ngày loại đơn đã hủy/cũ và biên bốn khoảng giá. Kiểm tra thủ công nhãn đa loại trên card và thanh thông báo khi Admin bật/tắt, sửa nội dung.
+## Chạy test tự động
 
+<<<<<<< HEAD
+Mở terminal tại thư mục gốc của repo. Dùng .NET SDK 10 để chạy project test. Ứng dụng web dùng .NET 8.
+=======
 F8: `CatalogCompareTests` kiểm tra cookie so sánh giới hạn ba ID và tải thông số từ CSDL. Kiểm tra thủ công màn Detail tab Thông số/Mô tả, so sánh ngang ở 390px, sản phẩm đã xem qua nhiều trang và dữ liệu seed mẫu.
 
 
@@ -238,16 +247,24 @@ Probe thật cổng 5403: `shop có bán ví không`, `có ví không`, `bên b�
 ## Kịch bản đua và test SQL Server thật
 
 Các test dưới đây dùng một database tạm `BaSau_StockTest_<guid>` (tự tạo và xóa), hai hoặc nhiều `DbContext`/`Task` chạy sau một hàng rào đồng bộ, mỗi kịch bản lặp 10–20 vòng. Muốn chạy phải đặt biến môi trường, nếu không các ca được đánh dấu **skipped**:
+>>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
 ```powershell
-$env:BASAU_TEST_SQLSERVER_MASTER = 'Server=(localdb)\MSSQLLocalDB;Database=master;Integrated Security=true;TrustServerCertificate=true'
-dotnet test DoAnLTW/DoAnLTW.sln --filter "FullyQualifiedName~SqlServer"
+dotnet test DoAnLTW/DoAnLTW.sln --nologo
 ```
 
-Nhóm test: `ConcurrentCheckoutSqlServerTests` (ca gốc), `OrderRaceSqlServerTests` (mua món cuối, 10 khách/kho 3, bấm đúp, mã dùng một lần, hủy×hủy, báo chuyển khoản×hủy), `ExpiryRaceSqlServerTests` (tự hủy quá hạn × 2 lượt quét/khách hủy/báo chuyển khoản/Admin xác nhận/Admin hủy), `ClassicConcurrencySqlServerTests` (rowversion, lost update, dirty read, giá đổi, khóa đặt hàng, phantom, deadlock, rollback), `DataIntegrityRaceSqlServerTests` (giỏ, xóa sản phẩm/loại, trùng tên, mã khuyến mãi, chat, đổi quyền). Test đơn vị không cần SQL Server: `ConcurrencyGuardTests` (giả lập SqlException 1205/1222/3960 bằng reflection, thử lại đúng 3 lần), `PendingPaymentExpiryTests` (đồng hồ giả, view có dòng "Giữ hàng đến", chatbot đọc cùng cấu hình), `ResetTokenRaceTests`.
+| Bản được kiểm tra | Chạy mặc định | Chạy thêm các ca với SQL Server |
+| --- | --- | --- |
+| `dfda367` (PR #75, ngày 13/12/2026) | 1.154 đạt, 0 lỗi, 59 bỏ qua | 1.213 đạt, 0 lỗi, 0 bỏ qua |
+| `1ac2a4e` (PR #85, ngày 13/12/2026) | 1.213 đạt, 0 lỗi, 59 bỏ qua | 1.272 đạt, 0 lỗi, 0 bỏ qua |
 
-Kết quả tại thời điểm hoàn thành `race-fix` (13/12/2026): 1029 passed / 33 skipped (tổng 1062); xem số tổng mới nhất ở đầu tài liệu và mục dưới. Ngoài test, ứng dụng thật (cổng 5460, DB tạm `BaSau_RaceDemo`, `Orders__BankTransferHoldMinutes=1`) đã được thử bằng script HTTP: hai khách đặt món cuối song song → một đơn `302`, người thua `200` kèm "Sản phẩm vừa được người khác mua hoặc không đủ số lượng: «...» đã hết hàng. Vui lòng kiểm tra lại giỏ hàng."; đơn chuyển khoản tự hủy sau khoảng một phút, kho hoàn, lịch sử hiện lý do hủy; ba lần gửi cùng khóa đặt hàng chỉ tạo một đơn; đổi giá giữa hai bước bị chặn rồi đặt được sau khi xác nhận số mới.
+Khi chạy mặc định, 59 ca cần SQL Server thật được bỏ qua. Ví dụ, một ca kiểm tra hai khách đặt món cuối cùng lúc. Đặt `BASAU_TEST_SQLSERVER_MASTER` trỏ tới database `master` trên SQL Server dùng để test. Bộ test tạo database tạm rồi dọn sau khi chạy. Khi chốt bản nộp, ghi commit và lưu ảnh kết quả mới. [Kết quả chi tiết ở PR #75](https://github.com/quan02077/Do_An_LTW/blob/dfda367/Docs/TESTPLAN.md) · [Kết quả và số đo ở PR #85](https://github.com/quan02077/Do_An_LTW/blob/1ac2a4e/Docs/TESTPLAN.md)
 
+<<<<<<< HEAD
+Chrome và SQL Server demo riêng được dùng cho các ca ghi “Đạt phần đã chạy” dưới đây. Codex thực hiện ngày 13/12/2026, đối chiếu trên cùng commit.
+
+## Bộ test tự động kiểm tra gì?
+=======
 ## Kiểm thử lưu đệm API trong bộ nhớ, VietQR, Proxy OSM/Nominatim và chạy ngoại tuyến
 
 - **Đơn vị & tích hợp (`DoAnLTW.Tests`):**
@@ -272,16 +289,37 @@ Kết quả tại thời điểm hoàn thành `race-fix` (13/12/2026): 1029 pass
   - **Kiểm chứng app thật cổng `5470`** (DB tạm `BaSau_RevokeLive_*` chạy đủ migration từ `InitialCreate` → `AddAccountPhienQuyen`): thăng cấp `ngocanh` làm nhân viên → `/Admin=200`, `/api/support-chat/conversations=200`; admin gỡ quyền → DB `Khách hàng | PhienQuyen=3`, ngay lập tức cookie cũ gọi `/Admin=302` (về `/Account/Login`), `/api/support-chat/conversations=401`, `/api/chat/handoff=401`.
 - **Tổng kết test hiện tại (13/12/2026):** mặc định **1073 passed, 0 failed, 47 skipped (tổng 1120)**; với SQL Server LocalDB thật (`BASAU_TEST_SQLSERVER_MASTER`) **1120 passed, 0 failed, 0 skipped** (đã chạy 2 lượt liên tiếp đều đạt).
 # G1 — Sổ tồn kho
+>>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
-`StockLedgerSqlServerTests.ConcurrentStockChanges_PreserveLedgerSum` chạy SQL Server thật, kiểm tra tổng biến động bằng tồn hiện tại sau các thay đổi đồng thời. Bộ kiểm thử SQL đầy đủ phải tiếp tục xanh để xác nhận các luồng đặt và hủy đơn không bị ảnh hưởng.
-# G2 — Bảo hành
+| Nhóm | Ví dụ |
+| --- | --- |
+| Đơn hàng và tồn kho | Tính tổng tiền, hủy đơn và hoàn kho, hai khách tranh món cuối. [Test đơn hàng](../DoAnLTW/DoAnLTW.Tests/Services/OrderTests.cs) · [Test đặt hàng cùng lúc](../DoAnLTW/DoAnLTW.Tests/Services/OrderRaceSqlServerTests.cs) |
+| Tài khoản và phân quyền | Từ chối dữ liệu nhập sai, kiểm tra quyền nhân viên và quản trị viên. [Test form](../DoAnLTW/DoAnLTW.Tests/Controllers/AccountControllerValidationTests.cs) · [Test vai trò](../DoAnLTW/DoAnLTW.Tests/Admin/RoleManagementTests.cs) |
+| Trang lỗi và tài nguyên | Kiểm tra trang 404, phản hồi API và cách chọn ảnh WebP. [Test HTTP](../DoAnLTW/DoAnLTW.Tests/Controllers/HttpPagesTests.cs) · [Test WebP](../DoAnLTW/DoAnLTW.Tests/Middleware/WebpNegotiationMiddlewareTests.cs) |
 
-`WarrantySerialSqlServerTests` chạy hai cập nhật Hoàn tất đồng thời và kiểm mỗi túi chỉ nhận một serial. Cần kiểm tra thủ công tra cứu mã không hợp lệ, hết hạn và truy cập đơn của khách khác.
+## Kiểm thử trên web
 
-## Kết quả giai đoạn 2 (nhánh `feat-phan-2`, G2–G9, bỏ G10)
+Dùng dữ liệu demo. Nếu cần hai tài khoản cùng lúc, mở hai hồ sơ Chrome hoặc một cửa sổ ẩn danh. Khi thử xong, ghi kết quả, ngày, người chạy và link ảnh. Những dòng **Chờ chạy lại** còn cần kiểm tra trên bản nộp.
 
-Mặc định **1154 passed, 0 failed, 59 skipped (tổng 1213)**; với `BASAU_TEST_SQLSERVER_MASTER` **1213 passed, 0 failed, 0 skipped** (chạy 2 lượt liên tiếp đều đạt). `has-pending-model-changes` sạch. Ứng dụng thật đã mở thử các trang `/`, `/Warranty`, `/Catalog/Quiz`, `/api/search/suggest`, `/Account/VerifyEmail`; các trang cần đăng nhập chuyển hướng đúng. Chưa chạy lại Up/Down migration trên bản sao DB dev và chưa thử luồng đặt hàng tay ở giai đoạn này (hết quota), phần đua đã có test SQL thật. Không tạo dữ liệu FEAT-DEMO nên không cần dọn.
+| Mã | Thao tác | Kết quả mong đợi | Kết quả hoặc minh chứng |
+| --- | --- | --- | --- |
+| WEB-01 | Gửi form đăng nhập trống, rồi đăng nhập bằng tài khoản demo. | Hai ô trống hiện lỗi. Thông tin đúng cho phép đăng nhập. | Đã thử: Đăng nhập khách thành công và cùng form trống bị từ chối ở cả hai lớp. [Lỗi ở trình duyệt](minh-chung/login-client.png) · [Lỗi từ máy chủ](minh-chung/login-server.png) |
+| WEB-02 | Thử đăng ký, đăng xuất, đổi mật khẩu và gửi yêu cầu đặt lại mật khẩu. Nếu bật OTP, nhập mã đúng và mã sai. | Form báo lỗi tiếng Việt khi nhập sai. Mật khẩu mới hoạt động. Token đặt lại và OTP hợp lệ chỉ dùng được theo quy tắc của từng luồng. | Chờ chạy lại. Luồng nhận thư thật cần cấu hình SMTP. |
+| WEB-03 | Lọc danh mục, sang trang 2, thử mở chi tiết túi và so sánh hai mẫu. | Bộ lọc được giữ khi phân trang. Trang so sánh hiện ảnh và thông số đúng. | Đã thử: Mở được danh mục và chi tiết túi. Ghi nhận kiểm tra trang so sánh từ bản #83. [Ảnh danh mục](minh-chung/catalog-1280.png) · [So sánh ở PR #83](https://github.com/quan02077/Do_An_LTW/blob/1ac2a4e/Docs/minh-chung/so-sanh-1280.png) |
+| WEB-04 | Chọn một phần giỏ, đặt COD, xem lịch sử và hủy khi đơn còn chờ duyệt. Thử thêm một đơn có gói quà. | Đơn đúng món, giá và phí. Món chưa mua vẫn trong giỏ. Hủy đơn hoàn tồn kho. Đơn quà lưu đúng tùy chọn. | Đã thử: Thêm túi vào giỏ, đặt COD và thấy đơn xuất hiện trong lịch sử. Chờ thử hủy và gói quà trên bản nộp. [Ảnh checkout](minh-chung/checkout-demo.png) |
+| WEB-05 | Tạo đơn VietQR, mở mã và báo đã chuyển. Đối soát trên Admin hoặc dùng dữ liệu webhook thử. | Mở QR giữ nguyên trạng thái thanh toán. Khách báo chuyển thì chờ đối soát. Giao dịch hợp lệ xác nhận đúng một lần. | Đã ghi nhận kiểm tra webhook giả lập ở PR #74. Chờ chạy lại trên bản nộp. |
+| WEB-06 | Dùng khách, nhân viên và quản trị viên truy cập khu Admin và trang quản lý quyền. Sau đó thử sửa sản phẩm, danh mục, khuyến mãi và banner. | Trang mở theo đúng vai trò. Chỉ quản trị viên vào được trang quản lý quyền. Chỉnh sửa hiện đúng ở màn hình liên quan. | Đã thử: Khách bị từ chối vào Admin. Admin thêm loại túi và thấy mục mới trong danh sách. Chờ thử quyền nhân viên và các màn quản trị còn lại. [Ảnh từ chối](minh-chung/khach-bi-tu-choi-admin.png) |
+| WEB-07 | Hỏi chatbot về túi, đơn của mình và một câu ngoài phạm vi. Thử chuyển qua nhân viên bằng hai trình duyệt. | Bot gợi ý theo dữ liệu cửa hàng, trả đúng thông tin theo tài khoản và chuyển chat khi cần. | Có kết quả thử API. Chờ chạy lại chat trực tiếp bằng hai trình duyệt và phần trả lời qua nhà cung cấp AI khi có khóa API. |
+| WEB-08 | Bật/tắt yêu thích. Thử đánh giá bằng khách có đơn hoàn tất và khách chưa mua. | Yêu thích theo từng tài khoản. Quyền đánh giá đúng theo điều kiện mua hàng. | Chờ chạy lại. |
+| WEB-09 | Xem dashboard Admin ở mốc 7, 30 và 90 ngày rồi xuất CSV. | Số liệu đổi theo khoảng ngày. CSV mở được và hiển thị đúng dấu tiếng Việt. | Chờ chạy lại. |
+| WEB-10 | Dùng mã giảm giá có giới hạn. Thử dùng lần hai bằng cùng tài khoản hoặc dùng mã khi đã hết lượt tổng. | Lượt hợp lệ được chấp nhận. Lượt vượt giới hạn báo lỗi và giữ giỏ. | Đã có ghi nhận chạy trên web và test với SQL Server. [Kịch bản đã chạy](https://github.com/quan02077/Do_An_LTW/blob/1ac2a4e/Docs/TESTPLAN.md#ki%E1%BB%83m-tra-cu%E1%BB%91i-m%C3%A3-gi%E1%BA%A3m-gi%C3%A1-c%C3%B3-gi%E1%BB%9Bi-h%E1%BA%A1n-13122026) |
+| WEB-11 | Mở đơn hoàn tất để xem bảo hành. Thử sổ địa chỉ, gửi yêu cầu thu cũ hoặc thiết kế, và xem trả góp ở túi đủ giá. | Bảo hành có serial khi đủ điều kiện. Địa chỉ mặc định điền vào checkout. Yêu cầu có trạng thái. Trả góp hiển thị số tiền tham khảo. | Đã ghi nhận kiểm tra yêu cầu thiết kế và widget trả góp. Chờ chạy lại toàn bộ luồng. |
+| WEB-12 | Thử trang ở 390, 768 và 1280 px. Dùng Tab qua form, kiểm tra nút bấm và cuộn ngang. | Nút và trường nhập dễ dùng. Có dấu hiệu tại vị trí bàn phím đang chọn. Bảng rộng chỉ cuộn trong vùng bảng. | Đã chụp danh mục ở 390, 768, 1280 px và form Admin 768 px. Chờ kiểm lại toàn bộ thao tác bàn phím trên bản nộp. [Ảnh theo kích thước](DESIGN_SYSTEM.md) |
+| WEB-13 | Thử nhập giá, số lượng hoặc ngày sai. Mở đường dẫn không tồn tại. Kiểm tra ảnh WebP và mô hình GLB khi demo qua LAN. | Form báo lỗi dễ hiểu. Trang lỗi hiện nội dung phù hợp. Ảnh và mô hình tải được trên thiết bị dùng để demo. | Đã có kết quả rà soát HTTP từ PR #82. Chờ chạy lại trên trình duyệt và điện thoại. |
+| DB-01 | Áp dụng migration vào bản sao CSDL demo rồi thử thêm dữ liệu hợp lệ và dữ liệu vi phạm ràng buộc. | CSDL cập nhật được. Dữ liệu hợp lệ lưu thành công và dữ liệu sai bị chặn. | Đã có ghi nhận kiểm tra migration ở PR #74. Chờ kiểm tra lại trên bản nộp. |
 
+<<<<<<< HEAD
+=======
 ## Kiểm tra cuối: mã giảm giá có giới hạn (13/12/2026)
 
 Trên ứng dụng thật `http://127.0.0.1:5480` dùng LocalDB `QL_TuiXach`: đăng nhập Admin, tạo mã tạm `TESTLIMIT1213` giảm 10%, tối đa 1 lần/khách và 2 lượt tổng; đăng nhập `minhquan`, thêm TX15 vào giỏ, chọn khu vực Quận 1 và COD, nhập mã, đặt thành công đơn `DH3012`. Thêm lại TX15, nhập cùng mã và đặt lần hai: checkout giữ nguyên giỏ và hiển thị **“Mã giảm giá này đã được sử dụng.”**. Giới hạn tổng được kiểm bằng `PromotionLimitTests.LastTotalSlot_TwoCustomersAtOnce_OnlyOneOrderGetsIt` trên SQL Server thật; chưa thực hiện lượt đặt thứ hai từ tài khoản khác trên giao diện.
@@ -444,3 +482,4 @@ Phạm vi kiểm thử tự động:
 - `OrderTrackingTests` tiếp tục phủ `OrderTrackingService.TrackOrderAsync` phục vụ `/Warranty`.
 - `WarrantyTests` phủ `WarrantyDuration` (đúng ngày hết hạn, cuối tháng 29/30/31, năm nhuận, đơn chưa Hoàn tất không tính, đã hết hạn) và kết quả trên cả `/Warranty` lẫn `/Warranty/MyOrder/{id}`.
 - Chatbot: `ChatBusinessServiceTests` kiểm tra liên kết chuyển về `/Orders/History` và không lộ dữ liệu đơn của khách khác.
+>>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7

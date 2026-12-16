@@ -1,21 +1,118 @@
+<<<<<<< HEAD
+# BaSau Bags
+=======
 ![CI](https://github.com/quan02077/Do_An_LTW/actions/workflows/ci.yml/badge.svg)
 
 # ĐỒ ÁN LẬP TRÌNH WEB - SHOP TÚI XÁCH & BALO THỜI TRANG BASAU 👜
+>>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
-Website thương mại điện tử chuyên kinh doanh các sản phẩm túi xách thời trang cao cấp (**BaSau Bags Store**), được phát triển trên nền tảng **ASP.NET Core 8 MVC** và **Entity Framework Core**.
+Đồ án Lập trình Web mô phỏng cửa hàng túi xách và balo. Khách xem sản phẩm, đặt hàng và theo dõi đơn. Nhân viên quản lý hàng hóa, xử lý đơn và hỗ trợ khách. Quản trị viên có thêm quyền cấp vai trò và hạng VIP.
 
+<<<<<<< HEAD
+## Chạy đồ án
+=======
 Các mở rộng gồm cấu hình cửa hàng qua `StoreSettings`, đặt quà tặng, đối soát chuyển khoản bằng webhook và mua theo dịp. Miễn phí vận chuyển cho mọi đơn hàng.
+>>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
-Catalog có bộ lọc giá nhanh dưới 500 nghìn, 500 nghìn–1 triệu, 1–2 triệu và trên 2 triệu; thẻ sản phẩm tự hiện nhãn Bán chạy, Mới, Giảm giá, Sắp hết theo dữ liệu hiện tại.
+1. Cài .NET SDK 8 và SQL Server hoặc LocalDB. Nếu chạy test, cài thêm .NET SDK 10.
+2. Đặt chuỗi kết nối qua biến môi trường `ConnectionStrings__DefaultConnection` hoặc user secrets. Khi chạy ở Development, ứng dụng áp dụng migration và nạp dữ liệu mẫu nếu cần.
+3. Mở [run.bat](run.bat) hoặc chạy lệnh dưới đây từ thư mục gốc. Vào `http://localhost:5226` hoặc địa chỉ được in ở terminal.
 
-Trang Detail hiển thị tab Thông số, sản phẩm liên quan cùng loại/dịp và sản phẩm đã xem gần đây. Người dùng có thể so sánh tối đa ba túi xách tại `/Catalog/Compare`.
+```powershell
+dotnet run --project DoAnLTW/DoAnLTW/DoAnLTW.csproj
+```
 
+<<<<<<< HEAD
+Để thử trên điện thoại, mở [chay-lan.bat](chay-lan.bat) rồi vào địa chỉ IP mà script in ra. Máy tính và điện thoại cần cùng Wi-Fi. Cấu hình SMTP, chatbot và ảnh ngoài theo [.env.example](DoAnLTW/DoAnLTW/.env.example) trên máy phát triển.
+=======
+>>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
-Tài liệu mở rộng: [Từ điển dữ liệu](Docs/DATA_DICTIONARY.md), [DFD cấp 0–1](Docs/DFD.md), [Kiến trúc và ER](Docs/ARCHITECTURE.md).
+| Tài khoản demo | Dùng để thử |
+| --- | --- |
+| `minhquan` / `123456` | Giỏ hàng, đặt hàng, theo dõi đơn và chat hỗ trợ. |
+| `admin` / `123456` | Sản phẩm, danh mục, đơn hàng, thống kê và quản lý quyền. |
 
-## 🎯 Sơ Đồ & Đặc Tả 14 Use Case Nghiệp Vụ (`QL_TuiXach`)
+Hai tài khoản trên do bộ nạp dữ liệu mẫu tạo trên CSDL mới. Nhân viên bán hàng có quyền vận hành cửa hàng. Trang quản lý quyền dành cho quản trị viên. VIP là hạng của khách hàng. [Ma trận quyền](Docs/ROLE_MATRIX.md)
 
-Hệ thống được thiết kế theo chuẩn UML Use Case Diagram gồm **3 Tác nhân (Actors)** và **14 Use Case**:
+## Ba việc có thể demo
+
+1. Đăng nhập bằng khách rồi mở khu Admin để xem cách ứng dụng từ chối truy cập.
+2. Tìm một túi, thêm vào giỏ, đặt COD và mở lịch sử đơn.
+3. Đăng nhập bằng Admin, thêm một loại túi và kiểm tra mục mới trên danh sách.
+
+Khách cũng có thể lọc theo dịp tặng và khoảng giá, so sánh tối đa ba túi, đánh giá sau khi mua, gửi yêu cầu thiết kế hoặc thu cũ. Khi đơn hoàn tất, hệ thống cấp mã bảo hành theo từng sản phẩm. Admin có sổ kho, phiếu nhập, cảnh báo tồn thấp và thống kê doanh thu. [Kiến trúc và luồng đặt hàng](Docs/ARCHITECTURE.md)
+
+## Hệ thống xử lý thế nào?
+
+Web dùng ASP.NET Core MVC .NET 8, EF Core và SQL Server. Controller nhận yêu cầu, service xử lý nghiệp vụ, EF Core đọc hoặc ghi dữ liệu. SignalR hỗ trợ chat và thông báo đơn. Email xác nhận được đưa vào hàng đợi sau khi tạo đơn. [Kiến trúc, ERD và sơ đồ đặt hàng](Docs/ARCHITECTURE.md)
+
+Trang chủ giữ dữ liệu dùng chung trong `IMemoryCache`, mặc định 45 giây. SQL Server có index `(maCTC, guiLuc)` để tra lịch sử chat, `(maKH, maGiamGia, ngayDat)` để tra mã ưu đãi theo khách và `NgayLeCache.Nam` để tra lịch theo năm. [Kết quả đo và log SQL](Docs/PERFORMANCE.md)
+
+Khi mất Internet, giao diện vẫn dùng thư viện và font cục bộ. Server tự sinh VietQR. Bản đồ dùng dữ liệu đã lưu khi có và khách vẫn có thể nhập địa chỉ tay. Chatbot có thể gợi ý túi từ CSDL. Thư gửi qua SMTP cần kết nối tới máy chủ mail.
+
+## Phạm vi và giới hạn
+
+- COD dùng được để demo đặt hàng. Đối soát VietQR tự động cần webhook đã cấu hình. Nhân viên cũng có thể xác nhận chuyển khoản sau khi kiểm tra thực tế. Đơn chuyển khoản chưa báo mặc định được giữ hàng 30 phút, có thể đổi qua `Orders__BankTransferHoldMinutes`.
+- Số đo hiệu năng hiện lấy trên localhost. Nhóm chưa xác minh tốc độ trên Somee.
+- Tác giả gốc và giấy phép của mô hình túi 3D còn cần xác nhận. [Nguồn và công cụ hỗ trợ](Docs/CREDITS.md)
+
+## Kiểm thử và Swagger
+
+Ngày 13/12/2026, bản local `64aae8d` chạy bộ test với SQL Server và có **1.213 đạt, 0 lỗi, 0 bỏ qua**. Xem cách chạy lại, kết quả theo từng phiên bản và các ca kiểm tra trên web. [Kế hoạch kiểm thử](Docs/TESTPLAN.md)
+
+Mở `/swagger` khi chạy ở Development để xem API. [Tài liệu API](Docs/API.md)
+
+![Swagger UI](Docs/img/swagger-ui.png)
+
+## Ảnh minh chứng
+
+![Danh mục trên Chrome ở 1280 px](Docs/minh-chung/catalog-1280.png)
+
+| Minh chứng | Ảnh |
+| --- | --- |
+| Bố cục giao diện | [Danh mục mobile 390 px](Docs/minh-chung/catalog-390.png) · [Danh mục tablet 768 px](Docs/minh-chung/catalog-768.png) · [Form Admin tablet 768 px](Docs/minh-chung/admin-form-768.png) |
+| Mua hàng và quản trị | [Checkout](Docs/minh-chung/checkout-demo.png) · [Dashboard Admin](Docs/minh-chung/dashboard-demo.png) |
+| Kiểm tra biểu mẫu và phân quyền | [Lỗi ở trình duyệt](Docs/minh-chung/login-client.png) · [Lỗi do máy chủ trả về](Docs/minh-chung/login-server.png) · [Khách bị từ chối vào Admin](Docs/minh-chung/khach-bi-tu-choi-admin.png) |
+| Đo hiệu năng trên Chrome của nhóm | [Catalog, Load 415 ms](Docs/minh-chung/network-catalog-chrome.png) · [Trang chủ, Load 720 ms](Docs/minh-chung/network-trang-chu-chrome.png) |
+| Truy vấn và cache | [Network của lượt đo tự động](Docs/minh-chung/devtools-network-catalog.png) · [Bảng số đo và header cache](Docs/minh-chung/network-local.png) · [Log SQL phân trang Catalog](Docs/minh-chung/sql-catalog-local.png) |
+| Kiểm thử và Git | [1.213 test đạt](Docs/minh-chung/dotnet-test-1213.png) · [Danh sách nhánh](Docs/minh-chung/git-branches.png) |
+| Ảnh từ bản cũ | [Danh mục](Docs/minh-chung/danh-muc.png) · [Form đăng nhập](Docs/minh-chung/dang-nhap.png) · [Mốc 309 test](Docs/minh-chung/ket-qua-dotnet-test.png) |
+
+## Tài liệu của nhóm
+
+Nhóm có dùng AI để hỗ trợ viết mã, viết unit test và soạn tài liệu. [Công cụ đã dùng và ví dụ cụ thể](Docs/CREDITS.md#nhóm-dùng-ai-vào-việc-gì)
+
+| Chủ đề | File |
+| --- | --- |
+| Cấu trúc hệ thống và dữ liệu | [Kiến trúc](Docs/ARCHITECTURE.md) · [Luồng dữ liệu](Docs/DFD.md) · [Từ điển dữ liệu](Docs/DATA_DICTIONARY.md) |
+| Giao diện, quyền và kết quả đo | [Giao diện](Docs/DESIGN_SYSTEM.md) · [Phân quyền](Docs/ROLE_MATRIX.md) · [Hiệu năng](Docs/PERFORMANCE.md) |
+| Phân công và cách phối hợp | [Phân công](Docs/TASKS.md) · [Trao đổi nhóm](Docs/MEETING_NOTES.md) · [Đánh giá đồng đội](Docs/PEER_REVIEW.md) · [Quy trình Git](CONTRIBUTING.md) |
+| Quyết định và nguồn | [Bài học kinh nghiệm](Docs/DECISIONS.md#bài-học-có-chứng-cứ) · [Nguồn mã và tài nguyên](Docs/CREDITS.md) |
+
+## Cấu trúc thư mục
+
+```text
+DoAnLTW/
+  DoAnLTW/             ứng dụng MVC
+    Areas/Admin/        controller, view, service quản trị
+    Controllers/        giao diện khách và JSON API
+    Services/           nghiệp vụ, cache, tác vụ nền, chatbot
+    Data/               DbContext và seed
+    Models/             entity
+    ViewModels/         dữ liệu cho view và form
+    ViewComponents/     thành phần view dùng lại
+    Views/              Razor views
+    Middleware/         WebP negotiation
+    Hubs/               SignalR
+    Migrations/         EF Core migrations
+    wwwroot/            CSS, JS, ảnh, model GLB
+  DoAnLTW.Tests/        xUnit tests
+Docs/                   tài liệu dự án
+```
+
+## Sơ đồ 14 nghiệp vụ chính
+
+Sơ đồ cho thấy 14 nghiệp vụ chính của khách vãng lai, khách đăng nhập và khu quản trị.
 
 ```mermaid
 flowchart LR
@@ -73,7 +170,8 @@ flowchart LR
     classDef inc fill:#f1f5f9,stroke:#64748b,stroke-dasharray: 5 5;
 ```
 
-### Bảng Mô Tả Chi Tiết 14 Use Case:
+### Khách và nhân viên làm gì?
+
 | Mã UC | Tên Use Case | Tác nhân chính | Quan hệ phụ thuộc | Mô tả nghiệp vụ |
 | :---: | :--- | :--- | :---: | :--- |
 | **UC01** | Xem & Tìm kiếm sản phẩm | Khách vãng lai, Khách hàng | - | Lọc theo thương hiệu, loại túi, mức giá và tìm kiếm theo từ khóa. |
@@ -90,6 +188,8 @@ flowchart LR
 | **UC12** | Quản lý khuyến mãi | Quản trị viên, Nhân viên bán hàng | - | Thiết lập các đợt giảm giá, phần trăm chiết khấu và thời gian áp dụng Flash Sale. |
 | **UC13** | Quản lý & Duyệt đơn hàng | Quản trị viên, Nhân viên bán hàng | - | Xem danh sách đơn, duyệt đơn từ `Chờ duyệt` sang `Đang giao` hoặc `Hoàn tất` (đồng bộ Stepper). |
 | **UC14** | Thống kê doanh thu & Tồn kho | Quản trị viên, Nhân viên bán hàng | - | Dashboard doanh thu 7/30/90 ngày, đơn hoàn tất, top bán chạy, cảnh báo tồn kho thấp và tải CSV doanh thu (`/Admin/Home`). |
+<<<<<<< HEAD
+=======
 
 ---
 
@@ -305,3 +405,4 @@ Store details, gift wrap fee, low-stock threshold, warranty duration, and announ
 Warranty now uses order code and recipient phone at `/Warranty`; signed-in customers can view their own orders. The order slip and customer order card show a server-generated QR linking to `/Warranty?maDon=DH…`; the phone number is still required. BackOffice can scan a QR, upload its image, or enter the code at `/Admin/ScanOrder` to open the admin order detail. Expiry is order date plus `StoreSettings.WarrantyMonths` and shows remaining/expired duration for completed orders. The model has 26 DbSets after `MergeBagSpecsIntoProduct` and `DropAddressBook`.
 
 Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang theo dõi đơn công khai (`/OrderTracking`) đã gỡ (GET `/OrderTracking` chuyển hướng tới `/Orders/History`) để khách xem lại đơn sau khi đăng nhập. Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại.
+>>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
