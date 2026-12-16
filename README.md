@@ -14,7 +14,7 @@ Các mở rộng gồm cấu hình cửa hàng qua `StoreSettings`, đặt quà 
 dotnet run --project DoAnLTW/DoAnLTW/DoAnLTW.csproj
 ```
 
-Để thử trên điện thoại, mở [chay-lan.bat](chay-lan.bat) rồi vào địa chỉ IP mà script in ra. Máy tính và điện thoại cần cùng Wi-Fi. Cấu hình SMTP, chatbot và ảnh ngoài theo [.env.example](DoAnLTW/DoAnLTW/.env.example) trên máy phát triển.
+Để thử trên điện thoại, mở [chay-lan.bat](chay-lan.bat) rồi vào địa chỉ IP mà script in ra. Máy tính và điện thoại cần cùng Wi-Fi. Cấu hình SMTP, chatbot và ảnh ngoài trên máy phát triển bằng `dotnet user-secrets set "<Khóa>" "<giá trị>"` trong project `DoAnLTW/DoAnLTW` (ví dụ `EmailSettings:SenderEmail`, `EmailSettings:AppPassword`, `Chatbot:Groq:ApiKey`, `Chatbot:OpenRouter:ApiKey`, `Pixabay:ApiKey`, `Payments:WebhookSecret`). Ứng dụng không đọc file `.env`.
 
 | Tài khoản demo | Dùng để thử |
 | --- | --- |

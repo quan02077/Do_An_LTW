@@ -18,12 +18,8 @@ using DoAnLTW.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// tiện cho môi trường phát triển: đọc khóa API (và cấu hình cục bộ khác) từ file .env cạnh Program.cs.
-// .env nằm trong .gitignore nên không bị commit; xem .env.example để biết cách dùng.
-if (builder.Environment.IsDevelopment())
-{
-    builder.Configuration.AddDotEnvFile(Path.Combine(builder.Environment.ContentRootPath, ".env"));
-}
+// cấu hình đọc theo thứ tự mặc định của ASP.NET Core: appsettings.json → appsettings.{Environment}.json
+// → user-secrets (Development) → biến môi trường → dòng lệnh. Không đọc file .env.
 
 // giá trị placeholder dạng "<điền-khi-deploy>" trong appsettings coi như chưa cấu hình (tính năng tắt hoặc dùng dự phòng).
 // Chạy sau mọi nguồn cấu hình (appsettings.Production.json, biến môi trường...) nên giá trị thật luôn thắng.
