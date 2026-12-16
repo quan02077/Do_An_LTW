@@ -1,8 +1,5 @@
 using System.Text;
-using DoAnLTW.Data;
-using DoAnLTW.Models;
 using DoAnLTW.Services;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -21,9 +18,7 @@ public class ApiCacheServiceTests
     private static (ServiceProvider Provider, ApiCacheService Service, MutableTimeProvider Clock) CreateHarness(
         Action<ApiCacheOptions>? configure = null)
     {
-        var dbName = "ApiCacheTest_" + Guid.NewGuid().ToString("N");
         var services = new ServiceCollection();
-        services.AddDbContext<DbContext_TuiXach>(o => o.UseInMemoryDatabase(dbName));
         var provider = services.BuildServiceProvider();
 
         var clock = new MutableTimeProvider(new DateTimeOffset(2026, 12, 13, 10, 0, 0, TimeSpan.Zero));
@@ -31,7 +26,6 @@ public class ApiCacheServiceTests
         configure?.Invoke(opts);
 
         var service = new ApiCacheService(
-            provider.GetRequiredService<IServiceScopeFactory>(),
             clock,
             Options.Create(opts),
             NullLogger<ApiCacheService>.Instance);
@@ -121,6 +115,17 @@ public class ApiCacheServiceTests
     }
 
     [Fact]
+    public async Task GetCached_AfterGracePeriod_DropsStaleEntry()
+    {
+        var (provider, service, clock) = CreateHarness();
+        using var _p = provider;
+        await service.GetOrFetchAsync("k:grace", ApiCacheSources.OsmTile, TimeSpan.FromDays(1),
+            _ => Task.FromResult<ApiCacheFetchResult?>(new("old"u8.ToArray(), "text/plain")));
+        clock.Advance(TimeSpan.FromDays(9));
+        Assert.Null(await service.GetCachedAsync("k:grace", allowExpired: true));
+    }
+
+    [Fact]
     public async Task GetOrFetch_FetcherThrowsWithNoCache_ReturnsNull()
     {
         var (provider, service, _) = CreateHarness();
@@ -165,7 +170,7 @@ public class ApiCacheServiceTests
     }
 
     [Fact]
-    public async Task GetOrFetch_OversizedEntry_IsNotStoredInDatabase()
+    public async Task GetOrFetch_OversizedEntry_IsNotStoredInMemory()
     {
         var (provider, service, _) = CreateHarness(o => o.MaxEntryBytes = 64);
         using var _p = provider;
@@ -179,9 +184,7 @@ public class ApiCacheServiceTests
         Assert.NotNull(res);
         Assert.Equal(128, res.Data.Length);
 
-        using var scope = provider.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
-        Assert.Equal(0, await db.ApiCaches.CountAsync());
+        Assert.Null(await service.GetCachedAsync("k:big"));
     }
 
     [Fact]
@@ -212,34 +215,9 @@ public class ApiCacheServiceTests
         await service.GetOrFetchAsync("tile:3", ApiCacheSources.OsmTile, TimeSpan.FromHours(1),
             _ => Task.FromResult<ApiCacheFetchResult?>(new(chunk, "image/png")));
 
-        using var scope = provider.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
-        var keys = await db.ApiCaches.Select(x => x.Khoa).OrderBy(x => x).ToListAsync();
-        Assert.Equal(["tile:1", "tile:3"], keys);
-    }
-
-    [Fact]
-    public async Task CleanupExpiredAsync_DeletesExpiredOnly_KeepsValidAndPermanent()
-    {
-        var (provider, service, clock) = CreateHarness();
-        using var _p = provider;
-
-        await service.GetOrFetchAsync("k:expired", ApiCacheSources.Llm, TimeSpan.FromMinutes(10),
-            _ => Task.FromResult<ApiCacheFetchResult?>(new("1"u8.ToArray(), "text/plain")));
-        await service.GetOrFetchAsync("k:valid", ApiCacheSources.Llm, TimeSpan.FromHours(2),
-            _ => Task.FromResult<ApiCacheFetchResult?>(new("2"u8.ToArray(), "text/plain")));
-        await service.GetOrFetchAsync("k:perm", ApiCacheSources.VietQr, null,
-            _ => Task.FromResult<ApiCacheFetchResult?>(new("3"u8.ToArray(), "image/png")));
-
-        clock.Advance(TimeSpan.FromMinutes(30));
-
-        var deleted = await service.CleanupExpiredAsync();
-        Assert.Equal(1, deleted);
-
-        using var scope = provider.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
-        var remaining = await db.ApiCaches.Select(x => x.Khoa).OrderBy(x => x).ToListAsync();
-        Assert.Equal(["k:perm", "k:valid"], remaining);
+        Assert.NotNull(await service.GetCachedAsync("tile:1"));
+        Assert.Null(await service.GetCachedAsync("tile:2"));
+        Assert.NotNull(await service.GetCachedAsync("tile:3"));
     }
 
     [Fact]

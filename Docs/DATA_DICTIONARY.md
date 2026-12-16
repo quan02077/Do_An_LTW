@@ -2,24 +2,6 @@
 
 Sinh từ `DbContext_TuiXachModelSnapshot.cs` bằng `python Docs/generate_data_dictionary.py`. Kiểu và ràng buộc dưới đây phản ánh mô hình EF Core hiện tại; kiểm tra migration khi triển khai CSDL.
 
-## `ApiCache`
-
-Entity: `ApiCacheEntry`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `ContentType` | `nvarchar(100)` | Có |
-| `DuLieu` | `varbinary(max)` | Có |
-| `HetHanLuc` | `datetime2` | Không |
-| `Khoa` | `nvarchar(300)` | Có |
-| `KichThuoc` | `int` | Có |
-| `LanTruyCapCuoi` | `datetime2` | Có |
-| `Nguon` | `nvarchar(40)` | Có |
-| `TaoLuc` | `datetime2` | Có |
-
-Chỉ mục: `Khoa` (duy nhất); `Nguon, HetHanLuc` (thường); `Nguon, LanTruyCapCuoi` (thường).
-
 ## `BannerAnhCache`
 
 Entity: `BannerAnh`. Khóa chính: `Hash`.
@@ -36,7 +18,6 @@ Entity: `BannerAnh`. Khóa chính: `Hash`.
 | `TuKhoa` | `nvarchar(max)` | Có |
 
 Chỉ mục: `Khoa` (duy nhất, lọc `[Khoa] IS NOT NULL`).
-
 
 ## `ChiTietDonHangs`
 
@@ -366,39 +347,23 @@ Chỉ mục: `tenLoai` (duy nhất).
 
 ## `MaXacThucs`
 
-Entity: `MaXacThuc`. Primary key: `Id`. Types: `XacMinhEmail`, `DatLaiMatKhau`.
-
-| Column | SQL Server type | Required |
-| --- | --- | --- |
-| `Id` | `int` | Yes |
-| `MaTK` | `int` | Yes |
-| `Loai` | `nvarchar(20)` | Yes |
-| `MaBam` | `nvarchar(64)` | Yes |
-| `Muoi` | `nvarchar(32)` | No |
-| `TaoLuc` | `datetime2` | Yes |
-| `HetHan` | `datetime2` | Yes |
-| `SoLanThu` | `int` | Yes |
-| `DaDungLuc` | `datetime2` | No |
-
-Indexes: `MaBam`, `HetHan`; filtered unique `MaTK` where `Loai = 'XacMinhEmail'`.
-
-Foreign key: `MaTK` -> `TaiKhoan` (Cascade delete).
-
-## `NgayLeCache`
-
-Entity: `NgayLe`. Khóa chính: `Id`.
+Entity: `MaXacThuc`. Khóa chính: `Id`.
 
 | Cột | Kiểu SQL Server | Bắt buộc |
 | --- | --- | --- |
 | `Id` | `int` | Có |
-| `CapNhatLuc` | `datetime2` | Có |
-| `Nam` | `int` | Có |
-| `Ngay` | `date` | Không |
-| `NguonDuLieu` | `nvarchar(50)` | Có |
-| `Ten` | `nvarchar(200)` | Có |
+| `DaDungLuc` | `datetime2` | Không |
+| `HetHan` | `datetime2` | Có |
+| `Loai` | `nvarchar(20)` | Có |
+| `MaBam` | `nvarchar(64)` | Có |
+| `MaTK` | `int` | Có |
+| `Muoi` | `nvarchar(32)` | Không |
+| `SoLanThu` | `int` | Có |
+| `TaoLuc` | `datetime2` | Có |
 
-Chỉ mục: `Nam` (thường); `Ngay, Ten` (duy nhất).
+Chỉ mục: `HetHan` (thường); `MaBam` (thường); `MaTK` (duy nhất, lọc `[Loai] = 'XacMinhEmail'`).
 
+Quan hệ: `MaTK` → `TaiKhoan` (xóa: Cascade).
 
 ## `NhatKyEmails`
 
@@ -429,25 +394,6 @@ Entity: `PhieuNhapKho`. Khóa chính: `Id`.
 Chỉ mục: `MaYeuCau` (duy nhất); `NguoiThucHienId` (thường).
 
 Quan hệ: `NguoiThucHienId` → `TaiKhoan` (xóa: SetNull).
-
-
-## `SerialTuis`
-
-Entity: `SerialTui`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `bigint` | Có |
-| `HanBaoHanh` | `datetime2` | Có |
-| `MaDH` | `int` | Có |
-| `MaSerial` | `nvarchar(32)` | Có |
-| `MaTui` | `int` | Có |
-| `NgayBan` | `datetime2` | Có |
-| `ThuTu` | `int` | Có |
-
-Chỉ mục: `MaSerial` (duy nhất); `MaTui` (thường); `MaDH, MaTui, ThuTu` (duy nhất).
-
-Quan hệ: `MaDH` → `DonHang` (xóa: Cascade); `MaTui` → `TuiXach` (xóa: Restrict).
 
 ## `TaiKhoans`
 
@@ -563,5 +509,3 @@ Entity: `YeuThich`. Khóa chính: `maKH, maTui`.
 Chỉ mục: `maTui` (thường).
 
 Quan hệ: `maKH` → `KhachHang` (xóa: Cascade); `maTui` → `TuiXach` (xóa: Cascade).
-
-`SerialTuis` above is historical and was removed by `20261216034928_DropSerialTui`. Warranty now reads order and line data; expiry is `ngayDat` plus configured months.

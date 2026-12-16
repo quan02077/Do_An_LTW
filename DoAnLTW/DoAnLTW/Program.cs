@@ -41,6 +41,8 @@ builder.Services.AddSwaggerGen(options =>
     options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFile));
 });
 builder.Services.AddMemoryCache();
+builder.Services.Configure<ExternalApiOptions>(builder.Configuration.GetSection(ExternalApiOptions.SectionName));
+var externalApis = builder.Configuration.GetSection(ExternalApiOptions.SectionName).Get<ExternalApiOptions>() ?? new ExternalApiOptions();
 // nén Brotli/Gzip cho HTML, CSS, JS, JSON, SVG và mô hình 3D để giảm dung lượng tải và thời gian phản hồi trên host chậm.
 builder.Services.AddResponseCompression(options =>
 {
@@ -80,15 +82,15 @@ builder.Logging.AddFilter("System.Net.Http.HttpClient.BannerImageService", LogLe
 builder.Services.AddHttpClient<IBannerImageService, BannerImageService>(client =>
 {
     client.BaseAddress = new Uri("https://pixabay.com/api/");
-    client.Timeout = TimeSpan.FromSeconds(8);
+    client.Timeout = externalApis.Timeout;
 });
 builder.Services.AddHostedService<BannerImageSyncService>();
-// lịch ngày lễ: đọc từ bảng NgayLeCache trong CSDL; tác vụ nền NgayLeSyncService tự đồng bộ từ Tallyfy khi khởi động và mỗi ngày
+// Ngày lễ đọc từ bộ nhớ hoặc snapshot đi kèm; tác vụ nền làm mới từ Tallyfy khi có mạng.
 builder.Services.AddScoped<IVietnamHolidayService, VietnamHolidayService>();
 builder.Services.AddHttpClient(NgayLeSyncService.HttpClientName, client =>
 {
     client.BaseAddress = new Uri("https://tallyfy.com/");
-    client.Timeout = TimeSpan.FromSeconds(5);
+    client.Timeout = externalApis.Timeout;
 });
 builder.Services.AddHostedService<NgayLeSyncService>();
 builder.Services.AddHostedService<MaXacThucCleanupService>();
@@ -107,13 +109,13 @@ var geoProxyOptions = builder.Configuration.GetSection(GeoProxyOptions.SectionNa
 builder.Services.AddHttpClient(GeoProxyService.NominatimClientName, client =>
 {
     client.BaseAddress = new Uri(geoProxyOptions.NominatimBaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(6);
+    client.Timeout = externalApis.Timeout;
     client.DefaultRequestHeaders.UserAgent.ParseAdd(geoProxyOptions.UserAgent);
 });
 builder.Services.AddHttpClient(GeoProxyService.OsmTileClientName, client =>
 {
     client.BaseAddress = new Uri(geoProxyOptions.OsmTileBaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(6);
+    client.Timeout = externalApis.Timeout;
     client.DefaultRequestHeaders.UserAgent.ParseAdd(geoProxyOptions.UserAgent);
 });
 builder.Services.AddScoped<IGeoProxyService, GeoProxyService>();

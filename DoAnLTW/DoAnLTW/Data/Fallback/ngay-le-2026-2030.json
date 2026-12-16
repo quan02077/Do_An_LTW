@@ -1,0 +1,507 @@
+{
+  "2026": [
+    {
+      "date": "2026-01-01",
+      "name": "New Year's Day",
+      "local_name": "Tết Dương lịch",
+      "type": "national",
+      "observed_date": "2026-01-01",
+      "is_observed_shifted": false,
+      "description": "First day of the Gregorian calendar year"
+    },
+    {
+      "date": "2026-02-16",
+      "name": "Tet Holiday (Lunar New Year Eve)",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2026-02-16",
+      "is_observed_shifted": false,
+      "description": "Eve of Vietnamese Lunar New Year"
+    },
+    {
+      "date": "2026-02-17",
+      "name": "Tet Holiday (Lunar New Year)",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2026-02-17",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 1"
+    },
+    {
+      "date": "2026-02-18",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2026-02-18",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 2"
+    },
+    {
+      "date": "2026-02-19",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2026-02-19",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 3"
+    },
+    {
+      "date": "2026-02-20",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2026-02-20",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 4"
+    },
+    {
+      "date": "2026-04-10",
+      "name": "Hung Kings' Festival",
+      "local_name": "Giỗ Tổ Hùng Vương",
+      "type": "national",
+      "observed_date": "2026-04-10",
+      "is_observed_shifted": false,
+      "description": "Commemorates the legendary Hung Kings"
+    },
+    {
+      "date": "2026-04-30",
+      "name": "Reunification Day",
+      "local_name": "Ngày Giải phóng miền Nam",
+      "type": "national",
+      "observed_date": "2026-04-30",
+      "is_observed_shifted": false,
+      "description": "Commemorates the fall of Saigon in 1975"
+    },
+    {
+      "date": "2026-05-01",
+      "name": "International Labour Day",
+      "local_name": "Ngày Quốc tế Lao động",
+      "type": "national",
+      "observed_date": "2026-05-01",
+      "is_observed_shifted": false,
+      "description": "International Workers' Day"
+    },
+    {
+      "date": "2026-09-02",
+      "name": "National Day",
+      "local_name": "Quốc khánh",
+      "type": "national",
+      "observed_date": "2026-09-02",
+      "is_observed_shifted": false,
+      "description": "Commemorates Vietnam's declaration of independence in 1945"
+    },
+    {
+      "date": "2026-09-03",
+      "name": "National Day Holiday",
+      "local_name": "Quốc khánh",
+      "type": "national",
+      "observed_date": "2026-09-03",
+      "is_observed_shifted": false,
+      "description": "Additional day off for National Day"
+    }
+  ],
+  "2027": [
+    {
+      "date": "2027-01-01",
+      "name": "New Year's Day",
+      "local_name": "Tết Dương lịch",
+      "type": "national",
+      "observed_date": "2027-01-01",
+      "is_observed_shifted": false,
+      "description": "First day of the Gregorian calendar year"
+    },
+    {
+      "date": "2027-02-05",
+      "name": "Tet Holiday (Lunar New Year Eve)",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2027-02-05",
+      "is_observed_shifted": false,
+      "description": "Eve of Vietnamese Lunar New Year"
+    },
+    {
+      "date": "2027-02-06",
+      "name": "Tet Holiday (Lunar New Year)",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2027-02-06",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 1"
+    },
+    {
+      "date": "2027-02-07",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2027-02-08",
+      "is_observed_shifted": true,
+      "description": "Vietnamese Lunar New Year - Day 2"
+    },
+    {
+      "date": "2027-02-08",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2027-02-09",
+      "is_observed_shifted": true,
+      "description": "Vietnamese Lunar New Year - Day 3"
+    },
+    {
+      "date": "2027-02-09",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2027-02-10",
+      "is_observed_shifted": true,
+      "description": "Vietnamese Lunar New Year - Day 4"
+    },
+    {
+      "date": "2027-03-30",
+      "name": "Hung Kings' Festival",
+      "local_name": "Giỗ Tổ Hùng Vương",
+      "type": "national",
+      "observed_date": "2027-03-30",
+      "is_observed_shifted": false,
+      "description": "Commemorates the legendary Hung Kings"
+    },
+    {
+      "date": "2027-04-30",
+      "name": "Reunification Day",
+      "local_name": "Ngày Giải phóng miền Nam",
+      "type": "national",
+      "observed_date": "2027-04-30",
+      "is_observed_shifted": false,
+      "description": "Commemorates the fall of Saigon in 1975"
+    },
+    {
+      "date": "2027-05-01",
+      "name": "International Labour Day",
+      "local_name": "Ngày Quốc tế Lao động",
+      "type": "national",
+      "observed_date": "2027-05-01",
+      "is_observed_shifted": false,
+      "description": "International Workers' Day"
+    },
+    {
+      "date": "2027-09-02",
+      "name": "National Day",
+      "local_name": "Quốc khánh",
+      "type": "national",
+      "observed_date": "2027-09-02",
+      "is_observed_shifted": false,
+      "description": "Commemorates Vietnam's declaration of independence in 1945"
+    },
+    {
+      "date": "2027-09-03",
+      "name": "National Day Holiday",
+      "local_name": "Quốc khánh",
+      "type": "national",
+      "observed_date": "2027-09-03",
+      "is_observed_shifted": false,
+      "description": "Additional day off for National Day"
+    }
+  ],
+  "2028": [
+    {
+      "date": "2028-01-01",
+      "name": "New Year's Day",
+      "local_name": "Tết Dương lịch",
+      "type": "national",
+      "observed_date": "2028-01-01",
+      "is_observed_shifted": false,
+      "description": "First day of the Gregorian calendar year"
+    },
+    {
+      "date": "2028-01-25",
+      "name": "Tet Holiday (Lunar New Year Eve)",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2028-01-25",
+      "is_observed_shifted": false,
+      "description": "Eve of Vietnamese Lunar New Year"
+    },
+    {
+      "date": "2028-01-26",
+      "name": "Tet Holiday (Lunar New Year)",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2028-01-26",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 1"
+    },
+    {
+      "date": "2028-01-27",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2028-01-27",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 2"
+    },
+    {
+      "date": "2028-01-28",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2028-01-28",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 3"
+    },
+    {
+      "date": "2028-01-29",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2028-01-29",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 4"
+    },
+    {
+      "date": "2028-04-18",
+      "name": "Hung Kings' Festival",
+      "local_name": "Giỗ Tổ Hùng Vương",
+      "type": "national",
+      "observed_date": "2028-04-18",
+      "is_observed_shifted": false,
+      "description": "Commemorates the legendary Hung Kings"
+    },
+    {
+      "date": "2028-04-30",
+      "name": "Reunification Day",
+      "local_name": "Ngày Giải phóng miền Nam",
+      "type": "national",
+      "observed_date": "2028-05-01",
+      "is_observed_shifted": true,
+      "description": "Commemorates the fall of Saigon in 1975"
+    },
+    {
+      "date": "2028-05-01",
+      "name": "International Labour Day",
+      "local_name": "Ngày Quốc tế Lao động",
+      "type": "national",
+      "observed_date": "2028-05-02",
+      "is_observed_shifted": true,
+      "description": "International Workers' Day"
+    },
+    {
+      "date": "2028-09-02",
+      "name": "National Day",
+      "local_name": "Quốc khánh",
+      "type": "national",
+      "observed_date": "2028-09-02",
+      "is_observed_shifted": false,
+      "description": "Commemorates Vietnam's declaration of independence in 1945"
+    },
+    {
+      "date": "2028-09-03",
+      "name": "National Day Holiday",
+      "local_name": "Quốc khánh",
+      "type": "national",
+      "observed_date": "2028-09-04",
+      "is_observed_shifted": true,
+      "description": "Additional day off for National Day"
+    }
+  ],
+  "2029": [
+    {
+      "date": "2029-01-01",
+      "name": "New Year's Day",
+      "local_name": "Tết Dương lịch",
+      "type": "national",
+      "observed_date": "2029-01-01",
+      "is_observed_shifted": false,
+      "description": "First day of the Gregorian calendar year"
+    },
+    {
+      "date": "2029-02-12",
+      "name": "Tet Holiday (Lunar New Year Eve)",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2029-02-12",
+      "is_observed_shifted": false,
+      "description": "Eve of Vietnamese Lunar New Year"
+    },
+    {
+      "date": "2029-02-13",
+      "name": "Tet Holiday (Lunar New Year)",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2029-02-13",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 1"
+    },
+    {
+      "date": "2029-02-14",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2029-02-14",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 2"
+    },
+    {
+      "date": "2029-02-15",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2029-02-15",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 3"
+    },
+    {
+      "date": "2029-02-16",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2029-02-16",
+      "is_observed_shifted": false,
+      "description": "Vietnamese Lunar New Year - Day 4"
+    },
+    {
+      "date": "2029-04-07",
+      "name": "Hung Kings' Festival",
+      "local_name": "Giỗ Tổ Hùng Vương",
+      "type": "national",
+      "observed_date": "2029-04-07",
+      "is_observed_shifted": false,
+      "description": "Commemorates the legendary Hung Kings"
+    },
+    {
+      "date": "2029-04-30",
+      "name": "Reunification Day",
+      "local_name": "Ngày Giải phóng miền Nam",
+      "type": "national",
+      "observed_date": "2029-04-30",
+      "is_observed_shifted": false,
+      "description": "Commemorates the fall of Saigon in 1975"
+    },
+    {
+      "date": "2029-05-01",
+      "name": "International Labour Day",
+      "local_name": "Ngày Quốc tế Lao động",
+      "type": "national",
+      "observed_date": "2029-05-01",
+      "is_observed_shifted": false,
+      "description": "International Workers' Day"
+    },
+    {
+      "date": "2029-09-02",
+      "name": "National Day",
+      "local_name": "Quốc khánh",
+      "type": "national",
+      "observed_date": "2029-09-03",
+      "is_observed_shifted": true,
+      "description": "Commemorates Vietnam's declaration of independence in 1945"
+    },
+    {
+      "date": "2029-09-03",
+      "name": "National Day Holiday",
+      "local_name": "Quốc khánh",
+      "type": "national",
+      "observed_date": "2029-09-04",
+      "is_observed_shifted": true,
+      "description": "Additional day off for National Day"
+    }
+  ],
+  "2030": [
+    {
+      "date": "2030-01-01",
+      "name": "New Year's Day",
+      "local_name": "Tết Dương lịch",
+      "type": "national",
+      "observed_date": "2030-01-01",
+      "is_observed_shifted": false,
+      "description": "First day of the Gregorian calendar year"
+    },
+    {
+      "date": "2030-02-02",
+      "name": "Tet Holiday (Lunar New Year Eve)",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2030-02-02",
+      "is_observed_shifted": false,
+      "description": "Eve of Vietnamese Lunar New Year"
+    },
+    {
+      "date": "2030-02-03",
+      "name": "Tet Holiday (Lunar New Year)",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2030-02-04",
+      "is_observed_shifted": true,
+      "description": "Vietnamese Lunar New Year - Day 1"
+    },
+    {
+      "date": "2030-02-04",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2030-02-05",
+      "is_observed_shifted": true,
+      "description": "Vietnamese Lunar New Year - Day 2"
+    },
+    {
+      "date": "2030-02-05",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2030-02-06",
+      "is_observed_shifted": true,
+      "description": "Vietnamese Lunar New Year - Day 3"
+    },
+    {
+      "date": "2030-02-06",
+      "name": "Tet Holiday",
+      "local_name": "Tết Nguyên Đán",
+      "type": "national",
+      "observed_date": "2030-02-07",
+      "is_observed_shifted": true,
+      "description": "Vietnamese Lunar New Year - Day 4"
+    },
+    {
+      "date": "2030-03-27",
+      "name": "Hung Kings' Festival",
+      "local_name": "Giỗ Tổ Hùng Vương",
+      "type": "national",
+      "observed_date": "2030-03-27",
+      "is_observed_shifted": false,
+      "description": "Commemorates the legendary Hung Kings"
+    },
+    {
+      "date": "2030-04-30",
+      "name": "Reunification Day",
+      "local_name": "Ngày Giải phóng miền Nam",
+      "type": "national",
+      "observed_date": "2030-04-30",
+      "is_observed_shifted": false,
+      "description": "Commemorates the fall of Saigon in 1975"
+    },
+    {
+      "date": "2030-05-01",
+      "name": "International Labour Day",
+      "local_name": "Ngày Quốc tế Lao động",
+      "type": "national",
+      "observed_date": "2030-05-01",
+      "is_observed_shifted": false,
+      "description": "International Workers' Day"
+    },
+    {
+      "date": "2030-09-02",
+      "name": "National Day",
+      "local_name": "Quốc khánh",
+      "type": "national",
+      "observed_date": "2030-09-02",
+      "is_observed_shifted": false,
+      "description": "Commemorates Vietnam's declaration of independence in 1945"
+    },
+    {
+      "date": "2030-09-03",
+      "name": "National Day Holiday",
+      "local_name": "Quốc khánh",
+      "type": "national",
+      "observed_date": "2030-09-03",
+      "is_observed_shifted": false,
+      "description": "Additional day off for National Day"
+    }
+  ]
+}

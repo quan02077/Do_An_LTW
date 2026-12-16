@@ -100,7 +100,7 @@ flowchart LR
 - **Background Worker & Channels:** `System.Threading.Channels` kết hợp `IHostedService` (`OrderEmailQueue`) giúp gửi thư SMTP không làm chậm luồng thanh toán của khách.
 - **Email Service:** MailKit & MimeKit, bảo mật thông tin bằng `.env` và mã hóa chống XSS/Phishing bằng `WebUtility.HtmlEncode`.
 - **Giao tiếp Real-time:** SignalR WebSocket cho hỗ trợ chat khách - nhân viên (`SupportChatHub`) và cập nhật đơn hàng.
-- **Bản đồ số & lưu đệm API:** Leaflet OpenStreetMap kết hợp proxy phía server (`/api/geo/tile`, `/api/geo/reverse`), tự sinh VietQR chuẩn EMVCo NAPAS 247 ở server (`/Orders/PaymentQr/{maDH}`), và bảng `ApiCache` lưu đệm dữ liệu API ngoài có single-flight + stale-while-error.
+- **Bản đồ số & lưu đệm API:** Leaflet OpenStreetMap kết hợp proxy phía server (`/api/geo/tile`, `/api/geo/reverse`), tự sinh VietQR chuẩn EMVCo NAPAS 247 ở server (`/Orders/PaymentQr/{maDH}`), và `ApiCacheService` lưu đệm trong bộ nhớ có single-flight + stale-while-error.
 - **Chạy ngoại tuyến (Offline-ready):** Toàn bộ thư viện giao diện (Bootstrap 5.3.3, Bootstrap Icons 1.11.3, SweetAlert2, Leaflet, SignalR, model-viewer) và phông chữ (Josefin Sans, Oswald, Inter) đã được đặt cục bộ trong `wwwroot/lib` và `wwwroot/font`.
 - **Đồ họa 3D:** Google `<model-viewer>` hiển thị mô hình túi xoay 360° tương tác định dạng `.glb`.
 - **Kiến trúc Code Clean:** Chuẩn hóa hằng số `AppConstants`, tách biệt mã JavaScript (`hot-marquee.js`, `flashsale-banner.js`) và CSS (`site.css`).
@@ -156,10 +156,12 @@ Cần .NET SDK 8 cho ứng dụng, .NET SDK 10 khi chạy test, SQL Server hoặ
 
 Ứng dụng vẫn chạy bình thường khi không có kết nối Internet sau khi CSDL đã được khởi tạo:
 - **Giao diện, biểu tượng, phông chữ, mô hình 3D:** toàn bộ nạp từ tệp cục bộ (`wwwroot/lib/`, `wwwroot/font/`), 0 request ra CDN ngoài.
-- **Thanh toán VietQR:** ảnh PNG mã QR chuẩn EMVCo NAPAS 247 được sinh trực tiếp ở server (`/Orders/PaymentQr/{maDH}`) và lưu vào bảng `ApiCache`, không phụ thuộc `img.vietqr.io`.
-- **Ngày lễ & banner khuyến mãi:** đọc từ bảng `NgayLeCache` và 29 ảnh seed trong `BannerAnhCache`.
-- **Bản đồ & địa chỉ Checkout:** các ô bản đồ và địa chỉ đã từng truy cập được phục vụ trực tiếp từ `ApiCache` (kể cả bản stale khi mất mạng); ô chưa lưu trả `204` và form luôn cho nhập địa chỉ thủ công.
-- **Chatbot tư vấn:** các tiêu chí đã lưu trong `ApiCache` vẫn trả lời bình thường; các yêu cầu khác tự chuyển sang chế độ gợi ý trực tiếp từ CSDL.
+- **Thanh toán VietQR:** ảnh PNG mã QR chuẩn EMVCo NAPAS 247 được sinh trực tiếp ở server (`/Orders/PaymentQr/{maDH}`) và lưu trong bộ nhớ, không phụ thuộc `img.vietqr.io`.
+- **Ngày lễ & banner khuyến mãi:** đọc ngày lễ từ bộ nhớ hoặc snapshot `Data/Fallback/ngay-le-2026-2030.json`; 29 ảnh seed vẫn ở `BannerAnhCache`.
+- **Bản đồ & địa chỉ Checkout:** ô bản đồ và địa chỉ đã truy cập trong phiên chạy được phục vụ từ bộ nhớ (bản stale tối đa 7 ngày sau TTL); ô chưa lưu trả `204` và form luôn cho nhập địa chỉ thủ công.
+- **Chatbot tư vấn:** câu tư vấn theo tiêu chí đã lưu trong bộ nhớ vẫn trả lời bình thường; các yêu cầu khác dùng gợi ý trực tiếp từ CSDL.
+
+Demo ngoại tuyến: đặt `ExternalApis__OfflineMode=true` trong môi trường trước khi chạy ứng dụng. Nominatim, OSM tile, Tallyfy, Pixabay và LLM không gọi mạng; ngày lễ đọc snapshot và VietQR vẫn được tạo tại server. `ExternalApis__TimeoutSeconds` mặc định là 3 giây cho HTTP Nominatim, OSM, Tallyfy và Pixabay; timeout riêng của LLM được giữ nguyên. Cache trong bộ nhớ mất khi khởi động lại.
 - **Email SMTP:** xếp hàng bất đồng bộ qua `OrderEmailQueue`, không chặn đặt hàng khi ngoại tuyến.
 
 ## Vai trò và tài khoản demo
@@ -223,7 +225,7 @@ Mục này chỉ ghi điều có bằng chứng trong repo; điều chưa ai ch�
 | Mục | Số |
 |---|---|
 | Migration EF Core (không tính `Designer`/`Snapshot`) | 34 |
-| `DbSet` trong `DbContext_TuiXach` (bảng) | 36 |
+| `DbSet` trong `DbContext_TuiXach` (bảng) | 28 |
 | Controller khách / JSON API (`Controllers/`) | 21 |
 | Controller khu quản trị (`Areas/Admin/Controllers`, gồm `AdminBaseController`) | 15 |
 | Test xUnit (`dotnet test DoAnLTW/DoAnLTW.sln`, có `BASAU_TEST_SQLSERVER_MASTER` trỏ LocalDB) | **1276 đạt** (đếm ngày 14/12/2026 sau PR #89) |
@@ -300,4 +302,4 @@ Browser E2E: see [Docs/TESTPLAN.md](Docs/TESTPLAN.md#e2e-trình-duyệt) for Chr
 
 Store details, gift wrap fee, low-stock threshold, warranty duration, and announcement are read from the `StoreSettings` section in `appsettings.json`. VietQR bank account settings remain in `BankTransfer` (`BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName`). Repository values are public placeholders; override them through environment variables and restart the application after changes. Admin settings and shipping-fee pages have been removed. Shipping is free for all new orders (`phiVanChuyen = 0`, no minimum threshold); existing orders retain their stored fee. Before applying the migration that drops the three old tables, copy any DB-edited settings to configuration or environment variables.
 
-Warranty now uses order code and recipient phone at `/Warranty`; signed-in customers can view their own orders. Expiry is order date plus `StoreSettings.WarrantyMonths`. The model has 32 DbSets after `DropSerialTui`.
+Warranty now uses order code and recipient phone at `/Warranty`; signed-in customers can view their own orders. Expiry is order date plus `StoreSettings.WarrantyMonths`. The model has 28 DbSets after `DropApiCacheAndNgayLe`.

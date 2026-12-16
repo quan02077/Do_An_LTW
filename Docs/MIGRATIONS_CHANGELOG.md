@@ -70,3 +70,4 @@ Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi đ�
 | 20261216034928_DropSerialTui | Remove warranty serials | Drops only `SerialTuis`; Down recreates structure, FKs and indexes | 32 DbSets | Up permanently deletes serial rows; Down cannot restore them |
 
 | 20261216041041_DropCustomDesign | drop-custom-design branch | Drops AnhThamKhaoThietKes, then YeuCauThietKes | Custom design removed; Down restores schema only, not data | Uploaded images on developer machines remain on disk |
+| 20261216044011_DropApiCacheAndNgayLe | drop-apicache branch | Bỏ `ApiCache` và `NgayLeCache`; `Down` tạo lại cột và 5 index, không phục hồi dòng dữ liệu | 28 DbSet; cache API trong bộ nhớ, ngày lễ dùng snapshot Tallyfy 2026–2030 | `Up` xóa vĩnh viễn dữ liệu hai bảng |

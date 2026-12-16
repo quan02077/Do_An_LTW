@@ -248,18 +248,20 @@ Nhóm test: `ConcurrentCheckoutSqlServerTests` (ca gốc), `OrderRaceSqlServerTe
 
 Kết quả tại thời điểm hoàn thành `race-fix` (13/12/2026): 1029 passed / 33 skipped (tổng 1062); xem số tổng mới nhất ở đầu tài liệu và mục dưới. Ngoài test, ứng dụng thật (cổng 5460, DB tạm `BaSau_RaceDemo`, `Orders__BankTransferHoldMinutes=1`) đã được thử bằng script HTTP: hai khách đặt món cuối song song → một đơn `302`, người thua `200` kèm "Sản phẩm vừa được người khác mua hoặc không đủ số lượng: «...» đã hết hàng. Vui lòng kiểm tra lại giỏ hàng."; đơn chuyển khoản tự hủy sau khoảng một phút, kho hoàn, lịch sử hiện lý do hủy; ba lần gửi cùng khóa đặt hàng chỉ tạo một đơn; đổi giá giữa hai bước bị chặn rồi đặt được sau khi xác nhận số mới.
 
-## Kiểm thử lưu đệm API (`ApiCache`), VietQR, Proxy OSM/Nominatim và chạy ngoại tuyến (13/12/2026)
+## Kiểm thử lưu đệm API trong bộ nhớ, VietQR, Proxy OSM/Nominatim và chạy ngoại tuyến
 
 - **Đơn vị & tích hợp (`DoAnLTW.Tests`):**
-  - `ApiCacheServiceTests`: hit/miss, hết hạn với `TimeProvider` giả, stale-while-error khi fetcher ném lỗi, single-flight 20 tác vụ song song chỉ gọi fetcher đúng 1 lần, giới hạn kích thước mỗi mục (`MaxEntryBytes`), dọn LRU theo hạn mức nguồn (`MaxBytesPerSource`), `CleanupExpiredAsync` giữ mục còn hạn và mục vĩnh viễn.
-  - `ApiCacheSqlServerRaceTests` (`[SqlServerFact]` trên LocalDB thật): single-flight 5 vòng × 16 luồng, đua unique index `IX_ApiCache_Khoa` giữa 4 instance `ApiCacheService` độc lập (bắt SQL 2601/2627 đọc lại bản ghi thắng, đúng 1 dòng/khóa), và `CleanupExpiredAsync` chạy song song.
-  - `VietQrTests`: vector chuẩn CRC16-CCITT (`123456789` → `29B1`), cấu trúc TLV EMVCo NAPAS 247 (`00`, `01`, `38`/`A000000727`/`QRIBFTTA`, `53`/`704`, `54`, `58`/`VN`, `62`/`08`, `63`), phát hiện sửa đổi CRC, chuẩn hóa tiếng Việt không dấu, quy đổi mã ngân hàng ngắn, lưu PNG vào `ApiCache`, kiểm IDOR trên `/Orders/PaymentQr/{maDH}` (chủ đơn 200 + `Cache-Control: private`, khách khác / đơn COD / đơn hủy trả 404).
+  - `ApiCacheServiceTests`: hit/miss, hết hạn với `TimeProvider` giả, stale-while-error, single-flight 20 tác vụ, giới hạn mục 512 KB, quota nguồn và LRU, hủy token không rò khóa. Mục stale chỉ còn trong `BackgroundGracePeriod` 7 ngày.
+  - `ApiCacheSqlServerRaceTests`: 64 lời gọi đồng thời trên cùng singleton chỉ tải một lần; phép thử đua ghi SQL cũ đã bỏ cùng bảng.
+  - `VietQrTests`: vector CRC16-CCITT, cấu trúc TLV EMVCo NAPAS 247, phát hiện sửa CRC, chuẩn hóa tiếng Việt không dấu, lưu PNG trong bộ nhớ và kiểm IDOR trên `/Orders/PaymentQr/{maDH}`.
   - `GeoProxyTests`: tham số xấu/ngoài biên/chuỗi chèn URL (`lat`, `lon`, `z`, `x`, `y`) trả 400; làm tròn tọa độ 4 chữ số thập phân trúng cùng khóa; gửi `User-Agent` định danh + `accept-language=vi`; ETag/304 cho tile; stale-while-error khi offline; chưa cache khi offline trả 204 (tile) / 503 (reverse); pipeline HTTP kiểm `401` khi chưa đăng nhập và `429` khi vượt rate limit.
   - `ChatbotLlmCacheTests`: trúng cache theo tiêu chí + trạng thái sản phẩm, tự đổi khóa khi giá/tồn kho đổi, không lưu dữ liệu cá nhân/văn bản khách.
+  - `NgayLeCacheTests`: snapshot Tallyfy 2026–2030 hợp lệ, lỗi mạng giữ dữ liệu cũ, JSON lỗi bỏ mục, khử trùng với `CommercialHolidays`, năm ngoài phạm vi không gọi HTTP, offline không gọi Tallyfy.
+  - `DropApiCacheAndNgayLeMigrationTests`: `Up` drop bảng có dữ liệu mẫu; `Down` tạo lại hai bảng và 5 index, không khôi phục dòng.
   - `StaticAssetsNoCdnTests`: quét toàn bộ Views/Areas/CSS/JS/font xác nhận 0 URL CDN/API ngoài và mọi tệp cục bộ tồn tại trên đĩa.
 - **Kiểm chứng ứng dụng thật cổng 5470 (`QL_TuiXach` LocalDB):**
   - Đặt đơn chuyển khoản `DH1006` → `/Orders/Payment/1006` hiển thị ảnh PNG từ `/Orders/PaymentQr/1006` (626 byte, `Cache-Control: private, max-age=300`, 73 ms → 12 ms), đã hủy đơn thử `DH1006` để hoàn kho.
-  - Proxy tile & reverse trên upstream giả lập cục bộ: lần 1 `X-Cache: MISS` (204 ms / 130 ms) lưu vào `dbo.ApiCache`, lần 2 `X-Cache: HIT` (14 ms / 11 ms); khi tắt upstream (giả lập mất mạng), mục đã lưu vẫn trả 200 `X-Cache: HIT`, mục chưa lưu trả 204 (tile) và 503 thân thiện (reverse). Ghi chú môi trường: DNS mạng hiện tại không phân giải được `tile.openstreetmap.org`/`nominatim.openstreetmap.org` (`SocketException 11001`), nên ở chế độ mặc định trang Checkout đã thể hiện đúng fallback 204 + thông báo nhập địa chỉ tay mà không lỗi giao diện.
+  - Số đo proxy tile & reverse trên upstream giả lập cục bộ (13/12/2026) thuộc phiên bản SQL cũ. Test hiện tại kiểm `X-Cache: MISS/HIT/STALE`, ETag/304, và `ExternalApis__OfflineMode=true` không gọi HTTP: tile 204, reverse 503 với thông báo nhập tay.
   - Trình duyệt Orca (1280px & 390px) xác nhận 0 request ngoài origin trên Trang chủ, Catalog, Detail, Checkout, Payment và Admin Dashboard; so ảnh trước/sau giữ nguyên giao diện.
 - **Bổ sung tồn đọng & rà soát PR #71 (`quoczai22/fix-con-lai`, 13/12/2026):**
   - `ApiCacheServiceTests.GetOrFetch_CanceledWhileWaitingForSemaphore_ReleasesRefCountWithoutLeak`: xác nhận hủy `CancellationToken` đúng lúc chờ `Semaphore.WaitAsync` vẫn giảm `RefCount` và dọn sạch khóa (`ActiveLockCount == 0`).

@@ -2,6 +2,10 @@
 
 Ngày thử: 15/12/2026. Máy Windows, .NET SDK 11, SQL Server LocalDB. Ứng dụng chạy bằng `dotnet run --no-launch-profile` trên `127.0.0.1:5197` (Development) và `:5198` (Production), dùng CSDL tạm `BaSauServiceVerifyTemp`. Đây là kết quả trên máy thử, không suy ra kết quả trên host.
 
+Các kết quả dưới đây là lịch sử trước migration `DropApiCacheAndNgayLe`; các phép truy vấn `ApiCache` và `NgayLeCache` không còn áp dụng. Từ 16/12/2026, ngày lễ dùng snapshot Tallyfy (11 mục mỗi năm 2026–2030) và cache API dùng bộ nhớ 128 MB. Chạy demo ngoại tuyến bằng `ExternalApis__OfflineMode=true`; Nominatim/OSM/Tallyfy/Pixabay/LLM không gọi mạng, tile chưa cache trả 204 và reverse chưa cache trả 503. Dùng `ExternalApis__TimeoutSeconds` để chỉnh timeout HTTP mặc định 3 giây; timeout LLM giữ riêng.
+
+Kiểm chứng mới trên DB tạm `BaSau_DropApiCacheSmoke_20261216` (đã xóa): khi offline, trang chủ và `/FlashSale` trả 200, QR của đơn thử trả 200 `image/png` (561 byte), tile 204, reverse 503, chatbot 200 với `source=fallback`. `/api/promotions/sale-cards` trả các thẻ ngày lễ; banner trang chủ hiện chiến dịch đang hoạt động, nên chưa quan sát banner lấy trực tiếp từ snapshot trong giao diện. Khi bật mạng nhưng ép hai proxy Geo tới cổng không lắng nghe, tile vẫn 204 và reverse 503, không có 500. Bộ test chính đạt 1.295/1.295; E2E riêng đạt 15/15.
+
 | Dịch vụ | Cách thử (không chứa khóa) | Kết quả thật | Đã kiểm chứng? | Việc cần làm trên host |
 |---|---|---|---|---|
 | Nominatim reverse | Đăng nhập demo local, `GET /api/geo/reverse?lat=10.7769&lon=106.7009` hai lần; `curl -A 'BaSauBags/1.0 (+https://basaubags.local)'` tới upstream | App 503 ở 76/1092 ms; lần chạy lại 503/45 ms. `curl` báo `(6) Could not resolve host`; log .NET ghi `No such host is known (nominatim.openstreetmap.org:443)`. `ApiCache` có 0 dòng Nominatim. | Đã chạy; DNS máy thử không phân giải được upstream nên không thể kiểm chứng cache HIT hay phản hồi Nominatim thật. | Kiểm tra DNS/HTTPS ra `nominatim.openstreetmap.org`, thử lại và kiểm tra `ApiCache`; đặt `GeoProxy__UserAgent` nhận diện site thật. |

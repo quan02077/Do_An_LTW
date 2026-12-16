@@ -22,57 +22,6 @@ namespace DoAnLTW.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("DoAnLTW.Models.ApiCacheEntry", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("ContentType")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<byte[]>("DuLieu")
-                        .IsRequired()
-                        .HasColumnType("varbinary(max)");
-
-                    b.Property<DateTime?>("HetHanLuc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Khoa")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
-                    b.Property<int>("KichThuoc")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("LanTruyCapCuoi")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Nguon")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("nvarchar(40)");
-
-                    b.Property<DateTime>("TaoLuc")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Khoa")
-                        .IsUnique();
-
-                    b.HasIndex("Nguon", "HetHanLuc");
-
-                    b.HasIndex("Nguon", "LanTruyCapCuoi");
-
-                    b.ToTable("ApiCache", (string)null);
-                });
-
             modelBuilder.Entity("DoAnLTW.Models.BannerAnh", b =>
                 {
                     b.Property<string>("Hash")
@@ -888,43 +837,6 @@ namespace DoAnLTW.Migrations
                         .HasFilter("[Loai] = 'XacMinhEmail'");
 
                     b.ToTable("MaXacThucs", (string)null);
-                });
-
-            modelBuilder.Entity("DoAnLTW.Models.NgayLe", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CapNhatLuc")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("Nam")
-                        .HasColumnType("int");
-
-                    b.Property<DateOnly>("Ngay")
-                        .HasColumnType("date");
-
-                    b.Property<string>("NguonDuLieu")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("Ten")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Nam");
-
-                    b.HasIndex("Ngay", "Ten")
-                        .IsUnique();
-
-                    b.ToTable("NgayLeCache", (string)null);
                 });
 
             modelBuilder.Entity("DoAnLTW.Models.NhatKyEmail", b =>

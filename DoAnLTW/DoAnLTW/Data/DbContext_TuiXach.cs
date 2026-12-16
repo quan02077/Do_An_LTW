@@ -92,9 +92,7 @@ namespace DoAnLTW.Data
         public DbSet<ChiTietDonHang> ChiTietDonHangs { get; set; }
         public DbSet<CuocTroChuyen> CuocTroChuyens { get; set; }
         public DbSet<TinNhan> TinNhans { get; set; }
-        public DbSet<NgayLe> NgayLes { get; set; }
         public DbSet<BannerAnh> BannerAnhCaches { get; set; }
-        public DbSet<ApiCacheEntry> ApiCaches { get; set; }
         public DbSet<DanhGia> DanhGias { get; set; }
         public DbSet<YeuThich> YeuThichs { get; set; }
         public DbSet<GiaoDichNganHang> GiaoDichNganHangs { get; set; }
@@ -267,25 +265,6 @@ namespace DoAnLTW.Data
                 .WithMany()
                 .HasForeignKey(t => t.maTKNhanVien)
                 .OnDelete(DeleteBehavior.Restrict);
-
-            // bảng cache ngày lễ riêng (không gộp vào KhuyenMai): duy nhất theo (Ngay, Ten) và tra cứu nhanh theo năm
-            modelBuilder.Entity<NgayLe>()
-                .ToTable("NgayLeCache");
-            modelBuilder.Entity<NgayLe>()
-                .HasIndex(n => new { n.Ngay, n.Ten })
-                .IsUnique();
-            modelBuilder.Entity<NgayLe>()
-                .HasIndex(n => n.Nam);
-
-            modelBuilder.Entity<ApiCacheEntry>()
-                .ToTable("ApiCache");
-            modelBuilder.Entity<ApiCacheEntry>()
-                .HasIndex(a => a.Khoa)
-                .IsUnique();
-            modelBuilder.Entity<ApiCacheEntry>()
-                .HasIndex(a => new { a.Nguon, a.HetHanLuc });
-            modelBuilder.Entity<ApiCacheEntry>()
-                .HasIndex(a => new { a.Nguon, a.LanTruyCapCuoi });
 
             modelBuilder.Entity<GiaoDichNganHang>()
                 .ToTable("GiaoDichNganHang", t =>

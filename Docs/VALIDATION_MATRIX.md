@@ -34,3 +34,12 @@ Danh sách trên vẫn chưa phải kiểm kê từng trường của mọi endp
 Current behavior: both admin forms and the shipping quote API were removed. StoreSettings is validated at startup; shipping is free for all new orders (`phiVanChuyen = 0`).
 
 G2 update (2026-12-16): check matched order code + phone, common mismatch message, owner-only MyOrder and order-date-based expiry. Serial checks above are historical.
+
+## Kiểm chứng cache bộ nhớ và ngày lễ (16/12/2026)
+
+| Luồng | Nguồn / fallback | Kiểm chứng |
+| --- | --- | --- |
+| Ngày lễ 2026–2030 | Bộ nhớ đồng bộ Tallyfy → snapshot JSON → `CommercialHolidays` | `NgayLeCacheTests`: năm ngoài phạm vi không gọi HTTP, JSON lỗi bỏ mục, lỗi API giữ bản cũ, snapshot đủ 5 năm |
+| Reverse và tile | Cache bộ nhớ, stale tối đa 7 ngày; offline 503/204 | `GeoProxyTests`: fake handler đếm 0 lời gọi khi `ExternalApis__OfflineMode=true` |
+| Chatbot | Bộ nhớ cho tư vấn đã kiểm bám dữ liệu; offline dùng fallback sản phẩm | `ChatbotLlmCacheTests` |
+| Migration | Bỏ hai bảng cache, còn 28 DbSet | `DropApiCacheAndNgayLeMigrationTests`: `Up` trên bảng có dữ liệu và `Down` tạo lại schema/index |
