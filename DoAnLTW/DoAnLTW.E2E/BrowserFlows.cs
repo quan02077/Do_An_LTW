@@ -26,11 +26,17 @@ public sealed class BrowserFlows(AppFixture app)
 
     private async Task Login(IPage page, string username)
     {
+        if (app.TryGetSessionCookies(username, out var cached))
+        {
+            await page.Context.AddCookiesAsync(cached);
+            return;
+        }
         await page.GotoAsync(app.BaseUrl + "/Account/Login");
         await page.Locator("#TenDangNhap").FillAsync(username);
         await page.Locator("[name=MatKhau]").FillAsync(Environment.GetEnvironmentVariable("BASAU_E2E_DEMO_PASSWORD") ?? DbInitializer.DemoPassword);
         await page.Locator("form[action*='Login'] button[type=submit]").ClickAsync();
         await page.WaitForURLAsync(url => !url.Contains("/Account/Login"));
+        app.SaveSessionCookies(username, await page.Context.CookiesAsync());
     }
 
     [E2EFact] public Task DemoCustomerLogin() => Run(nameof(DemoCustomerLogin), async page =>

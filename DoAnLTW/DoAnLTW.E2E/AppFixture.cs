@@ -29,10 +29,32 @@ public sealed class AppFixture : IAsyncLifetime
 {
     private Process? _app;
     private readonly string _name = "BaSau_E2E_" + Guid.NewGuid().ToString("N");
+    private readonly Dictionary<string, IReadOnlyList<Microsoft.Playwright.Cookie>> _sessionCookies = new(StringComparer.OrdinalIgnoreCase);
     private string? _master;
     public string BaseUrl { get; private set; } = "";
     public IPlaywright Playwright { get; private set; } = null!;
     public IBrowser Browser { get; private set; } = null!;
+
+    public bool TryGetSessionCookies(string username, out IReadOnlyList<Microsoft.Playwright.Cookie> cookies) =>
+        _sessionCookies.TryGetValue(username, out cookies!);
+
+    public void SaveSessionCookies(string username, IReadOnlyList<BrowserContextCookiesResult> cookies)
+    {
+        _sessionCookies[username] = cookies
+            .Where(c => !c.Name.StartsWith(".AspNetCore.Antiforgery", StringComparison.Ordinal))
+            .Select(c => new Microsoft.Playwright.Cookie
+            {
+                Name = c.Name,
+                Value = c.Value,
+                Domain = c.Domain,
+                Path = c.Path,
+                Expires = c.Expires > 0 ? c.Expires : null,
+                HttpOnly = c.HttpOnly,
+                Secure = c.Secure,
+                SameSite = c.SameSite
+            })
+            .ToList();
+    }
 
     public async Task InitializeAsync()
     {
