@@ -7,6 +7,7 @@ public static class PendingPayment
 {
     public const string ConfigKey = "Orders:BankTransferHoldMinutes";
     public const int DefaultHoldMinutes = 30;
+    public const int ConfirmationHoldHours = 24;
 
     /// <summary>Số phút giữ hàng; 0 = tắt tự hủy. Giá trị âm hoặc không đọc được thì dùng mặc định/0.</summary>
     public static int GetHoldMinutes(IConfiguration? configuration)

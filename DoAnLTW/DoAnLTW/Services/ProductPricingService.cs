@@ -28,7 +28,7 @@ public class ProductPricingService(TimeProvider? timeProvider = null) : IProduct
         }
 
         var percent = Math.Clamp((decimal)promotion!.phanTramGiam, 0, 100);
-        var discount = Math.Round(product.donGia * percent / 100, 2, MidpointRounding.AwayFromZero);
+        var discount = Math.Round(product.donGia * percent / 100, 0, MidpointRounding.AwayFromZero);
         return new ProductPrice(product.donGia, product.donGia - discount, discount);
     }
 }

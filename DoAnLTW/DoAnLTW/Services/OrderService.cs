@@ -107,6 +107,18 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                     .Where(x => selectedIds.Contains(x.maTui))
                     .Select(x => x.maTui)
                     .ToListAsync(ct);
+            // Mọi luồng sửa khuyến mãi lấy khóa khuyến mãi trước khóa sản phẩm.
+            var promotionIds = await db.TuiXachs.AsNoTracking().Where(x => cartProductIds.Contains(x.maTui) && x.maKM != null)
+                .Select(x => x.maKM!.Value).Distinct().OrderBy(x => x).ToListAsync(ct);
+            var requestedCode = request.MaGiamGia?.Trim().ToUpperInvariant();
+            if (!string.IsNullOrEmpty(requestedCode))
+            {
+                var codePromotionId = await db.KhuyenMais.AsNoTracking().Where(x => x.maGiamGia == requestedCode)
+                    .Select(x => (int?)x.maKM).SingleOrDefaultAsync(ct);
+                if (codePromotionId.HasValue) promotionIds.Add(codePromotionId.Value);
+            }
+            foreach (var promotionId in promotionIds.Distinct().OrderBy(x => x))
+                await ConcurrencyGuard.LockPromotionAsync(db, promotionId, ct);
             await ConcurrencyGuard.LockProductsAsync(db, cartProductIds, ct);
 
             var checkoutKey = request.KhoaDatHang is { } rawKey && rawKey != Guid.Empty ? rawKey : (Guid?)null;
@@ -265,7 +277,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             else if (isVip)
             {
                 // Ưu đãi thành viên VIP: giảm giá 5%
-                order.tongTien = Math.Round(subTotal * 0.95m);
+                order.tongTien = Math.Round(subTotal * 0.95m, 0, MidpointRounding.AwayFromZero);
                 order.soTienGiamGia = subTotal - order.tongTien;
             }
             else
@@ -345,6 +357,11 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
 
         // khóa theo khuyến mãi để hai đơn cùng lấy lượt cuối không cùng đếm thiếu (phantom); giữ đến hết giao tác đặt hàng
         await ConcurrencyGuard.LockPromotionAsync(db, campaign.maKM, ct);
+        campaign = await db.KhuyenMais.AsNoTracking().SingleOrDefaultAsync(x => x.maKM == campaign.maKM, ct);
+        if (campaign is null || campaign.maGiamGia != code || !campaign.trangThai
+            || orderTime.Date < campaign.ngayBatDau.Date || orderTime.Date > campaign.ngayKetThuc.Date
+            || await db.TuiXachs.AnyAsync(x => x.maKM == campaign.maKM, ct))
+            throw new InvalidOperationException("Mã giảm giá không hợp lệ hoặc chưa đến thời gian sử dụng.");
         var subtotal = selectedItems.Sum(x => pricingService.GetPrice(x.TuiXach!, orderTime).DonGiaApDung * x.soLuong);
         if (campaign.DonToiThieu is { } minimum && subtotal < minimum)
             throw new InvalidOperationException($"Mã này áp dụng cho đơn từ {minimum:N0} đ (tạm tính hiện tại {subtotal:N0} đ).");
@@ -432,10 +449,12 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         var hold = HoldMinutes;
         if (hold <= 0) return 0;
         var cutoff = now.AddMinutes(-hold);
+        var confirmationCutoff = now.AddHours(-PendingPayment.ConfirmationHoldHours);
 
         var candidateIds = await db.DonHangs.AsNoTracking()
             .Where(d => d.phuongThucThanhToan == PaymentMethod.ChuyenKhoan && d.trangThai == OrderStatus.ChoDuyet &&
-                        d.trangThaiThanhToan == PaymentStatus.ChuaThanhToan && d.ngayDat < cutoff)
+                        ((d.trangThaiThanhToan == PaymentStatus.ChuaThanhToan && d.ngayDat < cutoff) ||
+                         (d.trangThaiThanhToan == PaymentStatus.ChoXacNhan && d.ngayDat < confirmationCutoff)))
             .OrderBy(d => d.ngayDat).Select(d => d.maDH).Take(200).ToListAsync(ct);
 
         var expired = 0;
@@ -453,7 +472,8 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                         .SingleOrDefaultAsync(d => d.maDH == maDh, ct);
                     if (current is null || current.phuongThucThanhToan != PaymentMethod.ChuyenKhoan ||
                         current.trangThai != OrderStatus.ChoDuyet ||
-                        current.trangThaiThanhToan != PaymentStatus.ChuaThanhToan || current.ngayDat >= cutoff)
+                        !((current.trangThaiThanhToan == PaymentStatus.ChuaThanhToan && current.ngayDat < cutoff) ||
+                          (current.trangThaiThanhToan == PaymentStatus.ChoXacNhan && current.ngayDat < confirmationCutoff)))
                         return null;
 
                     current.trangThai = OrderStatus.DaHuy;
@@ -506,6 +526,8 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 current.trangThaiThanhToan != PaymentStatus.ChuaThanhToan ||
                 !PaymentViewModel.SoTienHopLe(current.tongTien))
                 throw new InvalidOperationException("Đơn hàng không còn đủ điều kiện báo chuyển khoản.");
+            if (HoldMinutes > 0 && VietnamTime.GetNow(timeProvider ?? TimeProvider.System) > current.ngayDat.AddMinutes(HoldMinutes))
+                throw new InvalidOperationException(OrderMessages.ExpiredTransferConfirm);
 
             current.trangThaiThanhToan = PaymentStatus.ChoXacNhan;
             OrderTimeline.Add(db, current.maDH, OrderTimelineEvent.BaoChuyenKhoan, null, "Khách hàng");

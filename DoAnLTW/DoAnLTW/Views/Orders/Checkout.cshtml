@@ -7,7 +7,7 @@
     var todayVn = VietnamTime.Now.Date;
     var minDeliveryDate = todayVn.AddDays(DeliverySchedule.MinDaysAhead).ToString("yyyy-MM-dd");
     var maxDeliveryDate = todayVn.AddDays(DeliverySchedule.MaxDaysAhead).ToString("yyyy-MM-dd");
-    var baseAfterVip = Model.IsVip ? Model.Cart.TongTien - Math.Round(Model.Cart.TongTien * 0.05m) : Model.Cart.TongTien;
+    var baseAfterVip = Model.IsVip ? Model.Cart.TongTien - Math.Round(Model.Cart.TongTien * 0.05m, 0, MidpointRounding.AwayFromZero) : Model.Cart.TongTien;
 
 }
 
@@ -189,7 +189,7 @@
             <p class="small text-secondary">Tổng tạm tính; mã giảm giá được kiểm tra và trừ khi đặt hàng.</p>
             @if (Model.IsVip)
             {
-                var giamGiaVip = Math.Round(Model.Cart.TongTien * 0.05m);
+                var giamGiaVip = Math.Round(Model.Cart.TongTien * 0.05m, 0, MidpointRounding.AwayFromZero);
                 <div class="summary-line text-success mb-2">
                     <span><i class="bi bi-star-fill text-warning me-1"></i>Ưu đãi VIP (-5%)</span>
                     <strong>-@giamGiaVip.ToString("N0") đ</strong>
