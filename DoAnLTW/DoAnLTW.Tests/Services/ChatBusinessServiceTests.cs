@@ -26,6 +26,17 @@ public class ChatBusinessServiceTests
     }
 
     [Fact]
+    public async Task CustomDesignQuestionSaysStoreDoesNotOfferIt()
+    {
+        var (db, service) = Make();
+        using (db)
+        {
+            var answer = await service.AnswerAsync(new("custom_design"));
+            Assert.Contains("không nhận thiết kế riêng", answer.Reply);
+        }
+    }
+
+    [Fact]
     public async Task OtherCustomersOrderLooksExactlyLikeMissingOrder()
     {
         var (db, service) = Make();

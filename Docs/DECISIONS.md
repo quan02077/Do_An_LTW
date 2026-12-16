@@ -138,3 +138,7 @@ The feature is outside the graded requirements, poorly fits a handbag shop, and 
 ## 2026-12-16 - Warranty without serial numbers
 
 `DropSerialTui` removes the serial table (33 to 32 DbSets). Lookup uses order code and phone; expiry is order date plus `StoreSettings.WarrantyMonths`, without a completion-date column. Trade-off: individual bags cannot be tracked, and late delivery may shorten practical coverage by a few days. Keep `LichSuTonKho`, its context hook, inventory history and receiving records: no real defect was reproduced, while removal risks checkout. The earlier G2 decision is historical and superseded.
+
+## Removal of custom design requests (20261216041041_DropCustomDesign)
+
+The store sells ready-made bags and does not manufacture to order. The feature has no rubric item and the development database had no real requests or reference images. The customer and admin flows, two tables, and now-unused image storage helper were removed. Migration Down recreates the schema but cannot restore deleted data. Existing uploaded images on developer machines are left on disk.

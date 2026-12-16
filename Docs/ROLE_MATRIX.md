@@ -14,8 +14,6 @@
 | `GET /Catalog?occasion=...` | Xem và lọc | Xem và lọc | Xem và lọc | Xem và lọc |
 | `POST /Admin/Product/Edit` (gắn dịp) | Không | Không | Có | Có |
 | `GET /Catalog/Compare` và sản phẩm đã xem | Có, cookie riêng trình duyệt | Có | Có | Có |
-| `/CustomDesign/*` (yêu cầu của tôi) | Đăng nhập | Chỉ yêu cầu/ảnh của mình | Bị chặn | Bị chặn |
-| `/Admin/CustomDesign/*` | Đăng nhập | Bị chặn | Xem, báo giá, hoàn tất | Xem, báo giá, hoàn tất |
 
 | Đường dẫn | Khách vãng lai | Khách hàng / VIP | Nhân viên | Quản trị viên |
 | --- | --- | --- | --- | --- |

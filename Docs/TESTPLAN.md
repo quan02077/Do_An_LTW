@@ -10,7 +10,6 @@ F3: `ProductBadgeTests` kiểm tra số bán 30 ngày loại đơn đã hủy/c�
 
 F8: `CatalogCompareTests` kiểm tra cookie so sánh giới hạn ba ID và tải thông số từ CSDL. Kiểm tra thủ công màn Detail tab Thông số/Mô tả, so sánh ngang ở 390px, sản phẩm đã xem qua nhiều trang và dữ liệu seed mẫu.
 
-F4: `CustomDesignTests` kiểm ảnh có đuôi giả và đua hai báo giá trên SQL Server thật. Kiểm tra thủ công khách gửi yêu cầu → nhân viên báo giá → khách chấp nhận/từ chối → nhân viên hoàn tất; thử truy cập ID/ảnh của khách khác, kiểm 429 sau ba lần/giờ và giao diện 390px.
 
 F9: chạy `python Docs/generate_data_dictionary.py`, đối chiếu số bảng/cột với snapshot hiện tại; render Mermaid trong `Docs/DFD.md` và phần ER của `Docs/ARCHITECTURE.md`. Từ điển phải được tạo lại sau mỗi migration mới.
 
@@ -376,7 +375,7 @@ Chạy app thật `ASPNETCORE_ENVIRONMENT=Production` (cổng 5733, LocalDB `QL_
 **Ca đã kiểm bằng HTTP thật, không phát hiện lỗi**
 
 - Catalog: `page` 0/-1/99999999999/abc/int.MaxValue, `pageSize=100000`, `sort` lạ và `price;drop`, `q` là `%`, `_`, `[`, `[a-z]`, 5000 ký tự, emoji, `%00`, `<script>`; `minPrice` âm/chữ/quá lớn; `category=-1/abc`, `brand` quá lớn: đều 200, không 500; `q` phản chiếu được mã hóa (`&lt;script&gt;`).
-- Admin danh sách (Product, AdminOrder, Promotion, Review, EmailLog, BankTransactions, Inventory, CustomDesign, RoleManagement, Category, SupportChat, Installment): `page` âm/0/rất lớn, `q`/`keyword` `%` `_` `[` hoặc 3000 ký tự, ngày `abc`/`0001`/`9999`, trạng thái lạ: 200; `Edit/Detail` với id `abc`/-1/0/số quá lớn/không có: 404 trang tiếng Việt; không 500.
+- Admin danh sách (Product, AdminOrder, Promotion, Review, EmailLog, BankTransactions, Inventory, RoleManagement, Category, SupportChat, Installment): `page` âm/0/rất lớn, `q`/`keyword` `%` `_` `[` hoặc 3000 ký tự, ngày `abc`/`0001`/`9999`, trạng thái lạ: 200; `Edit/Detail` với id `abc`/-1/0/số quá lớn/không có: 404 trang tiếng Việt; không 500.
 - Giỏ: `soLuong` 0, -3, `abc`, 99999999999, 100, 1.5, rỗng, `maTui` rỗng/999999/trùng khóa: redirect `/Cart` kèm thông báo tiếng Việt, không tạo dòng sai; vượt tồn: "Số lượng vượt quá tồn kho".
 - Checkout: phương thức thanh toán `XYZ`, SĐT `abc`, `SelectedMaTui=99999`, mã giảm `nopecode`, khu vực -5/999999, ngày hẹn giao quá khứ/`0001-01-01`/2099/`abc`, SĐT quà `123`, tên chỉ khoảng trắng, `TongTamTinhDaXem=1` (giá sửa bằng DevTools bị từ chối, giá luôn tính server): trả lại form 200 với lỗi tiếng Việt (trừ thông báo kiểu dữ liệu đã sửa ở trên), không tạo đơn. Mã trắng được coi như không nhập mã. Mã `R3EXPIRED` (đã hết hạn), `R3FUTURE` (chưa đến hạn) và `R3ACTIVE` viết thường kèm khoảng trắng đều bị từ chối trên sản phẩm đang có khuyến mãi với thông báo "không cộng dồn"; chưa kiểm mã hợp lệ cộng vào sản phẩm không khuyến mãi vì dữ liệu dev mọi sản phẩm đều có khuyến mãi (đã có `PromotionLimitTests`, `OrderTests`).
 - XSS: đơn có tên người nhận, địa chỉ, ghi chú là `"><img src=x onerror=alert(1)><script>…`: ở lịch sử đơn, phiếu in, Admin chi tiết đơn, tra cứu đơn đều bị mã hóa (0 thẻ thô). `Html.Raw` chỉ có ở `Checkout.cshtml` dùng `JsonSerializer` (mã hóa `<`, `>`, `&`); JS chat/gợi ý dùng `textContent`; email đơn hàng/đặt lại mật khẩu/OTP đều `HtmlEncode`.
@@ -424,3 +423,9 @@ Project `DoAnLTW/DoAnLTW.E2E` chạy Chromium headless trên Kestrel và LocalDB
 
 
 G2 update (2026-12-16): `WarrantyTests` covers owner isolation, matching lookup, common mismatch message, ineligible statuses and 12-month calculation. The serial test above is historical and removed.
+
+Custom design checks in the historical test notes above were completed before the feature was removed by 20261216041041_DropCustomDesign; they are not current test coverage.
+
+## DropCustomDesign validation (2026-12-16)
+
+With BASAU_TEST_SQLSERVER_MASTER set to a separate LocalDB master, `dotnet test DoAnLTW/DoAnLTW.Tests/DoAnLTW.Tests.csproj --no-build --nologo -v quiet` passed 1292/1292, including a migration test with populated request and image tables. `BASAU_E2E=1 BASAU_E2E_REQUIRED=1 dotnet test DoAnLTW/DoAnLTW.E2E/DoAnLTW.E2E.csproj --no-restore --nologo -v quiet` passed 15/15. The browser suite uses its own temporary database and covers the removed routes, menus, home, cart, checkout, order, and admin flows. A chatbot unit test confirms the custom design question receives a truthful refusal.

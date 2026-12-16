@@ -47,6 +47,7 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
                 "vip" => Answer("vip", $"Bạn {(await orders.IsVipAsync(maKh.Value, ct) ? "đã là" : "chưa là")} khách VIP. VIP được giảm 5% khi thanh toán; ưu đãi này không cộng dồn với mã giảm giá. Quyền VIP do quản trị viên cấp.", false, [Link("Xem sản phẩm", "/Catalog")]),
                 "payment" => Answer("payment", "Cửa hàng hỗ trợ COD và chuyển khoản VietQR. Với chuyển khoản, bạn quét mã VietQR rồi bấm 'Tôi đã chuyển khoản'; hệ thống tự xác nhận khi ngân hàng báo đã nhận đúng số tiền và nội dung chuyển khoản, nếu chưa thấy cập nhật thì nhân viên sẽ đối soát thủ công. " + PendingPayment.Describe(PendingPayment.GetHoldMinutes(configuration)) + " Hiện chưa hỗ trợ Momo, VNPay, thẻ; trả góp chỉ có máy tính tham khảo ở trang sản phẩm.", false, [History]),
                 "warranty" => await Warranty(maKh.Value, ct),
+                "custom_design" => Answer("custom_design", "Cửa hàng chỉ bán túi có sẵn và không nhận thiết kế riêng theo yêu cầu.", false),
                 "trade_in" => Answer("trade_in", "Cửa hàng hiện không có chương trình thu cũ đổi mới.", false),
                 "installment" => await Installment(ct),
                 "bag_finder" => Answer("bag_finder", "Bạn trả lời 4 câu ngắn (dịp, ngân sách, phong cách, đồ cần mang) ở trang Tìm túi hợp bạn, mình sẽ chấm điểm các mẫu còn hàng và nói rõ lý do.", false, [Link("Tìm túi hợp bạn", "/Catalog/Quiz")]),

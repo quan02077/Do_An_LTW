@@ -76,7 +76,6 @@ namespace DoAnLTW.Data
         public DbSet<TuiXach> TuiXachs { get; set; }
         public DbSet<DipTang> DipTangs { get; set; }
         public DbSet<ThongSoTui> ThongSoTuis { get; set; }
-        public DbSet<YeuCauThietKe> YeuCauThietKes { get; set; }
         public DbSet<LichSuTonKho> LichSuTonKhos { get; set; }
         public DbSet<PhieuNhapKho> PhieuNhapKhos { get; set; }
         public DbSet<MaXacThuc> MaXacThucs { get; set; }
@@ -86,7 +85,6 @@ namespace DoAnLTW.Data
         public DbSet<DiaChiGiaoHang> DiaChiGiaoHangs { get; set; }
         public DbSet<KhuyenMaiSuDung> KhuyenMaiSuDungs { get; set; }
         public DbSet<DongPhieuNhapKho> DongPhieuNhapKhos { get; set; }
-        public DbSet<AnhThamKhaoThietKe> AnhThamKhaoThietKes { get; set; }
         public DbSet<HinhAnhTui> HinhAnhTuis { get; set; }
         public DbSet<GioHang> GioHangs { get; set; }
         public DbSet<ChiTietGioHang> ChiTietGioHangs { get; set; }
@@ -130,11 +128,6 @@ namespace DoAnLTW.Data
             modelBuilder.Entity<DongPhieuNhapKho>().HasIndex(x => new { x.PhieuNhapKhoId, x.MaTui }).IsUnique();
             modelBuilder.Entity<DongPhieuNhapKho>().HasOne(x => x.PhieuNhapKho).WithMany(x => x.DongPhieu).HasForeignKey(x => x.PhieuNhapKhoId).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<DongPhieuNhapKho>().HasOne(x => x.TuiXach).WithMany().HasForeignKey(x => x.MaTui).OnDelete(DeleteBehavior.Restrict);
-            modelBuilder.Entity<YeuCauThietKe>().HasIndex(x => new { x.MaKH, x.TaoLuc });
-            modelBuilder.Entity<YeuCauThietKe>().HasOne(x => x.KhachHang).WithMany().HasForeignKey(x => x.MaKH).OnDelete(DeleteBehavior.Restrict);
-            modelBuilder.Entity<AnhThamKhaoThietKe>().HasOne(x => x.YeuCauThietKe).WithMany(x => x.AnhThamKhao)
-                .HasForeignKey(x => x.YeuCauThietKeId).OnDelete(DeleteBehavior.Cascade);
-            modelBuilder.Entity<YeuCauThietKe>().ToTable(t => t.HasCheckConstraint("CK_YeuCauThietKe_NganSach", "[NganSach] > 0"));
             modelBuilder.Entity<ThongSoTui>().HasOne(x => x.TuiXach).WithOne(x => x.ThongSo)
                 .HasForeignKey<ThongSoTui>(x => x.MaTui).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<ThongSoTui>().ToTable(t =>

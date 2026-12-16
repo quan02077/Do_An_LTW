@@ -10,7 +10,6 @@ Catalog có bộ lọc giá nhanh dưới 500 nghìn, 500 nghìn–1 triệu, 1�
 
 Trang Detail hiển thị tab Thông số, sản phẩm liên quan cùng loại/dịp và sản phẩm đã xem gần đây. Người dùng có thể so sánh tối đa ba túi xách tại `/Catalog/Compare`.
 
-Khách hàng có thể gửi yêu cầu thiết kế riêng tại `/CustomDesign/Create`, theo dõi báo giá và phản hồi tại “Yêu cầu của tôi”; nhân viên xử lý trong khu quản trị.
 
 Tài liệu mở rộng: [Từ điển dữ liệu](Docs/DATA_DICTIONARY.md), [DFD cấp 0–1](Docs/DFD.md), [Kiến trúc và ER](Docs/ARCHITECTURE.md).
 

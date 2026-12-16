@@ -68,3 +68,5 @@ Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi đ�
 | 20261216032256_DropTradeIn | Remove trade-in | Drop AnhThuCus, BangGiaThuCus, YeuCauThuCus; Down recreates tables, foreign keys and indexes | 33 DbSets; ordinary promotions remain | Up permanently deletes data in all three tables; Down does not restore rows |
 
 | 20261216034928_DropSerialTui | Remove warranty serials | Drops only `SerialTuis`; Down recreates structure, FKs and indexes | 32 DbSets | Up permanently deletes serial rows; Down cannot restore them |
+
+| 20261216041041_DropCustomDesign | drop-custom-design branch | Drops AnhThamKhaoThietKes, then YeuCauThietKes | Custom design removed; Down restores schema only, not data | Uploaded images on developer machines remain on disk |

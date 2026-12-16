@@ -6,7 +6,7 @@ Các sơ đồ dựa trên controller, service và mô hình dữ liệu hiện 
 
 ```mermaid
 flowchart LR
-    K[Khách hàng] -->|tìm túi, đặt hàng, yêu cầu thiết kế, hỏi đáp| B((BaSau Bags))
+    K[Khách hàng] -->|tìm túi, đặt hàng, hỏi đáp| B((BaSau Bags))
     B -->|danh mục, trạng thái đơn, báo giá, câu trả lời| K
     A[Nhân viên và Admin] -->|cập nhật sản phẩm, phí, đơn, báo giá| B
     B -->|danh sách xử lý, thống kê| A
@@ -34,22 +34,6 @@ flowchart LR
     W -->|claim trạng thái, đối soát tiền| O
     O -->|polling trạng thái chỉ chủ đơn| K
     O -->|cần hoàn hoặc xử lý tay| A[Admin]
-```
-
-## Cấp 1: yêu cầu thiết kế
-
-```mermaid
-flowchart LR
-    K[Khách] -->|loại, màu, chất liệu, ngân sách, ảnh| F((Kiểm và tạo yêu cầu))
-    F -->|kiểm magic bytes, lưu tên GUID| I[(App_Data/DesignRequests)]
-    F -->|lưu trạng thái Mới| R[(YeuCauThietKe, AnhThamKhaoThietKe)]
-    A[Nhân viên] -->|báo giá và phản hồi| U((Claim Mới → Đã báo giá))
-    U --> R
-    R -->|thông báo trạng thái| K
-    K -->|chấp nhận hoặc từ chối| V((Claim Đã báo giá → quyết định))
-    V --> R
-    A -->|hoàn tất| H((Claim Chấp nhận → Hoàn tất))
-    H --> R
 ```
 
 ## Cấp 1: chatbot

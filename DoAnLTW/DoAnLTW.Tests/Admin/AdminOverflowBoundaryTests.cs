@@ -25,7 +25,6 @@ public class AdminOverflowBoundaryTests
         Assert.False(Valid(new ProductFormViewModel { TenTui = "Túi", MaLoai = 1, MaThuongHieu = 1, DonGia = Huge, SoLuong = 1 }));
         Assert.False(Valid(new PromotionFormViewModel { TenKM = "KM", PhanTramGiam = 10, DonToiThieu = Huge,
             NgayBatDau = new DateTime(2026, 12, 13), NgayKetThuc = new DateTime(2026, 12, 14) }));
-        Assert.False(Valid(new CustomDesignInput { LoaiTui = "a", MauSac = "b", ChatLieu = "c", NganSach = Huge }));
     }
 
     [Fact]
