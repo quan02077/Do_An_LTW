@@ -9,6 +9,28 @@ public sealed class BrowserCollection : ICollectionFixture<AppFixture> { }
 [Collection("browser")]
 public sealed class BrowserFlows(AppFixture app)
 {
+    [E2EFact] public Task VietnameseDateInputKeepsIsoFilter() => Run(nameof(VietnameseDateInputKeepsIsoFilter), async page =>
+    {
+        await Login(page, "admin");
+        await page.GotoAsync(app.BaseUrl + "/Admin/Inventory");
+        var screenshots = Path.Combine(Path.GetTempPath(), "basau-date-vn-screenshots");
+        Directory.CreateDirectory(screenshots);
+        await page.ScreenshotAsync(new() { Path = Path.Combine(screenshots, "inventory-before.png"), FullPage = true });
+        var visible = page.Locator("#from").Locator("xpath=preceding-sibling::input");
+        Assert.Equal("dd/mm/yyyy", await visible.GetAttributeAsync("placeholder"));
+        await visible.FillAsync("05122026");
+        Assert.Equal("05/12/2026", await visible.InputValueAsync());
+        Assert.Equal("2026-12-05", await page.Locator("#from").InputValueAsync());
+        await visible.FillAsync("31022026");
+        Assert.Equal("31/02/2026", await visible.InputValueAsync());
+        Assert.Equal("", await page.Locator("#from").InputValueAsync());
+        Assert.False(await visible.EvaluateAsync<bool>("element => element.checkValidity()"));
+        await visible.FillAsync("05122026");
+        await page.ScreenshotAsync(new() { Path = Path.Combine(screenshots, "inventory-after.png"), FullPage = true });
+        await page.GetByRole(AriaRole.Button, new() { Name = "Lọc", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync(url => url.Contains("from=2026-12-05"));
+    });
+
     private async Task Run(string name, Func<IPage, Task> action, ViewportSize? viewport = null)
     {
         await using var context = await app.Browser.NewContextAsync(new() { ViewportSize = viewport });
