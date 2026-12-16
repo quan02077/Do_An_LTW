@@ -27,7 +27,7 @@ Trạng thái: rà soát ưu tiên theo rủi ro ngày 13/12/2026 (ba đợt). B
 
 ## Còn cần rà soát
 
-Danh sách trên vẫn chưa phải kiểm kê từng trường của mọi endpoint. Ba đợt HTTP có đăng nhập (đợt 3: client/Razor, XSS, giỏ/đặt hàng biên, phân trang/tìm kiếm, lỗi Production, log) đã bao phủ Auth, IDOR, Admin POST, webhook, API công khai, redirect và 404/500. Chưa kiểm tra bằng client thật: SignalR hub chat (chỉ đọc mã và negotiate), `aria-invalid`/`aria-describedby` (chưa gắn tự động), form-guard/jQuery Validate trong trình duyệt, reverse geocode (môi trường không có Internet, trả 503), gửi email thật, và các ca đua nhiều tài khoản trên giao diện (đã có test SQL Server thật cho phần đua).
+Danh sách trên vẫn chưa phải kiểm kê từng trường của mọi endpoint. Ba đợt HTTP có đăng nhập (đợt 3: client/Razor, XSS, giỏ/đặt hàng biên, phân trang/tìm kiếm, lỗi Production, log) đã bao phủ Auth, IDOR, Admin POST, webhook, API công khai, redirect và 404/500. Chưa kiểm tra bằng client thật: SignalR hub chat (chỉ đọc mã và negotiate), `aria-invalid`/`aria-describedby` (chưa gắn tự động), form-guard/jQuery Validate trong trình duyệt, reverse geocode (môi trường không có Internet, trả 503), gửi email trên host thật (Gmail đã gửi thử thành công ngày 17/12/2026), và các ca đua nhiều tài khoản trên giao diện (đã có test SQL Server thật cho phần đua).
 
 Hành vi hiện tại: cả hai form quản trị cấu hình/phí ship lẫn API báo giá vận chuyển đều đã bị gỡ. `StoreSettings` được kiểm tra khi khởi động ứng dụng; cửa hàng miễn phí vận chuyển cho mọi đơn hàng mới (`phiVanChuyen = 0`).
 

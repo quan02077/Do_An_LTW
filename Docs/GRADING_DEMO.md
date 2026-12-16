@@ -48,7 +48,7 @@ Ghi chú trung thực cho luồng này:
 
 - DEMO_RUN có ví dụ đặt hàng dạng **quà tặng** (người nhận riêng, lời nhắn, gói quà); luồng ở trên là đơn thường để ngắn gọn. Quà tặng chỉ nên nói khi thật sự trình diễn.
 - Chuyển khoản dùng VietQR sinh ở server, xác nhận thủ công hoặc webhook; **không có cổng thanh toán thật**. Chỉ trình diễn COD.
-- Email xác nhận đơn **không gửi thật** vì SMTP chưa cấu hình (xem README, mục hạn chế).
+- Email xác nhận đơn chỉ gửi khi cấu hình SMTP riêng; Gmail đã gửi thư thử thành công ngày 17/12/2026, còn host thật chưa kiểm chứng (xem README).
 - **Vận chuyển:** cửa hàng bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, **KHÔNG tích hợp API của hãng vận chuyển**. Khách xem lại đơn sau khi đăng nhập tại `/Orders/History`; tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại.
 
 ## 3. Điểm "ăn điểm" theo tiêu chí

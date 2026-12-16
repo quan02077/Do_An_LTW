@@ -19,7 +19,7 @@ Tổng 11 phút, chừa 1 phút đệm.
 
 ## Lời dẫn mẫu
 
-**Người 1 (mở đầu).** "Nhóm em làm BaSau, website bán túi xách trên ASP.NET Core 8 MVC và SQL Server. Có ba vai trò: khách vãng lai, khách hàng và quản trị/nhân viên. Em xin nói trước phạm vi: chưa có cổng thanh toán thật, chưa deploy lên host, email và chatbot AI chưa cấu hình khóa, nên phần demo dùng COD và gợi ý dự phòng."
+**Người 1 (mở đầu).** "Nhóm em làm BaSau, website bán túi xách trên ASP.NET Core 8 MVC và SQL Server. Có ba vai trò: khách vãng lai, khách hàng và quản trị/nhân viên. Em xin nói trước phạm vi: chưa có cổng thanh toán thật, chưa deploy lên host, email cần cấu hình SMTP riêng trên môi trường demo và chatbot AI chưa cấu hình khóa, nên phần demo dùng COD và gợi ý dự phòng."
 
 **Người 2 (khách).** "Em tìm túi bằng ô tìm kiếm có gợi ý, lọc theo giá, so sánh ba túi, bỏ vào giỏ. Ở bước thanh toán em nhập thử mã sai để thấy báo lỗi, rồi mã đúng thì tổng được giảm; phí vận chuyển hiển thị Miễn phí cho mọi đơn. Em chọn thanh toán khi nhận hàng và đặt. Đơn ở trạng thái Chờ duyệt." (Chỉ rõ dòng tổng sau giảm trên trang thanh toán.)
 
@@ -57,7 +57,7 @@ Câu có thể bị hỏi thêm: "Đã deploy chưa?" Trả lời thẳng: chưa
 - [ ] Hai cửa sổ trình duyệt độc lập (khách / admin), đã đăng nhập, phóng to đúng; một cửa sổ khác ở 390 px để show mobile.
 - [ ] Tạo sẵn mã `DEMO10` ở `/Admin/Promotion`; kiểm tra thử mã đó một lần.
 - [ ] Tắt thông báo hệ thống; kiểm tra không còn dữ liệu/ảnh cá nhân trên màn hình; không mở trang đăng nhập khi chiếu (trang hiện mật khẩu mẫu).
-- [ ] Nói thật về: SMTP chưa cấu hình (không gửi được email), khóa LLM chưa có (chatbot chỉ gợi ý dự phòng), chưa deploy, rate limit đăng ký 10 lần/10 phút nếu thử lặp lại.
+- [ ] Nói thật về: SMTP trên host demo cần cấu hình và thử lại (Gmail đã gửi thư thử thành công ngày 17/12/2026), khóa LLM chưa có (chatbot chỉ gợi ý dự phòng), chưa deploy, rate limit đăng ký 10 lần/10 phút nếu thử lặp lại.
 - [ ] Phương án dự phòng: dùng các ảnh còn hiệu lực trong `Docs/minh-chung/demo/` nếu mạng/DB lỗi — **tránh chiếu 10 ảnh lịch sử của 5 tính năng đã gỡ** (`24/25/26-dia-chi*`, `31*-theo-doi-don-cong-khai*`, `51-admin-cau-hinh`, `52-admin-phi-van-chuyen`, `62-thiet-ke-rieng`, `68-thu-cu`, xem ghi chú trong [DEMO_RUN.md](DEMO_RUN.md)).
 - [ ] Đã phân công ai trả lời nhóm câu hỏi nào; thống nhất tín hiệu chuyển lời.
 
