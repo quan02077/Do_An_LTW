@@ -13,7 +13,7 @@ Không bao giờ ghi giá trị thật (chuỗi kết nối, mật khẩu, khóa
 
 1. **Production mặc định không tự migrate và không tự seed**, nhưng có cờ cấu hình: `Database:MigrateOnStartup` (chạy `MigrateAsync()`) và `Database:SeedDemoData` (nạp tài khoản và dữ liệu mẫu khi CSDL trống; cần `Demo:AdminPassword`, `Demo:StaffPassword`, `Demo:CustomerPassword`). Development bật cả hai theo mặc định. Không bật cờ nào thì app kết nối thẳng vào DB và giả định schema đã có ([mục 2](#2-tạo-schema-trong-db)). Seed demo ở Production ghi cảnh báo lớn vào log và chỉ nên dùng cho buổi demo.
 2. **Production không có tài khoản admin sẵn** trừ khi bật `Database:SeedDemoData` ([mục 3](#3-tạo-tài-khoản-quản-trị-đầu-tiên)).
-3. File `.env` chỉ được đọc ở Development. Ở host, dùng `appsettings.Production.json` hoặc biến môi trường.
+3. Ứng dụng **không còn đọc file `.env`** (đã gỡ hẳn). Ở host, đặt cấu hình trong `appsettings.Production.json` hoặc biến môi trường. Ở máy phát triển, dùng `dotnet user-secrets set "<Khóa>" "<giá trị>"` trong project `DoAnLTW/DoAnLTW`, hoặc `appsettings.Development.json` cục bộ không chứa bí mật thật.
 4. `appsettings.json` trong repo chỉ chứa giá trị an toàn hoặc placeholder `<điền-khi-deploy>` (coi như chưa cấu hình). Chuỗi kết nối là `localhost`; email gửi và tài khoản nhận chuyển khoản là **giá trị giả**. Khi triển khai thật, ghi đè trong `appsettings.Production.json` (xem mục 4).
 
 ## 1. Chuẩn bị

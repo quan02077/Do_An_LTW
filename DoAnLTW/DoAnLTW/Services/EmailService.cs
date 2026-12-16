@@ -17,7 +17,7 @@ namespace DoAnLTW.Services
 
     /// <summary>
     /// Gửi email qua giao thức SMTP (hỗ trợ xác nhận đơn hàng và đặt lại mật khẩu).
-    /// Toàn bộ thông tin nhạy cảm (SenderEmail, AppPassword) được cấu hình qua .env hoặc user-secrets.
+    /// Toàn bộ thông tin nhạy cảm (SenderEmail, AppPassword) được cấu hình qua appsettings.Production.json (host) hoặc dotnet user-secrets (Development).
     /// </summary>
     public class EmailService(IConfiguration config, ILogger<EmailService> logger) : IEmailService
     {
