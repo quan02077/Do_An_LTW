@@ -14,8 +14,48 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Phát hiện thay đổi
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      guards: ${{ steps.detect.outputs.guards }}
+      heavy: ${{ steps.detect.outputs.heavy }}
+    steps:
+      - name: Tải mã nguồn
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Phát hiện phạm vi thay đổi
+        id: detect
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Mặc định chạy đầy đủ; chỉ bỏ qua khi PR CHỈ đổi tệp tài liệu/tập lệnh không thuộc build.
+          # guards: false khi mọi tệp đổi đều là Docs/** hoặc *.md (tập lệnh scripts/** vẫn bị quét bí mật).
+          # heavy : false khi mọi tệp đổi đều là Docs/**, *.md hoặc scripts/** (không nằm trong sln).
+          guards=true
+          heavy=true
+          if [ "$EVENT" = "pull_request" ]; then
+            if files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA") && [ -n "$files" ]; then
+              echo "Tệp thay đổi:"; echo "$files"
+              if ! echo "$files" | grep -qvE '^Docs/|\.md$'; then guards=false; fi
+              if ! echo "$files" | grep -qvE '^Docs/|\.md$|^scripts/'; then heavy=false; fi
+            else
+              echo "Không xác định được danh sách tệp thay đổi, chạy đầy đủ."
+            fi
+          fi
+          echo "guards=$guards" >> "$GITHUB_OUTPUT"
+          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
+          echo "guards=$guards heavy=$heavy"
+
   repo-guards:
     name: Kiểm tra bảo vệ kho mã
+    needs: changes
+    if: needs.changes.outputs.guards == 'true'
     runs-on: windows-2022
     timeout-minutes: 10
     steps:
@@ -184,10 +224,22 @@ jobs:
           }
           if ($hasCritical) { exit 1 }
 
-  build-and-test:
-    name: Biên dịch và kiểm thử
+  test:
+    name: Kiểm thử (${{ matrix.name }})
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: windows-2022
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Unit và Integration 1
+            unit: 'true'
+            integration: 'FullyQualifiedName~SqlServer|FullyQualifiedName~MigrationTests|FullyQualifiedName~DemoQuickLoginTests|FullyQualifiedName~HttpPagesTests|FullyQualifiedName~OrderTrackingRedirectTests|FullyQualifiedName~PermissionRevocationTests|FullyQualifiedName~WarrantyPageTests'
+          - name: Integration 2
+            unit: 'false'
+            integration: 'FullyQualifiedName~GeoProxyTests|FullyQualifiedName~PendingPaymentExpiryTests|FullyQualifiedName~PromotionLimitTests|FullyQualifiedName~EmailVerificationTests|FullyQualifiedName~OrderTimelineTests|FullyQualifiedName~ResetTokenRaceTests|FullyQualifiedName~P32ValidationAuditFixTests'
     steps:
       - name: Tải mã nguồn
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -211,39 +263,60 @@ jobs:
       - name: Khởi động LocalDB
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          $instance = "BaSauCI$env:GITHUB_RUN_ID"
-          "BASAU_LOCALDB_INSTANCE=$instance" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $ErrorActionPreference = 'Continue'
+          $instance = "BaSauCI$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $conn = "Server=(localdb)\$instance;Database=master;Integrated Security=true;TrustServerCertificate=true;Connect Timeout=30"
+          $ready = $false
           sqllocaldb versions
-          sqllocaldb create $instance -s
-          if ($LASTEXITCODE -ne 0) {
-            $errorLog = Join-Path $env:LOCALAPPDATA "Microsoft\Microsoft SQL Server Local DB\Instances\$instance\error.log"
-            if (Test-Path $errorLog) { Get-Content $errorLog -Tail 100 }
-            throw "LocalDB instance $instance failed to start."
+          for ($attempt = 1; $attempt -le 3 -and -not $ready; $attempt++) {
+            Write-Host "Dựng LocalDB $instance (lần $attempt/3)"
+            sqllocaldb stop $instance -k 2>$null | Out-Null
+            sqllocaldb delete $instance 2>$null | Out-Null
+            sqllocaldb create $instance -s
+            if ($LASTEXITCODE -eq 0) {
+              # Kiểm tra kết nối thật bằng Windows PowerShell (luôn có System.Data.SqlClient).
+              $probe = 'try { $c = New-Object System.Data.SqlClient.SqlConnection $env:PROBE_CONN; $c.Open(); $m = New-Object System.Data.SqlClient.SqlCommand "SELECT 1", $c; [void]$m.ExecuteScalar(); $c.Close(); exit 0 } catch { Write-Host $_.Exception.Message; exit 1 }'
+              $env:PROBE_CONN = $conn
+              powershell.exe -NoProfile -NonInteractive -Command $probe
+              if ($LASTEXITCODE -eq 0) { $ready = $true }
+            }
+            if (-not $ready) {
+              $errorLog = Join-Path $env:LOCALAPPDATA "Microsoft\Microsoft SQL Server Local DB\Instances\$instance\error.log"
+              if (Test-Path $errorLog) { Get-Content $errorLog -Tail 50 }
+              sqllocaldb info $instance
+              Start-Sleep -Seconds (5 * $attempt)
+            }
           }
+          if (-not $ready) { throw "LocalDB instance $instance không sẵn sàng sau 3 lần thử." }
           sqllocaldb info $instance
+          "BASAU_LOCALDB_INSTANCE=$instance" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "BASAU_TEST_SQLSERVER_MASTER=Server=(localdb)\$instance;Database=master;Integrated Security=true;TrustServerCertificate=true" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Unit tests
+        if: matrix.unit == 'true'
         shell: pwsh
         run: |
           $filter = 'FullyQualifiedName!~SqlServer&FullyQualifiedName!~MigrationTests&FullyQualifiedName!~DemoQuickLoginTests&FullyQualifiedName!~HttpPagesTests&FullyQualifiedName!~OrderTrackingRedirectTests&FullyQualifiedName!~PermissionRevocationTests&FullyQualifiedName!~WarrantyPageTests&FullyQualifiedName!~GeoProxyTests&FullyQualifiedName!~PendingPaymentExpiryTests&FullyQualifiedName!~PromotionLimitTests&FullyQualifiedName!~EmailVerificationTests&FullyQualifiedName!~OrderTimelineTests&FullyQualifiedName!~ResetTokenRaceTests&FullyQualifiedName!~P32ValidationAuditFixTests'
           dotnet test DoAnLTW/DoAnLTW.Tests --configuration Release --no-build --nologo --filter $filter --logger "trx;LogFileName=unit.trx" --results-directory TestResults
       - name: Integration tests (WebApplicationFactory + SQL Server LocalDB)
         shell: pwsh
+        env:
+          INTEGRATION_FILTER: ${{ matrix.integration }}
         run: |
-          $filter = 'FullyQualifiedName~SqlServer|FullyQualifiedName~MigrationTests|FullyQualifiedName~DemoQuickLoginTests|FullyQualifiedName~HttpPagesTests|FullyQualifiedName~OrderTrackingRedirectTests|FullyQualifiedName~PermissionRevocationTests|FullyQualifiedName~WarrantyPageTests|FullyQualifiedName~GeoProxyTests|FullyQualifiedName~PendingPaymentExpiryTests|FullyQualifiedName~PromotionLimitTests|FullyQualifiedName~EmailVerificationTests|FullyQualifiedName~OrderTimelineTests|FullyQualifiedName~ResetTokenRaceTests|FullyQualifiedName~P32ValidationAuditFixTests'
+          $filter = $env:INTEGRATION_FILTER
           dotnet test DoAnLTW/DoAnLTW.Tests --configuration Release --no-build --nologo --filter $filter --logger "trx;LogFileName=integration.trx" --results-directory TestResults -- xUnit.ParallelizeTestCollections=false
       - name: Tóm tắt kết quả kiểm thử
         if: always()
         shell: pwsh
+        env:
+          RUN_UNIT: ${{ matrix.unit }}
         run: |
           $ErrorActionPreference = 'Stop'
           $groups = @(
-            @{ Name = 'Unit tests'; Path = 'TestResults/unit.trx' },
-            @{ Name = 'Integration tests (WebApplicationFactory + LocalDB)'; Path = 'TestResults/integration.trx' }
-          )
+            @{ Name = 'Unit tests'; Path = 'TestResults/unit.trx'; Enabled = ($env:RUN_UNIT -eq 'true') },
+            @{ Name = 'Integration tests (WebApplicationFactory + LocalDB)'; Path = 'TestResults/integration.trx'; Enabled = $true }
+          ) | Where-Object { $_.Enabled }
           $lines = @(
-            '### Kết quả kiểm thử (Unit & Integration)',
+            '### Kết quả kiểm thử - ${{ matrix.name }}',
             '',
             '| Nhóm kiểm thử | Tổng | Đạt | Lỗi | Bỏ qua |',
             '| --- | ---: | ---: | ---: | ---: |'
@@ -273,7 +346,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: test-results
+          name: test-results-${{ strategy.job-index }}
           path: TestResults/*.trx
           if-no-files-found: warn
       - name: Dừng và xóa LocalDB
@@ -285,8 +358,32 @@ jobs:
             sqllocaldb delete $env:BASAU_LOCALDB_INSTANCE
           }
 
+  build-and-test:
+    name: Biên dịch và kiểm thử
+    needs: [changes, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tổng hợp kết quả Unit và Integration
+        shell: bash
+        env:
+          HEAVY: ${{ needs.changes.outputs.heavy }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          echo "heavy=$HEAVY changes=$CHANGES_RESULT test=$TEST_RESULT"
+          if [ "$CHANGES_RESULT" != "success" ]; then echo "::error::Bước phát hiện thay đổi thất bại"; exit 1; fi
+          if [ "$HEAVY" = "true" ] && [ "$TEST_RESULT" != "success" ]; then
+            echo "::error::Kiểm thử Unit/Integration không thành công ($TEST_RESULT)"
+            exit 1
+          fi
+          if [ "$HEAVY" != "true" ]; then echo "PR chỉ đổi tài liệu/tập lệnh ngoài build: bỏ qua kiểm thử nặng."; fi
+
   e2e:
     name: Kiểm thử trình duyệt E2E
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: windows-2022
     timeout-minutes: 30
     env:
@@ -311,13 +408,41 @@ jobs:
       - name: Khởi động LocalDB
         shell: pwsh
         run: |
-          $instance = "BaSauE2E$env:GITHUB_RUN_ID"
+          $ErrorActionPreference = 'Continue'
+          $instance = "BaSauE2E$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $conn = "Server=(localdb)\$instance;Database=master;Integrated Security=true;TrustServerCertificate=true;Connect Timeout=30"
+          $ready = $false
+          sqllocaldb versions
+          for ($attempt = 1; $attempt -le 3 -and -not $ready; $attempt++) {
+            Write-Host "Dựng LocalDB $instance (lần $attempt/3)"
+            sqllocaldb stop $instance -k 2>$null | Out-Null
+            sqllocaldb delete $instance 2>$null | Out-Null
+            sqllocaldb create $instance -s
+            if ($LASTEXITCODE -eq 0) {
+              # Kiểm tra kết nối thật bằng Windows PowerShell (luôn có System.Data.SqlClient).
+              $probe = 'try { $c = New-Object System.Data.SqlClient.SqlConnection $env:PROBE_CONN; $c.Open(); $m = New-Object System.Data.SqlClient.SqlCommand "SELECT 1", $c; [void]$m.ExecuteScalar(); $c.Close(); exit 0 } catch { Write-Host $_.Exception.Message; exit 1 }'
+              $env:PROBE_CONN = $conn
+              powershell.exe -NoProfile -NonInteractive -Command $probe
+              if ($LASTEXITCODE -eq 0) { $ready = $true }
+            }
+            if (-not $ready) {
+              $errorLog = Join-Path $env:LOCALAPPDATA "Microsoft\Microsoft SQL Server Local DB\Instances\$instance\error.log"
+              if (Test-Path $errorLog) { Get-Content $errorLog -Tail 50 }
+              sqllocaldb info $instance
+              Start-Sleep -Seconds (5 * $attempt)
+            }
+          }
+          if (-not $ready) { throw "LocalDB instance $instance không sẵn sàng sau 3 lần thử." }
+          sqllocaldb info $instance
           "BASAU_LOCALDB_INSTANCE=$instance" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          sqllocaldb create $instance -s
-          if ($LASTEXITCODE -ne 0) { throw 'LocalDB failed to start' }
           "BASAU_TEST_SQLSERVER_MASTER=Server=(localdb)\$instance;Database=master;Integrated Security=true;TrustServerCertificate=true" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Biên dịch Release
         run: dotnet build DoAnLTW/DoAnLTW.sln --configuration Release --nologo
+      - name: Lưu đệm trình duyệt Playwright
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~\AppData\Local\ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('DoAnLTW/DoAnLTW.E2E/*.csproj') }}
       - name: Cài trình duyệt Chromium
         shell: pwsh
         run: ./DoAnLTW/DoAnLTW.E2E/bin/Release/net10.0/playwright.ps1 install chromium
