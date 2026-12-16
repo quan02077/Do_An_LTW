@@ -1,4 +1,6 @@
 using DoAnLTW.Areas.Admin.Controllers;
+using DoAnLTW.Areas.Admin.Services;
+using DoAnLTW.Areas.Admin.ViewModels;
 using DoAnLTW.Models;
 using DoAnLTW.Services;
 using DoAnLTW.Tests.TestHelpers;
@@ -74,7 +76,7 @@ public class ReviewFixesTests
             new LichSuTonKho { Id = 3, TaoLuc = new DateTime(2026, 12, 13, 16, 59, 0, DateTimeKind.Utc) }, // 23:59 13/12 giờ VN
             new LichSuTonKho { Id = 4, TaoLuc = new DateTime(2026, 12, 13, 17, 1, 0, DateTimeKind.Utc) },  // 00:01 14/12 giờ VN
         }.AsQueryable();
-        var ids = InventoryController.ApplyDateRange(rows, new DateTime(2026, 12, 13), new DateTime(2026, 12, 13)).Select(x => x.Id).ToArray();
+        var ids = InventoryService.ApplyDateRange(rows, new DateTime(2026, 12, 13), new DateTime(2026, 12, 13)).Select(x => x.Id).ToArray();
         Assert.Equal([2, 3], ids);
     }
 
@@ -83,12 +85,12 @@ public class ReviewFixesTests
     {
         using var db = TestDbContextFactory.Create();
         var http = new DefaultHttpContext();
-        var controller = new InventoryController(db)
+        var controller = new InventoryController(new InventoryService(db))
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, new NullTempData())
         };
-        var result = await controller.Receive(new InventoryController.ReceiptInput { RequestKey = "k1", Lines = [] }, default);
+        var result = await controller.Receive(new ReceiptInput { RequestKey = "k1", Lines = [] }, default);
         var view = Assert.IsType<ViewResult>(result);
         Assert.Equal("Receive", view.ViewName);
         Assert.False(controller.ModelState.IsValid);
@@ -104,12 +106,12 @@ public class ReviewFixesTests
         db.TuiXachs.Add(new TuiXach { maTui = 1, tenTui = "Túi 1", maLoai = 1, maThuongHieu = 1, donGia = 1000, soLuong = 5 });
         await db.SaveChangesAsync();
         var http = new DefaultHttpContext();
-        var controller = new InventoryController(db)
+        var controller = new InventoryController(new InventoryService(db))
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, new NullTempData())
         };
-        InventoryController.ReceiptInput Input() => new() { RequestKey = "dup-key", Lines = [new() { ProductId = 1, Quantity = 4 }] };
+        ReceiptInput Input() => new() { RequestKey = "dup-key", Lines = [new() { ProductId = 1, Quantity = 4 }] };
         Assert.IsType<RedirectToActionResult>(await controller.Receive(Input(), default));
         Assert.IsType<RedirectToActionResult>(await controller.Receive(Input(), default));
         Assert.Equal(9, db.TuiXachs.Single().soLuong);

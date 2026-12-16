@@ -1,4 +1,6 @@
 using DoAnLTW.Areas.Admin.Controllers;
+using DoAnLTW.Areas.Admin.Services;
+using DoAnLTW.Areas.Admin.ViewModels;
 using DoAnLTW.Models;
 using DoAnLTW.Services;
 using DoAnLTW.Tests.TestHelpers;
@@ -403,14 +405,14 @@ public class StockLedgerCancelSqlServerTests
         var receiptKey = Guid.NewGuid().ToString("N");
         await using (var receiveCtx = env.NewContext())
         {
-            var controller = new InventoryController(receiveCtx)
+            var controller = new InventoryController(new InventoryService(receiveCtx))
             {
                 ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
             };
-            var actionResult = await controller.Receive(new InventoryController.ReceiptInput
+            var actionResult = await controller.Receive(new ReceiptInput
             {
                 RequestKey = receiptKey,
-                Lines = [new InventoryController.ReceiptLineInput { ProductId = product, Quantity = 5 }]
+                Lines = [new ReceiptLineInput { ProductId = product, Quantity = 5 }]
             }, default);
             Assert.IsType<RedirectToActionResult>(actionResult);
         }

@@ -226,13 +226,13 @@ public class P32ValidationAuditFixTests
         await db.SaveChangesAsync();
 
         var http = new DefaultHttpContext();
-        var controller = new InventoryController(db)
+        var controller = new InventoryController(new InventoryService(db))
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, new DictTempDataProvider())
         };
 
-        var input = new InventoryController.ReceiptInput
+        var input = new ReceiptInput
         {
             RequestKey = "req-p32-neg",
             Note = "Phiếu lỗi",
@@ -247,7 +247,7 @@ public class P32ValidationAuditFixTests
         var view = Assert.IsType<ViewResult>(result);
         Assert.Equal("Receive", view.ViewName);
         Assert.False(controller.ModelState.IsValid);
-        Assert.Equal(2, ((InventoryController.ReceiptInput)view.Model!).Lines.Count);
+        Assert.Equal(2, ((ReceiptInput)view.Model!).Lines.Count);
         Assert.Equal(10, db.TuiXachs.Single().soLuong);
     }
 
@@ -256,16 +256,16 @@ public class P32ValidationAuditFixTests
     {
         using var db = TestDbContextFactory.Create();
         var http = new DefaultHttpContext();
-        var controller = new InventoryController(db)
+        var controller = new InventoryController(new InventoryService(db))
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, new DictTempDataProvider())
         };
 
-        var input = new InventoryController.ReceiptInput
+        var input = new ReceiptInput
         {
             RequestKey = "req-p32-101",
-            Lines = Enumerable.Range(1, 101).Select(i => new InventoryController.ReceiptLineInput { ProductId = i, Quantity = 1 }).ToList()
+            Lines = Enumerable.Range(1, 101).Select(i => new ReceiptLineInput { ProductId = i, Quantity = 1 }).ToList()
         };
 
         var validationErrors = ValidateModel(input);
@@ -286,13 +286,13 @@ public class P32ValidationAuditFixTests
         await db.SaveChangesAsync();
 
         var http = new DefaultHttpContext();
-        var controller = new InventoryController(db)
+        var controller = new InventoryController(new InventoryService(db))
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, new DictTempDataProvider())
         };
 
-        var input = new InventoryController.ReceiptInput
+        var input = new ReceiptInput
         {
             RequestKey = "req-p32-ok",
             Lines = [new() { ProductId = 1, Quantity = 3 }, new() { ProductId = 0, Quantity = 0 }]
