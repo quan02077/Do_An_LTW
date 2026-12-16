@@ -148,7 +148,7 @@ Unit test phản hồi nhanh nhưng có các giới hạn bản chất mà nhóm
 
 Pipeline CI giúp chặn lỗi hồi quy sớm nhưng **không phải bảo chứng toàn diện**:
 
-- **Môi trường runner sạch, khác host triển khai:** chạy trên `windows-2022` với LocalDB tạm (`BaSauCI*`, `BaSauE2E*`), không chạy trên IIS/Somee hay Azure App Service, không có reverse proxy, DNS công khai hay chứng chỉ HTTPS thật.
+- **Môi trường runner sạch, khác host triển khai:** chạy trên `windows-2022` với LocalDB tạm (`BaSauCI*`, `BaSauE2E*`), không chạy trên IIS/Somee, không có reverse proxy, DNS công khai hay chứng chỉ HTTPS thật.
 - **Thiếu toàn bộ tích hợp ngoài và phần cứng:** không có SMTP thật, không có ngân hàng/VietQR thật, không có khóa AI Groq/OpenRouter thật, không có camera thật và không có thiết bị di động thật (chỉ chạy Chromium headless trên Windows, không có Safari iOS hay Chrome Android).
 - **Không kiểm thử tải (load/stress):** CI chạy đơn máy, không đo khả năng chịu tải nhiều phiên đồng thời qua mạng thật.
 - **CI xanh không đồng nghĩa đúng nghiệp vụ:** nếu thiếu test cho một quy tắc nghiệp vụ hoặc giao diện xấu/khó dùng, CI vẫn báo xanh.
@@ -253,7 +253,7 @@ Khi phát hiện lỗi trong kiểm thử tự động, kiểm thử thủ công
 
 Tổng hợp ngắn gọn các điểm chưa kiểm chứng trên hệ thống sống và giới hạn hiện tại (đồng bộ với `README.md` mục *Phạm vi và giới hạn*, `Docs/KIEM_CHUNG_DICH_VU.md`, `Docs/DEMO_RUN.md` và `Docs/TESTPLAN.md`):
 
-- **Chưa triển khai và đo trên host thật:** chưa deploy lên Somee/IIS hay Azure; mọi số đo tốc độ trong `Docs/PERFORMANCE.md` đều đo ở localhost.
+- **Chưa triển khai và đo trên host thật:** chưa deploy lên Somee/IIS; mọi số đo tốc độ trong `Docs/PERFORMANCE.md` đều đo ở localhost.
 - **Thanh toán và vận chuyển là mô phỏng:** không tích hợp cổng thanh toán hay API ngân hàng thật (VietQR sinh ở server, đối soát thủ công hoặc bằng webhook mô phỏng); không tích hợp API đơn vị vận chuyển bên thứ ba.
 - **Dịch vụ bên ngoài chưa kiểm chứng đủ khi có mạng/khóa thật:** chưa gửi được email SMTP Gmail thật (`EmailSettings:AppPassword` trống); chatbot chưa thử khóa API thật của Groq/OpenRouter (chỉ mới thấy nhánh dự phòng CSDL); ảnh Pixabay có khóa chưa thử; Nominatim/OSM bị chặn DNS trên máy thử trong biên bản `Docs/KIEM_CHUNG_DICH_VU.md`.
 - **Thời gian thực & chịu tải:** SignalR mới kiểm qua WebSocket cục bộ và test, chưa thử nhiều người dùng thật qua domain/HTTPS; chưa có kiểm thử tải.

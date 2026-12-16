@@ -1,6 +1,6 @@
 # Nhật ký quyết định kỹ thuật
 
-Hỗ trợ cả Somee/IIS và Azure App Service + Azure SQL; hướng dẫn và workflow Azure chưa kiểm chứng live.
+Hỗ trợ triển khai trên Somee/IIS (cấu hình qua `appsettings.Production.json` hoặc biến môi trường).
 
 ## Bài học có chứng cứ
 
