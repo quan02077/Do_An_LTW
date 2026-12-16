@@ -24,14 +24,13 @@ Tạo file `DoAnLTW/DoAnLTW/appsettings.Local.json` (file này đã được b�
 
 Nếu dùng SQL Server thay LocalDB, đổi `Server`, `Database` và cách xác thực trong chuỗi kết nối theo máy của bạn. Không commit file chứa thông tin đăng nhập thật.
 
-Trong **cùng cửa sổ PowerShell**, đặt thêm biến môi trường cho phiên chạy rồi khởi động từ thư mục gốc repo:
+Khởi động từ thư mục gốc repo:
 
 ```powershell
-$env:ConnectionStrings__DefaultConnection = "Server=(localdb)\BaSauInstall;Database=BaSau_Install;Trusted_Connection=True;TrustServerCertificate=True;"
 dotnet run --project DoAnLTW/DoAnLTW/DoAnLTW.csproj --launch-profile http
 ```
 
-Hiện tại cần bước biến môi trường này dù đã tạo `appsettings.Local.json`: thứ tự nạp cấu hình trong `Program.cs`/`LocalSettingsConfiguration.cs` khiến chuỗi kết nối trong file Local bị giá trị `localhost/QL_TuiXach` ở `appsettings.json` ghi đè. Biến môi trường chỉ có hiệu lực trong cửa sổ PowerShell đó và bảo đảm app dùng DB riêng. Nếu dùng SQL Server khác, đặt cùng chuỗi kết nối đã ghi trong file Local.
+Chuỗi kết nối trong `appsettings.Local.json` ghi đè giá trị ở `appsettings.json`. Có thể đặt biến môi trường `ConnectionStrings__DefaultConnection` thay cho file Local; biến môi trường có ưu tiên cao hơn và chỉ có hiệu lực trong cửa sổ PowerShell đã đặt nó.
 
 Profile `http` đặt môi trường **Development** và URL `http://localhost:5226`. Mở URL được terminal in ra; lần đầu có thể lâu vì ứng dụng tự áp dụng EF Core migrations và nạp dữ liệu mẫu vào DB trống. Hai bước này do `Database:MigrateOnStartup` và `Database:SeedDemoData` điều khiển; trong Development chúng mặc định bật. Chờ log báo migration/seed hoàn tất rồi tải trang chủ.
 

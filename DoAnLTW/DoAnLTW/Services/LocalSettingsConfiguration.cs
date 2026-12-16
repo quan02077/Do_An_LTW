@@ -29,7 +29,7 @@ public static class LocalSettingsConfiguration
         var envIndex = -1;
         for (var i = 0; i < sources.Count; i++)
         {
-            if (sources[i] is EnvironmentVariablesConfigurationSource)
+            if (sources[i] is EnvironmentVariablesConfigurationSource { Prefix: null })
             {
                 envIndex = i;
                 break;
