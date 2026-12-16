@@ -25,6 +25,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Chạy sau mọi nguồn cấu hình (appsettings.Production.json, biến môi trường...) nên giá trị thật luôn thắng.
 ConfigPlaceholders.Normalize(builder.Configuration);
 
+// cấu hình cục bộ (appsettings.Local.json, không commit): đặt trước biến môi trường để biến môi trường vẫn thắng.
+builder.Configuration.AddLocalSettingsFile(builder.Environment.ContentRootFileProvider);
+
 // add services to the container.
 builder.Services.AddControllersWithViews(DoAnLTW.Infrastructure.VietnameseModelBindingMessages.Apply);
 builder.Services.AddEndpointsApiExplorer();

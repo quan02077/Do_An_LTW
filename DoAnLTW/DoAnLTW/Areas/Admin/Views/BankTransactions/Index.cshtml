@@ -34,7 +34,7 @@
             @if (!hasSecret)
             {
                 <div class="alert alert-warning mb-0 small">
-                    Chưa đặt biến <code>Payments__WebhookSecret</code> (hoặc <code>dotnet user-secrets set "Payments:WebhookSecret" "..."</code>). Hãy cấu hình bí mật trước khi thử nghiệm.
+                    Chưa cấu hình <code>Payments:WebhookSecret</code>. Trên máy phát triển, thêm vào <code>DoAnLTW/DoAnLTW/appsettings.Local.json</code> (file không commit): <code>"Payments": { "WebhookSecret": "&lt;chuỗi ngẫu nhiên dài&gt;" }</code>, rồi chạy lại app. Trên máy chủ (Somee) đặt trong <code>appsettings.Production.json</code>. Cách thay thế: biến môi trường <code>Payments__WebhookSecret</code>.
                 </div>
             }
             else

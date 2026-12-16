@@ -16,7 +16,7 @@ Trong App Service → Environment variables → App settings, đặt các khóa 
 |---|---|---|
 | `ConnectionStrings__DefaultConnection` | `Server=tcp:<máy-chủ>.database.windows.net,1433;Database=<cơ-sở-dữ-liệu>;User ID=<người-dùng>;Password=<mật-khẩu>;Encrypt=True;` | Bắt buộc |
 | `ASPNETCORE_ENVIRONMENT` | `Production` | Bắt buộc |
-| `Payments__WebhookSecret` | `<khóa-webhook>` | Khi dùng webhook thanh toán |
+| `Payments__WebhookSecret` | `<khóa-webhook>` | Khi dùng webhook thanh toán. Ưu tiên ghi `Payments:WebhookSecret` trong `appsettings.Production.json` (file không commit); đặt biến này trên App Service chỉ là cách thay thế. Máy phát triển dùng `appsettings.Local.json` |
 | `EmailSettings__SenderEmail` | `<email-gửi>` | Khi gửi email |
 | `EmailSettings__AppPassword` | `<mật-khẩu-ứng-dụng>` | Khi gửi email |
 | `EmailSettings__SmtpServer` | `<máy-chủ-smtp>` | Khi đổi SMTP mặc định |
