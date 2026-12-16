@@ -33,3 +33,5 @@ Các mục từng ghi “chưa gộp” ngày 2026-12-13 đã vào `origin/main`
 | Sprint / giai đoạn | Mục tiêu | Người phụ trách | Bắt đầu | Hạn hoàn thành | Trạng thái | Minh chứng |
 |---|---|---|---|---|---|---|
 |  |  |  |  |  |  |  |
+
+2026-12-16: removed `SerialTui` and switched warranty to order code + phone; inventory ledger and receiving remain.

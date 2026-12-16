@@ -129,10 +129,7 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
     {
         var settings = storeSettings?.Value;
         var hotline = settings?.Hotline ?? ShopInfo.Hotline;
-        var latest = await db.SerialTuis.AsNoTracking().Where(x => x.DonHang.maKH == maKh)
-            .OrderByDescending(x => x.NgayBan).Select(x => new { x.MaDH, x.HanBaoHanh }).FirstOrDefaultAsync(ct);
-        var personal = latest is null ? "" : $"\nĐơn DH{latest.MaDH:D2} có serial bảo hành đến {latest.HanBaoHanh:dd/MM/yyyy}.";
-        return Answer("warranty", $"Bảo hành điện tử {settings?.WarrantyMonths ?? 12} tháng, cấp serial khi đơn Hoàn tất. Hotline: {hotline}.{personal}", false,
+        return Answer("warranty", $"Bảo hành {settings?.WarrantyMonths ?? 12} tháng kể từ ngày đặt hàng, tra cứu theo mã đơn và số điện thoại. Hotline: {hotline}.", false,
             [Link("Tra cứu bảo hành", "/Warranty"), History]);
     }
 

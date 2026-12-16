@@ -66,3 +66,5 @@ Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi đ�
 | 20261215152829_MoveStoreSettingsToConfiguration | StoreSettings Options | Drops CauHinhCuaHang, NhatKyCauHinh and PhiVanChuyenKhuVuc; Down recreates constraints and indexes without data | 36 DbSets; copy DB settings into environment variables before Up | Up permanently deletes rows in the three tables |
 
 | 20261216032256_DropTradeIn | Remove trade-in | Drop AnhThuCus, BangGiaThuCus, YeuCauThuCus; Down recreates tables, foreign keys and indexes | 33 DbSets; ordinary promotions remain | Up permanently deletes data in all three tables; Down does not restore rows |
+
+| 20261216034928_DropSerialTui | Remove warranty serials | Drops only `SerialTuis`; Down recreates structure, FKs and indexes | 32 DbSets | Up permanently deletes serial rows; Down cannot restore them |
