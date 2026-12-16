@@ -193,12 +193,12 @@
                                 <td class="text-muted">Tồn kho hiện tại:</td>
                                 <td class="fw-bold">@Model.Product.soLuong cái</td>
                             </tr>
-                            @if (Model.Product.ThongSo is { } specs)
+                            @if (Model.Product.ChatLieu is not null || Model.Product.MauSac is not null || Model.Product.RongCm is not null || Model.Product.CaoCm is not null || Model.Product.SauCm is not null || Model.Product.TrongLuongGram is not null)
                             {
-                                <tr><td class="text-muted">Chất liệu:</td><td>@(specs.ChatLieu ?? "Đang cập nhật")</td></tr>
-                                <tr><td class="text-muted">Màu sắc:</td><td>@(specs.MauSac ?? "Đang cập nhật")</td></tr>
-                                <tr><td class="text-muted">Kích thước:</td><td>@specs.RongCm × @specs.CaoCm × @specs.SauCm cm</td></tr>
-                                <tr><td class="text-muted">Trọng lượng:</td><td>@specs.TrongLuongGram g</td></tr>
+                                <tr><td class="text-muted">Chất liệu:</td><td>@(Model.Product.ChatLieu ?? "Đang cập nhật")</td></tr>
+                                <tr><td class="text-muted">Màu sắc:</td><td>@(Model.Product.MauSac ?? "Đang cập nhật")</td></tr>
+                                <tr><td class="text-muted">Kích thước:</td><td>@Model.Product.RongCm × @Model.Product.CaoCm × @Model.Product.SauCm cm</td></tr>
+                                <tr><td class="text-muted">Trọng lượng:</td><td>@Model.Product.TrongLuongGram g</td></tr>
                             }
                         </tbody>
                     </table>

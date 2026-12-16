@@ -208,10 +208,11 @@ public static class DbInitializer
         };
         foreach (var item in specs)
         {
-            var product = await db.TuiXachs.AsNoTracking().Where(x => x.tenTui == item.Name).Select(x => new { x.maTui }).FirstOrDefaultAsync();
-            if (product is null || await db.ThongSoTuis.AnyAsync(x => x.MaTui == product.maTui)) continue;
-            db.ThongSoTuis.Add(new ThongSoTui { MaTui = product.maTui, ChatLieu = item.Material,
-                MauSac = item.Color, RongCm = item.Width, CaoCm = item.Height, SauCm = item.Depth, TrongLuongGram = item.Weight });
+            var product = await db.TuiXachs.FirstOrDefaultAsync(x => x.tenTui == item.Name);
+            if (product is null || product.ChatLieu is not null || product.MauSac is not null ||
+                product.RongCm is not null || product.CaoCm is not null || product.SauCm is not null || product.TrongLuongGram is not null) continue;
+            product.ChatLieu = item.Material; product.MauSac = item.Color;
+            product.RongCm = item.Width; product.CaoCm = item.Height; product.SauCm = item.Depth; product.TrongLuongGram = item.Weight;
         }
         await db.SaveChangesAsync();
     }

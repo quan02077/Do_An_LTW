@@ -8,7 +8,7 @@ Hỗ trợ cả Somee/IIS và Azure App Service + Azure SQL; hướng dẫn và 
 
 ## F8. Thông số và so sánh sản phẩm
 
-Thông số dùng bảng 1–1 riêng để không ép toàn bộ sản phẩm cũ phải có dữ liệu. Danh sách so sánh và đã xem lưu ID trong cookie HttpOnly; server giới hạn số lượng, kiểm tra ID còn tồn tại và đọc thông tin mới từ CSDL. Seed thông số chỉ cho ba tên sản phẩm demo đã biết.
+Thông số gộp vào `TuiXach` thành sáu cột nullable vì quan hệ 1–1 không cần bảng riêng. Migration chép dữ liệu cũ và chép ngược khi rollback. Danh sách so sánh và đã xem lưu ID trong cookie HttpOnly; server giới hạn số lượng và tra lại dữ liệu từ CSDL.
 
 ## F2. Dịp tặng là danh mục nhiều nhiều
 

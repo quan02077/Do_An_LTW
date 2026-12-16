@@ -1,8 +1,8 @@
 @model List<DoAnLTW.ViewModels.ProductDetailViewModel>
 @{
     ViewData["Title"] = "So sánh túi xách";
-    string Dim(DoAnLTW.Models.ThongSoTui? t) => t?.RongCm is null ? "Đang cập nhật" : t.RongCm + " × " + t.CaoCm + " × " + t.SauCm;
-    string Wt(DoAnLTW.Models.ThongSoTui? t) => t?.TrongLuongGram is null ? "Đang cập nhật" : t.TrongLuongGram.ToString()!;
+    string Dim(DoAnLTW.Models.TuiXach t) => t.RongCm is null ? "Đang cập nhật" : t.RongCm + " × " + t.CaoCm + " × " + t.SauCm;
+    string Wt(DoAnLTW.Models.TuiXach t) => t.TrongLuongGram is null ? "Đang cập nhật" : t.TrongLuongGram.ToString()!;
     string Img(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return Url.Content("~/HinhAnh/tui1_1.png");
@@ -46,10 +46,10 @@
                 <tbody>
                     <tr><th scope="row" class="compare-label">Giá</th>@foreach (var item in Model) { <td>@item.DonGiaHienTai.ToString("N0") ₫</td> }</tr>
                     <tr><th scope="row" class="compare-label">Loại túi</th>@foreach (var item in Model) { <td>@item.Product.LoaiTui?.tenLoai</td> }</tr>
-                    <tr><th scope="row" class="compare-label">Chất liệu</th>@foreach (var item in Model) { <td>@(item.Product.ThongSo?.ChatLieu ?? "Đang cập nhật")</td> }</tr>
-                    <tr><th scope="row" class="compare-label">Màu sắc</th>@foreach (var item in Model) { <td>@(item.Product.ThongSo?.MauSac ?? "Đang cập nhật")</td> }</tr>
-                    <tr><th scope="row" class="compare-label">Kích thước (cm)</th>@foreach (var item in Model) { <td>@Dim(item.Product.ThongSo)</td> }</tr>
-                    <tr><th scope="row" class="compare-label">Trọng lượng (g)</th>@foreach (var item in Model) { <td>@Wt(item.Product.ThongSo)</td> }</tr>
+                    <tr><th scope="row" class="compare-label">Chất liệu</th>@foreach (var item in Model) { <td>@(item.Product.ChatLieu ?? "Đang cập nhật")</td> }</tr>
+                    <tr><th scope="row" class="compare-label">Màu sắc</th>@foreach (var item in Model) { <td>@(item.Product.MauSac ?? "Đang cập nhật")</td> }</tr>
+                    <tr><th scope="row" class="compare-label">Kích thước (cm)</th>@foreach (var item in Model) { <td>@Dim(item.Product)</td> }</tr>
+                    <tr><th scope="row" class="compare-label">Trọng lượng (g)</th>@foreach (var item in Model) { <td>@Wt(item.Product)</td> }</tr>
                     <tr><th scope="row" class="compare-label">Tồn kho</th>@foreach (var item in Model) { <td>@item.Product.soLuong</td> }</tr>
                     @if (Model.Any(m => m.HinhAnhs.Count > 1))
                     {

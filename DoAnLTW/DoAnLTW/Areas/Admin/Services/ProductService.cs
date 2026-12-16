@@ -81,12 +81,12 @@ namespace DoAnLTW.Areas.Admin.Services
                     MoTa = p.moTa,
                     Badge = p.badge,
                     DipTangIds = p.DipTangs.Select(d => d.Id).ToList(),
-                    ChatLieu = p.ThongSo != null ? p.ThongSo.ChatLieu : null,
-                    MauSac = p.ThongSo != null ? p.ThongSo.MauSac : null,
-                    RongCm = p.ThongSo != null ? p.ThongSo.RongCm : null,
-                    CaoCm = p.ThongSo != null ? p.ThongSo.CaoCm : null,
-                    SauCm = p.ThongSo != null ? p.ThongSo.SauCm : null,
-                    TrongLuongGram = p.ThongSo != null ? p.ThongSo.TrongLuongGram : null,
+                    ChatLieu = p.ChatLieu,
+                    MauSac = p.MauSac,
+                    RongCm = p.RongCm,
+                    CaoCm = p.CaoCm,
+                    SauCm = p.SauCm,
+                    TrongLuongGram = p.TrongLuongGram,
                     SoLuongGoc = p.soLuong,
                     RowVersion = p.RowVersion == null ? null : Convert.ToBase64String(p.RowVersion),
                     HinhAnhHienTai = p.HinhAnhTuis.Where(i => i.laAnhChinh).Select(i => i.tenHinhAnh).FirstOrDefault()
@@ -117,7 +117,7 @@ namespace DoAnLTW.Areas.Admin.Services
                 badge = model.Badge
             };
             foreach (var occasion in occasions) p.DipTangs.Add(occasion);
-            p.ThongSo = ToSpecs(model);
+            SetSpecs(p, model);
 
             string? savedFile = null;
             if (HasFile(model.FileHinhAnh))
@@ -159,7 +159,7 @@ namespace DoAnLTW.Areas.Admin.Services
             var occasions = await db.DipTangs.Where(d => model.DipTangIds.Contains(d.Id)).ToListAsync(cancellationToken);
             if (occasions.Count != model.DipTangIds.Distinct().Count()) return ServiceResult.Fail("Dịp tặng không hợp lệ.", nameof(model.DipTangIds));
 
-            var p = await db.TuiXachs.Include(x => x.HinhAnhTuis).Include(x => x.DipTangs).Include(x => x.ThongSo).FirstOrDefaultAsync(x => x.maTui == maTui, cancellationToken);
+            var p = await db.TuiXachs.Include(x => x.HinhAnhTuis).Include(x => x.DipTangs).FirstOrDefaultAsync(x => x.maTui == maTui, cancellationToken);
             if (p == null) return ServiceResult.Fail("Không tìm thấy sản phẩm.");
 
             // khóa lạc quan: dòng đã đổi kể từ lúc admin mở form (khách đặt/hủy đơn, người khác sửa) thì từ chối lưu.
@@ -197,18 +197,7 @@ namespace DoAnLTW.Areas.Admin.Services
             p.badge = model.Badge;
             p.DipTangs.Clear();
             foreach (var occasion in occasions) p.DipTangs.Add(occasion);
-            var specs = ToSpecs(model);
-            if (specs is null && p.ThongSo is not null) db.ThongSoTuis.Remove(p.ThongSo);
-            else if (specs is not null)
-            {
-                p.ThongSo ??= new ThongSoTui();
-                p.ThongSo.ChatLieu = specs.ChatLieu;
-                p.ThongSo.MauSac = specs.MauSac;
-                p.ThongSo.RongCm = specs.RongCm;
-                p.ThongSo.CaoCm = specs.CaoCm;
-                p.ThongSo.SauCm = specs.SauCm;
-                p.ThongSo.TrongLuongGram = specs.TrongLuongGram;
-            }
+            SetSpecs(p, model);
 
             string? savedFile = null;
             string? oldFile = null;
@@ -258,16 +247,15 @@ namespace DoAnLTW.Areas.Admin.Services
         internal const string ProductConflictMessage =
             "Sản phẩm vừa được thay đổi bởi người khác (ví dụ có đơn vừa đặt), vui lòng tải lại trang rồi sửa lại.";
 
-        private static ThongSoTui? ToSpecs(ProductFormViewModel model) =>
-            string.IsNullOrWhiteSpace(model.ChatLieu) && string.IsNullOrWhiteSpace(model.MauSac) &&
-            model.RongCm is null && model.CaoCm is null && model.SauCm is null && model.TrongLuongGram is null
-                ? null
-                : new ThongSoTui
-                {
-                    ChatLieu = model.ChatLieu?.Trim(), MauSac = model.MauSac?.Trim(),
-                    RongCm = model.RongCm, CaoCm = model.CaoCm, SauCm = model.SauCm,
-                    TrongLuongGram = model.TrongLuongGram
-                };
+        private static void SetSpecs(TuiXach product, ProductFormViewModel model)
+        {
+            product.ChatLieu = string.IsNullOrWhiteSpace(model.ChatLieu) ? null : model.ChatLieu.Trim();
+            product.MauSac = string.IsNullOrWhiteSpace(model.MauSac) ? null : model.MauSac.Trim();
+            product.RongCm = model.RongCm;
+            product.CaoCm = model.CaoCm;
+            product.SauCm = model.SauCm;
+            product.TrongLuongGram = model.TrongLuongGram;
+        }
 
         private static byte[]? TryDecodeRowVersion(string? value)
         {

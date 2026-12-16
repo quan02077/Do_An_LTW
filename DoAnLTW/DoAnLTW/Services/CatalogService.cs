@@ -215,7 +215,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Include(t => t.KhuyenMai)
             .Include(t => t.HinhAnhTuis)
             .Include(t => t.DipTangs)
-            .Include(t => t.ThongSo)
+
             .FirstOrDefaultAsync(t => t.maTui == id, ct);
 
         if (product == null) return null;
@@ -274,7 +274,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
         if (ids.Count == 0) return new();
         var now = VietnamNow;
         var rows = await db.TuiXachs.AsNoTracking()
-            .Include(t => t.LoaiTui).Include(t => t.KhuyenMai).Include(t => t.HinhAnhTuis).Include(t => t.ThongSo)
+            .Include(t => t.LoaiTui).Include(t => t.KhuyenMai).Include(t => t.HinhAnhTuis)
             .Where(t => ids.Contains(t.maTui))
             .ToListAsync(ct);
         var byId = rows.ToDictionary(t => t.maTui);
