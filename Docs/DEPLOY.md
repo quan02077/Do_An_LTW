@@ -198,3 +198,13 @@ Không bật `Demo__QuickLogin__Enabled` trên site công khai có dữ liệu t
 ### Demo ngoại tuyến và cache ngày lễ
 
 Đặt biến môi trường `ExternalApis__OfflineMode=true` trước khi chạy để chặn các lệnh HTTP tới Nominatim, OSM tile, Tallyfy, Pixabay và LLM. Ngày lễ đọc từ `Data/Fallback/ngay-le-2026-2030.json` được copy cạnh bản build; tập tin nằm ngoài `wwwroot`. VietQR vẫn sinh tại server. `ExternalApis__TimeoutSeconds` mặc định 3 giây cho Nominatim, OSM, Tallyfy và Pixabay; timeout riêng của LLM giữ nguyên. Cache API trong bộ nhớ mất sau restart. Migration `DropApiCacheAndNgayLe` xóa dữ liệu hai bảng cũ; sao lưu nếu cần giữ dữ liệu lịch sử.
+
+## Đăng nhập Google
+
+Tạo OAuth client loại **Web application** trong Google Cloud Console. Thêm Authorized redirect URI `https://<host>/signin-google` cho môi trường triển khai và `https://localhost:<port>/signin-google` cho máy phát triển (đúng cổng HTTPS đang chạy).
+
+Đặt `Authentication:Google:ClientId` và `Authentication:Google:ClientSecret` bằng `dotnet user-secrets set` trong project `DoAnLTW/DoAnLTW` khi phát triển, hoặc bằng biến môi trường `Authentication__Google__ClientId` và `Authentication__Google__ClientSecret` trên máy chủ. Không đưa khóa vào repository. Thiếu một trong hai khóa thì nút và endpoint đăng nhập Google đều tắt. Tài khoản Google phải có email đã xác minh; tài khoản nội bộ có cùng email cũng phải được xác minh trước khi liên kết. Người dùng mới có thể dùng Quên mật khẩu để đặt mật khẩu nội bộ.
+
+Hệ thống chỉ nhận diện theo email đã xác minh, không lưu Google subject ID. Nếu email Google đổi, hệ thống có thể tạo tài khoản mới. Luồng chưa được kiểm chứng với Google thật cho đến khi nhóm cấu hình khóa và thử trên domain triển khai.
+
+**Lưu ý về tài khoản Nhân viên/Quản trị viên:** tài khoản Google có email trùng với một tài khoản Nhân viên hoặc Quản trị viên (email đã xác minh) sẽ đăng nhập vào chính tài khoản đó. Chỉ cấu hình Google khi chấp nhận điều này. Các tài khoản back-office phải dùng email do chính chủ kiểm soát.

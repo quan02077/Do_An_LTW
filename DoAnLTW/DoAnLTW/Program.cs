@@ -65,6 +65,7 @@ builder.Services.AddScoped<IEmailVerificationService, EmailVerificationService>(
 builder.Services.AddScoped<ICurrentCustomerService, CurrentCustomerService>();
 builder.Services.AddSingleton<IPasswordService, PasswordService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IExternalLoginService, ExternalLoginService>();
 builder.Services.AddScoped<IRoleManagementService, RoleManagementService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IProductService, ProductService>();
@@ -262,7 +263,9 @@ builder.Services.AddRateLimiter(limiter =>
 });
 
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+var googleEnabled = !string.IsNullOrWhiteSpace(builder.Configuration["Authentication:Google:ClientId"])
+    && !string.IsNullOrWhiteSpace(builder.Configuration["Authentication:Google:ClientSecret"]);
+var authentication = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.LoginPath = "/Account/Login";
@@ -324,6 +327,33 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             return Task.CompletedTask;
         };
     });
+if (googleEnabled)
+{
+    authentication.AddCookie("GoogleExternal", options =>
+    {
+        options.Cookie.Name = "BaSau.GoogleExternal";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+    }).AddGoogle("Google", options =>
+    {
+        options.ClientId = builder.Configuration["Authentication:Google:ClientId"]!;
+        options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
+        options.SignInScheme = "GoogleExternal";
+        options.SaveTokens = false;
+        options.Scope.Clear();
+        options.Scope.Add("openid");
+        options.Scope.Add("profile");
+        options.Scope.Add("email");
+        options.Events.OnRemoteFailure = context =>
+        {
+            context.HandleResponse();
+            context.Response.Redirect("/Account/Login?googleError=1");
+            return Task.CompletedTask;
+        };
+    });
+}
 
 var app = builder.Build();
 if (app.Configuration.GetValue<bool>("Demo:QuickLogin:Enabled") && !app.Environment.IsDevelopment())
@@ -419,6 +449,11 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.Use(async (context, next) =>
 {
+    if (!googleEnabled && context.Request.Path.StartsWithSegments("/Account/GoogleLogin", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
     if (context.Request.Path.StartsWithSegments("/demo", StringComparison.OrdinalIgnoreCase)
         && !DoAnLTW.Infrastructure.DemoQuickLogin.Enabled(app.Configuration, app.Environment))
     {

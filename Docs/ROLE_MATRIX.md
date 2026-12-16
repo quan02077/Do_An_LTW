@@ -33,6 +33,7 @@ Khách xem và xử lý đơn của mình. Nhân viên vận hành cửa hàng. 
 | `/Admin/Product`, `/Admin/Category`, `/Admin/Promotion`, `/Admin/Inventory`, `/Admin/SupportChat`, `/Admin/ScanOrder`, `/Admin/EmailLog` | Chuyển tới đăng nhập | Bị từ chối | Có (`Roles.BackOffice`) | Có (`Roles.BackOffice`) |
 | `POST /api/chat`, `POST /api/chat/handoff` | 401 | Có (đăng nhập, anti-forgery, rate limit) | Có (đăng nhập) | Có (đăng nhập) |
 | `GET /demo`, `POST /demo/login` | Chỉ khi cấu hình bật; POST cần antiforgery và tên trong allowlist | `minhquan` mặc định | Chỉ hiện nếu thêm tên tường minh vào allowlist | Chỉ hiện nếu thêm tên tường minh vào allowlist; không cấu hình trên site công khai |
+| `POST /Account/GoogleLogin`, `GET /Account/GoogleCallback` | Công khai khi có cấu hình Google; POST cần antiforgery và giới hạn tốc độ | Có | Có, giữ nguyên vai trò | Có, giữ nguyên vai trò |
 
 Mọi controller trong Area Admin kế thừa `AdminBaseController` với `[Authorize(Roles = Roles.BackOffice)]`; riêng `/Admin/RoleManagement`, `POST /Admin/AdminOrder/ConfirmPayment`, `/Admin/BankTransactions`, `/Admin/Installment` và `POST/DELETE /api/banner-images/{khoa}` gắn `[Authorize(Roles = Roles.Admin)]` nên chỉ dành cho **Quản trị viên**. Cột "Bị từ chối" suy từ thuộc tính `[Authorize]` trong mã; nhóm chưa ghi kết quả kiểm thử thủ công cho từng ô.
 
