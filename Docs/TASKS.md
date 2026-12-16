@@ -22,7 +22,7 @@ Bảng đầu cho biết ai đứng tên từng PR và phần việc đã gộp.
 | Validation, migration, UX Admin/mobile | `quoczai22` | Đã gộp | 2026-12-13 | PR #78–#89 |
 | README/deploy, REST API v1, sửa API sau review, đo hiệu năng | `quoczai22` | Đã gộp | 2026-12-13 | PR #90–#93 |
 | Tài liệu demo/AI, cấu hình giả, CI build/test và E2E; công cụ video thêm rồi gỡ | `quoczai22` | Đã gộp | 2026-12-15 | PR #94–#101 |
-| Demo quick-login, tài liệu Azure, xuất CSV đơn hàng Admin | `quoczai22` | Đã gộp | 2026-12-15 | PR #102–#104 |
+| Demo quick-login, tài liệu triển khai, xuất CSV đơn hàng Admin | `quoczai22` | Đã gộp | 2026-12-15 | PR #102–#104 |
 
 ### Ghi chép từ nhánh tích hợp trước khi gộp
 

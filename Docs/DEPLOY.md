@@ -34,7 +34,7 @@ cd DoAnLTW/DoAnLTW
 dotnet ef migrations script --idempotent -o schema.sql
 ```
 
-Mở `schema.sql` bằng công cụ SQL của host (SSMS, Azure Data Studio, hoặc trang quản trị SQL của Somee) và chạy trên DB trống. `--idempotent` cho phép chạy lại an toàn: migration nào đã có trong bảng `__EFMigrationsHistory` sẽ bị bỏ qua. Không commit `schema.sql`.
+Mở `schema.sql` bằng công cụ SQL của host (SSMS hoặc trang quản trị SQL của Somee) và chạy trên DB trống. `--idempotent` cho phép chạy lại an toàn: migration nào đã có trong bảng `__EFMigrationsHistory` sẽ bị bỏ qua. Không commit `schema.sql`.
 
 Nếu host giới hạn kích thước một lần chạy, tách script theo từng `GO` hoặc chạy từng migration (`dotnet ef migrations script <từ> <đến>`).
 
