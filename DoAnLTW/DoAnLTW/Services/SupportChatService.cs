@@ -8,7 +8,7 @@ namespace DoAnLTW.Services;
 public record SupportMessageDto(long MaTn, int MaKh, string TenKhach, bool TuKhach, string NoiDung, DateTime GuiLuc, string? TenNhanVien);
 
 // một dòng trong hộp thư của nhân viên
-public record SupportConversationDto(int MaKh, string TenKhach, string? Email, string TinCuoi, bool TinCuoiTuKhach, DateTime CapNhatLuc, int ChuaDoc);
+public record SupportConversationDto(int MaKh, string TenKhach, string? Email, string? Sdt, string TinCuoi, bool TinCuoiTuKhach, DateTime CapNhatLuc, int ChuaDoc);
 
 public interface ISupportChatService
 {
@@ -61,6 +61,7 @@ public class SupportChatService(DbContext_TuiXach db) : ISupportChatService
                 c.maKH,
                 c.KhachHang!.hoTen,
                 c.KhachHang.email,
+                c.KhachHang.sdt,
                 c.capNhatLuc,
                 last = c.TinNhans.OrderByDescending(t => t.guiLuc).ThenByDescending(t => t.maTN)
                     .Select(t => new { t.noiDung, t.tuKhach }).FirstOrDefault(),
@@ -69,7 +70,7 @@ public class SupportChatService(DbContext_TuiXach db) : ISupportChatService
             .ToListAsync(ct);
 
         return convs.Select(c => new SupportConversationDto(
-            c.maKH, c.hoTen, c.email, Snippet(c.last?.noiDung), c.last?.tuKhach ?? true, c.capNhatLuc, c.chuaDoc)).ToList();
+            c.maKH, c.hoTen, c.email, c.sdt, Snippet(c.last?.noiDung), c.last?.tuKhach ?? true, c.capNhatLuc, c.chuaDoc)).ToList();
     }
 
     public async Task<IReadOnlyList<SupportMessageDto>?> GetConversationAsync(int maKh, int take, CancellationToken ct = default)

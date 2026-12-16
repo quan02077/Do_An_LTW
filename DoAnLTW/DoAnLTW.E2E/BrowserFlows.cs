@@ -26,11 +26,17 @@ public sealed class BrowserFlows(AppFixture app)
 
     private async Task Login(IPage page, string username)
     {
+        if (app.TryGetSessionCookies(username, out var cached))
+        {
+            await page.Context.AddCookiesAsync(cached);
+            return;
+        }
         await page.GotoAsync(app.BaseUrl + "/Account/Login");
         await page.Locator("#TenDangNhap").FillAsync(username);
         await page.Locator("[name=MatKhau]").FillAsync(Environment.GetEnvironmentVariable("BASAU_E2E_DEMO_PASSWORD") ?? DbInitializer.DemoPassword);
         await page.Locator("form[action*='Login'] button[type=submit]").ClickAsync();
         await page.WaitForURLAsync(url => !url.Contains("/Account/Login"));
+        app.SaveSessionCookies(username, await page.Context.CookiesAsync());
     }
 
     [E2EFact] public Task DemoCustomerLogin() => Run(nameof(DemoCustomerLogin), async page =>
@@ -233,6 +239,70 @@ public sealed class BrowserFlows(AppFixture app)
             var response = await page.GotoAsync(app.BaseUrl + path);
             Assert.Equal(404, response!.Status);
         }
+    });
+
+    [E2EFact] public Task AdminSupportInboxSearchAndSort() => Run(nameof(AdminSupportInboxSearchAndSort), async page =>
+    {
+        async Task SendCustomerSupportMessageAsync(IPage customerPage, string message)
+        {
+            await customerPage.GotoAsync(app.BaseUrl + "/");
+            await customerPage.EvaluateAsync(@"async (text) => {
+                const conn = new signalR.HubConnectionBuilder().withUrl('/hubs/support-chat').build();
+                await conn.start();
+                try {
+                    await conn.invoke('SendToStaff', text);
+                } finally {
+                    await conn.stop();
+                }
+            }", message);
+        }
+
+        await using (var c1 = await app.Browser.NewContextAsync())
+        {
+            var p1 = await c1.NewPageAsync();
+            await Login(p1, "minhquan");
+            await SendCustomerSupportMessageAsync(p1, "Tin nhắn từ Minh Quân");
+        }
+
+        var user = "chat" + Guid.NewGuid().ToString("N")[..8];
+        await using (var c2 = await app.Browser.NewContextAsync())
+        {
+            var p2 = await c2.NewPageAsync();
+            await p2.GotoAsync(app.BaseUrl + "/Account/Register");
+            await p2.Locator("#HoTen").FillAsync("Đặng Ngọc Lan");
+            await p2.Locator("#TenDangNhap").FillAsync(user);
+            await p2.Locator("#Email").FillAsync(user + "@example.com");
+            await p2.Locator("#SoDienThoai").FillAsync("0934567890");
+            await p2.Locator("[name=MatKhau]").FillAsync("123456");
+            await p2.Locator("[name=XacNhanMatKhau]").FillAsync("123456");
+            await p2.Locator("form[action*='Register'] button[type=submit]").ClickAsync();
+            await p2.WaitForURLAsync(app.BaseUrl + "/");
+            await SendCustomerSupportMessageAsync(p2, "Tin nhắn từ Ngọc Lan");
+        }
+
+        await Login(page, "admin");
+        await page.GotoAsync(app.BaseUrl + "/Admin/SupportChat");
+        var items = page.Locator("#scList .sc-item");
+        await Assertions.Expect(items).ToHaveCountAsync(2);
+
+        await page.Locator("#scSearch").FillAsync("dang ngoc");
+        await Assertions.Expect(items).ToHaveCountAsync(1);
+        var text = await items.First.InnerTextAsync();
+        Assert.Contains("Đặng Ngọc Lan", text);
+        Assert.Contains("0934567890", text);
+
+        await page.Locator("#scSearch").FillAsync("0934.567-890");
+        await Assertions.Expect(items).ToHaveCountAsync(1);
+        Assert.Contains("Đặng Ngọc Lan", await items.First.InnerTextAsync());
+
+        await page.Locator("#scSearch").FillAsync("khongtontai999");
+        await Assertions.Expect(items).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator("#scListEmpty")).ToHaveTextAsync("Không tìm thấy khách phù hợp.");
+
+        await page.Locator("#scSearch").FillAsync("");
+        await Assertions.Expect(items).ToHaveCountAsync(2);
+        await page.Locator("#scSort").SelectOptionAsync("name");
+        await Assertions.Expect(items.First).ToContainTextAsync("Đặng Ngọc Lan");
     });
 }
 
