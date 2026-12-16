@@ -152,3 +152,8 @@ The feature is outside the graded requirements, poorly fits a handbag shop, and 
 ## Removal of custom design requests (20261216041041_DropCustomDesign)
 
 The store sells ready-made bags and does not manufacture to order. The feature has no rubric item and the development database had no real requests or reference images. The customer and admin flows, two tables, and now-unused image storage helper were removed. Migration Down recreates the schema but cannot restore deleted data. Existing uploaded images on developer machines are left on disk.
+## QR mã đơn (2026-12-16)
+
+Ý tưởng quét camera, chọn ảnh và nhập tay lấy từ view soát vé trong đồ án PHP công khai của chính người dùng (`quan02077/Do_An_PHP`, `Do_an_php/resources/views/admin/tabs/registrations.blade.php`). Triển khai lại bằng Razor và JS của ứng dụng này. QR chỉ chứa URL `/Warranty?maDon=DH…`, không chứa SĐT hoặc dữ liệu cá nhân; trang bảo hành vẫn yêu cầu SĐT để tra cứu. PNG do QRCoder phía server tạo, được giới hạn theo chủ đơn hoặc BackOffice. Không thay đổi cơ sở dữ liệu.
+
+\n

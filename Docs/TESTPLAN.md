@@ -429,3 +429,10 @@ Custom design checks in the historical test notes above were completed before th
 ## DropCustomDesign validation (2026-12-16)
 
 With BASAU_TEST_SQLSERVER_MASTER set to a separate LocalDB master, `dotnet test DoAnLTW/DoAnLTW.Tests/DoAnLTW.Tests.csproj --no-build --nologo -v quiet` passed 1292/1292, including a migration test with populated request and image tables. `BASAU_E2E=1 BASAU_E2E_REQUIRED=1 dotnet test DoAnLTW/DoAnLTW.E2E/DoAnLTW.E2E.csproj --no-restore --nologo -v quiet` passed 15/15. The browser suite uses its own temporary database and covers the removed routes, menus, home, cart, checkout, order, and admin flows. A chatbot unit test confirms the custom design question receives a truthful refusal.
+## QR mã đơn
+
+- Kiểm tra PNG `/Orders/OrderQr/{id}` với chủ đơn, khách khác, BackOffice và người chưa đăng nhập; giải mã nội dung chỉ có URL bảo hành với `maDon`, không có SĐT.
+- Kiểm tra phân tích URL bảo hành, `DH04`, mã số trần, chuỗi rác và ký tự đặc biệt; POST `/Admin/ScanOrder/Resolve` cần antiforgery và quyền BackOffice.
+- E2E: tạo đơn, đăng nhập admin, nhập mã tại `/Admin/ScanOrder`, xác nhận tới `/Admin/AdminOrder/Detail/{id}`. Kiểm tra camera và ảnh QR trên thiết bị có camera.
+
+\n

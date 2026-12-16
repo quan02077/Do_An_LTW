@@ -1,0 +1,23 @@
+@{
+    ViewData["Title"] = "Quét mã đơn";
+}
+<div class="main-content-wrap">
+    <h3>Quét mã đơn</h3>
+    <p>Quét QR trên phiếu, chọn ảnh QR hoặc nhập mã đơn để mở chi tiết đơn hàng.</p>
+    <div id="scan-order" data-resolve-url="@Url.Action("Resolve", "ScanOrder", new { area = "Admin" })">
+        <form id="scan-order-form" method="post">
+            @Html.AntiForgeryToken()
+            <label for="scan-order-code">Mã đơn hàng</label>
+            <div class="d-flex gap-2 mb-3">
+                <input id="scan-order-code" class="form-control" autocomplete="off" placeholder="DH04" />
+                <button type="submit" class="tf-button style-1">Tìm đơn</button>
+            </div>
+        </form>
+        <p id="scan-order-message" role="status" aria-live="polite"></p>
+        <div id="scan-order-reader" style="max-width: 480px"></div>
+    </div>
+</div>
+@section Scripts {
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" integrity="sha384-c9d8RFSL+u3exBOJ4Yp3HUJXS4znl9f+z66d1y54ig+ea249SpqR+w1wyvXz/lk+" crossorigin="anonymous"></script>
+    <script src="~/js/scan-order.js" asp-append-version="true"></script>
+}

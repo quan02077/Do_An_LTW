@@ -326,3 +326,6 @@ erDiagram
 # G2 - Warranty by order
 
 Order code and phone matching reuses `OrderTrackingService`. Completed orders qualify; expiry is order date plus configured months. No serial is stored.
+QR mã đơn: `OrderQrController` kiểm tra quyền rồi tạo PNG QRCoder chứa URL bảo hành tuyệt đối. `ScanOrderController` trong area Admin phân tích mã ở server, xác nhận đơn tồn tại và trả đường dẫn chi tiết; trang quét dùng `html5-qrcode@2.3.8` với SRI, nhập tay vẫn hoạt động khi không có camera.
+
+\n

@@ -291,7 +291,7 @@ Hiện repo đã có `Docs/img/swagger-ui.png` (ảnh Swagger UI, đã liên k�
 Khu vực quản trị có lịch sử biến động tồn, phiếu nhập nhiều dòng, xuất CSV và cảnh báo tồn thấp có thể cấu hình. Dữ liệu cũ được ghi số dư đầu kỳ khi áp dụng migration `AddStockLedgerAndReceipts`.
 # Bảo hành điện tử
 
-Mỗi túi nhận một mã serial khi đơn Hoàn tất. Khách có thể tra cứu bảo hành tại `/Warranty` hoặc xem mã trong lịch sử đơn của mình.
+Khách tra cứu bảo hành tại `/Warranty` bằng mã đơn và số điện thoại nhận hàng, hoặc xem bảo hành của đơn mình trong lịch sử.
 
 Browser E2E: see [Docs/TESTPLAN.md](Docs/TESTPLAN.md#e2e-trình-duyệt) for Chromium, LocalDB and `BASAU_E2E=1` setup.
 
@@ -302,4 +302,4 @@ Browser E2E: see [Docs/TESTPLAN.md](Docs/TESTPLAN.md#e2e-trình-duyệt) for Chr
 
 Store details, gift wrap fee, low-stock threshold, warranty duration, and announcement are read from the `StoreSettings` section in `appsettings.json`. VietQR bank account settings remain in `BankTransfer` (`BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName`). Repository values are public placeholders; override them through environment variables and restart the application after changes. Admin settings and shipping-fee pages have been removed. Shipping is free for all new orders (`phiVanChuyen = 0`, no minimum threshold); existing orders retain their stored fee. Before applying the migration that drops the three old tables, copy any DB-edited settings to configuration or environment variables.
 
-Warranty now uses order code and recipient phone at `/Warranty`; signed-in customers can view their own orders. Expiry is order date plus `StoreSettings.WarrantyMonths`. The model has 26 DbSets after `MergeBagSpecsIntoProduct` and `DropAddressBook`.
+Warranty now uses order code and recipient phone at `/Warranty`; signed-in customers can view their own orders. The order slip and customer order card show a server-generated QR linking to `/Warranty?maDon=DH…`; the phone number is still required. BackOffice can scan a QR, upload its image, or enter the code at `/Admin/ScanOrder` to open the admin order detail. Expiry is order date plus `StoreSettings.WarrantyMonths`. The model has 26 DbSets after `MergeBagSpecsIntoProduct` and `DropAddressBook`.
