@@ -86,6 +86,28 @@ public sealed class BrowserFlows(AppFixture app)
         Assert.Contains("/Admin", page.Url);
     });
 
+    [E2EFact] public Task AdminProductBadgeRadioAtMobileAndDesktop() => Run(nameof(AdminProductBadgeRadioAtMobileAndDesktop), async page =>
+    {
+        await Login(page, "admin");
+        var shots = @"C:/Users/kienq/AppData/Local/Temp/p70-shots";
+        Directory.CreateDirectory(shots);
+        foreach (var width in new[] { 375, 1280 })
+        {
+            await page.SetViewportSizeAsync(width, width == 375 ? 800 : 900);
+            await page.GotoAsync(app.BaseUrl + "/Admin/Product/Add");
+            var radios = page.Locator("input[type=radio][name=Badge]");
+            Assert.Equal(3, await radios.CountAsync());
+            Assert.Equal(0, await page.Locator("select[name=Badge]").CountAsync());
+            await page.Locator("label.adm-radio", new() { HasText = "VIP" }).ClickAsync();
+            Assert.Equal("VIP", await page.Locator("input[name=Badge]:checked").InputValueAsync());
+            await page.Locator("label.adm-radio", new() { HasText = "Cao cấp" }).ClickAsync();
+            Assert.Equal("Cao cấp", await page.Locator("input[name=Badge]:checked").InputValueAsync());
+            Assert.True(await page.Locator("label.adm-radio").First.EvaluateAsync<double>("e => e.getBoundingClientRect().height") >= 39);
+            Assert.False(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > window.innerWidth + 1"));
+            await page.Locator(".adm-radio-group").ScreenshotAsync(new() { Path = Path.Combine(shots, $"after-{width}.png") });
+        }
+    });
+
     [E2EFact] public Task AdminOrderCsvButtonAtMobileAndDesktop() => Run(nameof(AdminOrderCsvButtonAtMobileAndDesktop), async page =>
     {
         await Login(page, "admin");
