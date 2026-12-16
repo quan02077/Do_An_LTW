@@ -114,7 +114,7 @@ Vòng đời đơn hiện có không có trạng thái “Đã giao”; `Hoàn t
 # G3–G9 — Giai đoạn 2
 
 - **G10 (biến thể sản phẩm) bỏ qua** vì rủi ro cao: chạm vào giỏ hàng, kho, đơn và hai luồng đua; để giai đoạn sau.
-- **G3 Thu cũ:** mã `TC-` là voucher cố định, dùng một lần, chỉ chủ sở hữu, hạn 90 ngày, không cộng dồn với VIP/khuyến mãi; hủy đơn thì hoàn lại voucher.
+- **G3 Thu cũ (historical; removed by `20261216032256_DropTradeIn`):** mã `TC-` là voucher cố định, dùng một lần, chỉ chủ sở hữu, hạn 90 ngày, không cộng dồn với VIP/khuyến mãi; hủy đơn thì hoàn lại voucher.
 - **G4 Trả góp:** chỉ là máy tính tham khảo, hiện từ 3.000.000đ; sản phẩm dev chưa có giá từ mức này nên widget chưa hiện ở demo.
 - **G7 Xác minh email:** cờ `Auth:RequireEmailVerification` mặc định TẮT; tài khoản cũ mặc định đã xác minh. Nhật ký email ghi lúc xếp hàng đợi (trạng thái "Đã xếp hàng"), không lưu mã OTP.
 - **G9 Khuyến mãi:** giới hạn mỗi người (mặc định 1), tổng lượt và đơn tối thiểu; bản ghi sử dụng gỡ khi hủy đơn, migration backfill từ đơn cũ.
@@ -130,3 +130,7 @@ Email OTP and password-reset tokens share the one-time-code table `MaXacThucs`, 
 ### StoreSettings via Options Pattern; free shipping for all orders (2026-12-15)
 
 The three tables CauHinhCuaHang, NhatKyCauHinh and PhiVanChuyenKhuVuc are outside the graded scope. Removing them reduces DbSets from 39 to 36, at the cost of removing admin UI editing. IOptions<StoreSettings> reads store metadata, gift wrap fee, low-stock threshold, warranty months, and announcement once per app run, so changes require a restart; VietQR bank account settings remain under `BankTransfer` (`IConfiguration`, `BankTransfer__BankId`/`BankTransfer__AccountNo`/`BankTransfer__AccountName`) unchanged from `main`. appsettings.json contains only public placeholder values; deployment uses environment variables. Shipping is free for all new orders (no minimum threshold): new orders store `phiVanChuyen = 0` and null `khuVucGiao`/`thoiGianGiaoDuKien` because both text columns are nullable, and UI views display "Phí vận chuyển: Miễn phí". Existing orders retain their captured values.
+
+## Removal of trade-in (2026-12-16)
+
+The feature is outside the graded requirements, poorly fits a handbag shop, and complicates checkout. Removing it reduces the model from 36 to 33 DbSets. The trade-off is loss of old-bag voucher exchange. Applying `20261216032256_DropTradeIn` permanently deletes the three trade-in tables and their data; existing orders retain their recorded `maGiamGia` and `soTienGiamGia`. The historical G3 decision above was superseded by this removal.

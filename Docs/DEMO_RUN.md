@@ -29,7 +29,7 @@
 | 15 | Khách | Lịch sử và tra cứu đơn công khai, có thử sai SĐT | PASS | [30](minh-chung/demo/30-lich-su-don-hang.png), [31b](minh-chung/demo/31b-theo-doi-sai-sdt.png), [31c](minh-chung/demo/31c-theo-doi-ket-qua.png) |
 | 16 | Khách | Quiz tìm túi và kết quả | PASS | [32](minh-chung/demo/32-quiz-tim-tui.png), [33](minh-chung/demo/33-quiz-ket-qua.png) |
 | 17 | Khách | Chatbot: mở khung, hiển thị gợi ý 2 túi tote kèm giá và nút “Xem chi tiết”; trợ lý AI báo đang bận nên dùng gợi ý nhanh của cửa hàng (chưa cấu hình khóa AI) | PASS | [58](minh-chung/demo/58-chatbot-goi-y.jpg) |
-| 18 | Khách | Gửi yêu cầu thiết kế riêng qua form: báo “Đã gửi yêu cầu thiết kế”, yêu cầu #1 trạng thái Mới. Gửi form Thu cũ (túi đeo chéo Natoli, hạng Trung cấp, tình trạng B): chuyển về “Thu cũ của tôi”, yêu cầu trạng thái Mới, có mã tra cứu và ước tính 300.000 ₫ | PASS | [62](minh-chung/demo/62-thiet-ke-rieng-da-gui.jpg), [68](minh-chung/demo/68-thu-cu-da-gui.png) |
+| 18 | Khách | Gửi yêu cầu thiết kế riêng qua form: báo “Đã gửi yêu cầu thiết kế”, yêu cầu #1 trạng thái Mới. | PASS | [62](minh-chung/demo/62-thiet-ke-rieng-da-gui.jpg) |
 | 19 | Khách | Trang 404 thân thiện | PASS | [34](minh-chung/demo/34-loi-404.jpg) |
 | 20 | Admin | Tab/profile riêng, đăng nhập và bảng điều khiển | PASS | [40](minh-chung/demo/40-admin-sau-dang-nhap.png), [45](minh-chung/demo/45-admin-dashboard.jpg) |
 | 21 | Admin | Thấy DH05; chuyển `Chờ duyệt → Đang giao → Hoàn tất`, UI báo thành công và COD thành đã thanh toán | PASS | [46](minh-chung/demo/46-admin-don-hang.jpg), [47](minh-chung/demo/47-admin-don-hoan-tat.jpg) |
