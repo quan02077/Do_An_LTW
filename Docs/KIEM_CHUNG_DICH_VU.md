@@ -25,7 +25,7 @@ Kiểm chứng trên DB tạm `BaSau_DropApiCacheSmoke_20261216` (đã xóa): kh
 
 - **Groq/OpenRouter với khóa thật:** nhóm đặt `Chatbot__Groq__ApiKey` hoặc `Chatbot__OpenRouter__ApiKey` trong biến môi trường host, đăng nhập, gửi `POST /api/chat` kèm CSRF; **NHÓM ĐIỀN:** status ___, thời gian ___, `source` ___, lỗi log ___.
 - **Gmail SMTP trên host thật:** nhóm đặt `EmailSettings__SenderEmail`, `EmailSettings__AppPassword`, kiểm tra `__SmtpServer`, `__Port`, `__SecureSocket`, đặt đơn thử và xem `/Admin/EmailLog`; **NHÓM ĐIỀN:** mã đơn thử ___, thư nhận ___, log ___, thời gian ___.
-- **Somee/IIS:** triển khai theo [DEPLOY.md](DEPLOY.md) hoặc [DEPLOY_SOMEE.md](DEPLOY_SOMEE.md), chạy checklist và thử lại các dịch vụ qua domain thật; **NHÓM ĐIỀN:** host ___, ngày ___, kết quả ___, log ___.
+- **Somee/IIS:** triển khai theo [DEPLOY.md](DEPLOY.md) (mục Demo nhanh trên Somee), chạy checklist và thử lại các dịch vụ qua domain thật; **NHÓM ĐIỀN:** host ___, ngày ___, kết quả ___, log ___.
 - **Ngắt mạng riêng, Nominatim/OSM sau khi sửa DNS, notification nghiệp vụ, lỗi Production 500:** cần chạy lại các bước trong bảng; **NHÓM ĐIỀN:** kết quả và transport/status ___, ngày ___, người thử ___.
 
 ## Lỗi phát hiện

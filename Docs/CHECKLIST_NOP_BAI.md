@@ -12,7 +12,7 @@
 | Ít nhất 4 biên bản họp thật | [Docs/MEETING_NOTES.md](../Docs/MEETING_NOTES.md) | Cần nhóm điền |  |
 | Giải quyết xung đột/quyết định | [Docs/DECISIONS.md](../Docs/DECISIONS.md) | Đã có |  |
 | Đánh giá chéo cụ thể | [Docs/PEER_REVIEW.md](../Docs/PEER_REVIEW.md) | Cần nhóm điền |  |
-| README khớp demo, Out of scope/Known issues | [README.md](../README.md); [Docs/DEMO_RUN.md](../Docs/DEMO_RUN.md) | Cần rà soát lại *(README đã cập nhật 16/12/2026, nhưng DEMO_RUN chụp ngày 13/12 trước các migration 15–16/12; nhóm cần chạy lại demo bản 26 DbSet)* |  |
+| README khớp demo, Extension/Known issues | [README.md](../README.md); [Docs/DEMO_RUN.md](../Docs/DEMO_RUN.md) | Cần rà soát lại *(README đã cập nhật 16/12/2026, nhưng DEMO_RUN chụp ngày 13/12 trước các migration 15–16/12; nhóm cần chạy lại demo bản 26 DbSet)* |  |
 | Test fail được giữ lại, kết quả thủ công | [Docs/TESTPLAN.md](../Docs/TESTPLAN.md) | Cần nhóm điền |  |
 | Nguồn code và AI | [Docs/CREDITS.md](../Docs/CREDITS.md); [Docs/AI_USAGE.md](../Docs/AI_USAGE.md) | Cần nhóm điền |  |
 | Bài học được nhóm xác nhận và áp dụng | [Docs/BAI_HOC_KINH_NGHIEM.md](../Docs/BAI_HOC_KINH_NGHIEM.md) | Cần nhóm điền |  |
@@ -41,4 +41,4 @@
 
 ## Trung thực cần nêu khi thuyết trình
 
-Phần lớn commit/PR gần đây qua `quoczai22`; có hỗ trợ AI được ghi trong [AI_USAGE.md](AI_USAGE.md). GitHub hiện có **8 PR có review** (#1, #2, #3, #4, #5, #7, #11, #16), theo GraphQL `reviews.totalCount > 0` đối chiếu 2026-12-15; không suy ra mọi PR đều có reviewer. Nêu các giới hạn ở mục Known issues/Out of scope trong [README.md](../README.md), đặc biệt chưa triển khai host thật.
+Phần lớn commit/PR gần đây qua `quoczai22`; có hỗ trợ AI được ghi trong [AI_USAGE.md](AI_USAGE.md). GitHub hiện có **8 PR có review** (#1, #2, #3, #4, #5, #7, #11, #16), theo GraphQL `reviews.totalCount > 0` đối chiếu 2026-12-15; không suy ra mọi PR đều có reviewer. Nêu các giới hạn ở mục Known issues/Extension trong [README.md](../README.md), đặc biệt chưa triển khai host thật.
