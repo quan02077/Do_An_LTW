@@ -208,18 +208,6 @@ builder.Services.AddRateLimiter(limiter =>
         {
             PermitLimit = 3, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
         }));
-    limiter.AddPolicy("custom-design", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
-        partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
-        factory: _ => new SlidingWindowRateLimiterOptions
-        {
-            PermitLimit = 3, Window = TimeSpan.FromHours(1), SegmentsPerWindow = 6, QueueLimit = 0
-        }));
-    limiter.AddPolicy("trade-in", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
-        partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
-        factory: _ => new SlidingWindowRateLimiterOptions
-        {
-            PermitLimit = 3, Window = TimeSpan.FromHours(1), SegmentsPerWindow = 6, QueueLimit = 0
-        }));
     limiter.AddPolicy("search-suggest", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
         partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
         factory: _ => new SlidingWindowRateLimiterOptions

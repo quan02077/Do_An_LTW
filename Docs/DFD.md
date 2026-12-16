@@ -27,6 +27,8 @@ flowchart LR
     C -->|đọc phí gói quà| S[(StoreSettings trong appsettings.json)]
     C -->|ghi đơn, chi tiết, phí vận chuyển 0, trừ tồn nguyên tử| O[(DonHang, ChiTietDonHang)]
     C -->|ghi thay đổi trạng thái| L[(DonHangLichSu)]
+    K -->|xác nhận tên, SĐT, địa chỉ /Orders/ConfirmInfo| CF((Xác nhận nhận hàng))
+    CF -->|cập nhật XacNhanThongTinLuc| O
     O --> Q((VietQR))
     Q -->|mã thanh toán| K
     N[Ngân hàng] -->|timestamp, chữ ký, mã giao dịch, số tiền| W((Kiểm webhook))
