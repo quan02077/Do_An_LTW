@@ -531,6 +531,7 @@ Lưu trữ thông tin hóa đơn đặt hàng, người nhận, lịch giao hàn
 | `canHoanTien` | `BIT` | - | `NOT NULL` | Cờ báo đơn cần hoàn tiền cho khách |
 | `canXuLyThanhToan` | `BIT` | - | `NOT NULL` | Cờ báo thanh toán lệch cần nhân viên kiểm tra |
 | `khoaDatHang` | `UNIQUEIDENTIFIER` | - | `NULL`, `UNIQUE` (`WHERE khoaDatHang IS NOT NULL`) | Idempotency key chống tạo trùng đơn hàng |
+| `XacNhanThongTinLuc` | `DATETIME2` | - | `NULL` | Thời điểm khách xác nhận thông tin người nhận đơn hàng |
 | `ghiChu` | `NVARCHAR(500)` | - | `NULL` | Ghi chú bổ sung của khách hàng |
 
 ### 3.17. Bảng `ChiTietDonHangs` (Chi tiết các mặt hàng trong đơn hàng)
