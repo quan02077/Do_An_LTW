@@ -140,6 +140,12 @@
             const holidaysUrl = '@Url.Action("Holidays", "Promotion", new { area = "Admin" })';
             let activeController = null;
 
+            // Chỉ dùng cho nhãn hiển thị: yyyy-MM-dd -> dd/MM/yyyy. Giá trị option vẫn là ISO.
+            function toDisplayDate(iso) {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+                return m ? m[3] + '/' + m[2] + '/' + m[1] : iso;
+            }
+
             function setMessage(text) {
                 const option = document.createElement('option');
                 option.value = '';
@@ -177,7 +183,7 @@
                         if (!item || typeof item.date !== 'string' || typeof item.name !== 'string') return;
                         const option = document.createElement('option');
                         option.value = item.date;
-                        option.textContent = item.date + ' · ' + item.name;
+                        option.textContent = toDisplayDate(item.date) + ' · ' + item.name;
                         option.dataset.name = item.name;
                         options.push(option);
                     });
