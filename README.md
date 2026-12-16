@@ -82,7 +82,7 @@ Nhóm có dùng AI để hỗ trợ viết mã, viết unit test và soạn tài
 | Cấu trúc hệ thống và dữ liệu | [Kiến trúc](Docs/ARCHITECTURE.md) · [Luồng dữ liệu](Docs/DFD.md) · [Từ điển dữ liệu](Docs/DATA_DICTIONARY.md) · [Đặc tả CSDL](Docs/Dac_Ta_Co_So_Du_Lieu_QL_TuiXach.md) |
 | Giao diện, quyền và kết quả đo | [Giao diện](Docs/DESIGN_SYSTEM.md) · [Phân quyền](Docs/ROLE_MATRIX.md) · [Hiệu năng](Docs/PERFORMANCE.md) |
 | Phân công và cách phối hợp | [Phân công](Docs/TASKS.md) · [Trao đổi nhóm](Docs/MEETING_NOTES.md) · [Đánh giá đồng đội](Docs/PEER_REVIEW.md) · [Quy trình Git](CONTRIBUTING.md) |
-| Quyết định và nguồn | [Bài học kinh nghiệm](Docs/DECISIONS.md#bài-học-có-chứng-cứ) · [Nguồn mã và tài nguyên](Docs/CREDITS.md) |
+| Quyết định và nguồn | [Ngoài phạm vi & Hạn chế](Docs/OUT_OF_SCOPE.md) · [Bài học kinh nghiệm](Docs/DECISIONS.md#bài-học-có-chứng-cứ) · [Nguồn mã và tài nguyên](Docs/CREDITS.md) |
 
 Hướng dẫn khác của nhóm gồm [chạy E2E](Docs/TESTPLAN.md#e2e-trình-duyệt), [kiểm chứng dịch vụ ngoài](Docs/KIEM_CHUNG_DICH_VU.md), [triển khai Somee](Docs/DEPLOY_SOMEE.md) và [checklist nộp bài](Docs/CHECKLIST_NOP_BAI.md). [Kịch bản thuyết trình](Docs/KICH_BAN_THUYET_TRINH.md) · [Biên bản chạy thử](Docs/DEMO_RUN.md) · [Lịch sử migration](Docs/MIGRATIONS_CHANGELOG.md)
 
