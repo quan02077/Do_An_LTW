@@ -20,6 +20,7 @@ public class AdminOrderAndDashboardTests
         var order = new DonHang
         {
             maDH = 1,
+            XacNhanDiaChiLuc = DateTime.Now,
             maKH = 1,
             trangThai = OrderStatus.ChoDuyet,
             tongTien = 1_000_000,
@@ -55,7 +56,7 @@ public class AdminOrderAndDashboardTests
         string status, string payment, string next)
     {
         using var db = TestDbContextFactory.Create();
-        db.DonHangs.Add(new DonHang { maDH = 9, maKH = 1, phuongThucThanhToan = PaymentMethod.ChuyenKhoan,
+        db.DonHangs.Add(new DonHang { maDH = 9, maKH = 1, XacNhanDiaChiLuc = DateTime.Now, phuongThucThanhToan = PaymentMethod.ChuyenKhoan,
             tongTien = 350_000, trangThai = status, trangThaiThanhToan = payment });
         await db.SaveChangesAsync();
         var clock = new Mock<TimeProvider>();

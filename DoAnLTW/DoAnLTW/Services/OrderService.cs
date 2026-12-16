@@ -54,6 +54,7 @@ public interface IOrderService
     Task<CheckoutViewModel> GetCheckoutDefaultsAsync(int maKh, IEnumerable<int> selectedMaTui, CancellationToken cancellationToken = default);
     Task<IReadOnlyCollection<OrderViewModel>> GetHistoryAsync(int maKh, CancellationToken cancellationToken = default);
     Task<OrderViewModel?> GetByIdAsync(int maKh, int maDh, CancellationToken cancellationToken = default);
+    Task<ServiceResult> ConfirmAddressAsync(int maKh, int maDh, string? tenNguoiNhan, string? sdtNguoiNhan, string? diaChiNhan, CancellationToken ct = default);
     Task CancelAsync(int maKh, int maDh, CancellationToken cancellationToken = default);
     Task<PaymentViewModel?> GetPaymentAsync(int maKh, int maDh, CancellationToken ct = default);
     Task<OrderPaymentStatusDto?> GetPaymentStatusAsync(int maKh, int maDh, CancellationToken ct = default);
@@ -394,6 +395,42 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         return order is null ? null : Map(order);
     }
 
+    public async Task<ServiceResult> ConfirmAddressAsync(int maKh, int maDh, string? tenNguoiNhan, string? sdtNguoiNhan, string? diaChiNhan, CancellationToken ct = default)
+    {
+        try
+        {
+            return await ConcurrencyGuard.RunSerializableAsync(db, async () =>
+            {
+                await ConcurrencyGuard.LockOrderAsync(db, maDh, ct);
+                var order = await db.DonHangs.SingleOrDefaultAsync(d => d.maDH == maDh && d.maKH == maKh, ct);
+                if (order is null) return ServiceResult.Fail("Không tìm thấy đơn hàng.");
+                if (order.XacNhanDiaChiLuc != null) return ServiceResult.Fail("Địa chỉ giao hàng của đơn này đã được xác nhận.");
+                if (order.trangThai != OrderStatus.ChoDuyet) return ServiceResult.Fail("Đơn không còn ở trạng thái Chờ duyệt.");
+
+                var fields = new CheckoutViewModel
+                {
+                    TenNguoiNhan = tenNguoiNhan?.Trim() ?? string.Empty,
+                    SdtNguoiNhan = sdtNguoiNhan?.Trim() ?? string.Empty,
+                    DiaChiNhan = diaChiNhan?.Trim() ?? string.Empty
+                };
+                var errors = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+                System.ComponentModel.DataAnnotations.Validator.TryValidateProperty(fields.TenNguoiNhan, new System.ComponentModel.DataAnnotations.ValidationContext(fields) { MemberName = nameof(fields.TenNguoiNhan) }, errors);
+                System.ComponentModel.DataAnnotations.Validator.TryValidateProperty(fields.SdtNguoiNhan, new System.ComponentModel.DataAnnotations.ValidationContext(fields) { MemberName = nameof(fields.SdtNguoiNhan) }, errors);
+                System.ComponentModel.DataAnnotations.Validator.TryValidateProperty(fields.DiaChiNhan, new System.ComponentModel.DataAnnotations.ValidationContext(fields) { MemberName = nameof(fields.DiaChiNhan) }, errors);
+                if (errors.Count > 0) return ServiceResult.Fail(errors[0].ErrorMessage ?? "Thông tin người nhận không hợp lệ.");
+
+                order.tenNguoiNhan = fields.TenNguoiNhan;
+                order.sdtNguoiNhan = fields.SdtNguoiNhan;
+                order.diaChiNhan = fields.DiaChiNhan;
+                order.XacNhanDiaChiLuc = VietnamTime.GetNow(timeProvider);
+                OrderTimeline.Add(db, maDh, OrderTimelineEvent.XacNhanDiaChi, null, "Khách hàng");
+                await db.SaveChangesAsync(ct);
+                return ServiceResult.Ok();
+            }, ConcurrencyMessages.OrderBusy, ct: ct);
+        }
+        catch (InvalidOperationException ex) { return ServiceResult.Fail(ex.Message); }
+    }
+
     private IQueryable<DonHang> DonChoChuyenKhoan(int maKh, int maDh) =>
         db.DonHangs.Where(d => d.maDH == maDh && d.maKH == maKh &&
             d.phuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
@@ -583,7 +620,8 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
         order.phiVanChuyen,
         order.khuVucGiao,
         order.thoiGianGiaoDuKien,
-        order.LichSu.OrderBy(x => x.TaoLuc).ThenBy(x => x.Id).Select(x => new OrderTimelineEntry(x.TaoLuc.AddHours(7), x.Loai, x.GhiChu)).ToList());
+        order.LichSu.OrderBy(x => x.TaoLuc).ThenBy(x => x.Id).Select(x => new OrderTimelineEntry(x.TaoLuc.AddHours(7), x.Loai, x.GhiChu)).ToList(),
+        order.XacNhanDiaChiLuc);
 
     public async Task<bool> IsVipAsync(int maKh, CancellationToken ct = default)
     {

@@ -609,3 +609,7 @@ flowchart LR
   O --> C
   C --> E[WarrantyDuration: hạn và thời gian còn lại]
 ```
+
+## Xác nhận địa chỉ giao hàng
+
+Một cột `DonHang.XacNhanDiaChiLuc` (`datetime2`, NULL = chưa xác nhận) là khóa duy nhất; migration `AddAddressConfirmation` đặt mốc bằng `ngayDat` cho đơn cũ. `OrderService.ConfirmAddressAsync` chạy trong `ConcurrencyGuard.RunSerializableAsync` với `LockOrderAsync`, kiểm tra chủ đơn, trạng thái Chờ duyệt và khóa chưa đóng, validate ba trường tên, số điện thoại, địa chỉ bằng đúng quy tắc của checkout, ghi mốc và một dòng `OrderTimeline`. `AdminOrderService.UpdateStatusAsync` kiểm tra cùng khóa đơn: chuyển sang Đang giao hoặc Hoàn tất mà chưa có mốc thì bị từ chối, nên không thể có đơn đã duyệt mà chưa xác nhận. Giao diện chỉ phản ánh quy tắc này. Hạn chế đã biết: nếu khách không xác nhận thì đơn đứng yên ở Chờ duyệt; nhân viên liên hệ khách hoặc hủy đơn và hoàn tiền thủ công. Hệ thống không có hẹn giờ hay tự xác nhận, đây là lựa chọn có chủ đích.

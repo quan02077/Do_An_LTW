@@ -123,7 +123,8 @@ public record OrderViewModel(
     decimal PhiVanChuyen = 0m,
     string? KhuVucGiao = null,
     string? ThoiGianGiaoDuKien = null,
-    IReadOnlyList<OrderTimelineEntry>? LichSu = null)
+    IReadOnlyList<OrderTimelineEntry>? LichSu = null,
+    DateTime? XacNhanDiaChiLuc = null)
 {
     public string MaHienThi => $"DH{MaDonHang:D2}";
 
@@ -131,6 +132,7 @@ public record OrderViewModel(
     {
         MaDH = MaDonHang,
         NgayDat = NgayDat,
+        XacNhanDiaChiLuc = XacNhanDiaChiLuc,
         TrangThai = TrangThai,
         DiaChiNhan = DiaChiNhan,
         TongTien = TongTien,

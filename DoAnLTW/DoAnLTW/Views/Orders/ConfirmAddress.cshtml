@@ -1,0 +1,87 @@
+@model DoAnLTW.ViewModels.OrderViewModel
+@using DoAnLTW.Constants
+@using DoAnLTW.Services
+@{
+    ViewData["Title"] = "Xác nhận địa chỉ giao hàng";
+    var confirmedAt = Model.XacNhanDiaChiLuc;
+    var editable = Model.TrangThai == OrderStatus.ChoDuyet && confirmedAt == null;
+    var needPayment = Model.PhuongThucThanhToan == PaymentMethod.ChuyenKhoan
+        && Model.TrangThaiThanhToan == PaymentStatus.ChuaThanhToan
+        && Model.TrangThai == OrderStatus.ChoDuyet;
+}
+
+<section class="shop-page container py-4" style="max-width: 960px;">
+    <h1 class="h3 mb-3">Xác nhận địa chỉ giao hàng · đơn @Model.MaHienThi</h1>
+
+    @if (editable)
+    {
+        <div class="alert alert-warning border-warning fs-6 d-flex align-items-start gap-2" role="alert">
+            <i class="bi bi-geo-alt-fill fs-4"></i>
+            <div><strong>Vui lòng kiểm tra địa chỉ giao hàng.</strong> Cửa hàng chỉ duyệt đơn sau khi bạn xác nhận.</div>
+        </div>
+    }
+    @if (ViewData["ConfirmError"] is string error)
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+    @if (TempData[AppConstants.TempDataKeys.OrderSuccess] is string success)
+    {
+        <div class="alert alert-success" role="alert">@success</div>
+    }
+    @if (confirmedAt is DateTime confirmed)
+    {
+        <div class="alert alert-success" role="alert" id="confirmed-label">Đã xác nhận lúc @confirmed.ToString("HH:mm dd/MM/yyyy"). Muốn đổi địa chỉ sau khi đã xác nhận, vui lòng liên hệ hotline @ShopInfo.Hotline.</div>
+    }
+    else if (!editable)
+    {
+        <div class="alert alert-secondary" role="alert">Đơn không còn ở trạng thái Chờ duyệt nên không thể xác nhận địa chỉ.</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            @if (editable)
+            {
+                <form asp-action="ConfirmAddress" asp-route-id="@Model.MaDonHang" method="post" class="card card-body shadow-sm" id="confirm-address-form">
+                    <label class="form-label" for="tenNguoiNhan">Tên người nhận</label>
+                    <input class="form-control mb-3" id="tenNguoiNhan" name="tenNguoiNhan" value="@Model.TenNguoiNhan" required maxlength="100" />
+                    <label class="form-label" for="sdtNguoiNhan">Số điện thoại người nhận</label>
+                    <input class="form-control mb-3" id="sdtNguoiNhan" name="sdtNguoiNhan" value="@Model.SdtNguoiNhan" required inputmode="numeric" pattern="0[0-9]{9}" maxlength="10" />
+                    <label class="form-label" for="diaChiNhan">Địa chỉ giao hàng</label>
+                    <textarea class="form-control mb-3" id="diaChiNhan" name="diaChiNhan" rows="3" required maxlength="255">@Model.DiaChiNhan</textarea>
+                    <button class="btn btn-dark btn-lg" type="submit">Xác nhận địa chỉ</button>
+                </form>
+            }
+            else
+            {
+                <div class="card card-body shadow-sm" id="confirm-address-readonly">
+                    <label class="form-label">Tên người nhận</label>
+                    <input class="form-control mb-3" value="@Model.TenNguoiNhan" disabled />
+                    <label class="form-label">Số điện thoại người nhận</label>
+                    <input class="form-control mb-3" value="@Model.SdtNguoiNhan" disabled />
+                    <label class="form-label">Địa chỉ giao hàng</label>
+                    <textarea class="form-control" rows="3" disabled>@Model.DiaChiNhan</textarea>
+                </div>
+            }
+        </div>
+        <div class="col-lg-5">
+            <div class="card card-body shadow-sm">
+                <h2 class="h5">Tóm tắt đơn</h2>
+                <p class="mb-1">Trạng thái: @Model.TrangThai</p>
+                <p class="mb-1">Phương thức: @PaymentMethod.GetLabel(Model.PhuongThucThanhToan)</p>
+                <p class="mb-2">Thanh toán: @PaymentStatus.GetLabel(Model.TrangThaiThanhToan)</p>
+                <ul class="list-unstyled mb-2">
+                    @foreach (var item in Model.Items)
+                    {
+                        <li>@item.TenTui × @item.SoLuong — @item.ThanhTien.ToString("N0") ₫</li>
+                    }
+                </ul>
+                <strong>Tổng cộng: @Model.TongTien.ToString("N0") ₫</strong>
+                @if (needPayment)
+                {
+                    <a asp-action="Payment" asp-route-id="@Model.MaDonHang" class="btn btn-outline-dark mt-3">Tiếp tục thanh toán</a>
+                }
+            </div>
+        </div>
+    </div>
+    <a asp-action="History" class="d-inline-block mt-3">Về lịch sử đơn hàng</a>
+</section>

@@ -159,3 +159,7 @@ Cửa hàng chỉ bán túi có sẵn, không sản xuất theo đơn đặt may
 ## Bỏ trang theo dõi đơn công khai (2026-12-16)
 
 Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang theo dõi đơn công khai (`/OrderTracking`) đã bị gỡ vì trả địa chỉ, SĐT, khung giờ giao và thông tin quà tặng cho bất kỳ ai biết mã đơn + SĐT; `GET /OrderTracking` nay chỉ chuyển hướng tới `/Orders/History` để khách xem lại đơn sau khi đăng nhập. Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, ngày đặt, hạn bảo hành và thời gian còn lại (với đơn Hoàn tất). Mục 5 ở trên mang tính lịch sử.
+
+## Xác nhận địa chỉ giao hàng
+
+**Quyết định:** khách phải xác nhận địa chỉ giao hàng thì cửa hàng mới được duyệt đơn. **Lý do:** tránh giao nhầm địa chỉ hoặc số điện thoại sau khi đã duyệt. **Cách làm:** một cột `XacNhanDiaChiLuc` trên `DonHang`, không thêm bảng, không thêm trạng thái đơn, không mã tra cứu hay OTP. Khóa đóng thì địa chỉ chỉ xem; hủy đơn không bị chặn; mọi vai trò back office chịu cùng quy tắc. **Đã bỏ có chủ đích:** hẹn giờ, tác vụ nền hay tự xác nhận theo thời gian. Hạn chế đã biết: nếu khách không xác nhận thì đơn đứng yên ở Chờ duyệt; nhân viên liên hệ khách hoặc hủy đơn và hoàn tiền thủ công. Hệ thống không có hẹn giờ hay tự xác nhận, đây là lựa chọn có chủ đích.

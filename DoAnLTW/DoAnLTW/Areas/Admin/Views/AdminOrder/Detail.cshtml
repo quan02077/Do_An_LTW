@@ -51,9 +51,17 @@
                     <span class="badge px-3 py-2 rounded-pill @GetStatusBadgeClass(Model.TrangThai)">
                         @Model.TrangThai
                     </span>
+                    @if (Model.TrangThai == OrderStatus.ChoDuyet)
+                    {
+                        <span class="badge @(Model.DaXacNhanDiaChi ? "bg-success" : "bg-warning text-dark")">@(Model.DaXacNhanDiaChi ? "Đã xác nhận địa chỉ" : "Chờ khách xác nhận địa chỉ")</span>
+                    }
                 </div>
 
                 <div class="row g-3">
+                    @if (Model.XacNhanDiaChiLuc is DateTime confirmed)
+                    {
+                        <div class="col-12 small text-success">Đã xác nhận lúc @confirmed.ToString("dd/MM/yyyy HH:mm")</div>
+                    }
                     <div class="col-sm-6">
                         <div class="text-muted small">Mã đơn hàng:</div>
                         <div class="fw-bold fs-6 text-dark">@Model.MaHienThi</div>
@@ -144,9 +152,13 @@
                             <select name="trangThai" class="form-select form-select-lg">
                                 @foreach (var opt in Model.TrangThaiOptions)
                                 {
-                                    <option value="@opt.Value">@opt.Text</option>
+                                    <!option value="@opt.Value" @(!Model.DaXacNhanDiaChi && (opt.Value == OrderStatus.DangGiao || opt.Value == OrderStatus.HoanTat) ? "disabled" : "")>@opt.Text</!option>
                                 }
                             </select>
+                            @if (!Model.DaXacNhanDiaChi)
+                            {
+                                <div class="form-text text-warning">Khách hàng chưa xác nhận địa chỉ giao hàng.</div>
+                            }
                             <div class="form-text small mt-2">
                                 * Lưu ý: Nếu chuyển trạng thái sang <strong>"@OrderStatus.DaHuy"</strong>, hệ thống sẽ tự động hoàn lại số lượng tồn kho cho các sản phẩm trong đơn.
                             </div>
