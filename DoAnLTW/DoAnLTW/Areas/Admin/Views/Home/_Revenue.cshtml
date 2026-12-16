@@ -1,0 +1,43 @@
+@using System.Globalization
+@using System.Text.Json
+@using DoAnLTW.Areas.Admin.ViewModels
+@model (List<DoanhThuViewModel> Points, bool Monthly)
+@{
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+    var period = Model.Monthly ? "Tháng" : "Ngày";
+    var format = Model.Monthly ? "MM/yyyy" : "dd/MM/yyyy";
+}
+
+@if (Model.Points.Any(point => point.DoanhThu != 0))
+{
+    var data = Model.Points.Select(point => new
+    {
+        x = point.Ngay.ToString(Model.Monthly ? "MM/yyyy" : "dd/MM", vi),
+        y = point.DoanhThu
+    });
+    <div data-revenue-chart="@JsonSerializer.Serialize(data)" role="img"
+         aria-label="Biểu đồ doanh thu theo @period.ToLowerInvariant()"></div>
+}
+else
+{
+    <p>Chưa có doanh thu trong khoảng thời gian này.</p>
+}
+<details>
+    <summary class="body-title-2">Xem bảng doanh thu theo @period.ToLowerInvariant()</summary>
+    <div class="table-responsive mt-3">
+        <table class="table">
+            <thead>
+                <tr><th>@period</th><th class="text-end">Doanh thu</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var point in Model.Points)
+                {
+                    <tr>
+                        <td>@point.Ngay.ToString(format, vi)</td>
+                        <td class="text-end"><span class="tb-price">@point.DoanhThu.ToString("N0", vi) ₫</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</details>

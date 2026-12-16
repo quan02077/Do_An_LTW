@@ -1,9 +1,9 @@
 using DoAnLTW.Infrastructure;
 using System.ComponentModel.DataAnnotations;
 using DoAnLTW.Areas.Admin.Controllers;
+using DoAnLTW.Areas.Admin.Services;
 using DoAnLTW.Areas.Admin.ViewModels;
 using DoAnLTW.Models;
-using DoAnLTW.Services;
 using DoAnLTW.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -59,14 +59,16 @@ public class AdminOverflowBoundaryTests
     }
 
     [Theory]
+    [InlineData(null, "0001-01-01")]
     [InlineData("0001-01-01", "2026-12-13")]
     [InlineData("2026-12-01", "9999-12-31")]
     [InlineData("1999-12-31", "2000-01-02")]
-    public async Task RevenueCsv_RejectsDatesOutsideSupportedRange(string from, string to)
+    public async Task RevenueCsv_RejectsDatesOutsideSupportedRange(string? from, string to)
     {
         var stats = new Mock<IAdminStatsService>(MockBehavior.Strict);
         var controller = new HomeController(stats.Object);
-        Assert.IsType<BadRequestObjectResult>(await controller.RevenueCsv(DateTime.Parse(from), DateTime.Parse(to), CancellationToken.None));
+        DateTime? start = from == null ? null : DateTime.Parse(from);
+        Assert.IsType<BadRequestObjectResult>(await controller.RevenueCsv(start, DateTime.Parse(to), CancellationToken.None));
         stats.VerifyNoOtherCalls();
     }
 }
