@@ -499,3 +499,157 @@ body,
 @media (min-width: 768px) { .bs-holiday { grid-template-columns: 140px minmax(0, 1fr); } }
 .bs-form .bs-holiday select { font-size: 14px; min-height: 44px; }
 .bs-form .table-responsive > .table { min-width: 640px; }
+
+/* =====================================================================================================
+   CHUẨN KÍCH THƯỚC KHU QUẢN TRỊ (đồng đều ô nhập, nút, nhãn, ảnh nhỏ)
+   Trước đây ô nhập cao 50px (padding 14px của template), select 44px, một số select 25px (cỡ chữ 10px), nút 44px/32px:
+   nằm cạnh nhau trên thanh lọc và form thì lệch hàng. Nay mọi ô nhập một dòng cao bằng nút cỡ MD (--btn-h-md = 44px),
+   biến thể nhỏ (.form-control-sm/.form-select-sm) bằng nút SM (32px). Ghi chú: khu admin có zoom 90% (custom.css) nên đo trên trình duyệt ra 39.6px / 28.8px.
+   ===================================================================================================== */
+:root {
+    --adm-control-h: var(--btn-h-md, 44px);
+    --adm-control-h-sm: var(--btn-h-sm, 32px);
+    --adm-control-px: 16px;
+    --adm-control-fs: 14px;
+    --adm-badge-h: 26px;
+    --adm-thumb: 56px;
+}
+
+.layout-wrap .main-content input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=color]):not(.vn-date-original):not(.sc-input),
+.layout-wrap .main-content select {
+    box-sizing: border-box;
+    height: var(--adm-control-h);
+    min-height: var(--adm-control-h);
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: var(--adm-control-px);
+    font-size: var(--adm-control-fs);
+    line-height: calc(var(--adm-control-h) - 2px);
+}
+
+/* select: chừa chỗ cho mũi tên, bỏ lề tự đặt bởi py-*, ps-*, pe-* và fs-* trên từng trang */
+.layout-wrap .main-content select,
+.layout-wrap .main-content .form-select {
+    padding-right: 36px;
+    font-size: var(--adm-control-fs) !important;
+    line-height: normal;
+}
+
+.layout-wrap .main-content input[type=file] {
+    padding-top: 0;
+    line-height: normal;
+    padding-right: var(--adm-control-px);
+}
+
+.layout-wrap .main-content input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not(.vn-date-original):not(.sc-input) {
+    padding-right: var(--adm-control-px);
+}
+
+.layout-wrap .main-content .form-control-sm,
+.layout-wrap .main-content .form-select-sm {
+    height: var(--adm-control-h-sm);
+    min-height: var(--adm-control-h-sm);
+    line-height: calc(var(--adm-control-h-sm) - 2px);
+    font-size: 13px !important;
+}
+
+.layout-wrap .main-content textarea {
+    box-sizing: border-box;
+    padding: 12px var(--adm-control-px);
+    font-size: var(--adm-control-fs);
+    line-height: 1.5;
+}
+
+/* nút trong ô nhập nhóm (ô tìm kiếm + nút Tìm) cùng chiều cao với ô nhập */
+.layout-wrap .main-content .input-group > .btn,
+.layout-wrap .main-content .input-group > .tf-button {
+    height: var(--adm-control-h) !important;
+}
+
+/* thanh lọc: mọi phần tử cùng hàng cùng canh giữa, nút không co giãn lệch */
+.layout-wrap .main-content form .row.align-items-center > [class*="col"] > .tf-button,
+.layout-wrap .main-content form .row.align-items-center > [class*="col"] > .btn {
+    width: 100%;
+}
+
+/* nhãn trạng thái: cùng chiều cao ở mọi trang (bảng, chi tiết đơn, khuyến mãi) */
+.layout-wrap .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: var(--adm-badge-h);
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    line-height: 1.2;
+    vertical-align: middle;
+}
+
+/* ảnh nhỏ sản phẩm: cùng một khung vuông, ảnh nằm gọn trong khung */
+.layout-wrap .tb-thumb,
+.layout-wrap .adm-product-img {
+    flex: 0 0 var(--adm-thumb);
+    width: var(--adm-thumb);
+    height: var(--adm-thumb);
+    padding: 4px;
+    object-fit: contain;
+    background: #f4f4f5;
+}
+
+/* thẻ thống kê: mọi thẻ trong cùng hàng cao bằng nhau */
+.layout-wrap .tf-section-2 .row > [class*="col"] {
+    display: flex;
+}
+.layout-wrap .tf-section-2 .row > [class*="col"] > .wg-chart-default {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 109px;
+}
+
+/* nhóm nút thao tác trong bảng: các nút bằng nhau, xếp thành cột đều */
+.layout-wrap .table td .d-flex.flex-wrap.gap-2 > form,
+.layout-wrap .table td .d-flex.flex-wrap.gap-2 > .btn {
+    flex: 1 1 auto;
+}
+.layout-wrap .table td .d-flex.flex-wrap.gap-2 .btn:not(.btn-icon) {
+    width: 100%;
+}
+
+/* bảng: custom.css ép mọi .table-striped rộng tối thiểu 1200px và cột thứ 2 rộng 250px, nên ở màn 1280 (vùng nội dung ~1050px)
+   bảng nào cũng bị cắt cột cuối (Thành tiền, Trạng thái...) và phải cuộn ngang. Admin chỉ giữ sàn 640px cho màn hẹp (bảng cuộn trong .table-responsive). */
+.layout-wrap .table-striped {
+    min-width: 640px;
+}
+.layout-wrap .table-striped th:nth-child(2),
+.layout-wrap .table-striped td:nth-child(2) {
+    width: auto;
+}
+
+/* khung bảng: custom.css đặt sàn rộng 1260px cho .table-all-user nên bảng đơn hàng bị cắt mất cột Trạng thái/Thao tác ở 1280.
+   Dòng bảng: .table-bordered ép line-height 32px làm hàng đơn hàng cao 112px so với 46-66px ở các bảng khác, đưa về 1.5 như các bảng còn lại. */
+.layout-wrap .wg-table.table-all-user > * {
+    min-width: 0;
+}
+.layout-wrap .table-bordered > :not(caption) > * > * {
+    line-height: 1.5;
+}
+.layout-wrap .table td.text-muted.small,
+.layout-wrap .table td .text-nowrap {
+    white-space: nowrap;
+}
+
+/* nhãn dài trong bảng (vd "Đang thuộc KM ...") tự xuống dòng thay vì làm tràn khung */
+.layout-wrap .table .badge {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+    height: auto;
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+}
+
+/* bảng đơn hàng có 7 cột: giảm đệm ngang ô để vừa khung ở 1280px, không cắt cột Thao tác */
+.layout-wrap .wg-table.table-all-user .table > :not(caption) > * > * {
+    padding-left: 12px;
+    padding-right: 12px;
+}

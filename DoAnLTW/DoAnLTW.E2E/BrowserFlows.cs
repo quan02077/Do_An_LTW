@@ -275,6 +275,35 @@ public sealed class BrowserFlows(AppFixture app)
         Assert.Contains("doanh thu", (await page.Locator("body").InnerTextAsync()).ToLowerInvariant());
     });
 
+    [E2EFact] public Task AdminStatCardsSameRowHaveEqualHeight() => Run(nameof(AdminStatCardsSameRowHaveEqualHeight), async page =>
+    {
+        await Login(page, "admin");
+        foreach (var width in new[] { 1280, 1440, 768 })
+        {
+            await page.SetViewportSizeAsync(width, 900);
+            await page.GotoAsync(app.BaseUrl + "/Admin");
+            var rows = await page.EvaluateAsync<double[][]>("() => { const rows = {}; document.querySelectorAll('.tf-section-2 .wg-chart-default').forEach(c => { const r = c.getBoundingClientRect(); (rows[Math.round(r.top)] ??= []).push(r.height); }); return Object.values(rows); }");
+            Assert.True(rows.Length >= 1 && rows.Sum(r => r.Length) >= 6, $"Expected stat cards at {width}px.");
+            foreach (var row in rows) Assert.True(row.Max() - row.Min() <= 1, $"Stat cards in one row differ in height at {width}px: {string.Join(",", row)}.");
+        }
+    }, new() { Width = 1280, Height = 900 });
+
+    [E2EFact] public Task AdminFilterControlsAndPrimaryButtonsShareHeight() => Run(nameof(AdminFilterControlsAndPrimaryButtonsShareHeight), async page =>
+    {
+        await Login(page, "admin");
+        foreach (var path in new[] { "/Admin/Product", "/Admin/AdminOrder" })
+        {
+            foreach (var width in new[] { 1280, 1440 })
+            {
+                await page.SetViewportSizeAsync(width, 900);
+                await page.GotoAsync(app.BaseUrl + path);
+                var heights = await page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('.main-content form input[name=keyword], .main-content form select, .main-content form button[type=submit], .main-content a.tf-button:not(.style-2)')].filter(e => e.offsetParent && !e.closest('table')).map(e => e.getBoundingClientRect().height)");
+                Assert.True(heights.Length >= 3, $"Expected filter controls on {path}.");
+                Assert.True(heights.Max() - heights.Min() <= 1, $"Controls on {path} at {width}px differ in height: {string.Join(",", heights)}.");
+            }
+        }
+    }, new() { Width = 1280, Height = 900 });
+
     [E2EFact] public Task MobileMenuNoHorizontalScroll() => Run(nameof(MobileMenuNoHorizontalScroll), async page =>
     {
         await page.GotoAsync(app.BaseUrl);
