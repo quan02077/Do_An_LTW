@@ -76,7 +76,8 @@ public sealed class InventoryController(DbContext_TuiXach db) : AdminBaseControl
         var csv = new StringBuilder("\uFEFFMã túi,Sản phẩm,Loại,Thay đổi,Tồn sau,Tham chiếu,Lúc\r\n");
         foreach (var row in rows)
             csv.AppendJoin(',', CsvCell.Escape(row.MaTui.ToString()), CsvCell.Escape(row.TuiXach.tenTui), CsvCell.Escape(row.Loai),
-                CsvCell.Escape(row.SoLuongThayDoi.ToString()), CsvCell.Escape(row.TonSau.ToString()), CsvCell.Escape(row.ThamChieu), CsvCell.Escape(row.TaoLuc.ToString("O"))).Append("\r\n");
+                CsvCell.Escape(row.SoLuongThayDoi.ToString()), CsvCell.Escape(row.TonSau.ToString()), CsvCell.Escape(row.MaDH.HasValue ? $"DH{row.MaDH.Value:D2}" : row.ThamChieu),
+                CsvCell.Escape(VietnamTime.FromUtc(row.TaoLuc).ToString("dd/MM/yyyy HH:mm"))).Append("\r\n");
         return File(Encoding.UTF8.GetBytes(csv.ToString()), "text/csv; charset=utf-8", "lich-su-ton-kho.csv");
     }
 

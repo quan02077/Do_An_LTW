@@ -61,7 +61,21 @@ public class BannerImagesController(DbContext_TuiXach db) : ControllerBase
         row.NguonAnh = "upload";
         row.ContentType = "image/jpeg";
         row.CapNhatLuc = DateTime.UtcNow;
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ConcurrencyGuard.IsDuplicateKey(ex))
+        {
+            db.ChangeTracker.Clear();
+            row = await db.BannerAnhCaches.SingleAsync(x => x.Khoa == khoa, ct);
+            row.DuLieu = bytes;
+            row.CreditUrl = "";
+            row.NguonAnh = "upload";
+            row.ContentType = "image/jpeg";
+            row.CapNhatLuc = DateTime.UtcNow;
+            await db.SaveChangesAsync(ct);
+        }
         return NoContent();
     }
 
