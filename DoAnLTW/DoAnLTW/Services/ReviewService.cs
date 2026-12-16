@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using System.Text.RegularExpressions;
+using System.Text;
 using DoAnLTW.Constants;
 using DoAnLTW.Data;
 using DoAnLTW.Models;
@@ -142,11 +142,12 @@ public class ReviewService(DbContext_TuiXach db, TimeProvider? timeProvider = nu
 
     public async Task<ServiceResult> UpsertAsync(int maKH, int maTui, int soSao, string? noiDung, CancellationToken ct = default)
     {
+        if (maTui <= 0) return ServiceResult.Fail("Sản phẩm không hợp lệ.");
         if (soSao is < 1 or > 5) return ServiceResult.Fail("Số sao phải từ 1 đến 5.");
         if (noiDung?.Length > 1000) return ServiceResult.Fail("Nhận xét tối đa 1000 ký tự.");
         if (!await CanReviewAsync(maKH, maTui, ct)) return ServiceResult.Fail("Chỉ khách đã mua sản phẩm trong đơn hoàn tất mới được đánh giá.");
         if (!TryConsumeRateLimit(maKH)) return ServiceResult.Fail("Bạn thao tác quá nhanh, vui lòng thử lại sau một phút.");
-        var clean = Regex.Replace(noiDung?.Trim() ?? "", "<[^>]*>", "").Trim();
+        var clean = CleanContent(noiDung);
         var review = await db.DanhGias.FirstOrDefaultAsync(x => x.maKH == maKH && x.maTui == maTui, ct);
         DanhGia? added = null;
         if (review == null)
@@ -166,6 +167,18 @@ public class ReviewService(DbContext_TuiXach db, TimeProvider? timeProvider = nu
             await db.SaveChangesAsync(ct);
         }
         return ServiceResult.Ok();
+    }
+
+    private static string CleanContent(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        var sb = new StringBuilder(text.Length);
+        foreach (var ch in text.Replace("\r\n", "\n").Replace('\r', '\n'))
+        {
+            if (ch == '\n' || ch == '\t' || !char.IsControl(ch))
+                sb.Append(ch == '\t' ? ' ' : ch);
+        }
+        return sb.ToString().Trim();
     }
 
     public async Task<ServiceResult> DeleteAsync(int maKH, int maDG, CancellationToken ct = default)

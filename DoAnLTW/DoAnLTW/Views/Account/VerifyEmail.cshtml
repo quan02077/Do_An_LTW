@@ -3,6 +3,7 @@
 <div class="container my-5" style="max-width: 480px">
     <h1 class="h3 fw-bold">Xác minh email</h1>
     @if (TempData["AuthSuccess"] is string ok) { <p class="alert alert-success" role="status">@ok</p> }
+    @if (TempData["AuthError"] is string err) { <p class="alert alert-danger" role="alert">@err</p> }
     <p class="text-muted">Nhập mã 6 số đã gửi tới email đăng ký (hiệu lực 10 phút, tối đa 5 lần thử).</p>
     <form asp-action="VerifyEmail" method="post" class="border p-4 bg-white">
         @Html.AntiForgeryToken()

@@ -1,3 +1,4 @@
+using DoAnLTW.Areas.Admin.ViewModels;
 using DoAnLTW.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -5,13 +6,28 @@ namespace DoAnLTW.Areas.Admin.Controllers;
 
 public class InstallmentController(IInstallmentService service) : AdminBaseController
 {
-    public async Task<IActionResult> Index(CancellationToken ct) => View(await service.GetAllAsync(ct));
+    public async Task<IActionResult> Index(CancellationToken ct) =>
+        View(new InstallmentFormViewModel { Plans = await service.GetAllAsync(ct) });
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Index(int soThang, decimal laiSuat, decimal phi, bool kichHoat, CancellationToken ct)
+    public async Task<IActionResult> Index(InstallmentFormViewModel input, CancellationToken ct)
     {
-        var result = await service.SaveAsync(soThang, laiSuat, phi, kichHoat, ct);
-        TempData[result.Success ? "InstallmentOk" : "InstallmentError"] = result.Success ? "Đã lưu gói trả góp." : result.Error;
+        input ??= new InstallmentFormViewModel();
+        if (!ModelState.IsValid)
+        {
+            input.Plans = await service.GetAllAsync(ct);
+            return View(input);
+        }
+
+        var result = await service.SaveAsync(input.SoThang!.Value, input.LaiSuat!.Value, input.Phi!.Value, input.KichHoat, ct);
+        if (!result.Success)
+        {
+            ModelState.AddModelError(string.Empty, result.Error!);
+            input.Plans = await service.GetAllAsync(ct);
+            return View(input);
+        }
+
+        TempData["InstallmentOk"] = "Đã lưu gói trả góp.";
         return RedirectToAction(nameof(Index));
     }
 }

@@ -35,7 +35,9 @@ public class AccountService(
 
     public async Task<TaiKhoan?> ValidateCredentialsAsync(string tenDangNhap, string matKhau, CancellationToken ct = default)
     {
-        var account = await db.TaiKhoans.SingleOrDefaultAsync(x => x.tenDangNhap == tenDangNhap, ct);
+        var cleanUserName = (tenDangNhap ?? string.Empty).Trim();
+        if (cleanUserName.Length == 0) return null;
+        var account = await db.TaiKhoans.SingleOrDefaultAsync(x => x.tenDangNhap == cleanUserName, ct);
         return account is not null && passwordService.Verify(account, matKhau) ? account : null;
     }
 
@@ -186,6 +188,8 @@ public class AccountService(
                 return ServiceResult.Fail("Ngày sinh không hợp lệ.", nameof(request.NgaySinh));
             if (customer?.ngaySinh != null && customer.ngaySinh.Value.Date != birthday)
                 return ServiceResult.Fail("Ngày sinh đã xác nhận không thể tự thay đổi.", nameof(request.NgaySinh));
+            if (customer?.ngaySinh == null && birthday > todayVn.AddYears(-13))
+                return ServiceResult.Fail("Khách hàng phải từ 13 tuổi trở lên.", nameof(request.NgaySinh));
         }
         else if (customer?.ngaySinh != null)
         {
@@ -216,6 +220,11 @@ public class AccountService(
         if (!passwordService.Verify(account, matKhauHienTai))
         {
             return ServiceResult.Fail("Mật khẩu hiện tại không chính xác.");
+        }
+
+        if (string.Equals(matKhauHienTai, matKhauMoi, StringComparison.Ordinal))
+        {
+            return ServiceResult.Fail("Mật khẩu mới phải khác mật khẩu hiện tại.");
         }
 
         account.matKhau = passwordService.Hash(account, matKhauMoi);

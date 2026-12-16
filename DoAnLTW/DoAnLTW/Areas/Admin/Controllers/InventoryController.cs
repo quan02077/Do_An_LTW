@@ -13,11 +13,21 @@ namespace DoAnLTW.Areas.Admin.Controllers;
 
 public sealed class InventoryController(DbContext_TuiXach db) : AdminBaseController
 {
+    public const int MaxReceiptLines = 100;
+
     public sealed class ReceiptInput
     {
-        [Required, StringLength(64)] public string RequestKey { get; set; } = string.Empty;
-        [StringLength(300)] public string? Note { get; set; }
-        [Required, MinLength(1)] public List<ReceiptLineInput> Lines { get; set; } = [];
+        [Required(ErrorMessage = "Phiếu nhập không hợp lệ, vui lòng tải lại trang và thử lại.")]
+        [StringLength(64, ErrorMessage = "Mã phiếu nhập không quá 64 ký tự.")]
+        public string RequestKey { get; set; } = string.Empty;
+
+        [StringLength(300, ErrorMessage = "Ghi chú không quá 300 ký tự.")]
+        public string? Note { get; set; }
+
+        [Required(ErrorMessage = "Chọn ít nhất một sản phẩm và số lượng từ 1 đến 100.000.")]
+        [MinLength(1, ErrorMessage = "Chọn ít nhất một sản phẩm và số lượng từ 1 đến 100.000.")]
+        [MaxLength(MaxReceiptLines, ErrorMessage = "Mỗi phiếu nhập tối đa 100 dòng sản phẩm.")]
+        public List<ReceiptLineInput> Lines { get; set; } = [];
     }
 
     public sealed class ReceiptLineInput
@@ -77,11 +87,12 @@ public sealed class InventoryController(DbContext_TuiXach db) : AdminBaseControl
         return View(new ReceiptInput { RequestKey = Guid.NewGuid().ToString("N"), Lines = [new ReceiptLineInput()] });
     }
 
-    private async Task<IActionResult> ReceiveFormAsync(ReceiptInput input, string error, CancellationToken ct)
+    private async Task<IActionResult> ReceiveFormAsync(ReceiptInput input, string? error, CancellationToken ct)
     {
-        ModelState.AddModelError(string.Empty, error);
+        if (!string.IsNullOrEmpty(error)) ModelState.AddModelError(string.Empty, error);
         ViewBag.Products = await db.TuiXachs.AsNoTracking().OrderBy(x => x.tenTui)
             .Select(x => new SelectListItem { Value = x.maTui.ToString(), Text = x.tenTui }).ToListAsync(ct);
+        input.Lines ??= [];
         if (input.Lines.Count == 0) input.Lines.Add(new ReceiptLineInput());
         return View("Receive", input);
     }
@@ -89,12 +100,20 @@ public sealed class InventoryController(DbContext_TuiXach db) : AdminBaseControl
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Receive(ReceiptInput input, CancellationToken cancellationToken)
     {
-        input.Lines = (input.Lines ?? []).Where(x => x.ProductId > 0 || x.Quantity > 0).ToList();
+        input ??= new ReceiptInput();
+        input.Lines ??= [];
+
+        if (!ModelState.IsValid)
+            return await ReceiveFormAsync(input, null, cancellationToken);
+        if (input.Lines.Count > MaxReceiptLines)
+            return await ReceiveFormAsync(input, "Mỗi phiếu nhập tối đa 100 dòng sản phẩm.", cancellationToken);
+
+        var activeLines = input.Lines.Where(x => x is not null && (x.ProductId != 0 || x.Quantity != 0)).ToList();
         if (string.IsNullOrWhiteSpace(input.RequestKey) || input.RequestKey.Length > 64)
             return await ReceiveFormAsync(input, "Phiếu nhập không hợp lệ, vui lòng tải lại trang và thử lại.", cancellationToken);
-        if (input.Lines.Count == 0 || input.Lines.Any(x => x.ProductId <= 0 || x.Quantity is < 1 or > 100000))
+        if (activeLines.Count == 0 || activeLines.Any(x => x.ProductId <= 0 || x.Quantity is < 1 or > 100000))
             return await ReceiveFormAsync(input, "Chọn ít nhất một sản phẩm và số lượng từ 1 đến 100.000.", cancellationToken);
-        if (input.Lines.GroupBy(x => x.ProductId).Any(x => x.Count() > 1))
+        if (activeLines.GroupBy(x => x.ProductId).Any(x => x.Count() > 1))
             return await ReceiveFormAsync(input, "Mỗi sản phẩm chỉ xuất hiện một lần trong phiếu.", cancellationToken);
         if (input.Note is { Length: > 300 })
             return await ReceiveFormAsync(input, "Ghi chú không quá 300 ký tự.", cancellationToken);
@@ -107,14 +126,14 @@ public sealed class InventoryController(DbContext_TuiXach db) : AdminBaseControl
             {
                 await ConcurrencyGuard.AppLockAsync(db, "basau:receipt:" + input.RequestKey, cancellationToken);
                 if (await db.PhieuNhapKhos.AnyAsync(x => x.MaYeuCau == input.RequestKey, cancellationToken))
-                    return null; // đã nhập (bấm đúp/gửi lại): idempotent
-                var ids = input.Lines.Select(x => x.ProductId).OrderBy(x => x).ToArray();
+                    return null;
+                var ids = activeLines.Select(x => x.ProductId).OrderBy(x => x).ToArray();
                 await ConcurrencyGuard.LockProductsAsync(db, ids, cancellationToken);
                 var products = await db.TuiXachs.Where(x => ids.Contains(x.maTui)).OrderBy(x => x.maTui).ToDictionaryAsync(x => x.maTui, cancellationToken);
                 if (products.Count != ids.Length) return "Có sản phẩm trong phiếu không còn tồn tại.";
                 var receipt = new PhieuNhapKho { MaYeuCau = input.RequestKey, GhiChu = input.Note,
                     NguoiThucHienId = int.TryParse(actor, out var actorId) ? actorId : null };
-                foreach (var line in input.Lines)
+                foreach (var line in activeLines)
                 {
                     var product = products[line.ProductId];
                     if ((long)product.soLuong + line.Quantity > int.MaxValue) return "Số lượng tồn vượt giới hạn cho phép.";

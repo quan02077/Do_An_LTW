@@ -1,14 +1,18 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace DoAnLTW.ViewModels;
 
 public class ProfileViewModel
 {
+    [BindNever]
     public int MaKH { get; set; }
 
+    [BindNever]
     [Display(Name = "tên đăng nhập")]
     public string TenDangNhap { get; set; } = string.Empty;
 
+    [BindNever]
     [Display(Name = "vai trò tài khoản")]
     public string VaiTro { get; set; } = string.Empty;
 
@@ -32,8 +36,13 @@ public class ProfileViewModel
     [Display(Name = "địa chỉ giao hàng")]
     public string? DiaChi { get; set; }
 
+    [BindNever]
     public int SoDonHang { get; set; }
+
+    [BindNever]
     public decimal TongChiTieu { get; set; }
+
+    [BindNever]
     public bool IsVip { get; set; }
 
     [DataType(DataType.Date)]
@@ -44,6 +53,7 @@ public class ProfileViewModel
 public class ChangePasswordViewModel
 {
     [Required(ErrorMessage = "vui lòng nhập mật khẩu hiện tại.")]
+    [StringLength(100, ErrorMessage = "mật khẩu hiện tại không được vượt quá 100 ký tự.")]
     [DataType(DataType.Password)]
     [Display(Name = "mật khẩu hiện tại")]
     public string MatKhauHienTai { get; set; } = string.Empty;
