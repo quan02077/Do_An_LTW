@@ -26,6 +26,7 @@
     @await RenderSectionAsync("Styles", required: false)
     @* nạp cuối cùng để mọi góc vuông 90 độ, ghi đè mọi bo góc phía trên *@
     <link rel="stylesheet" href="~/css/vuong-goc.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/buttons.css" asp-append-version="true" />
 </head>
 <body class="body">
     <div id="wrapper">
@@ -64,6 +65,13 @@
                                     </a>
                                 </li>
 
+                                <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/Inventory") ? "active" : "")">
+                                    <a asp-area="Admin" asp-controller="Inventory" asp-action="Index" class="">
+                                        <div class="icon"><i class="icon-package"></i></div>
+                                        <div class="text">Tồn kho</div>
+                                    </a>
+                                </li>
+
                                 <!-- Mục Category (Loại túi - bấm trực tiếp ra trang danh sách) -->
                                 <li class="menu-item">
                                     <a href="/Admin/Category" class="">
@@ -80,13 +88,6 @@
                                     </a>
                                 </li>
 
-                                <!-- Mục Order (Đơn hàng - bấm trực tiếp ra danh sách) -->
-                                <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/CustomDesign") ? "active" : "")">
-                                    <a asp-area="Admin" asp-controller="CustomDesign" asp-action="Index"><div class="icon"><i class="icon-file-plus"></i></div><div class="text">Yêu cầu thiết kế</div></a>
-                                </li>
-                                <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/TradeIn") ? "active" : "")">
-                                    <a asp-area="Admin" asp-controller="TradeIn" asp-action="Index"><div class="icon"><i class="icon-file-plus"></i></div><div class="text">Thu cũ đổi mới</div></a>
-                                </li>
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/Installment") ? "active" : "")">
                                     <a asp-area="Admin" asp-controller="Installment" asp-action="Index"><div class="icon"><i class="icon-file-plus"></i></div><div class="text">Gói trả góp</div></a>
                                 </li>
@@ -116,24 +117,15 @@
                                     </a>
                                 </li>
                                 <!-- Mục Hỗ trợ khách hàng (chat thời gian thực, huy hiệu số tin chưa đọc) -->
+                                <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/ScanOrder") ? "active" : "")">
+                                    <a asp-area="Admin" asp-controller="ScanOrder" asp-action="Index"><div class="icon"><i class="icon-camera"></i></div><div class="text">Quét mã đơn</div></a>
+                                </li>
                                 @if (User.IsInRole(DoAnLTW.Models.Roles.Admin))
                                 {
                                     <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/RoleManagement") ? "active" : "")">
                                         <a asp-area="Admin" asp-controller="RoleManagement" asp-action="Index">
                                             <div class="icon"><i class="icon-user"></i></div>
                                             <div class="text">Quản lý quyền</div>
-                                        </a>
-                                    </li>
-                                    <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/StoreSettings") ? "active" : "")">
-                                        <a asp-area="Admin" asp-controller="StoreSettings" asp-action="Index">
-                                            <div class="icon"><i class="icon-settings"></i></div>
-                                            <div class="text">Cấu hình cửa hàng</div>
-                                        </a>
-                                    </li>
-                                    <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/ShippingFee") ? "active" : "")">
-                                        <a asp-area="Admin" asp-controller="ShippingFee" asp-action="Index">
-                                            <div class="icon"><i class="icon-truck"></i></div>
-                                            <div class="text">Phí vận chuyển</div>
                                         </a>
                                     </li>
                                     <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/BankTransactions") ? "active" : "")">
@@ -276,6 +268,7 @@
     <script src="~/lib/sweetalert2/sweetalert2.all.min.js" asp-append-version="true"></script>
     <script src="~/js/apexcharts/apexcharts.js" asp-append-version="true"></script>
     <script src="~/js/main.js" asp-append-version="true"></script>
+    <script src="~/js/form-guard.js" asp-append-version="true" defer></script>
     @if (User.Identity?.IsAuthenticated == true)
     {
         <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>

@@ -26,47 +26,161 @@ public class WarrantyTests
         return db;
     }
 
-    [Fact]
-    public async Task CompletingOrder_IssuesOneUniqueSerialPerBag_AndNotTwice()
+    private static WarrantyController Controller(DoAnLTW.Data.DbContext_TuiXach db, int customerId = 1, TimeProvider? clock = null)
     {
-        using var db = await SeedAsync();
-        var clock = new MutableClock(new DateTimeOffset(2026, 12, 13, 0, 0, 0, TimeSpan.Zero));
-        var service = new AdminOrderService(db, new Mock<INotificationService>().Object, clock);
-        Assert.True((await service.UpdateStatusAsync(1, OrderStatus.HoanTat)).Success);
-        var serials = await db.SerialTuis.AsNoTracking().ToListAsync();
-        Assert.Equal(2, serials.Count);
-        Assert.Equal(2, serials.Select(x => x.MaSerial).Distinct().Count());
-        Assert.All(serials, x => { Assert.Equal(32, x.MaSerial.Length); Assert.Equal(x.NgayBan.AddMonths(12), x.HanBaoHanh); });
-    }
-
-    [Fact]
-    public async Task PublicLookup_ReportsStatusWithoutPersonalData_AndRejectsBadFormat()
-    {
-        using var db = await SeedAsync();
-        db.SerialTuis.Add(new SerialTui { MaSerial = new string('A', 32), MaDH = 1, MaTui = 1, ThuTu = 1, NgayBan = VietnamTime.Now.AddMonths(-24), HanBaoHanh = VietnamTime.Now.AddMonths(-12) });
-        db.SerialTuis.Add(new SerialTui { MaSerial = new string('B', 32), MaDH = 1, MaTui = 1, ThuTu = 2, NgayBan = VietnamTime.Now, HanBaoHanh = VietnamTime.Now.AddMonths(12) });
-        await db.SaveChangesAsync();
-        var controller = new WarrantyController(db, new Mock<ICurrentCustomerService>().Object);
-        await controller.Index(new string('a', 32), default);
-        Assert.Contains("đã hết bảo hành", (string)controller.ViewBag.Message);
-        await controller.Index(new string('B', 32), default);
-        var ok = (string)controller.ViewBag.Message;
-        Assert.Contains("còn bảo hành", ok);
-        Assert.DoesNotContain("0900000001", ok);
-        await controller.Index("abc", default);
-        Assert.Equal("Mã serial không hợp lệ.", (string)controller.ViewBag.Message);
-        await controller.Index(new string('C', 32), default);
-        Assert.Equal("Không tìm thấy mã bảo hành.", (string)controller.ViewBag.Message);
-    }
-
-    [Fact]
-    public async Task MyOrder_OtherCustomerGetsNotFound()
-    {
-        using var db = await SeedAsync(customerId: 1);
         var current = new Mock<ICurrentCustomerService>();
-        current.Setup(x => x.GetRequiredCustomerIdAsync(It.IsAny<CancellationToken>())).ReturnsAsync(2);
-        Assert.IsType<NotFoundResult>(await new WarrantyController(db, current.Object).MyOrder(1, default));
-        current.Setup(x => x.GetRequiredCustomerIdAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        Assert.IsType<ViewResult>(await new WarrantyController(db, current.Object).MyOrder(1, default));
+        current.Setup(x => x.GetRequiredCustomerIdAsync(It.IsAny<CancellationToken>())).ReturnsAsync(customerId);
+        return new WarrantyController(db, current.Object, new OrderTrackingService(db, clock),
+            Microsoft.Extensions.Options.Options.Create(new DoAnLTW.Infrastructure.StoreSettings()), clock);
+    }
+
+    [Fact]
+    public async Task MyOrder_OnlyOwnerSeesItems_AndExpiryStartsAtOrderDate()
+    {
+        using var db = await SeedAsync();
+        var clock = new MutableClock(new DateTimeOffset(2026, 10, 3, 3, 0, 0, TimeSpan.Zero));
+        var order = await db.DonHangs.SingleAsync();
+        order.ngayDat = new DateTime(2026, 6, 15, 10, 0, 0);
+        order.trangThai = OrderStatus.HoanTat;
+        await db.SaveChangesAsync();
+        Assert.IsType<NotFoundResult>(await Controller(db, 2, clock).MyOrder(1, default));
+        var result = Assert.IsType<ViewResult>(await Controller(db, 1, clock).MyOrder(1, default));
+        var warranty = Assert.IsType<WarrantyController.WarrantyResult>(result.Model);
+        Assert.True(warranty.Eligible);
+        Assert.Equal(2, warranty.Items.Single().Quantity);
+        Assert.Equal(order.ngayDat.AddMonths(12), warranty.Items.Single().Expires);
+        Assert.True(warranty.Items.Single().Active);
+        Assert.Equal("Còn 8 tháng 12 ngày", warranty.Items.Single().RemainingText);
+    }
+
+    [Fact]
+    public async Task PublicLookup_UsesOrderAndPhone_WithSameFailureMessage()
+    {
+        using var db = await SeedAsync();
+        var clock = new MutableClock(new DateTimeOffset(2027, 7, 5, 3, 0, 0, TimeSpan.Zero));
+        var order = await db.DonHangs.SingleAsync();
+        order.ngayDat = new DateTime(2026, 6, 15, 10, 0, 0);
+        order.trangThai = OrderStatus.HoanTat;
+        await db.SaveChangesAsync();
+        var controller = Controller(db, 1, clock);
+        var ok = Assert.IsType<ViewResult>(await controller.Index(" dh01 ", " 0900000001 ", default));
+        var warranty = Assert.IsType<WarrantyController.WarrantyResult>(ok.Model);
+        Assert.True(warranty.Eligible);
+        Assert.Equal("T\u00fai tote", warranty.Items.Single().Product);
+        Assert.False(warranty.Items.Single().Active);
+        Assert.Equal("Hết hạn 20 ngày trước", warranty.Items.Single().RemainingText);
+        Assert.DoesNotContain("0900000001", warranty.ToString());
+        await controller.Index("DH999", "0900000001", default);
+        var wrongOrder = (string)controller.ViewBag.Message;
+        await controller.Index("DH1", "0999999999", default);
+        Assert.Equal(wrongOrder, (string)controller.ViewBag.Message);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.DaHuy)]
+    [InlineData(OrderStatus.ChoDuyet)]
+    [InlineData(OrderStatus.DangGiao)]
+    public async Task IneligibleOrder_HidesItems(string status)
+    {
+        using var db = await SeedAsync();
+        (await db.DonHangs.SingleAsync()).trangThai = status;
+        await db.SaveChangesAsync();
+        var myOrderResult = Assert.IsType<ViewResult>(await Controller(db).MyOrder(1, default));
+        var myWarranty = Assert.IsType<WarrantyController.WarrantyResult>(myOrderResult.Model);
+        Assert.False(myWarranty.Eligible);
+        Assert.Empty(myWarranty.Items);
+
+        var publicResult = Assert.IsType<ViewResult>(await Controller(db).Index("DH01", "0900000001", default));
+        var publicWarranty = Assert.IsType<WarrantyController.WarrantyResult>(publicResult.Model);
+        Assert.False(publicWarranty.Eligible);
+        Assert.Empty(publicWarranty.Items);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.ChoDuyet)]
+    [InlineData(OrderStatus.DangGiao)]
+    [InlineData(OrderStatus.DaHuy)]
+    public void WarrantyDuration_NonCompletedOrder_ReturnsNull(string status)
+    {
+        var result = WarrantyDuration.Calculate(new DateTime(2026, 6, 15, 10, 0, 0), 12, status, new DateTime(2026, 7, 1, 10, 0, 0));
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void WarrantyDuration_ExactExpiryDay_IsStillActiveAndSaysToday()
+    {
+        var ordered = new DateTime(2025, 6, 15, 8, 30, 0);
+        var sameDayLater = new DateTime(2026, 6, 15, 22, 45, 0);
+        var result = WarrantyDuration.Calculate(ordered, 12, OrderStatus.HoanTat, sameDayLater);
+        Assert.NotNull(result);
+        Assert.True(result.Active);
+        Assert.Equal(0, result.Months);
+        Assert.Equal(0, result.Days);
+        Assert.Equal("Hết hạn hôm nay", result.RemainingText);
+    }
+
+    [Theory]
+    [InlineData("2026-01-31", 1, "2026-01-31", true, "Còn 1 tháng")]
+    [InlineData("2026-01-31", 1, "2026-02-27", true, "Còn 1 ngày")]
+    [InlineData("2026-01-30", 1, "2026-01-30", true, "Còn 1 tháng")]
+    [InlineData("2026-03-31", 1, "2026-03-31", true, "Còn 1 tháng")]
+    [InlineData("2026-03-31", 1, "2026-04-01", true, "Còn 29 ngày")]
+    [InlineData("2026-01-31", 3, "2026-01-31", true, "Còn 3 tháng")]
+    [InlineData("2026-01-31", 3, "2026-02-01", true, "Còn 2 tháng 29 ngày")]
+    [InlineData("2026-01-31", 2, "2026-02-28", true, "Còn 1 tháng 3 ngày")]
+    public void WarrantyDuration_EndOfMonth29_30_31_Boundaries(string orderedIso, int months, string nowIso, bool expectedActive, string expectedText)
+    {
+        var result = WarrantyDuration.Calculate(DateTime.Parse(orderedIso), months, OrderStatus.HoanTat, DateTime.Parse(nowIso));
+        Assert.NotNull(result);
+        Assert.Equal(expectedActive, result.Active);
+        Assert.Equal(expectedText, result.RemainingText);
+    }
+
+    [Theory]
+    [InlineData("2024-02-29", 12, "2024-02-29", true, "Còn 12 tháng")]
+    [InlineData("2024-02-29", 12, "2025-02-28", true, "Hết hạn hôm nay")]
+    [InlineData("2024-02-29", 12, "2025-03-01", false, "Hết hạn 1 ngày trước")]
+    [InlineData("2023-03-01", 12, "2024-02-29", true, "Còn 1 ngày")]
+    [InlineData("2024-01-31", 1, "2024-01-31", true, "Còn 1 tháng")]
+    [InlineData("2024-01-31", 1, "2024-02-28", true, "Còn 1 ngày")]
+    [InlineData("2027-02-28", 12, "2028-02-28", true, "Hết hạn hôm nay")]
+    [InlineData("2027-02-28", 12, "2028-02-29", false, "Hết hạn 1 ngày trước")]
+    public void WarrantyDuration_LeapYear_Boundaries(string orderedIso, int months, string nowIso, bool expectedActive, string expectedText)
+    {
+        var result = WarrantyDuration.Calculate(DateTime.Parse(orderedIso), months, OrderStatus.HoanTat, DateTime.Parse(nowIso));
+        Assert.NotNull(result);
+        Assert.Equal(expectedActive, result.Active);
+        Assert.Equal(expectedText, result.RemainingText);
+    }
+
+    [Theory]
+    [InlineData("2025-06-15", 12, "2026-07-05", "Hết hạn 20 ngày trước")]
+    [InlineData("2025-06-15", 12, "2026-08-20", "Hết hạn 2 tháng 5 ngày trước")]
+    [InlineData("2025-06-15", 12, "2026-09-15", "Hết hạn 3 tháng trước")]
+    public void WarrantyDuration_Expired_FormatsElapsedDuration(string orderedIso, int months, string nowIso, string expectedText)
+    {
+        var result = WarrantyDuration.Calculate(DateTime.Parse(orderedIso), months, OrderStatus.HoanTat, DateTime.Parse(nowIso));
+        Assert.NotNull(result);
+        Assert.False(result.Active);
+        Assert.Equal(expectedText, result.RemainingText);
+    }
+
+    [Fact]
+    public void WarrantyDuration_UsesVietnamMidnightFromTimeProvider()
+    {
+        var ordered = new DateTime(2025, 6, 15, 10, 0, 0);
+        var beforeMidnightVn = new MutableClock(new DateTimeOffset(2026, 6, 15, 16, 59, 0, TimeSpan.Zero));
+        var afterMidnightVn = new MutableClock(new DateTimeOffset(2026, 6, 15, 17, 0, 0, TimeSpan.Zero));
+
+        var onExpiry = WarrantyDuration.Calculate(ordered, 12, OrderStatus.HoanTat, beforeMidnightVn);
+        var afterExpiry = WarrantyDuration.Calculate(ordered, 12, OrderStatus.HoanTat, afterMidnightVn);
+
+        Assert.NotNull(onExpiry);
+        Assert.True(onExpiry.Active);
+        Assert.Equal("Hết hạn hôm nay", onExpiry.RemainingText);
+
+        Assert.NotNull(afterExpiry);
+        Assert.False(afterExpiry.Active);
+        Assert.Equal("Hết hạn 1 ngày trước", afterExpiry.RemainingText);
     }
 }

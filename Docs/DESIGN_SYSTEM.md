@@ -20,12 +20,49 @@ Breakpoint có thật: `site.css` tại min-width 768px và max-width 767.98px; 
 
 `Views/Shared/Error.cshtml` là view lỗi chung. `Views/Shared/_ValidationScriptsPartial.cshtml` hỗ trợ validation phía client; các view biểu mẫu dùng validation của MVC. `Views/Shared/_OrderCard.cshtml` và `_ProductTags.cshtml` là partial tái sử dụng; `CartSummary`, `VipBadge`, `Menu`, `FlashSaleBanner` là ViewComponent. Các màn hình giỏ hàng, danh mục, đơn hàng và chat có CSS riêng trong `wwwroot/css/`; cần kiểm tra trực quan các trạng thái loading/empty/success trên từng màn hình trước khi gọi đây là quy chuẩn chung.
 
+<<<<<<< HEAD
 ## Trang lỗi và ảnh trên từng màn hình
+=======
+## Form quản trị (`.bs-form`)
+
+Form Admin mới dùng `.bs-form` thay cho `form-style-1` (lớp cũ ép ô đầu tiên của mỗi hàng thành cột 300px nên nhãn bị bóp xuống dòng từng chữ). Quy ước trong `wwwroot/css/admin.css`:
+
+- Chia khối bằng `<fieldset class="bs-section">` + `<legend class="bs-section-title">` + `.bs-section-desc`; lưới `.bs-grid.cols-2` / `.cols-3` (desktop), 1 cột dưới 768px.
+- Mỗi ô là `.bs-field`: `label.bs-label` (nhãn trên) → ô nhập → `.bs-hint` (gợi ý xám `#52525b`) → `span.bs-error` (lỗi đỏ `#b91c1c`, ẩn khi rỗng). Cả hai tương phản AA trên nền trắng.
+- Ô nhập có `aria-describedby="<Tên>-hint <Tên>-err"`; span validation đặt `id="<Tên>-err"`. Focus dùng viền `outline` 2px đen.
+- Đang áp dụng cho Khuyến mãi (Thêm/Sửa + `_ProductPicker`). Các form Sản phẩm, Danh mục còn `form-style-1` (nhãn trái, chưa bị bóp chữ); form Trả góp có bố cục riêng, chưa gặp lỗi tương tự (form Phí vận chuyển và Cấu hình đã gỡ ở PR #108).
+
+## Thông báo validate tiếng Việt
+
+`wwwroot/js/validation-vi.js` ghi đè `$.validator.messages` (required, min, max, range, minlength, maxlength, email, number, digits, date, url, equalTo, remote, pattern...). File được nạp ngay sau `jquery.validate` trong `Views/Shared/_ValidationScriptsPartial.cshtml` nên áp dụng cho cả khách và Admin. Thông báo server gắn qua `data-val-*` vẫn được ưu tiên.
+
+## Khoảng trống đã biết
+>>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
 Trang 404 tại `Views/Home/NotFound.cshtml` dùng layout khách, nút về trang chủ và danh mục, hiển thị khi điều hướng HTML tới URL không tồn tại. `Error.cshtml` vẫn là view lỗi 500. Các ảnh dưới đây chụp trên Chrome, bản local 64aae8d, với dữ liệu demo.
 
+<<<<<<< HEAD
 | Màn hình | Minh chứng |
 | --- | --- |
 | Danh mục khách | [390 px](minh-chung/catalog-390.png) · [768 px](minh-chung/catalog-768.png) · [1280 px](minh-chung/catalog-1280.png) |
 | Form thêm loại túi trong Admin | [768 px](minh-chung/admin-form-768.png) |
 | Thông báo lỗi khi bỏ trống form đăng nhập | [Kiểm tra trên trình duyệt](minh-chung/login-client.png) · [Phản hồi máy chủ](minh-chung/login-server.png) |
+=======
+<!-- TODO: nhóm bổ sung ảnh chụp thật vào Docs/img/design-*.png và ghi chú thiết bị, kích thước màn hình. -->
+
+## Nút bấm toàn site
+
+`wwwroot/css/buttons.css` được nạp cuối ở layout khách và Admin. Cả ba cỡ có góc vuông (`--btn-radius: 0`), viền 1px, icon và chữ căn giữa. SM cao 32px, MD cao 44px, LG cao 52px. Màu chính đen, danger đỏ, outline trắng có viền, ghost trong suốt. MD/LG đáp ứng vùng chạm tối thiểu 44px trên điện thoại.
+
+| Nút / trang | Trước | Sau |
+| --- | --- | --- |
+| Thêm giỏ / Chi tiết, thanh toán / Giỏ và Checkout, gửi form chính | Bootstrap/utility và CSS riêng, cao không đồng nhất | LG 52px, đầy chiều ngang khối |
+| Yêu thích, so sánh / Chi tiết | Nút đỏ nhỏ lệch trái, nút so sánh khác cao | MD 44px, lưới hai cột đều nhau |
+| Giảm/tăng và ô số lượng / Chi tiết, Giỏ | Nút nhỏ và ô nhập khác chiều cao | MD 44px, nút icon vuông 44px |
+| Tìm kiếm, đăng nhập, đăng ký, khôi phục tài khoản, lưu hồ sơ / khách | Padding và font riêng từng form | MD 44px hoặc LG 52px với hành động chính |
+| Thao tác trong thẻ sản phẩm, flash sale, bảng Admin, so sánh | Nhiều kích thước tùy vùng | SM 32px; nhóm cùng hàng dùng cùng cỡ |
+| Thanh tiện ích header, phân trang, menu, thông báo, chat, modal | Link/button tự đặt tên có chiều cao và góc khác nhau | SM 32px cho tiện ích/chip, MD 44px cho phân trang/menu, LG 52px cho chat FAB |
+| Huy hiệu xoay 360° / Trang chủ | Cao khoảng 31,8px | SM 32px |
+
+Giữ nguyên `id`, `name`, `asp-*` và selector JS khi thay class. Thanh tiện ích trên điện thoại cuộn ngang, không ngắt chữ từng ký tự.
+>>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7

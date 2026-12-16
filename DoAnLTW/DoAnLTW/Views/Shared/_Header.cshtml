@@ -2,7 +2,7 @@
 @inject DoAnLTW.Services.ICurrentCustomerService Customer
 <header id="main-header" class="site-header">
     <div class="rowHeader bg-light py-1 px-3 border-bottom">
-        <div class="container-fluid px-4 d-flex justify-content-end align-items-center gap-4">
+        <div class="container-fluid px-2 px-md-4 d-flex justify-content-end align-items-center gap-1 header-utility">
 @* tài khoản quản trị không có hồ sơ khách nên không có giỏ hàng/đơn hàng *@
             @if (!User.IsInRole(DoAnLTW.Models.Roles.Admin) && !User.IsInRole(DoAnLTW.Models.Roles.Staff))
             {
@@ -10,16 +10,13 @@
                     <vc:cart-summary></vc:cart-summary>
                 </div>
                 <div class="tienich">
-                    <a asp-controller="Orders" asp-action="History" class="text-secondary text-decoration-none">
+                    <a asp-controller="Orders" asp-action="History" class="btn btn-sm btn-link text-secondary">
                         <i class="bi bi-clock-history me-1"></i><span>Đơn hàng</span>
                     </a>
                 </div>
-                <div class="tienich"><a asp-controller="CustomDesign" asp-action="Index" class="text-secondary text-decoration-none">Yêu cầu của tôi</a></div>
-                <div class="tienich"><a asp-controller="TradeIn" asp-action="Index" class="text-secondary text-decoration-none">Thu cũ</a></div>
-                <div class="tienich"><a asp-controller="Addresses" asp-action="Index" class="text-secondary text-decoration-none">Sổ địa chỉ</a></div>
                 <div class="tienich">
                     @{ var wishlistCustomerId = await Customer.GetCustomerIdAsync(); }
-                    <a asp-controller="Wishlist" asp-action="Index" class="text-secondary text-decoration-none">♥ Yêu thích (<span id="wishlistCount">@(wishlistCustomerId.HasValue ? await Wishlist.CountAsync(wishlistCustomerId.Value) : 0)</span>)</a>
+                    <a asp-controller="Wishlist" asp-action="Index" class="btn btn-sm btn-link text-secondary">♥ Yêu thích (<span id="wishlistCount">@(wishlistCustomerId.HasValue ? await Wishlist.CountAsync(wishlistCustomerId.Value) : 0)</span>)</a>
                 </div>
             }
             @if (User.Identity?.IsAuthenticated == true)
@@ -46,22 +43,22 @@
             <div class="tienich">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <a asp-controller="Account" asp-action="Profile" class="text-dark fw-semibold text-decoration-none me-2 d-inline-flex align-items-center" title="Xem hồ sơ cá nhân">
+                    <a asp-controller="Account" asp-action="Profile" class="btn btn-sm btn-link text-dark" title="Xem hồ sơ cá nhân">
                         <i class="bi bi-person-circle text-secondary me-1"></i><span>@(User.Identity?.Name)</span><vc:vip-badge></vc:vip-badge>
                     </a>
-                    <span class="text-muted me-2">|</span>
+                    <span class="text-muted" aria-hidden="true">|</span>
                     <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline" onsubmit="try { localStorage.removeItem('currentUser'); } catch(e) {}">
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-link text-danger text-decoration-none p-0 small fw-bold">Đăng xuất</button>
+                        <button type="submit" class="btn btn-sm btn-link text-danger">Đăng xuất</button>
                     </form>
                 }
                 else
                 {
-                    <a asp-controller="Account" asp-action="Login" class="text-secondary text-decoration-none fw-bold" id="userAccountLink">
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-link text-secondary" id="userAccountLink">
                         <span id="userAccountText">Đăng nhập</span>
                     </a>
-                    <span class="text-muted mx-1">/</span>
-                    <a asp-controller="Account" asp-action="Register" class="text-secondary text-decoration-none fw-bold">
+                    <span class="text-muted" aria-hidden="true">/</span>
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-sm btn-link text-secondary">
                         <span>Đăng ký</span>
                     </a>
                 }

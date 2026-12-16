@@ -16,7 +16,8 @@ public class HomeController(IAdminStatsService statsService) : AdminBaseControll
     {
         var end = to ?? VietnamTime.Now.Date;
         var start = from ?? end.AddDays(-29);
-        if (start > end || (end - start).TotalDays > 366) return BadRequest("Khoảng ngày không hợp lệ.");
+        var (min, max) = (new DateTime(2000, 1, 1), new DateTime(2100, 12, 31));
+        if (start < min || end > max || start > end || (end - start).TotalDays > 366) return BadRequest("Khoảng ngày không hợp lệ.");
         return File(await statsService.ExportRevenueCsvAsync(start, end, ct), "text/csv; charset=utf-8", "doanh-thu.csv");
     }
 }

@@ -49,25 +49,25 @@
                             <div class="d-flex flex-wrap gap-2">
                                 @if (account.IsVip || account.IsVipEligible)
                                 {
-                                    <form asp-action="SetVip" method="post">
+                                    <form asp-action="SetVip" method="post" class="flex-shrink-0">
                                         @Html.AntiForgeryToken()
                                         <input type="hidden" name="id" value="@account.Id" />
                                         <input type="hidden" name="vip" value="@(!account.IsVip ? "true" : "false")" />
-                                        <button type="submit" class="btn btn-sm btn-outline-dark">@(account.IsVip ? "Thu hồi VIP" : "Cấp VIP")</button>
+                                        <button type="submit" class="btn btn-sm btn-outline-dark text-nowrap">@(account.IsVip ? "Thu hồi VIP" : "Cấp VIP")</button>
                                     </form>
                                 }
                                 else
                                 {
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled
+                                    <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap flex-shrink-0" disabled
                                             title="Cần tổng chi tiêu đơn hoàn tất từ @DoAnLTW.Areas.Admin.Services.RoleManagementService.VipSpendingThreshold.ToString("N0") đ trở lên">
                                         Cấp VIP (chưa đủ 5tr)
                                     </button>
                                 }
-                                <form asp-action="SetStaff" method="post">
+                                <form asp-action="SetStaff" method="post" class="flex-shrink-0">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@account.Id" />
                                     <input type="hidden" name="staff" value="true" />
-                                    <button type="submit" class="btn btn-sm btn-outline-primary">Trao quyền nhân viên</button>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">Trao quyền nhân viên</button>
                                 </form>
                             </div>
                         }

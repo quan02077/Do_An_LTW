@@ -9,90 +9,107 @@
     </div>
 
     <div class="wg-box">
-        <form class="form-new-product form-style-1" asp-action="Edit" asp-route-id="@Model.MaKM" method="post">
+        <form class="form-new-product bs-form" asp-action="Edit" asp-route-id="@Model.MaKM" method="post">
             @Html.AntiForgeryToken()
             <input type="hidden" asp-for="MaKM" />
             <div asp-validation-summary="ModelOnly" class="text-danger mb-20"></div>
 
-            <fieldset class="name mb-24">
-                <div class="body-title mb-10">Mã khuyến mãi</div>
-                <div class="flex-grow">
-                    <input class="w-100 bg-light" type="text" value="@Model.MaHienThi" readonly disabled />
+            <fieldset class="bs-section">
+                <legend class="bs-section-title">Thông tin chương trình</legend>
+                <p class="bs-section-desc">Tên, mức giảm và trạng thái của chương trình.</p>
+                <div class="bs-grid cols-2">
+                <div class="bs-field">
+                    <label for="MaHienThi" class="bs-label">Mã khuyến mãi</label>
+                    <input id="MaHienThi" type="text" value="@Model.MaHienThi" readonly disabled />
+                </div>
+                <div class="bs-field">
+                    <label asp-for="TenKM" class="bs-label">Tên chương trình khuyến mãi <span class="bs-req" aria-hidden="true">*</span></label>
+                    <input type="text" placeholder="Ví dụ: Giảm giá hè 2026, Siêu Sale Black Friday..." asp-for="TenKM" aria-describedby="TenKM-hint TenKM-err" />
+                    <div class="bs-hint" id="TenKM-hint">Tên hiển thị cho khách ở banner và trang sản phẩm.</div>
+                    <span asp-validation-for="TenKM" id="TenKM-err" class="bs-error"></span>
+                </div>
+                <div class="bs-field">
+                    <label asp-for="PhanTramGiam" class="bs-label">Phần trăm giảm (%) <span class="bs-req" aria-hidden="true">*</span></label>
+                    <input type="number" min="1" max="100" placeholder="Ví dụ: 20" asp-for="PhanTramGiam" aria-describedby="PhanTramGiam-hint PhanTramGiam-err" />
+                    <div class="bs-hint" id="PhanTramGiam-hint">Nhập số từ 1 đến 100.</div>
+                    <span asp-validation-for="PhanTramGiam" id="PhanTramGiam-err" class="bs-error"></span>
+                </div>
+                <div class="bs-field">
+                    <span class="bs-label" id="TrangThai-label">Trạng thái</span>
+                    <div class="bs-inline" role="radiogroup" aria-labelledby="TrangThai-label" aria-describedby="TrangThai-hint TrangThai-err">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="TrangThai" value="true" id="trangThaiOn" />
+                            <label class="form-check-label" for="trangThaiOn">Hoạt động</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="TrangThai" value="false" id="trangThaiOff" />
+                            <label class="form-check-label" for="trangThaiOff">Ngừng hoạt động</label>
+                        </div>
+                    </div>
+                    <div class="bs-hint" id="TrangThai-hint">Ngừng hoạt động thì khuyến mãi không áp dụng dù còn trong thời gian.</div>
+                    <span asp-validation-for="TrangThai" id="TrangThai-err" class="bs-error"></span>
+                </div>
                 </div>
             </fieldset>
 
-            <fieldset class="name mb-24">
-                <div class="body-title mb-10">Tên chương trình khuyến mãi <span class="tf-color-1">*</span></div>
-                <div class="flex-grow">
-                    <input class="w-100" type="text" placeholder="Ví dụ: Giảm giá hè 2026, Siêu Sale Black Friday..." asp-for="TenKM" />
-                    <span asp-validation-for="TenKM" class="text-danger small mt-1 d-block"></span>
+            <fieldset class="bs-section">
+                <legend class="bs-section-title">Mã giảm giá toàn đơn</legend>
+                <p class="bs-section-desc">Tùy chọn. Nếu nhập mã thì không chọn sản phẩm ở bên dưới.</p>
+                <div class="bs-grid cols-2">
+                <div class="bs-field">
+                    <label asp-for="MaGiamGia" class="bs-label">Mã giảm giá toàn đơn (tùy chọn)</label>
+                    <input asp-for="MaGiamGia" placeholder="Ví dụ: BLACKFRIDAY, 8-3, NOEL" autocomplete="off" aria-describedby="MaGiamGia-hint MaGiamGia-err" />
+                    <div class="bs-hint" id="MaGiamGia-hint">Chỉ gồm chữ không dấu, số và dấu gạch ngang. Khách nhập mã này ở bước thanh toán.</div>
+                    <span asp-validation-for="MaGiamGia" id="MaGiamGia-err" class="bs-error"></span>
+                </div>
                 </div>
             </fieldset>
 
-            <fieldset class="mb-24">
-                <div class="body-title mb-10">Phần trăm giảm (%) <span class="tf-color-1">*</span></div>
-                <div class="flex-grow">
-                    <input class="w-100" type="number" min="0" max="100" placeholder="Ví dụ: 20" asp-for="PhanTramGiam" />
-                    <span asp-validation-for="PhanTramGiam" class="text-danger small mt-1 d-block"></span>
+            <fieldset class="bs-section">
+                <legend class="bs-section-title">Giới hạn sử dụng</legend>
+                <p class="bs-section-desc">Chỉ áp dụng khi có mã giảm giá toàn đơn.</p>
+                <div class="bs-grid cols-3">
+                <div class="bs-field">
+                    <label asp-for="GioiHanMoiNguoi" class="bs-label">Số lần tối đa mỗi khách</label>
+                    <input asp-for="GioiHanMoiNguoi" type="number" min="1" max="100" aria-describedby="GioiHanMoiNguoi-hint GioiHanMoiNguoi-err" />
+                    <div class="bs-hint" id="GioiHanMoiNguoi-hint">Từ 1 đến 100 lần.</div>
+                    <span asp-validation-for="GioiHanMoiNguoi" id="GioiHanMoiNguoi-err" class="bs-error"></span>
+                </div>
+                <div class="bs-field">
+                    <label asp-for="TongLuotToiDa" class="bs-label">Tổng lượt dùng tối đa</label>
+                    <input asp-for="TongLuotToiDa" type="number" min="1" aria-describedby="TongLuotToiDa-hint TongLuotToiDa-err" />
+                    <div class="bs-hint" id="TongLuotToiDa-hint">Để trống nếu không giới hạn.</div>
+                    <span asp-validation-for="TongLuotToiDa" id="TongLuotToiDa-err" class="bs-error"></span>
+                </div>
+                <div class="bs-field">
+                    <label asp-for="DonToiThieu" class="bs-label">Đơn tối thiểu (₫)</label>
+                    <input asp-for="DonToiThieu" type="number" min="0" step="1000" aria-describedby="DonToiThieu-hint DonToiThieu-err" />
+                    <div class="bs-hint" id="DonToiThieu-hint">Để trống nếu không yêu cầu.</div>
+                    <span asp-validation-for="DonToiThieu" id="DonToiThieu-err" class="bs-error"></span>
+                </div>
                 </div>
             </fieldset>
 
-            <fieldset class="mb-24">
-                <div class="body-title mb-10">Mã giảm giá toàn đơn (tùy chọn)</div>
-                <input class="w-100" asp-for="MaGiamGia" placeholder="Ví dụ: BLACKFRIDAY, 8-3, NOEL" />
-                <span asp-validation-for="MaGiamGia" class="text-danger small mt-1 d-block"></span>
-                <small>Nếu nhập mã, không chọn sản phẩm bên dưới. Khách nhập mã này ở bước thanh toán; mỗi khách dùng một lần.</small>
-            </fieldset>
-
-            <fieldset class="mb-24">
-                <div class="body-title mb-10">Giới hạn sử dụng mã (áp dụng khi có mã giảm giá toàn đơn)</div>
-                <label asp-for="GioiHanMoiNguoi" class="small">Số lần tối đa mỗi khách</label>
-                <input class="w-100 mb-2" asp-for="GioiHanMoiNguoi" type="number" min="1" max="100" />
-                <span asp-validation-for="GioiHanMoiNguoi" class="text-danger small d-block"></span>
-                <label asp-for="TongLuotToiDa" class="small">Tổng lượt dùng tối đa (để trống nếu không giới hạn)</label>
-                <input class="w-100 mb-2" asp-for="TongLuotToiDa" type="number" min="1" />
-                <span asp-validation-for="TongLuotToiDa" class="text-danger small d-block"></span>
-                <label asp-for="DonToiThieu" class="small">Đơn tối thiểu (₫, để trống nếu không yêu cầu)</label>
-                <input class="w-100" asp-for="DonToiThieu" type="number" min="0" step="1000" />
-                <span asp-validation-for="DonToiThieu" class="text-danger small d-block"></span>
-            </fieldset>
-
-            <div class="cols gap22 mb-24">
-                <fieldset class="flex-grow">
-                    <div class="body-title mb-10">Ngày bắt đầu <span class="tf-color-1">*</span></div>
-                    <div class="flex-grow">
-                        <input class="w-100" type="date" asp-for="NgayBatDau" value="@Model.NgayBatDau.ToString("yyyy-MM-dd")" />
-                        <span asp-validation-for="NgayBatDau" class="text-danger small mt-1 d-block"></span>
-                    </div>
-                </fieldset>
-
-                <fieldset class="flex-grow">
-                    <div class="body-title mb-10">Ngày kết thúc <span class="tf-color-1">*</span></div>
-                    <div class="flex-grow">
-                        <input class="w-100" type="date" asp-for="NgayKetThuc" value="@Model.NgayKetThuc.ToString("yyyy-MM-dd")" />
-                        <span asp-validation-for="NgayKetThuc" class="text-danger small mt-1 d-block"></span>
-                    </div>
-                </fieldset>
-            </div>
-
-            <fieldset class="mb-24">
-                <div class="body-title mb-10">Trạng thái</div>
-                <div class="d-flex gap-4">
-                    <div class="form-check">
-                        <input class="form-check-input" type="radio" asp-for="TrangThai" value="true" id="trangThaiOn" />
-                        <label class="form-check-label" for="trangThaiOn">Hoạt động</label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="radio" asp-for="TrangThai" value="false" id="trangThaiOff" />
-                        <label class="form-check-label" for="trangThaiOff">Ngừng hoạt động</label>
-                    </div>
+            <fieldset class="bs-section">
+                <legend class="bs-section-title">Thời gian</legend>
+                <p class="bs-section-desc">Chương trình có hiệu lực trong khoảng ngày này.</p>
+                <div class="bs-grid cols-2">
+                <div class="bs-field">
+                    <label asp-for="NgayBatDau" class="bs-label">Ngày bắt đầu <span class="bs-req" aria-hidden="true">*</span></label>
+                    <input type="date" asp-for="NgayBatDau" value="@Model.NgayBatDau.ToString("yyyy-MM-dd")" aria-describedby="NgayBatDau-err" />
+                                        <span asp-validation-for="NgayBatDau" id="NgayBatDau-err" class="bs-error"></span>
                 </div>
-                <span asp-validation-for="TrangThai" class="text-danger small mt-1 d-block"></span>
+                <div class="bs-field">
+                    <label asp-for="NgayKetThuc" class="bs-label">Ngày kết thúc <span class="bs-req" aria-hidden="true">*</span></label>
+                    <input type="date" asp-for="NgayKetThuc" value="@Model.NgayKetThuc.ToString("yyyy-MM-dd")" aria-describedby="NgayKetThuc-err" />
+                                        <span asp-validation-for="NgayKetThuc" id="NgayKetThuc-err" class="bs-error"></span>
+                </div>
+                </div>
             </fieldset>
 
             <partial name="_ProductPicker" model="Model" />
 
-            <div class="bot">
+            <div class="bs-actions">
                 <div>
                     <a asp-action="Index" class="tf-button style-2">Quay lại</a>
                 </div>

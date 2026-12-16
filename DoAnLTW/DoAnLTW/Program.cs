@@ -25,7 +25,7 @@ if (builder.Environment.IsDevelopment())
 }
 
 // add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(DoAnLTW.Infrastructure.VietnameseModelBindingMessages.Apply);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -41,6 +41,8 @@ builder.Services.AddSwaggerGen(options =>
     options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFile));
 });
 builder.Services.AddMemoryCache();
+builder.Services.Configure<ExternalApiOptions>(builder.Configuration.GetSection(ExternalApiOptions.SectionName));
+var externalApis = builder.Configuration.GetSection(ExternalApiOptions.SectionName).Get<ExternalApiOptions>() ?? new ExternalApiOptions();
 // nén Brotli/Gzip cho HTML, CSS, JS, JSON, SVG và mô hình 3D để giảm dung lượng tải và thời gian phản hồi trên host chậm.
 builder.Services.AddResponseCompression(options =>
 {
@@ -57,9 +59,6 @@ builder.Services.AddScoped<IHomeRender, CachedHomeRender>();
 builder.Services.AddHostedService<StartupWarmup>();
 builder.Services.AddSingleton<IProductPricingService, ProductPricingService>();
 builder.Services.AddScoped<IProductBadgeService, ProductBadgeService>();
-builder.Services.AddScoped<ICustomDesignService, CustomDesignService>();
-builder.Services.AddScoped<ITradeInService, TradeInService>();
-builder.Services.AddScoped<IAddressBookService, AddressBookService>();
 builder.Services.AddScoped<IBagFinderService, BagFinderService>();
 builder.Services.AddScoped<IInstallmentService, InstallmentService>();
 builder.Services.AddScoped<IEmailVerificationService, EmailVerificationService>();
@@ -82,21 +81,25 @@ builder.Logging.AddFilter("System.Net.Http.HttpClient.BannerImageService", LogLe
 builder.Services.AddHttpClient<IBannerImageService, BannerImageService>(client =>
 {
     client.BaseAddress = new Uri("https://pixabay.com/api/");
-    client.Timeout = TimeSpan.FromSeconds(8);
+    client.Timeout = externalApis.Timeout;
 });
 builder.Services.AddHostedService<BannerImageSyncService>();
-// lịch ngày lễ: đọc từ bảng NgayLeCache trong CSDL; tác vụ nền NgayLeSyncService tự đồng bộ từ Tallyfy khi khởi động và mỗi ngày
+// Ngày lễ đọc từ bộ nhớ hoặc snapshot đi kèm; tác vụ nền làm mới từ Tallyfy khi có mạng.
 builder.Services.AddScoped<IVietnamHolidayService, VietnamHolidayService>();
 builder.Services.AddHttpClient(NgayLeSyncService.HttpClientName, client =>
 {
     client.BaseAddress = new Uri("https://tallyfy.com/");
-    client.Timeout = TimeSpan.FromSeconds(5);
+    client.Timeout = externalApis.Timeout;
 });
 builder.Services.AddHostedService<NgayLeSyncService>();
+builder.Services.AddHostedService<MaXacThucCleanupService>();
 builder.Services.Configure<ApiCacheOptions>(builder.Configuration.GetSection(ApiCacheOptions.SectionName));
 builder.Services.AddSingleton<IApiCacheService, ApiCacheService>();
-builder.Services.AddScoped<IStoreSettingsService, StoreSettingsService>();
-builder.Services.AddScoped<IShippingFeeService, ShippingFeeService>();
+builder.Services.AddOptions<DoAnLTW.Infrastructure.StoreSettings>()
+    .Bind(builder.Configuration.GetSection(DoAnLTW.Infrastructure.StoreSettings.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(s => s.Announcement.Link.Length == 0 || s.Announcement.Link.StartsWith('/'), "Announcement.Link must be an internal path or empty.")
+    .ValidateOnStart();
 builder.Services.AddScoped<IBankWebhookService, BankWebhookService>();
 builder.Services.AddScoped<IVietQrService, VietQrService>();
 builder.Services.Configure<GeoProxyOptions>(builder.Configuration.GetSection(GeoProxyOptions.SectionName));
@@ -105,13 +108,13 @@ var geoProxyOptions = builder.Configuration.GetSection(GeoProxyOptions.SectionNa
 builder.Services.AddHttpClient(GeoProxyService.NominatimClientName, client =>
 {
     client.BaseAddress = new Uri(geoProxyOptions.NominatimBaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(6);
+    client.Timeout = externalApis.Timeout;
     client.DefaultRequestHeaders.UserAgent.ParseAdd(geoProxyOptions.UserAgent);
 });
 builder.Services.AddHttpClient(GeoProxyService.OsmTileClientName, client =>
 {
     client.BaseAddress = new Uri(geoProxyOptions.OsmTileBaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(6);
+    client.Timeout = externalApis.Timeout;
     client.DefaultRequestHeaders.UserAgent.ParseAdd(geoProxyOptions.UserAgent);
 });
 builder.Services.AddScoped<IGeoProxyService, GeoProxyService>();
@@ -156,6 +159,28 @@ var chatbotOptions = builder.Configuration.GetSection(ChatbotOptions.SectionName
 builder.Services.AddRateLimiter(limiter =>
 {
     limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    limiter.AddPolicy("api-read", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    limiter.AddPolicy("auth-login", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 10, Window = TimeSpan.FromMinutes(1), SegmentsPerWindow = 6, QueueLimit = 0
+        }));
+    limiter.AddPolicy("auth-email", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 5, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
+        }));
+    // Đăng ký tách riêng khỏi Quên/Reset mật khẩu: 10 lượt/10 phút/IP để NAT/ký túc xá không bị khóa chung.
+    limiter.AddPolicy("auth-register", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
+        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        factory: _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = 10, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
+        }));
     limiter.AddPolicy("chat", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
         partitionKey: httpContext.User.Identity?.Name ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
         factory: _ => new SlidingWindowRateLimiterOptions
@@ -222,6 +247,12 @@ builder.Services.AddRateLimiter(limiter =>
     limiter.OnRejected = async (context, token) =>
     {
         context.HttpContext.Response.Headers.RetryAfter = "10";
+        var request = context.HttpContext.Request;
+        var wantsJson = request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+            || request.Headers.XRequestedWith == "XMLHttpRequest"
+            || request.Headers.Accept.Any(value => value?.Contains("application/json", StringComparison.OrdinalIgnoreCase) == true);
+        if (!wantsJson && request.Headers.Accept.Any(value => value?.Contains("text/html", StringComparison.OrdinalIgnoreCase) == true))
+            return;
         context.HttpContext.Response.ContentType = "application/json; charset=utf-8";
         await context.HttpContext.Response.WriteAsync("{\"error\":\"Bạn gửi hơi nhanh, vui lòng thử lại sau ít giây.\"}", token);
     };
@@ -292,6 +323,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 
 var app = builder.Build();
+if (app.Configuration.GetValue<bool>("Demo:QuickLogin:Enabled") && !app.Environment.IsDevelopment())
+{
+    if (app.Configuration.GetValue<bool>("Demo:QuickLogin:AllowOutsideDevelopment"))
+        app.Logger.LogWarning("DEMO QUICK LOGIN IS ENABLED outside Development. Use only a demo machine and demo database.");
+    else
+        app.Logger.LogWarning("Demo quick login requested outside Development without AllowOutsideDevelopment; endpoints remain disabled.");
+}
 
 // chỉ môi trường phát triển tự áp dụng migration và nạp dữ liệu demo.
 if (app.Environment.IsDevelopment())
@@ -300,6 +338,9 @@ if (app.Environment.IsDevelopment())
 }
 
 // configure the http request pipeline.
+// Sau reverse proxy: chỉ khi ForwardedHeaders:Enabled=true và có KnownProxies mới tin X-Forwarded-*.
+var forwardedHeaders = DoAnLTW.Infrastructure.ForwardedHeadersSetup.Build(app.Configuration, app.Logger);
+if (forwardedHeaders is not null) app.UseForwardedHeaders(forwardedHeaders);
 app.Use(async (context, next) =>
 {
     // Gắn trước cả tệp tĩnh và chuyển hướng, giữ giá trị nếu middleware khác đã đặt.
@@ -337,12 +378,12 @@ app.UseWhen(context =>
             .Any(segment => path.StartsWithSegments(segment, StringComparison.OrdinalIgnoreCase));
 }, branch =>
 {
-    branch.UseStatusCodePagesWithReExecute("/Home/NotFoundPage");
+    branch.UseStatusCodePagesWithReExecute("/Home/StatusPage", "?code={0}");
     branch.Use(async (context, next) =>
     {
         await next();
-        // Middleware phía trên chỉ được chạy lại cho 404; giữ nguyên 400/403/405/429/500.
-        if (context.Response.StatusCode != StatusCodes.Status404NotFound)
+        // Dựng trang cho 404/400/405 và 429 HTML có thân rỗng.
+        if (context.Response.StatusCode is not (StatusCodes.Status404NotFound or StatusCodes.Status400BadRequest or StatusCodes.Status405MethodNotAllowed or StatusCodes.Status429TooManyRequests))
         {
             var feature = context.Features.Get<IStatusCodePagesFeature>();
             if (feature != null) feature.Enabled = false;
@@ -370,6 +411,17 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/demo", StringComparison.OrdinalIgnoreCase)
+        && !DoAnLTW.Infrastructure.DemoQuickLogin.Enabled(app.Configuration, app.Environment))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next();
+});
+
 app.UseRouting();
 
 app.UseAuthentication();
@@ -380,6 +432,9 @@ app.UseRateLimiter();
 app.MapHub<NotificationHub>("/hubs/notifications");
 // khung chat khách hàng - nhân viên (đăng nhập bắt buộc, xem [Authorize] trong SupportChatHub)
 app.MapHub<SupportChatHub>("/hubs/support-chat");
+
+app.MapGet("/OrderTracking", () => Results.Redirect("/Orders/History")).ExcludeFromDescription();
+app.MapGet("/OrderTracking/Index", () => Results.Redirect("/Orders/History")).ExcludeFromDescription();
 
 // 1. route cho area admin: /admin => Areas/Admin/Controllers/HomeController.cs
 app.MapControllerRoute(

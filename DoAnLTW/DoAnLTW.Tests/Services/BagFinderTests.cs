@@ -15,8 +15,8 @@ public class BagFinderTests
         db.ThuongHieus.Add(new ThuongHieu { maThuongHieu = 1, tenThuongHieu = "Natoli" });
         var dip = new DipTang { Slug = "sinh-nhat", Ten = "Sinh nhật" };
         db.TuiXachs.AddRange(
-            new TuiXach { maTui = 1, tenTui = "Balo laptop", maLoai = 1, maThuongHieu = 1, donGia = 800000, soLuong = 3, DipTangs = [dip], ThongSo = new ThongSoTui { RongCm = 34, CaoCm = 44 } },
-            new TuiXach { maTui = 2, tenTui = "Clutch dự tiệc", maLoai = 2, maThuongHieu = 1, donGia = 1500000, soLuong = 3, ThongSo = new ThongSoTui { RongCm = 22, CaoCm = 12 } },
+            new TuiXach { maTui = 1, tenTui = "Balo laptop", maLoai = 1, maThuongHieu = 1, donGia = 800000, soLuong = 3, DipTangs = [dip], RongCm = 34, CaoCm = 44 },
+            new TuiXach { maTui = 2, tenTui = "Clutch dự tiệc", maLoai = 2, maThuongHieu = 1, donGia = 1500000, soLuong = 3, RongCm = 22, CaoCm = 12 },
             new TuiXach { maTui = 3, tenTui = "Balo hết hàng", maLoai = 1, maThuongHieu = 1, donGia = 800000, soLuong = 0 });
         await db.SaveChangesAsync();
         return db;

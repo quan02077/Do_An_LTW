@@ -229,13 +229,10 @@
                             <td class="text-end">@Model.PhiGoiQua.ToString("N0") ₫</td>
                         </tr>
                     }
-                    @if (!string.IsNullOrWhiteSpace(Model.KhuVucGiao) || Model.PhiVanChuyen > 0)
-                    {
-                        <tr>
-                            <td colspan="4" class="text-end">Phí vận chuyển:</td>
-                            <td class="text-end">@(Model.PhiVanChuyen == 0 ? "Miễn phí" : $"{Model.PhiVanChuyen:N0} ₫")</td>
-                        </tr>
-                    }
+                    <tr>
+                        <td colspan="4" class="text-end">Phí vận chuyển:</td>
+                        <td class="text-end">@(Model.PhiVanChuyen > 0 ? $"{Model.PhiVanChuyen:N0} ₫" : "Miễn phí")</td>
+                    </tr>
                     <tr>
                         <td colspan="4" class="text-end fw-bold fs-6">Tổng cộng:</td>
                         <td class="text-end fw-bold fs-5 text-danger">@Model.TongTien.ToString("N0") ₫</td>
@@ -262,6 +259,7 @@
         @if (ViewData["ShowOrderActions"] is true)
         {
             <div class="mt-3 d-flex justify-content-end gap-2">
+                <img src="/Orders/OrderQr/@Model.MaDH" alt="QR mã đơn @Model.MaHienThi" width="64" height="64" loading="lazy" />
                 <a asp-controller="Orders" asp-action="PrintSlip" asp-route-id="@Model.MaDH" target="_blank" class="btn btn-outline-dark btn-sm">
                     <i class="bi bi-printer me-1"></i>In phiếu giao
                 </a>
@@ -300,7 +298,7 @@
                 <form asp-controller="Orders" asp-action="Cancel" method="post" onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này?');" class="d-inline-block">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="maDh" value="@Model.MaDH" />
-                    <button type="submit" class="btn btn-outline-danger btn-sm px-3 fw-semibold">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">
                         <i class="bi bi-x-circle me-1"></i>Hủy đơn hàng này
                     </button>
                 </form>

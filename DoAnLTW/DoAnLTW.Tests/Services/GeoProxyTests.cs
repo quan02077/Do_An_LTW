@@ -52,7 +52,8 @@ public class GeoProxyTests
 
     private static (ServiceProvider Provider, GeoController Controller, StubHttpHandler Handler, MutableTimeProvider Clock) CreateGeoHarness(
         Func<HttpRequestMessage, HttpResponseMessage> responder,
-        Action<GeoProxyOptions>? configure = null)
+        Action<GeoProxyOptions>? configure = null,
+        bool offline = false)
     {
         var dbName = "GeoProxyTest_" + Guid.NewGuid().ToString("N");
         var services = new ServiceCollection();
@@ -61,7 +62,6 @@ public class GeoProxyTests
 
         var clock = new MutableTimeProvider(new DateTimeOffset(2026, 12, 13, 10, 0, 0, TimeSpan.Zero));
         var cache = new ApiCacheService(
-            provider.GetRequiredService<IServiceScopeFactory>(),
             clock,
             Options.Create(new ApiCacheOptions()),
             NullLogger<ApiCacheService>.Instance);
@@ -88,13 +88,37 @@ public class GeoProxyTests
         });
 
         var gate = new NominatimRateGate(clock, Options.Create(opts));
-        var geo = new GeoProxyService(httpFactory.Object, cache, gate, Options.Create(opts), NullLogger<GeoProxyService>.Instance);
+        var geo = new GeoProxyService(httpFactory.Object, cache, gate, Options.Create(opts),
+            NullLogger<GeoProxyService>.Instance, Options.Create(new ExternalApiOptions { OfflineMode = offline }));
         var controller = new GeoController(geo, Options.Create(opts))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
 
         return (provider, controller, handler, clock);
+    }
+
+    [Fact]
+    public async Task Reverse_OfflineMode_SkipsNetworkAndOffersManualAddress()
+    {
+        var (provider, controller, handler, _) = CreateGeoHarness(_ => throw new Exception("Network called"), offline: true);
+        using (provider)
+        {
+            var result = Assert.IsType<ContentResult>(await controller.Reverse("10.7769", "106.7009", CancellationToken.None));
+            Assert.Equal(StatusCodes.Status503ServiceUnavailable, result.StatusCode);
+            Assert.Equal(0, handler.CallCount);
+        }
+    }
+
+    [Fact]
+    public async Task Tile_OfflineMode_SkipsNetworkAndReturns204()
+    {
+        var (provider, controller, handler, _) = CreateGeoHarness(_ => throw new Exception("Network called"), offline: true);
+        using (provider)
+        {
+            Assert.IsType<NoContentResult>(await controller.Tile("14", "13048", "7698", CancellationToken.None));
+            Assert.Equal(0, handler.CallCount);
+        }
     }
 
     [Theory]
@@ -145,7 +169,7 @@ public class GeoProxyTests
         Assert.Equal(1, handler.CallCount);
 
         // Expire cache & simulate offline -> stale-while-error returns cached address
-        clock.Advance(TimeSpan.FromDays(40));
+        clock.Advance(TimeSpan.FromDays(32));
         failUpstream = true;
         var offlineHit = await controller.Reverse("10.7769", "106.7009", CancellationToken.None);
         Assert.Equal(StatusCodes.Status200OK, Assert.IsType<ContentResult>(offlineHit).StatusCode);
@@ -211,7 +235,7 @@ public class GeoProxyTests
         Assert.Equal(1, handler.CallCount);
 
         // Expire and go offline -> stale cached tile still served
-        clock.Advance(TimeSpan.FromDays(30));
+        clock.Advance(TimeSpan.FromDays(16));
         failUpstream = true;
         controller.ControllerContext.HttpContext = new DefaultHttpContext();
         var stale = await controller.Tile("14", "13048", "7698", CancellationToken.None);

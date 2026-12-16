@@ -74,15 +74,17 @@ public class ProductFormViewModel
     public string TenTui { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Vui lòng chọn loại túi.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn loại túi hợp lệ.")]
     [Display(Name = "Loại túi")]
     public int MaLoai { get; set; }
 
     [Required(ErrorMessage = "Vui lòng chọn thương hiệu.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn thương hiệu hợp lệ.")]
     [Display(Name = "Thương hiệu")]
     public int MaThuongHieu { get; set; }
 
     [Required(ErrorMessage = "Vui lòng nhập đơn giá.")]
-    [Range(1000, 1000000000, ErrorMessage = "Đơn giá phải từ 1.000đ đến 1.000.000.000đ.")]
+    [Range(typeof(decimal), "1000", "1000000000", ErrorMessage = "Đơn giá phải từ 1.000đ đến 1.000.000.000đ.")]
     [Display(Name = "Đơn giá (VNĐ)")]
     public decimal DonGia { get; set; }
 

@@ -231,7 +231,69 @@ public class HttpPagesTests
         request.Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["username"] = "test" });
         using var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.DoesNotContain("Không tìm thấy trang", await response.Content.ReadAsStringAsync());
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Không tìm thấy trang", body);
+        Assert.Contains("Yêu cầu không hợp lệ", body);
+    }
+
+    [Fact]
+    public async Task Html_get_on_post_only_route_returns_vietnamese_405_page_but_api_stays_raw()
+    {
+        using var factory = Factory("Testing");
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/Account/Logout");
+        request.Headers.Accept.ParseAdd("text/html");
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+        Assert.Contains("không mở trực tiếp được bằng trình duyệt", await response.Content.ReadAsStringAsync());
+
+        using var json = new HttpRequestMessage(HttpMethod.Get, "/Account/Logout");
+        using var jsonResponse = await client.SendAsync(json);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, jsonResponse.StatusCode);
+        Assert.Empty(await jsonResponse.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [InlineData("text/html", false, false)]
+    [InlineData("application/json", true, false)]
+    [InlineData("text/html", true, true)]
+    public async Task Rate_limited_login_uses_requested_response_format_and_retry_header(string accept, bool json, bool ajax)
+    {
+        using var factory = Factory("Testing");
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
+        HttpResponseMessage? rejected = null;
+        for (var i = 0; i < 11; i++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/Account/Login");
+            request.Headers.Accept.ParseAdd(accept);
+            if (ajax) request.Headers.Add("X-Requested-With", "XMLHttpRequest");
+            request.Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["username"] = "test" });
+            var response = await client.SendAsync(request);
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                rejected = response;
+                break;
+            }
+            response.Dispose();
+        }
+
+        Assert.NotNull(rejected);
+        using (rejected)
+        {
+            Assert.Equal("10", rejected.Headers.GetValues("Retry-After").Single());
+            var body = await rejected.Content.ReadAsStringAsync();
+            if (json)
+            {
+                Assert.Equal("application/json", rejected.Content.Headers.ContentType?.MediaType);
+                Assert.Contains("\"error\"", body);
+                Assert.DoesNotContain("<html", body, StringComparison.OrdinalIgnoreCase);
+            }
+            else
+            {
+                Assert.Equal("text/html", rejected.Content.Headers.ContentType?.MediaType);
+                Assert.Contains("Bạn thao tác quá nhanh, vui lòng thử lại sau 10 giây", body);
+            }
+        }
     }
 
     [Fact]

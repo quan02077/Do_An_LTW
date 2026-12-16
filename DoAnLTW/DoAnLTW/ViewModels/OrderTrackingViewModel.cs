@@ -10,11 +10,13 @@ namespace DoAnLTW.ViewModels;
 public class OrderTrackingSearchViewModel
 {
     [Required(ErrorMessage = "Vui lòng nhập mã đơn hàng (Ví dụ: DH01 hoặc 1).")]
+    [StringLength(20, ErrorMessage = "Mã đơn hàng không được vượt quá 20 ký tự.")]
+    [RegularExpression(@"^(?:[dD][hH])?[0-9]{1,10}$", ErrorMessage = "Mã đơn hàng không hợp lệ.")]
     [Display(Name = "Mã đơn hàng")]
     public string MaDonHang { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Vui lòng nhập số điện thoại đặt hàng.")]
-    [RegularExpression(@"^(0[3|5|7|8|9])[0-9]{8}$", ErrorMessage = "Số điện thoại không đúng định dạng (10 chữ số).")]
+    [RegularExpression(@"^0[35789][0-9]{8}$", ErrorMessage = "Số điện thoại không đúng định dạng (10 chữ số).")]
     [Display(Name = "Số điện thoại")]
     public string SoDienThoai { get; set; } = string.Empty;
 }
@@ -90,15 +92,4 @@ public class OrderTrackingResultViewModel
     public DateTime? NgayHetHanBaoHanh => DoAnLTW.Constants.ShopInfo.WarrantyUntil(NgayDat);
     public bool ConHanBaoHanh => CoBaoHanh && CurrentTime <= NgayHetHanBaoHanh;
     public int SoNgayConLai => NgayHetHanBaoHanh.HasValue ? Math.Max(0, (NgayHetHanBaoHanh.Value - CurrentTime).Days) : 0;
-}
-
-/// <summary>
-/// ViewModel tổng hợp cho trang Tra cứu đơn hàng
-/// </summary>
-public class OrderTrackingIndexViewModel
-{
-    public OrderTrackingSearchViewModel Form { get; set; } = new();
-    public OrderTrackingResultViewModel? Result { get; set; }
-    public bool HasSearched { get; set; }
-    public string? ErrorMessage { get; set; }
 }

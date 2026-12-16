@@ -1,5 +1,5 @@
-using DoAnLTW.Data;
-using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace DoAnLTW.Services;
@@ -11,57 +11,69 @@ public interface IVietnamHolidayService
     Task<IReadOnlyList<VietnamHoliday>> GetAsync(int year, CancellationToken ct = default);
 }
 
-/// <summary>Đọc lịch ngày lễ Việt Nam từ bảng cache CSDL (có lớp IMemoryCache mỏng phía trên), không gọi mạng khi mở trang.</summary>
-public class VietnamHolidayService(DbContext_TuiXach db, IMemoryCache cache, ILogger<VietnamHolidayService>? logger = null) : IVietnamHolidayService
+/// <summary>Đọc dữ liệu mới đồng bộ trong bộ nhớ, rồi snapshot Tallyfy đi kèm ứng dụng.</summary>
+public class VietnamHolidayService(IMemoryCache cache, ILogger<VietnamHolidayService>? logger = null) : IVietnamHolidayService
 {
     public const int MinYear = 2026;
     public const int MaxYear = 2030;
-
+    private const string SnapshotFile = "Data/Fallback/ngay-le-2026-2030.json";
     internal static string CacheKey(int year) => $"vietnam-holidays-{year}";
+    internal static string ApiKey(int year) => $"vietnam-holidays-api-{year}";
 
-    public async Task<IReadOnlyList<VietnamHoliday>> GetAsync(int year, CancellationToken ct = default)
+    public Task<IReadOnlyList<VietnamHoliday>> GetAsync(int year, CancellationToken ct = default)
     {
-        // Chỉ hỗ trợ phạm vi năm 2026–2030 theo dữ liệu nguồn Tallyfy.
-        if (year is < MinYear or > MaxYear) return [];
-
+        ct.ThrowIfCancellationRequested();
+        if (year is < MinYear or > MaxYear)
+            return Task.FromResult<IReadOnlyList<VietnamHoliday>>([]);
         var key = CacheKey(year);
-        if (cache.TryGetValue(key, out IReadOnlyList<VietnamHoliday>? cached) && cached != null)
-            return cached;
+        if (cache.TryGetValue(key, out IReadOnlyList<VietnamHoliday>? cached) && cached is not null)
+            return Task.FromResult(cached);
 
-        IReadOnlyList<VietnamHoliday> holidays;
-        var commercial = CommercialHolidays.ForYear(year);
-        try
-        {
-            var stored = await db.NgayLes
-            .AsNoTracking()
-            .Where(x => x.Nam == year)
-            .OrderBy(x => x.Ngay)
-            .ThenBy(x => x.Ten)
-            .Select(x => new VietnamHoliday(x.Ngay, x.Ten))
-                .ToArrayAsync(ct);
-            holidays = Merge(stored, commercial);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException && !ct.IsCancellationRequested)
-        {
-            // Bảng cache có thể chưa được tạo; ngày tính tại chỗ vẫn dùng được và truy vấn lại DB sau 30 giây.
-            logger?.LogWarning(ex, "Không đọc được lịch ngày lễ năm {Year} từ CSDL, tạm dùng ngày lễ tính tại chỗ.", year);
-            cache.Set(key, commercial, TimeSpan.FromSeconds(30));
-            return commercial;
-        }
-
-        // Cache ngắn trong RAM để giảm truy vấn DB lặp lại; khi DB đang trống thì hết hạn sớm hơn để nhận dữ liệu mới đồng bộ.
-        var ttl = holidays.Count > commercial.Count ? TimeSpan.FromMinutes(5) : TimeSpan.FromSeconds(30);
-        cache.Set(key, holidays, ttl);
-        return holidays;
+        var source = cache.TryGetValue(ApiKey(year), out IReadOnlyList<VietnamHoliday>? live) && live is not null
+            ? live : ReadSnapshot(year);
+        var merged = Merge(source, CommercialHolidays.ForYear(year));
+        cache.Set(key, merged, TimeSpan.FromMinutes(5));
+        return Task.FromResult(merged);
     }
 
-    private static IReadOnlyList<VietnamHoliday> Merge(IEnumerable<VietnamHoliday> stored,
+    private IReadOnlyList<VietnamHoliday> ReadSnapshot(int year)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, SnapshotFile)));
+            if (!doc.RootElement.TryGetProperty(year.ToString(CultureInfo.InvariantCulture), out var holidays)
+                || holidays.ValueKind != JsonValueKind.Array) return [];
+            var result = new List<VietnamHoliday>();
+            foreach (var item in holidays.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object
+                    || !item.TryGetProperty("date", out var date) || date.ValueKind != JsonValueKind.String
+                    || !DateOnly.TryParseExact(date.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                        DateTimeStyles.None, out var parsed) || parsed.Year != year) continue;
+                string? name = null;
+                if (item.TryGetProperty("local_name", out var local) && local.ValueKind == JsonValueKind.String)
+                    name = local.GetString();
+                if (string.IsNullOrWhiteSpace(name)
+                    && item.TryGetProperty("name", out var fallback) && fallback.ValueKind == JsonValueKind.String)
+                    name = fallback.GetString();
+                if (!string.IsNullOrWhiteSpace(name)) result.Add(new VietnamHoliday(parsed, name.Trim()));
+            }
+            return result;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            logger?.LogWarning(ex, "Không đọc được snapshot ngày lễ năm {Year}.", year);
+            return [];
+        }
+    }
+
+    private static IReadOnlyList<VietnamHoliday> Merge(IEnumerable<VietnamHoliday> source,
         IReadOnlyList<VietnamHoliday> commercial)
     {
-        var result = stored.ToList();
-        var existing = result.Select(x => (x.Date, Key: BannerImageService.KeyFor(x.Name))).ToHashSet();
-        foreach (var holiday in commercial)
-            if (existing.Add((holiday.Date, BannerImageService.KeyFor(holiday.Name)))) result.Add(holiday);
+        var result = new List<VietnamHoliday>();
+        var seen = new HashSet<(DateOnly Date, string? Name)>();
+        foreach (var holiday in source.Concat(commercial))
+            if (seen.Add((holiday.Date, BannerImageService.KeyFor(holiday.Name)))) result.Add(holiday);
         return result.OrderBy(x => x.Date).ThenBy(x => x.Name, StringComparer.Ordinal).ToArray();
     }
 }

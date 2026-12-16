@@ -70,7 +70,7 @@ public sealed class BagFinderService(DbContext_TuiXach db, IMemoryCache cache) :
     {
         var products = await db.TuiXachs.AsNoTracking().Where(x => x.soLuong > 0)
             .Select(x => new { x.maTui, x.tenTui, Loai = x.LoaiTui.tenLoai, x.donGia,
-                Dips = x.DipTangs.Select(d => d.Slug).ToList(), x.ThongSo,
+                Dips = x.DipTangs.Select(d => d.Slug).ToList(), x.RongCm, x.CaoCm,
                 Anh = x.HinhAnhTuis.OrderBy(h => h.thuTu).Select(h => h.tenHinhAnh).FirstOrDefault() })
             .ToListAsync(ct);
         var range = BudgetRange(input.Budget);
@@ -87,12 +87,11 @@ public sealed class BagFinderService(DbContext_TuiXach db, IMemoryCache cache) :
                 else score -= 30;
             }
             if (styleCats is not null && styleCats.Contains(p.Loai)) { score += 25; reasons.Add($"Kiểu {p.Loai.ToLowerInvariant()} hợp phong cách"); }
-            var size = p.ThongSo;
             switch (input.Carry)
             {
                 case "laptop13" or "laptop15":
                     var (needW, needH) = input.Carry == "laptop13" ? (32m, 24m) : (36m, 28m);
-                    if (size?.RongCm is { } w && size.CaoCm is { } h)
+                    if (p.RongCm is { } w && p.CaoCm is { } h)
                     {
                         if (w >= needW && h >= needH) { score += 15; reasons.Add($"Kích thước {w:0.#}×{h:0.#} cm đủ đựng laptop"); }
                         else { score -= 20; reasons.Add("Kích thước có thể không đủ đựng laptop"); }
@@ -100,10 +99,10 @@ public sealed class BagFinderService(DbContext_TuiXach db, IMemoryCache cache) :
                     else reasons.Add("Chưa có thông số kích thước để kiểm tra laptop");
                     break;
                 case "hang-ngay":
-                    if (size?.RongCm is >= 28) { score += 10; reasons.Add("Đủ rộng cho đồ dùng hằng ngày"); }
+                    if (p.RongCm is >= 28) { score += 10; reasons.Add("Đủ rộng cho đồ dùng hằng ngày"); }
                     break;
                 case "dien-thoai":
-                    if (size?.RongCm is { } sw && sw <= 28) { score += 10; reasons.Add("Nhỏ gọn cho điện thoại và ví"); }
+                    if (p.RongCm is { } sw && sw <= 28) { score += 10; reasons.Add("Nhỏ gọn cho điện thoại và ví"); }
                     break;
             }
             if (score > 0) matches.Add(new BagMatch(p.maTui, p.tenTui, p.Loai, p.donGia, CatalogService.ResolveImageUrl(p.Anh), score, reasons));

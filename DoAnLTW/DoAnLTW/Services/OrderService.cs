@@ -1,4 +1,6 @@
 using DoAnLTW.Data;
+using DoAnLTW.Infrastructure;
+using Microsoft.Extensions.Options;
 using DoAnLTW.Constants;
 using DoAnLTW.Models;
 using DoAnLTW.ViewModels;
@@ -61,7 +63,7 @@ public interface IOrderService
     Task<int> ExpireUnpaidTransferOrdersAsync(DateTime now, CancellationToken ct = default);
 }
 
-public class OrderService(DbContext_TuiXach db, IProductPricingService pricingService, INotificationService notificationService, IOrderEmailQueue emailQueue, ILogger<OrderService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null, IStoreSettingsService? storeSettings = null, IShippingFeeService? shippingFeeService = null) : IOrderService
+public class OrderService(DbContext_TuiXach db, IProductPricingService pricingService, INotificationService notificationService, IOrderEmailQueue emailQueue, ILogger<OrderService> logger, TimeProvider? timeProvider = null, IConfiguration? configuration = null, IOptions<StoreSettings>? storeSettings = null) : IOrderService
 {
     private int HoldMinutes => PendingPayment.GetHoldMinutes(configuration);
 
@@ -200,23 +202,15 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 if (request.GoiQua)
                 {
                     goiQua = true;
-                    phiGoiQua = storeSettings is not null
-                        ? (await storeSettings.GetAsync(ct)).GiftWrapFee
-                        : StoreSettingKeys.DefaultGiftWrapFee;
+                    phiGoiQua = storeSettings?.Value.GiftWrapFee ?? new StoreSettings().GiftWrapFee;
                 }
             }
 
             var code = request.MaGiamGia?.Trim().ToUpperInvariant();
             var isVip = await IsVipAsync(maKh, ct);
-            YeuCauThuCu? tradeInVoucher = null;
             KhuyenMai? campaignUsed = null;
-            var codePercent = 0m;
-            if (code is not null && code.StartsWith(YeuCauThuCu.VoucherPrefix, StringComparison.Ordinal))
-                tradeInVoucher = await ResolveTradeInVoucherAsync(code, maKh, isVip, selectedItems, orderTime, ct);
-            else
-            {
-                (codePercent, campaignUsed) = await GetDiscountCodePercentAsync(code, maKh, isVip, selectedItems, orderTime, ct);
-            }
+            var (codePercent, campaign) = await GetDiscountCodePercentAsync(code, maKh, isVip, selectedItems, orderTime, ct);
+            campaignUsed = campaign;
 
             order = new DonHang
             {
@@ -265,9 +259,7 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
             order.khoaDatHang = checkoutKey;
             if (!string.IsNullOrEmpty(code))
             {
-                order.soTienGiamGia = tradeInVoucher is not null
-                    ? Math.Min(tradeInVoucher.GiaChot ?? 0m, subTotal)
-                    : Math.Round(subTotal * codePercent / 100m, 0, MidpointRounding.AwayFromZero);
+                order.soTienGiamGia = Math.Round(subTotal * codePercent / 100m, 0, MidpointRounding.AwayFromZero);
                 order.tongTien = subTotal - order.soTienGiamGia;
             }
             else if (isVip)
@@ -281,14 +273,9 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 order.tongTien = subTotal;
             }
             var afterDiscount = order.tongTien;
-            if (shippingFeeService is not null && (request.KhuVucGiaoId.HasValue || !string.IsNullOrWhiteSpace(request.TinhThanhGiao)))
-            {
-                var quote = await shippingFeeService.CalculateAsync(request.KhuVucGiaoId, request.TinhThanhGiao, request.QuanHuyenGiao, afterDiscount, ct)
-                    ?? throw new InvalidOperationException("Khu vực giao hàng không hợp lệ hoặc đã ngừng hỗ trợ. Vui lòng chọn lại.");
-                order.phiVanChuyen = quote.PhiApDung;
-                order.khuVucGiao = quote.KhuVucGiao;
-                order.thoiGianGiaoDuKien = quote.ThoiGianGiaoDuKien;
-            }
+            order.phiVanChuyen = 0m;
+            order.khuVucGiao = null;
+            order.thoiGianGiaoDuKien = null;
             order.tongTien = afterDiscount + order.phiGoiQua + order.phiVanChuyen;
 
             if (order.phuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
@@ -318,34 +305,9 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
                 db.KhuyenMaiSuDungs.Add(new KhuyenMaiSuDung { MaKH = maKh, MaKM = campaignUsed.maKM, MaGiamGia = campaignUsed.maGiamGia!, MaDH = order.maDH });
                 await db.SaveChangesAsync(ct);
             }
-            if (tradeInVoucher is not null)
-            {
-                // đã giữ khóa basau:voucher:{mã} và đọc lại mã trong cùng giao tác Serializable: gắn mã vào đơn này
-                tradeInVoucher.TrangThai = YeuCauThuCu.TrangThaiDaQuyDoi;
-                tradeInVoucher.MaDHSuDung = order.maDH;
-                tradeInVoucher.CapNhatLuc = DateTime.UtcNow;
-                await db.SaveChangesAsync(ct);
-            }
         }
 
         return (order, true);
-    }
-
-    /// <summary>Mã thu cũ (TC-xxxxxxxx): một lần, đúng chủ, còn hạn, không cộng dồn ưu đãi. Khóa theo mã để hai đơn cùng lúc không dùng chung một mã.</summary>
-    private async Task<YeuCauThuCu> ResolveTradeInVoucherAsync(
-        string code, int maKh, bool isVip, IReadOnlyCollection<ChiTietGioHang> selectedItems, DateTime orderTime, CancellationToken ct)
-    {
-        if (isVip || selectedItems.Any(x => pricingService.GetPrice(x.TuiXach!, orderTime).SoTienGiam > 0))
-            throw new InvalidOperationException("Mã giảm giá không cộng dồn với ưu đãi VIP hoặc khuyến mãi sản phẩm.");
-        await ConcurrencyGuard.AppLockAsync(db, "basau:voucher:" + code, ct);
-        var voucher = await db.YeuCauThuCus.SingleOrDefaultAsync(x => x.MaVoucher == code && x.MaKH == maKh, ct);
-        if (voucher is null || voucher.GiaChot is not > 0)
-            throw new InvalidOperationException("Mã giảm giá không hợp lệ hoặc chưa đến thời gian sử dụng.");
-        if (voucher.TrangThai != YeuCauThuCu.TrangThaiDaDuyet || voucher.MaDHSuDung is not null)
-            throw new InvalidOperationException("Mã thu cũ này đã được sử dụng.");
-        if (voucher.HanVoucher is { } expires && expires < orderTime.AddHours(-7))
-            throw new InvalidOperationException("Mã thu cũ đã hết hạn.");
-        return voucher;
     }
 
     private async Task<(decimal Percent, KhuyenMai? Campaign)> GetDiscountCodePercentAsync(
@@ -441,11 +403,11 @@ public class OrderService(DbContext_TuiXach db, IProductPricingService pricingSe
     public async Task<PaymentViewModel?> GetPaymentAsync(int maKh, int maDh, CancellationToken ct = default)
     {
         var row = await DonChoChuyenKhoan(maKh, maDh).AsNoTracking()
-            .Select(d => new { d.maDH, d.tongTien, d.ngayDat })
+            .Select(d => new { d.maDH, d.tongTien, d.ngayDat, d.phiVanChuyen })
             .SingleOrDefaultAsync(ct);
         if (row is null) return null;
         var hold = HoldMinutes;
-        return new PaymentViewModel(row.maDH, row.tongTien, hold > 0 ? row.ngayDat.AddMinutes(hold) : null);
+        return new PaymentViewModel(row.maDH, row.tongTien, hold > 0 ? row.ngayDat.AddMinutes(hold) : null, row.phiVanChuyen);
     }
 
     public async Task<OrderPaymentStatusDto?> GetPaymentStatusAsync(int maKh, int maDh, CancellationToken ct = default)

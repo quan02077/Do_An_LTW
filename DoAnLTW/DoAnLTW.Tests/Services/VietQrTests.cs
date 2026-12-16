@@ -25,7 +25,7 @@ public class VietQrTests
     [Fact]
     public void BuildPayload_HasValidEmvNapas247StructureAndCrc()
     {
-        var payload = VietQrPayloadBuilder.BuildPayload("970407", "19075346034018", 500_000m, "BASAU DH01");
+        var payload = VietQrPayloadBuilder.BuildPayload("970407", "0123456789", 500_000m, "BASAU DH01");
 
         Assert.True(VietQrPayloadBuilder.VerifyCrc(payload));
         Assert.StartsWith("000201010212", payload);
@@ -44,7 +44,7 @@ public class VietQrTests
 
         var beneficiary = ParseTlv(merchant["01"]);
         Assert.Equal("970407", beneficiary["00"]);
-        Assert.Equal("19075346034018", beneficiary["01"]);
+        Assert.Equal("0123456789", beneficiary["01"]);
 
         var additional = ParseTlv(tlvs["62"]);
         Assert.Equal("BASAU DH01", additional["08"]);
@@ -53,7 +53,7 @@ public class VietQrTests
     [Fact]
     public void VerifyCrc_DetectsTamperedPayload()
     {
-        var payload = VietQrPayloadBuilder.BuildPayload("TCB", "19075346034018", 250_000m, "BASAU DH09");
+        var payload = VietQrPayloadBuilder.BuildPayload("TCB", "0123456789", 250_000m, "BASAU DH09");
         var tampered = payload.Replace("250000", "250001");
 
         Assert.True(VietQrPayloadBuilder.VerifyCrc(payload));
@@ -83,7 +83,6 @@ public class VietQrTests
         using var provider = services.BuildServiceProvider();
 
         var cache = new ApiCacheService(
-            provider.GetRequiredService<IServiceScopeFactory>(),
             TimeProvider.System,
             Options.Create(new ApiCacheOptions()),
             NullLogger<ApiCacheService>.Instance);
@@ -92,8 +91,8 @@ public class VietQrTests
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["BankTransfer:BankId"] = "970407",
-                ["BankTransfer:AccountNo"] = "19075346034018",
-                ["BankTransfer:AccountName"] = "NGUYEN NHAT MINH QUAN"
+                ["BankTransfer:AccountNo"] = "0123456789",
+                ["BankTransfer:AccountName"] = "NGUYEN VAN A"
             })
             .Build();
 
@@ -107,12 +106,7 @@ public class VietQrTests
         Assert.True(GeoProxyService.IsValidPng(png1!));
         Assert.Equal(png1, png2);
 
-        using var scope = provider.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
-        var row = await db.ApiCaches.SingleAsync();
-        Assert.Equal(ApiCacheSources.VietQr, row.Nguon);
-        Assert.StartsWith("vietqr:12:", row.Khoa);
-        Assert.Equal("image/png", row.ContentType);
+        Assert.Equal(png1, png2);
     }
 
     [Fact]

@@ -36,5 +36,15 @@ namespace DoAnLTW.Controllers
             Response.StatusCode = StatusCodes.Status404NotFound;
             return View("NotFound");
         }
+
+        // trang lỗi tiếng Việt cho 400 (token/phiên hết hạn, dữ liệu sai) và 405 (mở bằng GET một địa chỉ chỉ nhận POST) khi điều hướng bằng trình duyệt.
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult StatusPage(int code)
+        {
+            if (code == StatusCodes.Status404NotFound) return NotFoundPage();
+            var status = code is StatusCodes.Status405MethodNotAllowed or StatusCodes.Status429TooManyRequests ? code : StatusCodes.Status400BadRequest;
+            Response.StatusCode = status;
+            return View("StatusError", status);
+        }
     }
 }

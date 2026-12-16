@@ -1,55 +1,33 @@
+using System.Text;
+using System.Globalization;
 using DoAnLTW.Areas.Admin.ViewModels;
 using DoAnLTW.Data;
+using DoAnLTW.Infrastructure;
+using Microsoft.Extensions.Options;
 using DoAnLTW.Constants;
 using DoAnLTW.Services;
 using DoAnLTW.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Cryptography;
 
 namespace DoAnLTW.Areas.Admin.Services
 {
     public interface IAdminOrderService
     {
         Task<AdminOrderIndexViewModel> GetAllAsync(string? keyword = null, string? trangThai = null, CancellationToken cancellationToken = default, int page = 1);
+        Task<byte[]> ExportCsvAsync(string? keyword, string? trangThai, CancellationToken cancellationToken = default);
         Task<AdminOrderFormViewModel?> GetByIdAsync(int maDh, CancellationToken cancellationToken = default);
         Task<ServiceResult> UpdateStatusAsync(int maDh, string trangThaiMoi, CancellationToken cancellationToken = default);
         Task<ServiceResult> ConfirmPaymentAsync(int maDh, CancellationToken ct = default);
     }
 
     public class AdminOrderService(DbContext_TuiXach db, INotificationService notificationService,
-        TimeProvider? timeProvider = null) : IAdminOrderService
+        TimeProvider? timeProvider = null, IOptions<StoreSettings>? storeSettings = null) : IAdminOrderService
     {
         // 1. lay danh sach tat ca don hang co loc va tim kiem
         public async Task<AdminOrderIndexViewModel> GetAllAsync(string? keyword = null, string? trangThai = null, CancellationToken cancellationToken = default, int page = 1)
         {
-            keyword = SearchText.Clean(keyword);   // từ khóa quá dài từng làm trang trả lỗi 500
-            var query = db.DonHangs
-                .AsNoTracking()
-                .Include(d => d.KhachHang)
-                .AsQueryable();
-
-            // tim kiem theo ma don, ten khach hang hoac so dien thoai
-            if (!string.IsNullOrWhiteSpace(keyword))
-            {
-                var kw = keyword.Trim().ToLower();
-
-                // "DH07" hoặc "7" -> tìm đúng mã đơn 7. tách số ở phía C# vì EF Core không dịch được
-                // chuỗi định dạng $"dh{maDH:D2}" sang SQL.
-                int? maDhTim = int.TryParse(kw.StartsWith("dh") ? kw[2..] : kw, out var so) ? so : null;
-
-                query = query.Where(d =>
-                    (maDhTim != null && d.maDH == maDhTim) ||
-                    (d.KhachHang != null && d.KhachHang.hoTen.ToLower().Contains(kw)) ||
-                    (d.KhachHang != null && d.KhachHang.sdt != null && d.KhachHang.sdt.Contains(kw)) ||
-                    d.tenNguoiNhan.ToLower().Contains(kw));
-            }
-
-            // loc theo trang thai
-            if (!string.IsNullOrWhiteSpace(trangThai) && trangThai != "all")
-            {
-                query = query.Where(d => d.trangThai == trangThai);
-            }
+            var query = FilterOrders(keyword, trangThai);
 
             // sap xep don moi nhat len dau (thêm maDH để thứ tự cố định khi trùng ngày đặt)
             var total = await query.CountAsync(cancellationToken);
@@ -92,6 +70,42 @@ namespace DoAnLTW.Areas.Admin.Services
                     Selected = (s == trangThai)
                 }).ToList()
             };
+        }
+
+        private IQueryable<DonHang> FilterOrders(string? keyword, string? trangThai)
+        {
+            keyword = SearchText.Clean(keyword);
+            var query = db.DonHangs.AsNoTracking().AsQueryable();
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                var kw = keyword.Trim().ToLower();
+                int? id = int.TryParse(kw.StartsWith("dh") ? kw[2..] : kw, out var number) ? number : null;
+                query = query.Where(d =>
+                    (id != null && d.maDH == id) ||
+                    (d.KhachHang != null && d.KhachHang.hoTen.ToLower().Contains(kw)) ||
+                    (d.KhachHang != null && d.KhachHang.sdt != null && d.KhachHang.sdt.Contains(kw)) ||
+                    d.tenNguoiNhan.ToLower().Contains(kw));
+            }
+            if (!string.IsNullOrWhiteSpace(trangThai) && trangThai != "all")
+                query = query.Where(d => d.trangThai == trangThai);
+            return query;
+        }
+
+        public async Task<byte[]> ExportCsvAsync(string? keyword, string? trangThai, CancellationToken cancellationToken = default)
+        {
+            var rows = await FilterOrders(keyword, trangThai)
+                .OrderByDescending(d => d.ngayDat).ThenByDescending(d => d.maDH)
+                .Take(10000)
+                .Select(d => new { d.maDH, d.ngayDat, Name = d.KhachHang != null ? d.KhachHang.hoTen : "Khách vãng lai",
+                    d.trangThai, d.phuongThucThanhToan, d.tongTien })
+                .ToListAsync(cancellationToken);
+            var csv = new StringBuilder("\uFEFFMã đơn,Ngày đặt,Khách hàng,Trạng thái,Phương thức thanh toán,Tổng tiền\r\n");
+            foreach (var row in rows)
+                csv.AppendJoin(',', CsvCell.Escape($"DH{row.maDH:D2}"),
+                    CsvCell.Escape(row.ngayDat.ToString("dd/MM/yyyy HH:mm")), CsvCell.Escape(row.Name),
+                    CsvCell.Escape(row.trangThai), CsvCell.Escape(row.phuongThucThanhToan),
+                    CsvCell.Escape(row.tongTien.ToString(CultureInfo.InvariantCulture))).Append("\r\n");
+            return Encoding.UTF8.GetBytes(csv.ToString());
         }
 
         // 2. lay chi tiet mot don hang de xem va cap nhat trang thai
@@ -244,25 +258,6 @@ namespace DoAnLTW.Areas.Admin.Services
                     }, trangThaiMoi == OrderStatus.DaHuy ? "Cửa hàng hủy đơn, kho đã hoàn lại." : null, "Nhân viên");
                     if (donHang.trangThaiThanhToan == PaymentStatus.DaThanhToan && donHang.phuongThucThanhToan == PaymentMethod.COD && trangThaiMoi == OrderStatus.HoanTat)
                         OrderTimeline.Add(db, maDh, OrderTimelineEvent.DaThanhToan, "Thu tiền khi giao hàng (COD).", "Nhân viên");
-                    if (trangThaiMoi == OrderStatus.HoanTat && !await db.SerialTuis.AnyAsync(x => x.MaDH == maDh, cancellationToken))
-                    {
-                        var monthsText = await db.CauHinhCuaHangs.AsNoTracking()
-                            .Where(x => x.Khoa == "warranty.months").Select(x => x.GiaTri).FirstOrDefaultAsync(cancellationToken);
-                        var months = int.TryParse(monthsText, out var configured) && configured is >= 1 and <= 120 ? configured : 12;
-                        var soldAt = VietnamTime.GetNow(timeProvider);
-                        foreach (var line in donHang.ChiTietDonHangs)
-                        {
-                            for (var sequence = 1; sequence <= line.soLuong; sequence++)
-                            {
-                                db.SerialTuis.Add(new SerialTui
-                                {
-                                    MaSerial = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)),
-                                    MaDH = maDh, MaTui = line.maTui, ThuTu = sequence,
-                                    NgayBan = soldAt, HanBaoHanh = soldAt.AddMonths(months)
-                                });
-                            }
-                        }
-                    }
                     await db.SaveChangesAsync(cancellationToken);
                     return ServiceResult.Ok();
                 }, ConcurrencyMessages.OrderBusy, ct: cancellationToken);

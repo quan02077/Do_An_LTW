@@ -82,12 +82,12 @@
                 <h2>Tóm tắt đơn hàng</h2>
                 <div><span>Trong giỏ (@Model.TongSoLuong)</span><span>@Model.TongTien.ToString("N0") đ</span></div>
                 <div><span>Đã chọn (<span id="selectedQty">@Model.TongSoLuong</span>)</span><strong id="selectedTotal">@Model.TongTien.ToString("N0") đ</strong></div>
-                <div><span>Vận chuyển</span><span>Tính khi đặt hàng</span></div>
+                <div><span>Phí vận chuyển:</span><span>Miễn phí</span></div>
                 <hr />
                 <div class="summary-total"><span>Tạm tính</span><strong id="selectedTotal2">@Model.TongTien.ToString("N0") đ</strong></div>
                 <!-- GET: chỉ chuyển danh sách sản phẩm đã chọn sang trang xác nhận, chưa ghi gì vào CSDL -->
                 <form id="checkoutForm" asp-controller="Orders" asp-action="Checkout" method="get">
-                    <button id="checkoutButton" type="submit" class="btn btn-dark w-100 mt-4">Thanh toán sản phẩm đã chọn</button>
+                    <button id="checkoutButton" type="submit" class="btn btn-dark btn-lg w-100 mt-4">Thanh toán sản phẩm đã chọn</button>
                 </form>
                 <p class="small text-secondary mt-2 mb-0">Sản phẩm không được chọn vẫn được giữ lại trong giỏ.</p>
             </aside>

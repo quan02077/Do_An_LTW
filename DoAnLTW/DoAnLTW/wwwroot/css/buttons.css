@@ -1,0 +1,226 @@
+/* ==========================================================================
+   buttons.css — HỆ THỐNG NÚT BẤM DUY NHẤT (nạp CUỐI CÙNG ở cả layout khách và Admin)
+   Toàn site chỉ có 3 cỡ nút hình chữ nhật, cùng một bán kính:
+     .btn-sm = 32px (bảng, thẻ, Admin)      .btn = 44px (mặc định, MD)      .btn-lg = 52px (hành động chính)
+   Nút icon vuông: thêm .btn-icon (32 / 44 / 52 vuông).
+   Bootstrap khách là 5.3 (biến --bs-btn-*), Bootstrap Admin là 5.0 (màu khai báo trực tiếp)
+   nên file này đặt thuộc tính trực tiếp, dùng !important cho kích thước để utility cũ (py-3, rounded-pill, fs-*) không làm lệch.
+   ========================================================================== */
+:root {
+  --btn-h-sm: 32px;
+  --btn-h-md: 44px;
+  --btn-h-lg: 52px;
+  --btn-radius: 0; /* khớp vuong-goc.css (toàn site góc vuông); đổi 1 chỗ này nếu muốn bo nhẹ */
+  --btn-border: 1px;
+  --btn-px-sm: 12px;
+  --btn-px-md: 20px;
+  --btn-px-lg: 28px;
+  --btn-fs-sm: 13px;
+  --btn-fs-md: 15px;
+  --btn-fs-lg: 16px;
+  --btn-fw: 600;
+  --btn-ls: 0.03em;
+  --btn-gap: 8px;
+  --btn-ink: #18181b;
+  --btn-ink-hover: #3f3f46;
+  --btn-danger: #b91c1c;
+  --btn-danger-hover: #991b1b;
+  --btn-muted: #52525b;
+  --btn-line: #d4d4d8;
+  --btn-focus: #0b5ed7;
+}
+
+/* ---------- khung chung: mọi nút ---------- */
+.btn,
+.tf-button,
+.btn-sale-cta {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: var(--btn-gap);
+  box-sizing: border-box !important;
+  height: var(--btn-h-md) !important;
+  min-height: var(--btn-h-md) !important;
+  padding: 0 var(--btn-px-md) !important;
+  margin-block: 0;
+  border: var(--btn-border) solid transparent;
+  border-radius: var(--btn-radius) !important;
+  font-family: inherit;
+  font-size: var(--btn-fs-md) !important;
+  font-weight: var(--btn-fw) !important;
+  letter-spacing: var(--btn-ls);
+  line-height: 1.2 !important;
+  text-align: center;
+  text-decoration: none !important;
+  text-transform: none;
+  white-space: normal;
+  min-width: 0;
+  vertical-align: middle;
+  box-shadow: none !important;
+  cursor: pointer;
+  transform: none;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.btn > i, .btn > .bi, .tf-button > i { font-size: 1.1em; line-height: 1; margin: 0; }
+
+/* ---------- 3 cỡ ---------- */
+.btn-sm, .btn-group-sm > .btn {
+  height: var(--btn-h-sm) !important;
+  min-height: var(--btn-h-sm) !important;
+  padding: 0 var(--btn-px-sm) !important;
+  font-size: var(--btn-fs-sm) !important;
+  line-height: 1.1 !important;
+}
+.btn-lg, .btn-group-lg > .btn, .btn-sale-cta {
+  height: var(--btn-h-lg) !important;
+  min-height: var(--btn-h-lg) !important;
+  padding: 0 var(--btn-px-lg) !important;
+  font-size: var(--btn-fs-lg) !important;
+}
+@media (max-width: 575px) {
+  .tf-button.style-1 { min-width: 52px; padding-inline: 8px !important; }
+}
+/* Nút icon vuông */
+.btn-icon { width: var(--btn-h-md); padding: 0 !important; }
+.btn-icon.btn-sm { width: var(--btn-h-sm); }
+.btn-icon.btn-lg { width: var(--btn-h-lg); }
+/* Nút chiếm hết bề ngang khối (cùng chiều cao với cỡ của nó) */
+.btn-block, .btn.w-100 { width: 100%; }
+
+/* ---------- màu: primary đen / danger đỏ / outline / ghost ---------- */
+.btn-dark, .btn-primary, .tf-button {
+  color: #fff; background-color: var(--btn-ink); border-color: var(--btn-ink);
+}
+.btn-dark:hover, .btn-primary:hover, .btn-dark:focus-visible, .btn-primary:focus-visible, .tf-button:hover {
+  color: #fff; background-color: var(--btn-ink-hover); border-color: var(--btn-ink-hover);
+}
+.btn-dark:active, .btn-primary:active, .btn-dark.active, .btn-primary.active { color: #fff; background-color: #000; border-color: #000; }
+
+.btn-danger, .btn-warning, .btn-success {
+  color: #fff; background-color: var(--btn-danger); border-color: var(--btn-danger);
+}
+.btn-danger:hover, .btn-danger:focus-visible, .btn-warning:hover, .btn-success:hover { color: #fff; background-color: var(--btn-danger-hover); border-color: var(--btn-danger-hover); }
+.btn-success { background-color: #15803d; border-color: #15803d; }
+.btn-success:hover { background-color: #166534; border-color: #166534; }
+.btn-warning { background-color: #b45309; border-color: #b45309; }
+.btn-warning:hover { background-color: #92400e; border-color: #92400e; }
+
+.btn-secondary, .btn-light, .btn-info {
+  color: var(--btn-ink); background-color: #f4f4f5; border-color: var(--btn-line);
+}
+.btn-secondary:hover, .btn-light:hover, .btn-info:hover, .btn-secondary:focus-visible, .btn-light:focus-visible { color: var(--btn-ink); background-color: #e4e4e7; border-color: #a1a1aa; }
+.btn-light.btn-sale-cta, .btn-sale-cta { color: var(--btn-ink); background-color: #fff; border-color: #fff; }
+.btn-sale-cta:hover { color: var(--btn-ink); background-color: #f4f4f5; border-color: #f4f4f5; transform: none; }
+
+.btn-outline-dark, .btn-outline-primary, .btn-outline-secondary, .tf-button.style-1, .tf-button.style-2 {
+  color: var(--btn-ink); background-color: #fff; border-color: var(--btn-ink);
+}
+.btn-outline-secondary { border-color: var(--btn-line); color: var(--btn-muted); }
+.btn-outline-dark:hover, .btn-outline-primary:hover, .btn-outline-secondary:hover,
+.btn-outline-dark:focus-visible, .btn-outline-primary:focus-visible, .btn-outline-secondary:focus-visible,
+.btn-outline-dark.active, .btn-outline-secondary.active, .btn-outline-primary.active,
+.tf-button.style-1:hover, .tf-button.style-2:hover {
+  color: #fff; background-color: var(--btn-ink); border-color: var(--btn-ink);
+}
+.btn-outline-dark:active, .btn-outline-primary:active, .btn-outline-secondary:active { color: #fff; background-color: #000; border-color: #000; }
+
+.btn-outline-danger, .btn-favorite {
+  color: var(--btn-danger); background-color: #fff; border-color: var(--btn-danger);
+}
+.btn-outline-danger:hover, .btn-outline-danger:focus-visible, .btn-outline-danger.active,
+.btn-favorite:hover, .btn-favorite:focus-visible, .btn-favorite[aria-pressed="true"] {
+  color: #fff; background-color: var(--btn-danger); border-color: var(--btn-danger);
+}
+.btn-outline-danger:active, .btn-favorite:active { color: #fff; background-color: var(--btn-danger-hover); border-color: var(--btn-danger-hover); }
+
+/* ghost / link: cùng cỡ & chiều cao, không viền */
+.btn-link, .btn-ghost {
+  color: var(--btn-ink); background-color: transparent; border-color: transparent;
+  padding: 0 var(--btn-px-sm) !important;
+}
+.btn-link:hover, .btn-ghost:hover { color: #000; background-color: #f4f4f5; border-color: transparent; }
+.btn-link.text-danger, .btn-link.link-danger { color: var(--btn-danger) !important; }
+.btn-link.text-danger:hover, .btn-link.link-danger:hover { background-color: #fef2f2; }
+
+/* ---------- trạng thái chung ---------- */
+.btn:focus-visible, .tf-button:focus-visible {
+  outline: 3px solid var(--btn-focus) !important;
+  outline-offset: 2px !important;
+}
+.btn:disabled, .btn.disabled, fieldset:disabled .btn, .btn[aria-disabled="true"] {
+  opacity: .5; cursor: not-allowed; pointer-events: none;
+}
+.btn-close { height: auto !important; min-height: 0 !important; } /* nút đóng modal/toast của Bootstrap không phải nút chữ */
+
+/* ---------- ô số lượng + nút -/+ (cùng chiều cao MD) ---------- */
+.qty-stepper { display: inline-flex; align-items: stretch; height: var(--btn-h-md); background: #fff; }
+.qty-stepper .btn { height: var(--btn-h-md) !important; min-height: var(--btn-h-md) !important; width: var(--btn-h-md); padding: 0 !important; border: var(--btn-border) solid var(--btn-ink); background: #fff; color: var(--btn-ink); font-size: 20px !important; }
+.qty-stepper .btn:hover { background: #f4f4f5; color: #000; }
+.qty-stepper input { width: 64px; height: var(--btn-h-md); border: var(--btn-border) solid var(--btn-ink); border-inline: 0; border-radius: 0; text-align: center; font-size: var(--btn-fs-md); font-weight: var(--btn-fw); background: #fff; padding: 0; appearance: textfield; -moz-appearance: textfield; }
+.qty-stepper input::-webkit-outer-spin-button, .qty-stepper input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+
+/* ô nhập đứng cạnh nút trong cùng hàng: cùng chiều cao với nút kế bên */
+.input-md { height: var(--btn-h-md); min-height: var(--btn-h-md); border-radius: var(--btn-radius); }
+.input-sm { height: var(--btn-h-sm); min-height: var(--btn-h-sm); border-radius: var(--btn-radius); font-size: var(--btn-fs-sm); padding-block: 0; }
+
+/* ---------- bố cục nút ---------- */
+.btn-stack { display: grid; gap: 12px; }                              /* các nút xếp dọc, full ngang khối */
+.btn-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn-row > .btn, .btn-row > form { flex: 0 0 auto; }
+.btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }  /* 2 nút phụ bằng nhau */
+.btn-row-2 > form { display: contents; }
+.btn-row-2 .btn { width: 100%; min-width: 0; }
+.btn-row-end { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+.btn-row-end > form { display: contents; }
+.btn-fill { flex: 1 1 0; min-width: 0; }
+.btn-cell { display: inline-flex; flex-wrap: nowrap; gap: 6px; align-items: center; }   /* nhóm nút SM trong ô bảng */
+.btn-cell > form { display: inline-flex; margin: 0; }
+
+@media (max-width: 575.98px) {
+  .btn-row > .btn:not(.btn-sm), .btn-row > form { flex: 1 1 100%; }
+  .btn-row > form > .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .btn, .tf-button { transition: none; } }
+
+/* ==========================================================================
+   NÚT TỰ ĐẶT TÊN (chuông, menu, chat, chip, phân trang...) — ép về đúng 3 cỡ.
+   Chỉ khai báo KÍCH THƯỚC; màu/nền giữ theo từng khu vực. Đổi cỡ ở đúng một nơi dưới đây.
+   ========================================================================== */
+/* khung chung (inline-flex căn giữa, cùng bán kính, không viền thừa) */
+.brand-tab, .badge-360-rotate, .clear-btn, .noti-clear-btn, .cart-clear-btn, .cb-clear-btn, .cb-close-btn, .cb-link-btn, .cb-retry-btn, .cb-tab, .cb-chip,
+.noti-bell-btn, .noti-admin-trigger, .menu-toggle, .cb-send-btn, .cb-fab, .hb-btn, .page-btn, .page-link, .panel-close-btn,
+.cart-qty-btn, .cart-remove-btn, .swal2-styled, .swal-button, .form-search .button-submit button, .leaflet-bar a {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: var(--btn-gap);
+  box-sizing: border-box !important; margin: 0; border-radius: var(--btn-radius) !important;
+  font-weight: var(--btn-fw); letter-spacing: var(--btn-ls); line-height: 1.2 !important; white-space: nowrap; text-decoration: none; cursor: pointer;
+}
+/* SM 32 */
+.brand-tab, .badge-360-rotate, .clear-btn, .noti-clear-btn, .cart-clear-btn, .cb-clear-btn, .cb-link-btn, .cb-retry-btn, .cb-tab, .cb-chip, .cart-remove-btn {
+  height: var(--btn-h-sm) !important; min-height: var(--btn-h-sm) !important; padding: 0 var(--btn-px-sm) !important; font-size: var(--btn-fs-sm) !important; width: auto;
+}
+.cart-clear-btn { width: 100%; }
+/* SM vuông 32 */
+.noti-bell-btn, .cb-close-btn, .cart-qty-btn, .leaflet-bar a, .form-search .button-submit button {
+  width: var(--btn-h-sm) !important; height: var(--btn-h-sm) !important; min-width: var(--btn-h-sm); min-height: var(--btn-h-sm) !important; padding: 0 !important;
+}
+.cb-close-btn { font-size: 1rem !important; }
+/* MD 44 (chữ) */
+.page-link, .swal2-styled, .swal-button {
+  height: var(--btn-h-md) !important; min-height: var(--btn-h-md) !important; padding: 0 var(--btn-px-md) !important; font-size: var(--btn-fs-md) !important; line-height: 1.2 !important; width: auto;
+}
+.page-link { min-width: var(--btn-h-md); }
+/* MD vuông 44 */
+.menu-toggle, .cb-send-btn, .noti-admin-trigger, .page-btn, .panel-close-btn {
+  width: var(--btn-h-md) !important; height: var(--btn-h-md) !important; min-width: var(--btn-h-md); min-height: var(--btn-h-md) !important; padding: 0 !important;
+}
+.menu-toggle { flex-direction: column; gap: 5px; }
+/* LG 52 */
+.hb-btn { height: var(--btn-h-lg) !important; min-height: var(--btn-h-lg) !important; padding: 0 var(--btn-px-lg) !important; font-size: var(--btn-fs-lg) !important; width: auto; }
+.cb-fab { width: var(--btn-h-lg) !important; height: var(--btn-h-lg) !important; min-width: var(--btn-h-lg); padding: 0 !important; }
+.pk-cta { display: inline-flex; align-items: center; height: var(--btn-h-sm); padding: 0 var(--btn-px-sm); font-size: var(--btn-fs-sm); }
+.swal2-styled { margin: 0 6px !important; }
+.swal2-styled:focus { box-shadow: none !important; outline: 3px solid var(--btn-focus) !important; outline-offset: 2px; }
+.page-btn { border-radius: var(--btn-radius) !important; }
+.leaflet-bar a { font-size: 1.25rem !important; line-height: 1 !important; }
+/* Hàng hội thoại Admin chứa hai dòng chữ nhưng vẫn là nút LG. */
+.sc-item { height: var(--btn-h-lg) !important; min-height: var(--btn-h-lg) !important; border-radius: var(--btn-radius) !important; }

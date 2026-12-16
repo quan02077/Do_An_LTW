@@ -2,68 +2,6 @@
 
 Sinh từ `DbContext_TuiXachModelSnapshot.cs` bằng `python Docs/generate_data_dictionary.py`. Kiểu và ràng buộc dưới đây phản ánh mô hình EF Core hiện tại; kiểm tra migration khi triển khai CSDL.
 
-## `AnhThamKhaoThietKes`
-
-Entity: `AnhThamKhaoThietKe`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `LoaiTep` | `nvarchar(20)` | Có |
-| `TenLuu` | `nvarchar(80)` | Có |
-| `YeuCauThietKeId` | `int` | Có |
-
-Chỉ mục: `YeuCauThietKeId` (thường).
-
-Quan hệ: `YeuCauThietKeId` → `YeuCauThietKe` (xóa: Cascade).
-
-## `AnhThuCus`
-
-Entity: `AnhThuCu`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `LoaiTep` | `nvarchar(20)` | Có |
-| `TenLuu` | `nvarchar(80)` | Có |
-| `YeuCauThuCuId` | `int` | Có |
-
-Chỉ mục: `YeuCauThuCuId` (thường).
-
-Quan hệ: `YeuCauThuCuId` → `YeuCauThuCu` (xóa: Cascade).
-
-## `ApiCache`
-
-Entity: `ApiCacheEntry`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `ContentType` | `nvarchar(100)` | Có |
-| `DuLieu` | `varbinary(max)` | Có |
-| `HetHanLuc` | `datetime2` | Không |
-| `Khoa` | `nvarchar(300)` | Có |
-| `KichThuoc` | `int` | Có |
-| `LanTruyCapCuoi` | `datetime2` | Có |
-| `Nguon` | `nvarchar(40)` | Có |
-| `TaoLuc` | `datetime2` | Có |
-
-Chỉ mục: `Khoa` (duy nhất); `Nguon, HetHanLuc` (thường); `Nguon, LanTruyCapCuoi` (thường).
-
-## `BangGiaThuCus`
-
-Entity: `BangGiaThuCu`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `CapNhatLuc` | `datetime2` | Có |
-| `GiaThu` | `decimal(15,2)` | Có |
-| `Hang` | `nvarchar(30)` | Có |
-| `TinhTrang` | `nvarchar(1)` | Có |
-
-Chỉ mục: `Hang, TinhTrang` (duy nhất).
-
 ## `BannerAnhCache`
 
 Entity: `BannerAnh`. Khóa chính: `Hash`.
@@ -80,25 +18,6 @@ Entity: `BannerAnh`. Khóa chính: `Hash`.
 | `TuKhoa` | `nvarchar(max)` | Có |
 
 Chỉ mục: `Khoa` (duy nhất, lọc `[Khoa] IS NOT NULL`).
-
-## `CauHinhCuaHang`
-
-Entity: `CauHinhCuaHang`. Khóa chính: `Khoa`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Khoa` | `nvarchar(64)` | Không |
-| `CapNhatBoi` | `int` | Không |
-| `CapNhatLuc` | `datetime2` | Có |
-| `GiaTri` | `nvarchar(500)` | Có |
-| `KieuDuLieu` | `nvarchar(20)` | Có |
-| `MoTa` | `nvarchar(200)` | Không |
-
-Chỉ mục: `CapNhatBoi` (thường).
-
-CHECK: `CK_CauHinhCuaHang_KieuDuLieu`: `[KieuDuLieu] IN (N'string', N'decimal', N'int', N'bool')`.
-
-Quan hệ: `CapNhatBoi` → `TaiKhoan` (xóa: SetNull).
 
 ## `ChiTietDonHangs`
 
@@ -166,26 +85,6 @@ Chỉ mục: `maTui` (thường); `maKH, maTui` (duy nhất).
 CHECK: `CK_DanhGia_soSao`: `[soSao] BETWEEN 1 AND 5`.
 
 Quan hệ: `maKH` → `KhachHang` (xóa: Cascade); `maTui` → `TuiXach` (xóa: Cascade).
-
-## `DiaChiGiaoHangs`
-
-Entity: `DiaChiGiaoHang`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `DiaChi` | `nvarchar(255)` | Có |
-| `MaKH` | `int` | Có |
-| `MacDinh` | `bit` | Có |
-| `Nhan` | `nvarchar(20)` | Có |
-| `Sdt` | `nvarchar(15)` | Có |
-| `TaoLuc` | `datetime2` | Có |
-| `TenNguoiNhan` | `nvarchar(100)` | Có |
-| `TinhThanh` | `nvarchar(100)` | Không |
-
-Chỉ mục: `MaKH` (duy nhất, lọc `[MacDinh] = 1`).
-
-Quan hệ: `MaKH` → `KhachHang` (xóa: Cascade).
 
 ## `DipTangs`
 
@@ -426,57 +325,25 @@ Entity: `LoaiTui`. Khóa chính: `maLoai`.
 
 Chỉ mục: `tenLoai` (duy nhất).
 
-## `MaXacMinhEmails`
+## `MaXacThucs`
 
-Entity: `MaXacMinhEmail`. Khóa chính: `Id`.
+Entity: `MaXacThuc`. Khóa chính: `Id`.
 
 | Cột | Kiểu SQL Server | Bắt buộc |
 | --- | --- | --- |
 | `Id` | `int` | Có |
-| `DaDung` | `bit` | Có |
-| `GuiLuc` | `datetime2` | Có |
+| `DaDungLuc` | `datetime2` | Không |
 | `HetHan` | `datetime2` | Có |
+| `Loai` | `nvarchar(20)` | Có |
 | `MaBam` | `nvarchar(64)` | Có |
 | `MaTK` | `int` | Có |
-| `Muoi` | `nvarchar(32)` | Có |
+| `Muoi` | `nvarchar(32)` | Không |
 | `SoLanThu` | `int` | Có |
+| `TaoLuc` | `datetime2` | Có |
 
-Chỉ mục: `MaTK` (duy nhất).
+Chỉ mục: `HetHan` (thường); `MaBam` (thường); `MaTK` (duy nhất, lọc `[Loai] = 'XacMinhEmail'`).
 
 Quan hệ: `MaTK` → `TaiKhoan` (xóa: Cascade).
-
-## `NgayLeCache`
-
-Entity: `NgayLe`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `CapNhatLuc` | `datetime2` | Có |
-| `Nam` | `int` | Có |
-| `Ngay` | `date` | Không |
-| `NguonDuLieu` | `nvarchar(50)` | Có |
-| `Ten` | `nvarchar(200)` | Có |
-
-Chỉ mục: `Nam` (thường); `Ngay, Ten` (duy nhất).
-
-## `NhatKyCauHinh`
-
-Entity: `NhatKyCauHinh`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `GiaTriCu` | `nvarchar(500)` | Không |
-| `GiaTriMoi` | `nvarchar(500)` | Không |
-| `Khoa` | `nvarchar(64)` | Có |
-| `NguoiSuaId` | `int` | Không |
-| `NguoiSuaTen` | `nvarchar(100)` | Có |
-| `SuaLuc` | `datetime2` | Có |
-
-Chỉ mục: `NguoiSuaId` (thường); `SuaLuc` (thường); `Khoa, SuaLuc` (thường).
-
-Quan hệ: `NguoiSuaId` → `TaiKhoan` (xóa: SetNull).
 
 ## `NhatKyEmails`
 
@@ -491,23 +358,6 @@ Entity: `NhatKyEmail`. Khóa chính: `Id`.
 | `TrangThai` | `nvarchar(30)` | Có |
 
 Chỉ mục: `Luc` (thường).
-
-## `PasswordResetTokens`
-
-Entity: `PasswordResetToken`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `HetHan` | `datetime2` | Có |
-| `TaoLuc` | `datetime2` | Có |
-| `TokenHash` | `nvarchar(64)` | Có |
-| `UsedAt` | `datetime2` | Không |
-| `maTK` | `int` | Có |
-
-Chỉ mục: `HetHan` (thường); `TokenHash` (duy nhất); `maTK` (thường).
-
-Quan hệ: `maTK` → `TaiKhoan` (xóa: Cascade).
 
 ## `PhieuNhapKhos`
 
@@ -525,45 +375,6 @@ Chỉ mục: `MaYeuCau` (duy nhất); `NguoiThucHienId` (thường).
 
 Quan hệ: `NguoiThucHienId` → `TaiKhoan` (xóa: SetNull).
 
-## `PhiVanChuyenKhuVuc`
-
-Entity: `PhiVanChuyenKhuVuc`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `HoatDong` | `bit` | Có |
-| `MaKhuVuc` | `nvarchar(40)` | Có |
-| `NguongMienPhi` | `decimal(15,2)` | Không |
-| `PhiShip` | `decimal(15,2)` | Có |
-| `QuanHuyen` | `nvarchar(100)` | Không |
-| `TenKhuVuc` | `nvarchar(120)` | Có |
-| `ThoiGianGiaoDuKien` | `nvarchar(60)` | Có |
-| `ThuTu` | `int` | Có |
-| `TinhThanh` | `nvarchar(100)` | Có |
-
-Chỉ mục: `MaKhuVuc` (duy nhất); `TinhThanh, QuanHuyen` (thường).
-
-CHECK: `CK_PhiVanChuyenKhuVuc_NguongMienPhi`: `[NguongMienPhi] IS NULL OR [NguongMienPhi] >= 0`; `CK_PhiVanChuyenKhuVuc_PhiShip`: `[PhiShip] >= 0`.
-
-## `SerialTuis`
-
-Entity: `SerialTui`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `bigint` | Có |
-| `HanBaoHanh` | `datetime2` | Có |
-| `MaDH` | `int` | Có |
-| `MaSerial` | `nvarchar(32)` | Có |
-| `MaTui` | `int` | Có |
-| `NgayBan` | `datetime2` | Có |
-| `ThuTu` | `int` | Có |
-
-Chỉ mục: `MaSerial` (duy nhất); `MaTui` (thường); `MaDH, MaTui, ThuTu` (duy nhất).
-
-Quan hệ: `MaDH` → `DonHang` (xóa: Cascade); `MaTui` → `TuiXach` (xóa: Restrict).
-
 ## `TaiKhoans`
 
 Entity: `TaiKhoan`. Khóa chính: `maTK`.
@@ -578,24 +389,6 @@ Entity: `TaiKhoan`. Khóa chính: `maTK`.
 | `vaiTro` | `nvarchar(20)` | Có |
 
 Chỉ mục: `tenDangNhap` (duy nhất).
-
-## `ThongSoTuis`
-
-Entity: `ThongSoTui`. Khóa chính: `MaTui`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `MaTui` | `int` | Có |
-| `CaoCm` | `decimal(8,1)` | Không |
-| `ChatLieu` | `nvarchar(100)` | Không |
-| `MauSac` | `nvarchar(80)` | Không |
-| `RongCm` | `decimal(8,1)` | Không |
-| `SauCm` | `decimal(8,1)` | Không |
-| `TrongLuongGram` | `int` | Không |
-
-CHECK: `CK_ThongSoTui_Cao`: `[CaoCm] IS NULL OR [CaoCm] > 0`; `CK_ThongSoTui_Rong`: `[RongCm] IS NULL OR [RongCm] > 0`; `CK_ThongSoTui_Sau`: `[SauCm] IS NULL OR [SauCm] > 0`; `CK_ThongSoTui_TrongLuong`: `[TrongLuongGram] IS NULL OR [TrongLuongGram] > 0`.
-
-Quan hệ: `MaTui` → `TuiXach` (xóa: Cascade).
 
 ## `ThuongHieus`
 
@@ -648,6 +441,12 @@ Entity: `TuiXach`. Khóa chính: `maTui`.
 | Cột | Kiểu SQL Server | Bắt buộc |
 | --- | --- | --- |
 | `maTui` | `int` | Có |
+| `ChatLieu` | `nvarchar(100)` | Không |
+| `MauSac` | `nvarchar(80)` | Không |
+| `RongCm` | `decimal(8,1)` | Không |
+| `CaoCm` | `decimal(8,1)` | Không |
+| `SauCm` | `decimal(8,1)` | Không |
+| `TrongLuongGram` | `int` | Không |
 | `NgayTao` | `datetime2` | Có |
 | `RowVersion` | `rowversion` | Không |
 | `badge` | `nvarchar(50)` | Không |
@@ -661,62 +460,9 @@ Entity: `TuiXach`. Khóa chính: `maTui`.
 
 Chỉ mục: `maKM` (thường); `maLoai` (thường); `maThuongHieu` (thường).
 
-CHECK: `CK_TuiXach_donGia`: `[donGia] >= 0`; `CK_TuiXach_soLuong`: `[soLuong] >= 0`.
+CHECK: `CK_TuiXach_donGia`: `[donGia] >= 0`; `CK_TuiXach_soLuong`: `[soLuong] >= 0`. Kích thước và trọng lượng nullable; nếu có phải dương (`CK_TuiXach_Rong/Cao/Sau/TrongLuong`).
 
 Quan hệ: `maKM` → `KhuyenMai` (xóa: mặc định); `maLoai` → `LoaiTui` (xóa: Restrict); `maThuongHieu` → `ThuongHieu` (xóa: Restrict).
-
-## `YeuCauThietKes`
-
-Entity: `YeuCauThietKe`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `CapNhatLuc` | `datetime2` | Có |
-| `ChatLieu` | `nvarchar(100)` | Có |
-| `GhiChu` | `nvarchar(1000)` | Không |
-| `GiaBao` | `decimal(15,2)` | Không |
-| `LoaiTui` | `nvarchar(80)` | Có |
-| `MaKH` | `int` | Có |
-| `MauSac` | `nvarchar(80)` | Có |
-| `NganSach` | `decimal(15,2)` | Có |
-| `PhanHoi` | `nvarchar(1000)` | Không |
-| `TaoLuc` | `datetime2` | Có |
-| `TrangThai` | `nvarchar(30)` | Có |
-
-Chỉ mục: `MaKH, TaoLuc` (thường).
-
-CHECK: `CK_YeuCauThietKe_NganSach`: `[NganSach] > 0`.
-
-Quan hệ: `MaKH` → `KhachHang` (xóa: Restrict).
-
-## `YeuCauThuCus`
-
-Entity: `YeuCauThuCu`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `CapNhatLuc` | `datetime2` | Có |
-| `GhiChu` | `nvarchar(1000)` | Không |
-| `GiaChot` | `decimal(15,2)` | Không |
-| `GiaUocTinh` | `decimal(15,2)` | Có |
-| `HanVoucher` | `datetime2` | Không |
-| `Hang` | `nvarchar(30)` | Có |
-| `LoaiTui` | `nvarchar(80)` | Có |
-| `MaDHSuDung` | `int` | Không |
-| `MaKH` | `int` | Có |
-| `MaTra` | `nvarchar(16)` | Có |
-| `MaVoucher` | `nvarchar(20)` | Không |
-| `PhanHoi` | `nvarchar(1000)` | Không |
-| `TaoLuc` | `datetime2` | Có |
-| `ThuongHieu` | `nvarchar(80)` | Có |
-| `TinhTrang` | `nvarchar(1)` | Có |
-| `TrangThai` | `nvarchar(30)` | Có |
-
-Chỉ mục: `MaTra` (duy nhất); `MaVoucher` (duy nhất, lọc `[MaVoucher] IS NOT NULL`); `MaKH, TaoLuc` (thường).
-
-Quan hệ: `MaKH` → `KhachHang` (xóa: Restrict).
 
 ## `YeuThichs`
 

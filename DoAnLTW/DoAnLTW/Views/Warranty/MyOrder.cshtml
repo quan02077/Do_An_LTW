@@ -1,8 +1,5 @@
-@model IReadOnlyList<DoAnLTW.Controllers.WarrantyController.WarrantyItem>
+@model DoAnLTW.Controllers.WarrantyController.WarrantyResult
 @{ ViewData["Title"] = "Bảo hành đơn hàng"; }
-<main class="shop-page container py-5"><div class="page-heading"><div><p class="eyebrow">TÀI KHOẢN</p><h1>Mã bảo hành của đơn</h1></div></div>
-@if (Model.Count == 0) { <p>Mã bảo hành sẽ được cấp khi đơn hoàn tất giao hàng.</p> }
-else { <div class="table-responsive"><table class="table"><thead><tr><th>Sản phẩm</th><th>Serial</th><th>Hạn bảo hành</th></tr></thead><tbody>
-@foreach (var item in Model) { <tr><td>@item.Product</td><td><code>@item.Serial</code></td><td>@item.Expires.ToString("dd/MM/yyyy")</td></tr> }
-</tbody></table></div> }
+<main class="shop-page container py-5"><h1>Bảo hành đơn hàng</h1>
+<partial name="_WarrantyResult" model="Model" />
 <a asp-controller="Orders" asp-action="History">Quay lại đơn hàng</a></main>

@@ -39,6 +39,9 @@ public class BankWebhookService(
 {
     public const int MaxClockSkewSeconds = 300;
     public const string SecretConfigKey = "Payments:WebhookSecret";
+    // cột SoTien là decimal(15,2) kèm CHECK > 0: số tiền ngoài khoảng này từng làm webhook đã ký hợp lệ trả 500 khi lưu.
+    public const decimal MinAmount = 0.01m;
+    public const decimal MaxAmount = 1_000_000_000_000m;
 
     private static readonly Regex OrderCodeRegex = new(@"\bBASAU\s*DH0*([0-9]{1,9})\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -111,9 +114,9 @@ public class BankWebhookService(
             return new BankWebhookProcessResult(StatusCodes.Status400BadRequest, "invalid_json", "Nội dung JSON webhook không hợp lệ.");
         }
 
-        if (payload is null || string.IsNullOrWhiteSpace(payload.TransactionId) || payload.Amount <= 0 || string.IsNullOrWhiteSpace(payload.Description))
+        if (payload is null || string.IsNullOrWhiteSpace(payload.TransactionId) || payload.Amount < MinAmount || payload.Amount > MaxAmount || decimal.Round(payload.Amount, 2) != payload.Amount || string.IsNullOrWhiteSpace(payload.Description))
         {
-            return new BankWebhookProcessResult(StatusCodes.Status400BadRequest, "invalid_payload", "Thiếu mã giao dịch, số tiền dương hoặc nội dung chuyển khoản.");
+            return new BankWebhookProcessResult(StatusCodes.Status400BadRequest, "invalid_payload", "Thiếu mã giao dịch, số tiền hợp lệ hoặc nội dung chuyển khoản.");
         }
 
         return await ProcessPayloadAsync(payload, ct);

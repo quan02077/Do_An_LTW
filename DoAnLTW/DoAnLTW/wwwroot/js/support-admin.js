@@ -64,9 +64,9 @@
     }
 
     // ---------- Trang hộp thư ----------
-    var conversations = new Map();   // maKh -> { maKh, tenKhach, email, tinCuoi, tinCuoiTuKhach, capNhatLuc, chuaDoc }
-    var selected = null;             // maKh đang mở
-    var seen = new Set();            // mã tin đã hiển thị trong cuộc trò chuyện đang mở
+    var conversations = new Map();
+    var selected = null;
+    var seen = new Set();
     var sending = false;
 
     var ui = null;
@@ -74,6 +74,8 @@
         ui = {
             list: document.getElementById('scList'),
             listEmpty: document.getElementById('scListEmpty'),
+            search: document.getElementById('scSearch'),
+            sort: document.getElementById('scSort'),
             title: document.getElementById('scTitle'),
             sub: document.getElementById('scSub'),
             log: document.getElementById('scLog'),
@@ -84,6 +86,78 @@
         };
     }
 
+    function normalizeText(value) {
+        if (value == null) return '';
+        return String(value)
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .replace(/Đ/g, 'd')
+            .toLowerCase();
+    }
+
+    function normalizeDigits(value) {
+        if (value == null) return '';
+        return String(value).replace(/\D/g, '');
+    }
+
+    function parseCustomerIdQuery(trimmed) {
+        var match = /^(?:kh\s*)?(\d+)$/i.exec(trimmed);
+        if (!match) return null;
+        var id = Number(match[1]);
+        return Number.isSafeInteger(id) && id > 0 ? id : null;
+    }
+
+    function parsePhoneQuery(trimmed) {
+        var compact = trimmed.replace(/[\s.-]+/g, '');
+        return /^\d{3,}$/.test(compact) ? compact : '';
+    }
+
+    function matchesQuery(c, rawQuery) {
+        var trimmed = String(rawQuery || '').trim();
+        if (!trimmed) return true;
+
+        var normQuery = normalizeText(trimmed);
+        if (normalizeText(c.tenKhach).indexOf(normQuery) >= 0) return true;
+        if (normalizeText(c.email).indexOf(normQuery) >= 0) return true;
+
+        var idQuery = parseCustomerIdQuery(trimmed);
+        if (idQuery !== null && Number(c.maKh) === idQuery) return true;
+
+        var phoneQuery = parsePhoneQuery(trimmed);
+        if (phoneQuery && normalizeDigits(c.sdt).indexOf(phoneQuery) >= 0) return true;
+
+        return false;
+    }
+
+    function timeOf(iso) {
+        var t = new Date(iso).getTime();
+        return Number.isNaN(t) ? 0 : t;
+    }
+
+    function compareConversations(a, b, sortMode) {
+        if (sortMode === 'unread') {
+            var aUnread = (a.chuaDoc || 0) > 0 ? 1 : 0;
+            var bUnread = (b.chuaDoc || 0) > 0 ? 1 : 0;
+            if (bUnread !== aUnread) return bUnread - aUnread;
+            var unreadTimeDiff = timeOf(b.capNhatLuc) - timeOf(a.capNhatLuc);
+            if (unreadTimeDiff !== 0) return unreadTimeDiff;
+            return (b.chuaDoc || 0) - (a.chuaDoc || 0);
+        }
+        if (sortMode === 'name') {
+            var cmp = String(a.tenKhach || '').localeCompare(String(b.tenKhach || ''), 'vi', { sensitivity: 'base' });
+            if (cmp !== 0) return cmp;
+        }
+        return timeOf(b.capNhatLuc) - timeOf(a.capNhatLuc);
+    }
+
+    function formatContact(c) {
+        var parts = [];
+        if (c && c.sdt) parts.push(c.sdt);
+        if (c && c.email) parts.push(c.email);
+        return parts.join(' • ');
+    }
+
     function showError(text) {
         if (!ui) return;
         ui.error.textContent = text;
@@ -92,11 +166,17 @@
     }
 
     function renderList() {
-        var items = Array.from(conversations.values()).sort(function (a, b) {
-            return new Date(b.capNhatLuc) - new Date(a.capNhatLuc);
-        });
+        var query = ui.search ? ui.search.value : '';
+        var sortMode = ui.sort ? ui.sort.value : 'newest';
+        var items = Array.from(conversations.values())
+            .filter(function (c) { return matchesQuery(c, query); })
+            .sort(function (a, b) { return compareConversations(a, b, sortMode); });
+
         while (ui.list.firstChild) ui.list.removeChild(ui.list.firstChild);
         if (items.length === 0) {
+            ui.listEmpty.textContent = conversations.size === 0
+                ? 'Chưa có khách nào nhắn tin.'
+                : 'Không tìm thấy khách phù hợp.';
             ui.list.appendChild(ui.listEmpty);
             return;
         }
@@ -108,10 +188,14 @@
             var top = el('div', 'sc-item-top');
             top.appendChild(el('span', 'sc-item-name', c.tenKhach));
             top.appendChild(el('span', 'sc-item-time', formatTime(c.capNhatLuc)));
-            var bottom = el('div', 'sc-item-bottom');
-            bottom.appendChild(el('span', 'sc-item-snippet', (c.tinCuoiTuKhach ? '' : 'Bạn: ') + c.tinCuoi));
-            if (c.chuaDoc > 0) bottom.appendChild(el('span', 'sc-item-badge', c.chuaDoc > 99 ? '99+' : String(c.chuaDoc)));
             btn.appendChild(top);
+
+            var contact = formatContact(c);
+            if (contact) btn.appendChild(el('div', 'sc-item-meta', contact));
+
+            var bottom = el('div', 'sc-item-bottom');
+            bottom.appendChild(el('span', 'sc-item-snippet', (c.tinCuoiTuKhach ? '' : 'Bạn: ') + (c.tinCuoi || '')));
+            if (c.chuaDoc > 0) bottom.appendChild(el('span', 'sc-item-badge', c.chuaDoc > 99 ? '99+' : String(c.chuaDoc)));
             btn.appendChild(bottom);
             ui.list.appendChild(btn);
         });
@@ -123,6 +207,13 @@
             conversations.clear();
             data.forEach(function (c) { conversations.set(c.maKh, c); });
             renderList();
+            if (selected != null) {
+                var current = conversations.get(selected);
+                if (current) {
+                    ui.title.textContent = current.tenKhach || 'Khách hàng';
+                    ui.sub.textContent = formatContact(current) || 'Khách hàng của Basau Bags';
+                }
+            }
         } catch (_) {
             showError('Không tải được danh sách khách hàng.');
         }
@@ -152,7 +243,7 @@
         selected = maKh;
         var c = conversations.get(maKh);
         ui.title.textContent = c ? c.tenKhach : 'Khách hàng';
-        ui.sub.textContent = c && c.email ? c.email : 'Khách hàng của Basau Bags';
+        ui.sub.textContent = formatContact(c) || 'Khách hàng của Basau Bags';
         ui.input.disabled = false;
         ui.send.disabled = false;
         clearLog();
@@ -211,6 +302,8 @@
             ui.input.style.height = 'auto';
             ui.input.style.height = Math.min(ui.input.scrollHeight, 120) + 'px';
         });
+        if (ui.search) ui.search.addEventListener('input', renderList);
+        if (ui.sort) ui.sort.addEventListener('change', renderList);
     }
 
     // ---------- Sự kiện thời gian thực ----------
@@ -218,7 +311,8 @@
         if (!m) return;
 
         if (ui) {
-            var c = conversations.get(m.maKh) || { maKh: m.maKh, tenKhach: m.tenKhach, email: null, chuaDoc: 0 };
+            var isNew = !conversations.has(m.maKh);
+            var c = conversations.get(m.maKh) || { maKh: m.maKh, tenKhach: m.tenKhach, email: null, sdt: null, chuaDoc: 0 };
             c.tenKhach = m.tenKhach || c.tenKhach;
             c.tinCuoi = String(m.noiDung || '').replace(/\n/g, ' ').slice(0, 80);
             c.tinCuoiTuKhach = !!m.tuKhach;
@@ -233,6 +327,10 @@
                 if (m.tuKhach && connection.state === signalR.HubConnectionState.Connected) {
                     connection.invoke('MarkReadByStaff', m.maKh).catch(function () { });
                 }
+            }
+
+            if (isNew) {
+                loadList();
             }
         }
 

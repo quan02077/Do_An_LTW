@@ -8,18 +8,7 @@
     var minDeliveryDate = todayVn.AddDays(DeliverySchedule.MinDaysAhead).ToString("yyyy-MM-dd");
     var maxDeliveryDate = todayVn.AddDays(DeliverySchedule.MaxDaysAhead).ToString("yyyy-MM-dd");
     var baseAfterVip = Model.IsVip ? Model.Cart.TongTien - Math.Round(Model.Cart.TongTien * 0.05m) : Model.Cart.TongTien;
-    var zones = Model.ShippingZones ?? [];
-    var provinces = zones.Select(z => z.TinhThanh).Distinct().ToList();
-    var zonesJson = JsonSerializer.Serialize(zones.Select(z => new
-    {
-        id = z.Id,
-        province = z.TinhThanh,
-        district = z.QuanHuyen ?? "",
-        label = z.NhanHienThi,
-        fee = z.PhiShip,
-        threshold = z.NguongMienPhi ?? Model.FreeShippingThreshold,
-        eta = z.ThoiGianGiaoDuKien
-    }));
+
 }
 
 <section class="shop-page">
@@ -48,19 +37,6 @@
             <input type="hidden" asp-for="Checkout.DaXemUuDaiVip" />
 
             <h2>Thông tin người nhận</h2>
-            @if (ViewBag.SavedAddresses is List<DoAnLTW.Models.DiaChiGiaoHang> saved && saved.Count > 0)
-            {
-                <div class="mb-3">
-                    <label for="savedAddress" class="form-label">Chọn nhanh từ sổ địa chỉ <a asp-controller="Addresses" asp-action="Index" class="small ms-2">Quản lý</a></label>
-                    <select id="savedAddress" class="form-select">
-                        <option value="">-- Nhập địa chỉ khác --</option>
-                        @foreach (var a in saved)
-                        {
-                            <option value="@a.Id" data-name="@a.TenNguoiNhan" data-phone="@a.Sdt" data-address="@a.DiaChi" data-province="@a.TinhThanh">@a.Nhan: @a.DiaChi</option>
-                        }
-                    </select>
-                </div>
-            }
             <div class="row g-3 mb-3">
                 <div class="col-md-7">
                     <label asp-for="Checkout.TenNguoiNhan" class="form-label"></label>
@@ -78,7 +54,7 @@
                     <label class="form-label fw-bold mb-0">
                         <i class="bi bi-geo-alt-fill text-danger me-1"></i>Chọn vị trí trên bản đồ:
                     </label>
-                    <button type="button" id="btnViTriHienTai" class="btn btn-sm btn-outline-dark py-0 px-2" style="font-size: 0.8rem;">
+                    <button type="button" id="btnViTriHienTai" class="btn btn-sm btn-outline-dark">
                         <i class="bi bi-crosshair me-1"></i>Vị trí của tôi
                     </button>
                 </div>
@@ -89,41 +65,6 @@
                 <textarea asp-for="Checkout.DiaChiNhan" class="form-control" rows="3" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành"></textarea>
                 <span asp-validation-for="Checkout.DiaChiNhan" class="text-danger"></span>
             </div>
-
-            @if (zones.Count > 0)
-            {
-                <h2>Khu vực giao hàng & phí vận chuyển</h2>
-                <div class="row g-3 mb-3">
-                    <div class="col-md-6">
-                        <label for="ddlShippingProvince" class="form-label">Tỉnh / Thành phố</label>
-                        <select id="ddlShippingProvince" name="Checkout.TinhThanhGiao" class="form-select">
-                            <option value="">-- Chọn tỉnh / thành phố --</option>
-                            @foreach (var p in provinces)
-                            {
-                                <option value="@p" selected="@(Model.Checkout.TinhThanhGiao == p)">@p</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label for="ddlShippingZone" class="form-label">Quận / Huyện / Khu vực</label>
-                        <select id="ddlShippingZone" name="Checkout.KhuVucGiaoId" class="form-select" aria-describedby="shippingQuoteHint">
-                            <option value="">-- Chọn khu vực giao hàng --</option>
-                            @foreach (var z in zones)
-                            {
-                                <option value="@z.Id" selected="@(Model.Checkout.KhuVucGiaoId == z.Id)">@z.NhanHienThi (@z.PhiShip.ToString("N0") đ)</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-12">
-                        <div id="shippingQuoteHint" class="small text-secondary" role="status" aria-live="polite">
-                            @if (Model.FreeShippingThreshold > 0)
-                            {
-                                <span>Miễn phí vận chuyển cho đơn từ <strong>@Model.FreeShippingThreshold.ToString("N0") đ</strong>.</span>
-                            }
-                        </div>
-                    </div>
-                </div>
-            }
 
             <h2>Hẹn ngày & khung giờ giao</h2>
             <div class="row g-3 mb-3">
@@ -230,7 +171,7 @@
             </div>
 
             <p class="checkout-note">Bạn có thể hủy đơn khi đơn còn ở trạng thái <strong>@OrderStatus.ChoDuyet</strong>.</p>
-            <button type="submit" class="btn btn-dark">Đặt hàng</button>
+            <button type="submit" class="btn btn-dark btn-lg">Đặt hàng</button>
         </div>
         <aside class="order-summary">
             <h2>Sản phẩm đã chọn (@Model.Cart.TongSoLuong)</h2>
@@ -258,9 +199,9 @@
                 <span>Phí gói quà</span>
                 <strong>+@Model.GiftWrapFee.ToString("N0") đ</strong>
             </div>
-            <div id="summaryShippingRow" class="summary-line mb-2 d-none">
-                <span>Phí vận chuyển <small id="summaryShippingEta" class="text-muted"></small></span>
-                <strong id="summaryShippingFee">0 đ</strong>
+            <div class="summary-line mb-2">
+                <span>Phí vận chuyển:</span>
+                <strong>Miễn phí</strong>
             </div>
             <div class="summary-total">
                 <span>Tổng thanh toán</span>
@@ -271,20 +212,6 @@
 </section>
 
 @section Scripts {
-    <script>
-        (function () {
-            var sel = document.getElementById('savedAddress');
-            if (!sel) return;
-            sel.addEventListener('change', function () {
-                var o = sel.options[sel.selectedIndex];
-                if (!o.value) return;
-                function set(id, v) { var e = document.getElementById(id); if (e && v) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } }
-                set('Checkout_TenNguoiNhan', o.dataset.name); set('Checkout_SdtNguoiNhan', o.dataset.phone); set('Checkout_DiaChiNhan', o.dataset.address);
-                var p = document.getElementById('ddlShippingProvince');
-                if (p && o.dataset.province) { p.value = o.dataset.province; p.dispatchEvent(new Event('change', { bubbles: true })); }
-            });
-        })();
-    </script>
     <partial name="_ValidationScriptsPartial" />
 
     <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" asp-append-version="true" />
@@ -306,10 +233,9 @@
                 if (!totalEl) return;
                 var baseTotal = Number(totalEl.dataset.baseTotal || "0");
                 var giftFee = Number(totalEl.dataset.giftFee || "0");
-                var shipFee = Number(totalEl.dataset.shipFee || "0");
                 var includeGift = !!(chkGift && chkGift.checked && chkWrap && chkWrap.checked);
                 if (wrapRow) wrapRow.classList.toggle("d-none", !includeGift);
-                var total = baseTotal + shipFee + (includeGift ? giftFee : 0);
+                var total = baseTotal + (includeGift ? giftFee : 0);
                 totalEl.textContent = total.toLocaleString("vi-VN") + " đ";
             }
             window.recalcCheckoutTotal = recalc;
@@ -328,63 +254,6 @@
             if (chkWrap) chkWrap.addEventListener("change", recalc);
             if (msgEl && countEl) {
                 msgEl.addEventListener("input", function () { countEl.textContent = String(msgEl.value.length); });
-            }
-
-            var shippingZones = @Html.Raw(zonesJson);
-            var ddlProvince = document.getElementById("ddlShippingProvince");
-            var ddlZone = document.getElementById("ddlShippingZone");
-            var shipHint = document.getElementById("shippingQuoteHint");
-            var shipRow = document.getElementById("summaryShippingRow");
-            var shipFeeEl = document.getElementById("summaryShippingFee");
-            var shipEtaEl = document.getElementById("summaryShippingEta");
-
-            function updateShippingDisplay() {
-                if (!ddlZone || !totalEl) return;
-                var selectedId = Number(ddlZone.value || "0");
-                var zone = shippingZones.find(function (z) { return z.id === selectedId; });
-                if (!zone) {
-                    totalEl.dataset.shipFee = "0";
-                    if (shipRow) shipRow.classList.add("d-none");
-                    recalc();
-                    return;
-                }
-                var baseTotal = Number(totalEl.dataset.baseTotal || "0");
-                var isFree = zone.threshold > 0 && baseTotal >= zone.threshold;
-                var appliedFee = isFree ? 0 : zone.fee;
-                totalEl.dataset.shipFee = String(appliedFee);
-                if (shipRow) shipRow.classList.remove("d-none");
-                if (shipFeeEl) shipFeeEl.textContent = isFree ? "Miễn phí" : ("+" + appliedFee.toLocaleString("vi-VN") + " đ");
-                if (shipEtaEl) shipEtaEl.textContent = "(" + zone.eta + ")";
-                if (shipHint) {
-                    shipHint.textContent = zone.label + " — Dự kiến giao: " + zone.eta + (isFree
-                        ? " (Đã đạt ngưỡng miễn phí vận chuyển!)"
-                        : (zone.threshold > 0 ? (" — Phí: " + zone.fee.toLocaleString("vi-VN") + " đ (Miễn phí từ " + zone.threshold.toLocaleString("vi-VN") + " đ)") : (" — Phí: " + zone.fee.toLocaleString("vi-VN") + " đ")));
-                }
-                recalc();
-            }
-
-            if (ddlProvince && ddlZone) {
-                ddlProvince.addEventListener("change", function () {
-                    var p = ddlProvince.value;
-                    var filtered = p ? shippingZones.filter(function (z) { return z.province === p; }) : shippingZones;
-                    ddlZone.innerHTML = "";
-                    if (filtered.length !== 1) {
-                        var emptyOpt = document.createElement("option");
-                        emptyOpt.value = "";
-                        emptyOpt.textContent = "-- Chọn khu vực giao hàng --";
-                        ddlZone.appendChild(emptyOpt);
-                    }
-                    filtered.forEach(function (z) {
-                        var opt = document.createElement("option");
-                        opt.value = String(z.id);
-                        opt.textContent = (z.district ? z.district : z.province) + " (" + z.fee.toLocaleString("vi-VN") + " đ)";
-                        ddlZone.appendChild(opt);
-                    });
-                    if (filtered.length === 1) ddlZone.value = String(filtered[0].id);
-                    updateShippingDisplay();
-                });
-                ddlZone.addEventListener("change", updateShippingDisplay);
-                updateShippingDisplay();
             }
 
             recalc();

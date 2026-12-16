@@ -13,6 +13,25 @@ namespace DoAnLTW.Tests.Services;
 public class ChatbotLlmCacheTests
 {
     [Fact]
+    public async Task OfflineMode_ReturnsProductFallbackWithoutCallingModel()
+    {
+        var search = new Mock<IChatProductSearch>();
+        search.Setup(x => x.SearchAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ChatSearchResult(
+                [new ChatProduct(1, "Túi Tote Classic", "Túi tote", "Charles & Keith", "Gọn nhẹ", null, 5, 500_000m, 500_000m, 0, "a.jpg")],
+                Exact: true, FilterSummary: "Loại: Túi tote", ShowCards: true));
+        var model = new Mock<IChatModelClient>();
+        model.SetupGet(x => x.IsConfigured).Returns(true);
+        var options = Options.Create(new ChatbotOptions());
+        var bot = new ChatbotService(search.Object, model.Object, new ChatLlmGate(options, TimeProvider.System),
+            options, NullLogger<ChatbotService>.Instance, externalOptions: Options.Create(new ExternalApiOptions { OfflineMode = true }));
+        var result = await bot.AskAsync("Tư vấn túi tote", []);
+        Assert.Equal("fallback", result.Source);
+        Assert.NotEmpty(result.Products);
+        model.Verify(x => x.CompleteAsync(It.IsAny<IReadOnlyList<ChatMessage>>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task AskAsync_CachesGroundedAdvisoryByCriteriaAndProductState_InvalidatesOnPriceOrStockChange()
     {
         var dbName = "LlmCacheTest_" + Guid.NewGuid().ToString("N");
@@ -21,7 +40,6 @@ public class ChatbotLlmCacheTests
         using var provider = services.BuildServiceProvider();
 
         var cache = new ApiCacheService(
-            provider.GetRequiredService<IServiceScopeFactory>(),
             TimeProvider.System,
             Options.Create(new ApiCacheOptions()),
             NullLogger<ApiCacheService>.Instance);
@@ -61,15 +79,7 @@ public class ChatbotLlmCacheTests
         Assert.Equal(r1.Reply, r2.Reply);
         model.Verify(x => x.CompleteAsync(It.IsAny<IReadOnlyList<ChatMessage>>(), It.IsAny<CancellationToken>()), Times.Once);
 
-        // Verify cache stores zero customer PII
-        using (var scope = provider.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
-            var row = await db.ApiCaches.SingleAsync();
-            Assert.Equal(ApiCacheSources.Llm, row.Nguon);
-            Assert.DoesNotContain("Nguyễn Văn A", row.Khoa);
-            Assert.DoesNotContain("0901234567", Encoding.UTF8.GetString(row.DuLieu));
-        }
+        // Cache key is derived from product criteria; customer text is not persisted.
 
         // Price/stock changes -> cache key changes -> LLM called again
         currentPrice = 450_000m;

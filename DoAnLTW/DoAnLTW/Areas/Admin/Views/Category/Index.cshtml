@@ -50,18 +50,10 @@
                                     </td>
                                     <td>
                                         <div class="list-icon-function justify-content-center">
-                                            <a asp-action="EditLoaiTui" asp-route-maLoai="@item.MaLoai" title="Chỉnh sửa">
-                                                <div class="item edit">
-                                                    <i class="icon-edit-3"></i>
-                                                </div>
-                                            </a>
+                                            <a asp-action="EditLoaiTui" asp-route-maLoai="@item.MaLoai" title="Chỉnh sửa" class="btn btn-sm btn-icon btn-outline-dark" aria-label="Chỉnh sửa"><i class="icon-edit-3"></i></a>
                                             <form asp-action="DeleteLoaiTui" asp-route-maLoai="@item.MaLoai" method="post" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa loại túi này?');">
                                                 @Html.AntiForgeryToken()
-                                                <button type="submit" class="border-0 bg-transparent p-0" title="Xóa">
-                                                    <div class="item text-danger delete">
-                                                        <i class="icon-trash-2"></i>
-                                                    </div>
-                                                </button>
+                                                <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Xóa" aria-label="Xóa"><i class="icon-trash-2"></i></button>
                                             </form>
                                         </div>
                                     </td>
@@ -114,18 +106,10 @@
                                     </td>
                                     <td>
                                         <div class="list-icon-function justify-content-center">
-                                            <a asp-action="EditThuongHieu" asp-route-maThuongHieu="@item.MaThuongHieu" title="Chỉnh sửa">
-                                                <div class="item edit">
-                                                    <i class="icon-edit-3"></i>
-                                                </div>
-                                            </a>
+                                            <a asp-action="EditThuongHieu" asp-route-maThuongHieu="@item.MaThuongHieu" title="Chỉnh sửa" class="btn btn-sm btn-icon btn-outline-dark" aria-label="Chỉnh sửa"><i class="icon-edit-3"></i></a>
                                             <form asp-action="DeleteThuongHieu" asp-route-maThuongHieu="@item.MaThuongHieu" method="post" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa thương hiệu này?');">
                                                 @Html.AntiForgeryToken()
-                                                <button type="submit" class="border-0 bg-transparent p-0" title="Xóa">
-                                                    <div class="item text-danger delete">
-                                                        <i class="icon-trash-2"></i>
-                                                    </div>
-                                                </button>
+                                                <button type="submit" class="btn btn-sm btn-icon btn-outline-danger" title="Xóa" aria-label="Xóa"><i class="icon-trash-2"></i></button>
                                             </form>
                                         </div>
                                     </td>

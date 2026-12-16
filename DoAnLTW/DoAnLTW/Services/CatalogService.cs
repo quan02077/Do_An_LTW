@@ -19,6 +19,7 @@ public interface ICatalogService
 
     Task<ProductDetailViewModel?> GetDetailAsync(int id, CancellationToken ct = default);
     Task<List<ProductCardItemViewModel>> GetCardsAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
+    Task<List<ProductDetailViewModel>> GetCompareAsync(IReadOnlyList<int> ids, CancellationToken ct = default);
 }
 
 public interface IFlashSaleService
@@ -214,7 +215,7 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Include(t => t.KhuyenMai)
             .Include(t => t.HinhAnhTuis)
             .Include(t => t.DipTangs)
-            .Include(t => t.ThongSo)
+
             .FirstOrDefaultAsync(t => t.maTui == id, ct);
 
         if (product == null) return null;
@@ -245,6 +246,8 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Include(t => t.KhuyenMai)
             .Include(t => t.HinhAnhTuis)
             .Where(t => t.maTui != product.maTui && (t.maLoai == product.maLoai || t.DipTangs.Any(d => occasionIds.Contains(d.Id))))
+            // thứ tự xác định (cùng loại trước, rồi theo mã) để Take(4) không trả tập khác nhau giữa các lần tải trang
+            .OrderBy(t => t.maLoai == product.maLoai ? 0 : 1).ThenBy(t => t.maTui)
             .Take(4)
             .ToListAsync(ct);
 
@@ -263,6 +266,37 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             HinhAnhs = images,
             RelatedProducts = relatedCards
         };
+    }
+
+    // Trang so sanh: 1 truy van duy nhat (khong N+1), giu thu tu theo ids, ky tu ngoai le -> bo qua
+    public async Task<List<ProductDetailViewModel>> GetCompareAsync(IReadOnlyList<int> ids, CancellationToken ct = default)
+    {
+        if (ids.Count == 0) return new();
+        var now = VietnamNow;
+        var rows = await db.TuiXachs.AsNoTracking()
+            .Include(t => t.LoaiTui).Include(t => t.KhuyenMai).Include(t => t.HinhAnhTuis)
+            .Where(t => ids.Contains(t.maTui))
+            .ToListAsync(ct);
+        var byId = rows.ToDictionary(t => t.maTui);
+        var result = new List<ProductDetailViewModel>();
+        foreach (var id in ids)
+        {
+            if (!byId.TryGetValue(id, out var product)) continue;
+            var price = pricingService.GetPrice(product, now);
+            var images = product.HinhAnhTuis.OrderByDescending(i => i.laAnhChinh).ThenBy(i => i.thuTu)
+                .Select(i => ResolveImageUrl(i.tenHinhAnh)).ToList();
+            if (images.Count == 0) images.Add(ResolveImageUrl(null));
+            result.Add(new ProductDetailViewModel
+            {
+                Product = product,
+                DonGiaGoc = price.DonGiaGoc,
+                DonGiaHienTai = price.DonGiaApDung,
+                PhanTramGiam = price.DonGiaGoc > 0 && price.SoTienGiam > 0 ? (double)Math.Round(price.SoTienGiam / price.DonGiaGoc * 100) : 0,
+                TenKhuyenMai = product.KhuyenMai?.tenKM,
+                HinhAnhs = images
+            });
+        }
+        return result;
     }
 
     // 3. Lay danh sach flash sale

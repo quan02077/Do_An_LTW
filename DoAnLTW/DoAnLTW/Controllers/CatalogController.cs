@@ -57,12 +57,9 @@ public class CatalogController(ICatalogService catalogService) : Controller
     {
         var ids = ReadIds(Request.Cookies["basau_compare"], 3);
         if (remove is > 0) ids.Remove(remove.Value);
-        if (add is > 0 && !ids.Contains(add.Value) && ids.Count < 3 && await catalogService.GetDetailAsync(add.Value, ct) is not null)
+        if (add is > 0 && !ids.Contains(add.Value) && ids.Count < 3 && (await catalogService.GetCompareAsync(new[] { add.Value }, ct)).Count > 0)
             ids.Add(add.Value);
         SaveIds("basau_compare", ids);
-        var products = new List<DoAnLTW.ViewModels.ProductDetailViewModel>();
-        foreach (var id in ids)
-            if (await catalogService.GetDetailAsync(id, ct) is { } product) products.Add(product);
-        return View(products);
+        return View(await catalogService.GetCompareAsync(ids, ct));
     }
 }

@@ -389,3 +389,24 @@
     padding-right: 12px;
     text-align: center;
 }
+
+.layout-wrap .table.inv-ledger-table {
+    table-layout: auto;
+    width: 100%;
+}
+
+.layout-wrap .table.inv-ledger-table .inv-ref {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    max-width: 220px;
+}
+
+.layout-wrap .table.inv-ledger-table .inv-time,
+.layout-wrap .table.inv-ledger-table .inv-num,
+.layout-wrap .table.inv-ledger-table .inv-kind {
+    white-space: nowrap;
+}
+
+.layout-wrap .table.inv-ledger-table .inv-num {
+    font-variant-numeric: tabular-nums;
+}

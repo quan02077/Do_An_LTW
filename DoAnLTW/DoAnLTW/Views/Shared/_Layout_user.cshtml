@@ -1,5 +1,5 @@
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
-@inject DoAnLTW.Services.IStoreSettingsService StoreSettings
+@inject Microsoft.Extensions.Options.IOptions<DoAnLTW.Infrastructure.StoreSettings> StoreSettings
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -35,14 +35,15 @@
     @await RenderSectionAsync("Styles", required: false)
     @* nạp cuối cùng để mọi góc vuông 90 độ, ghi đè mọi bo góc phía trên *@
     <link rel="stylesheet" href="~/css/vuong-goc.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/buttons.css" asp-append-version="true" />
 </head>
 <body>
     <a class="skip-link" href="#main-content">Bỏ qua điều hướng đến nội dung chính</a>
-    @{ var announcement = await StoreSettings.GetAsync(); }
-    @if (announcement.AnnouncementEnabled && !string.IsNullOrWhiteSpace(announcement.AnnouncementText))
+    @{ var announcement = StoreSettings.Value.Announcement; }
+    @if (announcement.Enabled && !string.IsNullOrWhiteSpace(announcement.Text))
     {
         <div class="text-center px-3 py-2 bg-dark text-white small" role="note">
-            <a href="@announcement.AnnouncementLink" class="text-white text-decoration-none">@announcement.AnnouncementText</a>
+            <a href="@announcement.Link" class="text-white text-decoration-none">@announcement.Text</a>
         </div>
     }
     <div class="container-fluid p-0 d-flex flex-column min-vh-100">
@@ -125,6 +126,7 @@
             }
         });
     </script>
+    <script src="~/js/form-guard.js" asp-append-version="true" defer></script>
     <script src="~/js/search-suggest.js" asp-append-version="true"></script>
     <script src="~/js/chatbot.js" asp-append-version="true"></script>
     @if (User.Identity?.IsAuthenticated == true)

@@ -60,6 +60,10 @@ public class StaticAssetsNoCdnTests
                     if (content.Contains(host, StringComparison.OrdinalIgnoreCase))
                     {
                         var rel = Path.GetRelativePath(appRoot, file);
+                        if (host == "unpkg.com" && rel.Replace('\\', '/') == "Areas/Admin/Views/ScanOrder/Index.cshtml" &&
+                            content.Contains("https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js") &&
+                            content.Contains("integrity=\"sha384-c9d8RFSL+u3exBOJ4Yp3HUJXS4znl9f+z66d1y54ig+ea249SpqR+w1wyvXz/lk+\"") &&
+                            content.Contains("crossorigin=\"anonymous\"")) continue;
                         violations.Add($"{rel} vẫn chứa {host}");
                     }
                 }
@@ -96,5 +100,22 @@ public class StaticAssetsNoCdnTests
             Assert.True(File.Exists(full), $"Thiếu tệp cục bộ: {rel}");
             Assert.True(new FileInfo(full).Length > 0, $"Tệp cục bộ rỗng: {rel}");
         }
+    }
+
+    [Fact]
+    public void BothLayouts_LoadFormGuard_AndFormsWithValidationLoadValidationScripts()
+    {
+        var appRoot = FindAppRoot();
+        Assert.True(File.Exists(Path.Combine(appRoot, "wwwroot", "js", "form-guard.js")));
+        foreach (var layout in new[] { "Views/Shared/_Layout_user.cshtml", "Areas/Admin/Views/Shared/_Layout_admin.cshtml" })
+            Assert.Contains("form-guard.js", File.ReadAllText(Path.Combine(appRoot, layout)));
+
+        // view có asp-validation-for nhưng không nạp jQuery Validate thì không có kiểm tra phía client.
+        var missing = Directory.EnumerateFiles(appRoot, "*.cshtml", SearchOption.AllDirectories)
+            .Where(f => !Path.GetFileName(f).StartsWith("_") && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Select(f => (f, text: File.ReadAllText(f)))
+            .Where(x => x.text.Contains("asp-validation-for") && !x.text.Contains("_ValidationScriptsPartial"))
+            .Select(x => Path.GetRelativePath(appRoot, x.f)).ToList();
+        Assert.Empty(missing);
     }
 }

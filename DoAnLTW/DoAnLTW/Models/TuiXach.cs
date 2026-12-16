@@ -47,7 +47,12 @@ namespace DoAnLTW.Models
 
         public ICollection<HinhAnhTui> HinhAnhTuis { get; set; } = new List<HinhAnhTui>();
         public ICollection<DipTang> DipTangs { get; set; } = new List<DipTang>();
-        public ThongSoTui? ThongSo { get; set; }
+        [StringLength(100)] public string? ChatLieu { get; set; }
+        [StringLength(80)] public string? MauSac { get; set; }
+        [Column(TypeName = "decimal(8,1)")] public decimal? RongCm { get; set; }
+        [Column(TypeName = "decimal(8,1)")] public decimal? CaoCm { get; set; }
+        [Column(TypeName = "decimal(8,1)")] public decimal? SauCm { get; set; }
+        public int? TrongLuongGram { get; set; }
         public ICollection<ChiTietGioHang> ChiTietGioHangs { get; set; } = new List<ChiTietGioHang>();
         public ICollection<ChiTietDonHang> ChiTietDonHangs { get; set; } = new List<ChiTietDonHang>();
     }

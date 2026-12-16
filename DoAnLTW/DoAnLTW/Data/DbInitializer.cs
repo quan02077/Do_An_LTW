@@ -8,6 +8,7 @@ namespace DoAnLTW.Data;
 
 public static class DbInitializer
 {
+    public const string DemoPassword = "123456";
     public static async Task InitializeAsync(IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();
@@ -40,14 +41,13 @@ public static class DbInitializer
             // chạy cả khi CSDL đã có dữ liệu: chuyển mật khẩu plaintext cũ sang dạng hash.
             await HashLegacyPasswordsAsync(db, passwordService);
             await SeedOccasionsAsync(db);
-            await SeedTradeInPricesAsync(db);
             await SeedInstallmentPlansAsync(db);
             await SeedProductSpecsAsync(db);
+            await SeedInstallmentDemoPriceAsync(db);
 
             if (await db.TuiXachs.AnyAsync())
             {
                 await SeedReviewDemoAsync(db);
-                await SeedShippingZonesAsync(db);
                 Console.WriteLine("[DbInitializer] CSDL đã có sẵn dữ liệu, bỏ qua bước Seed.");
                 return;
             }
@@ -65,7 +65,7 @@ public static class DbInitializer
             // mật khẩu demo vẫn là 123456 nhưng được lưu dưới dạng hash
             foreach (var tk in new[] { admin, tk1, tk2, tk3, tk4, tk5 })
             {
-                tk.matKhau = passwordService.Hash(tk, "123456");
+                tk.matKhau = passwordService.Hash(tk, DemoPassword);
             }
 
             db.TaiKhoans.AddRange(admin, tk1, tk2, tk3, tk4, tk5);
@@ -133,9 +133,9 @@ public static class DbInitializer
             db.TuiXachs.AddRange(allTuis);
             await db.SaveChangesAsync();
             await SeedOccasionsAsync(db);
-            await SeedTradeInPricesAsync(db);
             await SeedInstallmentPlansAsync(db);
             await SeedProductSpecsAsync(db);
+            await SeedInstallmentDemoPriceAsync(db);
 
             // nạp 45 hình ảnh túi (3 góc ảnh / túi)
             var hinhAnhs = new List<HinhAnhTui>();
@@ -151,7 +151,6 @@ public static class DbInitializer
             await db.SaveChangesAsync();
 
             await SeedReviewDemoAsync(db);
-            await SeedShippingZonesAsync(db);
 
             Console.WriteLine("[DbInitializer] Nạp dữ liệu mẫu Seeder thành công!");
         }
@@ -169,21 +168,6 @@ public static class DbInitializer
         var existing = await db.GoiTraGops.Select(x => x.SoThang).ToListAsync();
         foreach (var d in defaults.Where(x => !existing.Contains(x.Thang)))
             db.GoiTraGops.Add(new GoiTraGop { SoThang = d.Thang, LaiSuatNamPhanTram = d.Lai, PhiPhanTram = d.Phi });
-        await db.SaveChangesAsync();
-    }
-
-    // bảng giá thu cũ mặc định (idempotent: chỉ thêm cặp hạng/tình trạng còn thiếu, không ghi đè giá Admin đã sửa)
-    private static async Task SeedTradeInPricesAsync(DbContext_TuiXach db)
-    {
-        var defaults = new (string Hang, string TinhTrang, decimal Gia)[]
-        {
-            ("Phổ thông", "A", 200000), ("Phổ thông", "B", 120000), ("Phổ thông", "C", 50000),
-            ("Trung cấp", "A", 500000), ("Trung cấp", "B", 300000), ("Trung cấp", "C", 150000),
-            ("Cao cấp", "A", 1500000), ("Cao cấp", "B", 900000), ("Cao cấp", "C", 400000)
-        };
-        var existing = (await db.BangGiaThuCus.Select(x => x.Hang + "|" + x.TinhTrang).ToListAsync()).ToHashSet();
-        foreach (var item in defaults.Where(x => !existing.Contains(x.Hang + "|" + x.TinhTrang)))
-            db.BangGiaThuCus.Add(new BangGiaThuCu { Hang = item.Hang, TinhTrang = item.TinhTrang, GiaThu = item.Gia });
         await db.SaveChangesAsync();
     }
 
@@ -224,11 +208,21 @@ public static class DbInitializer
         };
         foreach (var item in specs)
         {
-            var product = await db.TuiXachs.AsNoTracking().Where(x => x.tenTui == item.Name).Select(x => new { x.maTui }).FirstOrDefaultAsync();
-            if (product is null || await db.ThongSoTuis.AnyAsync(x => x.MaTui == product.maTui)) continue;
-            db.ThongSoTuis.Add(new ThongSoTui { MaTui = product.maTui, ChatLieu = item.Material,
-                MauSac = item.Color, RongCm = item.Width, CaoCm = item.Height, SauCm = item.Depth, TrongLuongGram = item.Weight });
+            var product = await db.TuiXachs.FirstOrDefaultAsync(x => x.tenTui == item.Name);
+            if (product is null || product.ChatLieu is not null || product.MauSac is not null ||
+                product.RongCm is not null || product.CaoCm is not null || product.SauCm is not null || product.TrongLuongGram is not null) continue;
+            product.ChatLieu = item.Material; product.MauSac = item.Color;
+            product.RongCm = item.Width; product.CaoCm = item.Height; product.SauCm = item.Depth; product.TrongLuongGram = item.Weight;
         }
+        await db.SaveChangesAsync();
+    }
+
+    // Chỉ nâng giá mẫu gốc; giữ nguyên nếu quản trị viên đã chỉnh giá.
+    public static async Task SeedInstallmentDemoPriceAsync(DbContext_TuiXach db)
+    {
+        var product = await db.TuiXachs.FirstOrDefaultAsync(x => x.tenTui == "Túi đeo vai nữ CHARLES & KEITH");
+        if (product is null || product.donGia != 1899000m) return;
+        product.donGia = 3500000m;
         await db.SaveChangesAsync();
     }
 
@@ -300,11 +294,4 @@ public static class DbInitializer
         Console.WriteLine($"[DbInitializer] Đã chuyển {legacy.Count} mật khẩu plaintext sang dạng hash.");
     }
 
-    private static async Task SeedShippingZonesAsync(DbContext_TuiXach db)
-    {
-        if (await db.PhiVanChuyenKhuVucs.AnyAsync()) return;
-        db.PhiVanChuyenKhuVucs.AddRange(ShippingFeeService.BuildDefaultSeedZones());
-        await db.SaveChangesAsync();
-        Console.WriteLine("[DbInitializer] Đã nạp bảng phí vận chuyển mặc định.");
-    }
 }

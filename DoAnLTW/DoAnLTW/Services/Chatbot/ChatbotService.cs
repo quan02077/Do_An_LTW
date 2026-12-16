@@ -27,7 +27,8 @@ public class ChatbotService(
     IOptions<ChatbotOptions> options,
     ILogger<ChatbotService> logger,
     IChatBusinessService? business = null,
-    IApiCacheService? apiCache = null) : IChatbotService
+    IApiCacheService? apiCache = null,
+    IOptions<ExternalApiOptions>? externalOptions = null) : IChatbotService
 {
     // quy tắc cố định, KHÔNG chứa dữ liệu của khách. Dữ liệu sản phẩm được thêm vào sau, trong khối có dấu phân cách.
     private const string SystemPrompt = """
@@ -91,6 +92,9 @@ public class ChatbotService(
 
         if (!search.ShowCards)
             return new ChatResponse(ChatScopeGuard.ReplyOffTopic, "guard", [], false, null, [], ["Tư vấn túi tote"]);
+
+        if (externalOptions?.Value.OfflineMode == true)
+            return WithPreface(Fallback(search, cards), mixed);
 
         var cacheKey = apiCache is not null ? BuildAdvisoryCacheKey(search, o) : null;
         if (apiCache is not null && cacheKey is not null)

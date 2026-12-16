@@ -8,7 +8,6 @@ Catalog MVC hỗ trợ `GET /Catalog?occasion={slug}`; `slug` phải khớp `Dip
 
 `GET /Catalog/Compare?add={id}` thêm sản phẩm hợp lệ vào cookie so sánh tối đa 3 ID; `?remove={id}` bỏ ID. `GET /Catalog/Detail/{id}` cập nhật cookie sản phẩm đã xem gần đây, tối đa 8 ID. Cookie chỉ chứa ID, không chứa dữ liệu cá nhân.
 
-Yêu cầu thiết kế MVC: `GET/POST /CustomDesign/Create` (khách đăng nhập, POST anti-forgery và 3 lượt/giờ), `GET /CustomDesign` và `/Detail/{id}` chỉ dữ liệu của mình, `POST /CustomDesign/Decide` chỉ khi Đã báo giá. BackOffice dùng `/Admin/CustomDesign` để xem, báo giá và hoàn tất. Ảnh tham khảo chỉ qua endpoint `Image/{id}` có kiểm quyền; không phục vụ trực tiếp như tệp tĩnh.
 
 Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trường Development; tài liệu JSON tại `/swagger/v1/swagger.json`. Có thể bật riêng bằng cấu hình `Swagger:Enabled=true` (ví dụ biến môi trường `Swagger__Enabled=true`); production mặc định tắt. Swagger chỉ liệt kê endpoint `/api/`. Ảnh chụp Swagger UI (chụp từ ứng dụng đang chạy):
 
@@ -28,8 +27,8 @@ Swagger UI mở tại `/swagger` (hoặc `/swagger/index.html`) trong môi trư�
 | GET | `/api/banner-images/{khoa}` | Công khai | Trả bytes ảnh với Content-Type, ETag; 304 nếu If-None-Match khớp, 404 nếu thiếu |
 | POST | `/api/banner-images/{khoa}` | Admin, anti-forgery | Multipart `file` JPEG tối đa 6 MB, khóa slug chữ thường; thành công 204, sai đầu vào 400 |
 | DELETE | `/api/banner-images/{khoa}` | Admin, anti-forgery | Trả JSON `message` khi xóa; 404 nếu thiếu. Ảnh seed có thể nạp lại khi khởi động |
-| GET | `/api/geo/reverse?lat=&lon=` | Đăng nhập (`[Authorize]`), rate limit `geo-reverse` (20 lần/phút/người dùng) | Proxy Nominatim làm tròn tọa độ 4 chữ số thập phân, chỉ nhận tọa độ trong biên Việt Nam (`lat` 8–23,5; `lon` 102–110), cổng toàn cục ≤ 1 req/giây, lưu `ApiCache` 30 ngày. Trả 200 `{display_name, cached, stale}` kèm `X-Cache` (`MISS`/`HIT`/`STALE`); tham số sai/ngoài biên: 400; chưa đăng nhập: 401; quá hạn mức: 429; lỗi mạng và chưa có cache: 503 `{error}` |
-| GET | `/api/geo/tile/{z}/{x}/{y}.png` | Công khai, rate limit `geo-tile` (120 lần/phút) | Proxy tải lười ô bản đồ OSM (`z` nguyên trong `5..18`, `0 <= x,y < 2^z`), lưu `ApiCache` 14 ngày (quota nguồn 64 MB). Trả 200 `image/png` kèm `Cache-Control: public, max-age=86400`, `ETag`, `X-Cache`; `If-None-Match` khớp trả 304; tham số xấu trả 400; lỗi mạng/chưa có cache trả 204 |
+| GET | `/api/geo/reverse?lat=&lon=` | Đăng nhập (`[Authorize]`), rate limit `geo-reverse` (20 lần/phút/người dùng) | Proxy Nominatim làm tròn tọa độ 4 chữ số thập phân, chỉ nhận tọa độ trong biên Việt Nam (`lat` 8–23,5; `lon` 102–110), cổng toàn cục ≤ 1 req/giây, lưu bộ nhớ 30 ngày và giữ stale thêm 7 ngày. Trả 200 `{display_name, cached, stale}` kèm `X-Cache` (`MISS`/`HIT`/`STALE`); tham số sai/ngoài biên: 400; chưa đăng nhập: 401; quá hạn mức: 429; lỗi mạng và chưa có cache: 503 `{error}` |
+| GET | `/api/geo/tile/{z}/{x}/{y}.png` | Công khai, rate limit `geo-tile` (120 lần/phút) | Proxy tải lười ô bản đồ OSM (`z` nguyên trong `5..18`, `0 <= x,y < 2^z`), lưu bộ nhớ 14 ngày (quota nguồn 64 MB). Trả 200 `image/png` kèm `Cache-Control: public, max-age=86400`, `ETag`, `X-Cache`; `If-None-Match` khớp trả 304; tham số xấu trả 400; lỗi mạng/chưa có cache trả 204 |
 
 `BackOffice` là tập vai trò khai báo trong `Models/Roles.cs`. Cookie authentication trong `Program.cs` trả HTTP 401/403 cho đường dẫn `/api` và `/hubs`, thay vì chuyển hướng HTML.
 
@@ -50,23 +49,56 @@ Các API quản trị dạng MVC trong `Areas/Admin/Controllers/` và các actio
 - `POST /Wishlist/Toggle`: thay đổi yêu thích (`maTui`, anti-forgery), trả JSON `{ok, isFavorite, count}`; lỗi nghiệp vụ 400 `{ok:false, error}`.
 - `GET /Admin/Review?page=`, `POST /Admin/Review/Delete` (`id`, anti-forgery): Admin/Staff xem (20 dòng/trang) và xóa đánh giá.
 - `GET /Admin/Home?days=` (thống kê) và `GET /Admin/Home/RevenueCsv?from=&to=` (tải `doanh-thu.csv`, khoảng tối đa 366 ngày, sai khoảng: 400): Admin/Staff.
+<<<<<<< HEAD
 - `GET /Orders/PaymentQr/{maDH}`: khách đăng nhập (`[Authorize]`, `[KhachHangOnly]`), chỉ chủ đơn chuyển khoản đang `Chờ duyệt` và `Chưa thanh toán` mới nhận được ảnh PNG mã VietQR chuẩn EMVCo NAPAS 247 do server tự sinh và lưu `ApiCache`, kèm `Cache-Control: private, max-age=300`. Đơn của khách khác (IDOR), đơn COD hoặc đơn đã hủy/đã xác nhận đều trả `404`.
 ## Quản lý kho
 
 Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId`, `type`, `from`, `to`, `page`), `GET /Admin/Inventory/Export` (CSV tối đa 10.000 dòng), `GET /Admin/Inventory/Receive`, `POST /Admin/Inventory/Receive` (CSRF, `RequestKey` chống lặp, `Lines[i].ProductId` và `Lines[i].Quantity`).
 ## Tra cứu bảo hành
+=======
+- `GET /Orders/PaymentQr/{maDH}`: khách đăng nhập (`[Authorize]`, `[KhachHangOnly]`), chỉ chủ đơn chuyển khoản đang `Chờ duyệt` và `Chưa thanh toán` mới nhận được ảnh PNG mã VietQR chuẩn EMVCo NAPAS 247 do server tự sinh và lưu trong bộ nhớ, kèm `Cache-Control: private, max-age=300`. Đơn của khách khác (IDOR), đơn COD hoặc đơn đã hủy/đã xác nhận đều trả `404`.
+# G1 — Quản lý kho
 
-`GET/POST /Warranty` nhận serial 32 ký tự hex, POST có CSRF và giới hạn 10 lần/10 phút theo IP; chỉ trả tên sản phẩm và ngày hết hạn. `GET /Warranty/MyOrder/{id}` chỉ khách sở hữu đơn được xem serial thuộc đơn đó.
+Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId`, `type`, `from`, `to`, `page`), `GET /Admin/Inventory/Export` (CSV tối đa 10.000 dòng), `GET /Admin/AdminOrder/Export` (CSV đơn hàng tối đa 10.000 dòng, lọc `keyword` và `trangThai`), `GET /Admin/Inventory/Receive`, `POST /Admin/Inventory/Receive` (CSRF, `RequestKey` chống lặp, `Lines[i].ProductId` và `Lines[i].Quantity`).
+# G2 — Tra cứu bảo hành
+>>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
+
+`GET /Warranty` nhận `maDon` để điền sẵn; `POST /Warranty` nhận mã đơn và SĐT, có CSRF và giới hạn tốc độ theo IP. Kết quả chỉ gồm sản phẩm, số lượng, ngày đặt, hạn bảo hành và thời gian còn lại (đơn Hoàn tất). `GET /Warranty/MyOrder/{id}` chỉ khách sở hữu đơn được xem.
 
 ## Địa chỉ, thu cũ và các tính năng khách hàng
 
 | Đường dẫn | Mô tả |
 |---|---|
-| `GET /Warranty` | Tra cứu bảo hành theo serial (giới hạn tốc độ), `GET /Warranty/MyOrder` của chủ đơn |
-| `/TradeIn`, `/TradeIn/Create`, `/TradeIn/Lookup` | Yêu cầu thu cũ của khách (chủ sở hữu mới xem) |
-| `/Admin/TradeIn` | Duyệt/từ chối, bảng giá thu |
-| `/Addresses` | Sổ địa chỉ (tối đa 10, một mặc định) |
+| `GET /Warranty` | Điền sẵn mã đơn; `POST /Warranty` tra cứu bằng mã đơn và SĐT; `GET /Warranty/MyOrder` của chủ đơn |
 | `GET /api/search/suggest?q=` | Gợi ý tìm kiếm (≥2 ký tự, 60 lượt/phút) |
 | `/Catalog/Quiz` | Tìm túi hợp bạn (chấm điểm bằng quy tắc) |
 | `/Account/VerifyEmail`, `POST /Account/ResendVerification` | Xác minh email OTP (khi bật cờ) |
 | `/Admin/Installment`, `/Admin/EmailLog` | Gói trả góp tham khảo, nhật ký email |
+
+## REST chỉ đọc v1
+
+Các endpoint sau chỉ hỗ trợ `GET`, trả JSON và giới hạn 120 lượt/phút theo tài khoản hoặc IP. Đơn hàng dùng cookie đăng nhập; khách chưa đăng nhập nhận 401. Đơn không thuộc khách nhận 404. Tham số phân trang sai nhận ProblemDetails 400 tiếng Việt. `pageSize` tối đa 50, `page` từ 1 đến 100000 (vượt giới hạn trả 400).
+
+| Endpoint | Tham số | Phản hồi |
+| --- | --- | --- |
+| `GET /api/v1/products` | `page`, `pageSize`, `categoryId`, `brandId`, `q` (tên), `sort` (`newest`, `price-asc`, `price-desc`, `stock-desc`) | `PageDto<ProductDto>` |
+| `GET /api/v1/products/{id}` | ID sản phẩm | `ProductDto` hoặc 404 |
+| `GET /api/v1/categories` | Không | Mảng `{id,name}` |
+| `GET /api/v1/brands` | Không | Mảng `{id,name}` |
+| `GET /api/v1/orders/mine` | `page`, `pageSize` | `PageDto<OrderDto>` của khách hiện tại |
+| `GET /api/v1/orders/mine/{id}` | ID đơn hàng | `OrderDto` của khách hiện tại hoặc 404 |
+
+Ví dụ: `GET /api/v1/products?page=1&pageSize=2&categoryId=1&sort=price-asc` trả `{"items":[{"id":1,"name":"Túi mẫu","categoryId":1,"brandId":2,"listPrice":350000,"effectivePrice":280000,"stock":3}],"page":1,"pageSize":2,"total":1}`. `GET /api/v1/orders/mine/5` trả `{"id":5,"placedAt":"2026-01-01T10:00:00","total":350000,"status":"Chờ duyệt","paymentStatus":"Chưa thanh toán"}` khi đúng chủ đơn. `listPrice` là giá niêm yết; `effectivePrice` là giá sau khuyến mãi đang hiệu lực, được tính bởi ProductPricingService dùng chung với catalog và giỏ hàng (chưa gồm giảm giá theo mã đơn hàng). DTO không chứa thông tin người nhận, email, giá vốn hoặc RowVersion.
+
+`GET /api/shipping/quote` and `GET /api/shipping/zones` have been removed. Shipping is free for all new orders (`phiVanChuyen = 0`).
+
+G2 update (2026-12-16): `POST /Warranty` accepts order code and phone, with CSRF and the existing 10-per-10-minute IP limiter. Invalid pairs share one message. Response shows only product, quantity, order date and expiry. `MyOrder/{id}` requires ownership. The serial API above is historical.
+## QR mã đơn
+
+- `GET /Orders/OrderQr/{id}`: cần đăng nhập; chủ đơn hoặc BackOffice nhận PNG QR chứa URL tuyệt đối `/Warranty?maDon=DH…`. Đơn khác trả 404; cache `private, no-store`.
+- `GET /Admin/ScanOrder`: trang quét dành cho BackOffice.
+- `POST /Admin/ScanOrder/Resolve`: cần BackOffice và antiforgery; nhận `raw` là mã hoặc URL bảo hành, trả JSON `{found,url}` hoặc `{found:false,message:"Không tìm thấy đơn"}`.
+
+## Theo dõi đơn và vận chuyển
+
+Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang theo dõi đơn công khai và `POST /OrderTracking` đã gỡ; `GET /OrderTracking` (và `/OrderTracking/Index`) chuyển hướng tới `/Orders/History` để khách xem lại đơn sau khi đăng nhập. Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại.

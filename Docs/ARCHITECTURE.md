@@ -2,6 +2,8 @@
 
 Khi khách đặt hàng, web nhận form, kiểm tra giá và tồn kho, rồi lưu đơn trong SQL Server. Phần dưới có [sơ đồ phân lớp](#phân-lớp-và-tiến-trình-yêu-cầu), [sơ đồ bảng dữ liệu](#mô-hình-dữ-liệu) và [luồng đặt hàng](#luồng-đặt-hàng-và-thanh-toán). Có thể xem các sơ đồ Mermaid ngay trên GitHub.
 
+Tài liệu liên quan khi chấm và thuyết trình: [lối chấm thử](GRADING_DEMO.md), [kịch bản thuyết trình](KICH_BAN_THUYET_TRINH.md), [minh bạch dùng AI](AI_USAGE.md).
+
 ## Phân lớp và tiến trình yêu cầu
 
 ```mermaid
@@ -25,13 +27,12 @@ Khi chạy ở Development, ứng dụng áp dụng migration, nạp dữ liệu
 
 `DipTang` có `Slug` duy nhất và quan hệ nhiều nhiều với `TuiXach` qua bảng `TuiXachDipTang` (khóa ghép). Catalog lọc dịp bằng truy vấn SQL; Admin gắn dịp qua form sản phẩm, kiểm tra mã dịp tồn tại trước khi lưu. `DbInitializer` nạp các dịp mặc định và gắn mẫu `FEAT-DEMO` theo tên sản phẩm seed.
 
-Nhãn sản phẩm F3: `ProductBadgeService` tổng hợp số lượng bán của đơn chưa hủy trong 30 ngày, lấy tối đa 5 mã bán chạy và cache 2 phút; `NgayTao` xác định nhãn Mới trong 14 ngày. Giảm giá lấy từ giá áp dụng, sắp hết từ tồn kho 1–3. Nhãn tay chỉ hiện VIP/Cao cấp. Thanh thông báo dùng `IStoreSettingsService` trên layout người dùng.
+Nhãn sản phẩm F3: `ProductBadgeService` tổng hợp số lượng bán của đơn chưa hủy trong 30 ngày, lấy tối đa 5 mã bán chạy và cache 2 phút; `NgayTao` xác định nhãn Mới trong 14 ngày. Giảm giá lấy từ giá áp dụng, sắp hết từ tồn kho 1–3. Nhãn tay chỉ hiện VIP/Cao cấp. Thanh thông báo dùng `IOptions<StoreSettings>` trên layout người dùng.
 
-`ThongSoTui` liên kết 1–1 với `TuiXach`, khóa chính cũng là mã túi; thông số kích thước/trọng lượng phải dương khi có. Catalog đọc sản phẩm liên quan cùng loại hoặc dịp. Danh sách so sánh (tối đa 3 ID) và đã xem gần đây (tối đa 8 ID) lưu cookie HttpOnly, SameSite Lax, 30 ngày; mọi ID được tra lại từ CSDL trước khi hiển thị.
+Sáu thông số nằm trực tiếp trong `TuiXach`, nullable để giữ sản phẩm chưa có thông số; kích thước/trọng lượng phải dương khi có. Catalog đọc sản phẩm liên quan cùng loại hoặc dịp. Danh sách so sánh (tối đa 3 ID) và đã xem gần đây (tối đa 8 ID) lưu cookie HttpOnly, SameSite Lax, 30 ngày; mọi ID được tra lại từ CSDL trước khi hiển thị.
 
-Yêu cầu thiết kế F4 lưu `YeuCauThietKe` và tối đa ba `AnhThamKhaoThietKe`. Ảnh được kiểm tra magic bytes, đặt tên GUID và lưu trong `App_Data/DesignRequests` ngoài web root; endpoint ảnh kiểm quyền khách sở hữu hoặc vai BackOffice. Chuyển trạng thái bằng `ExecuteUpdateAsync` với điều kiện trạng thái cũ và mã khách (khi khách quyết định), mỗi lượt chỉ một cập nhật thành công. SignalR thông báo trạng thái cho nhóm khách và Admin sau khi ghi CSDL.
 
-Tên dưới đây chủ yếu là tên entity trong `DbContext_TuiXach`; `NgayLe` và `BannerAnh` ánh xạ lần lượt sang bảng `NgayLeCache` và `BannerAnhCache`. Khóa ghép của hai bảng chi tiết và của `YeuThich` được cấu hình trong DbContext. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` (mỗi khách một đánh giá cho mỗi sản phẩm) và CHECK `soSao` từ 1 đến 5.
+Tên dưới đây chủ yếu là tên entity trong `DbContext_TuiXach`; `BannerAnh` ánh xạ sang bảng `BannerAnhCache`. Ngày lễ nằm trong bộ nhớ hoặc snapshot JSON ngoài `wwwroot`. Khóa ghép của hai bảng chi tiết và của `YeuThich` được cấu hình trong DbContext. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` (mỗi khách một đánh giá cho mỗi sản phẩm) và CHECK `soSao` từ 1 đến 5.
 
 ```mermaid
 erDiagram
@@ -42,13 +43,9 @@ erDiagram
   KhachHang ||--o{ DonHang : maKH
   DonHang ||--o{ ChiTietDonHang : maDH
   TuiXach ||--o{ ChiTietDonHang : maTui
-  TuiXach ||--o| ThongSoTui : MaTui
   TuiXach ||--o{ TuiXachDipTang : MaTui
   DipTang ||--o{ TuiXachDipTang : DipTangId
-  KhachHang ||--o{ YeuCauThietKe : MaKH
-  YeuCauThietKe ||--o{ AnhThamKhaoThietKe : YeuCauThietKeId
   DonHang ||--o{ GiaoDichNganHang : MaDH
-  TaiKhoan ||--o{ NhatKyCauHinh : NguoiSuaId
   ThuongHieu ||--o{ TuiXach : maThuongHieu
   LoaiTui ||--o{ TuiXach : maLoai
   KhuyenMai |o--o{ TuiXach : maKM
@@ -63,7 +60,6 @@ erDiagram
   KhachHang ||--o{ KhuyenMaiSuDung : MaKH
   KhuyenMai ||--o{ KhuyenMaiSuDung : MaKM
   DonHang ||--o{ KhuyenMaiSuDung : MaDH
-  KhachHang ||--o{ DiaChiGiaoHang : MaKH
   DonHang ||--o{ DonHangLichSu : MaDH
   TaiKhoan { int maTK PK int PhienQuyen }
   KhachHang { int maKH PK int maTK FK }
@@ -71,16 +67,10 @@ erDiagram
   ChiTietGioHang { int maGioHang PK int maTui PK }
   DonHang { int maDH PK int maKH FK }
   ChiTietDonHang { int maDH PK int maTui PK }
-  TuiXach { int maTui PK }
-  ThongSoTui { int MaTui PK string ChatLieu string MauSac decimal RongCm decimal CaoCm decimal SauCm int TrongLuongGram }
+  TuiXach { int maTui PK string ChatLieu string MauSac decimal RongCm decimal CaoCm decimal SauCm int TrongLuongGram }
   DipTang { int Id PK string Slug UK string Ten }
   TuiXachDipTang { int MaTui PK int DipTangId PK }
-  YeuCauThietKe { int Id PK int MaKH FK string TrangThai decimal GiaBao }
-  AnhThamKhaoThietKe { int Id PK int YeuCauThietKeId FK string TenLuu }
   GiaoDichNganHang { int Id PK int MaDH FK string MaGiaoDich UK }
-  CauHinhCuaHang { string Khoa PK string GiaTri }
-  NhatKyCauHinh { int Id PK string Khoa int NguoiSuaId FK }
-  PhiVanChuyenKhuVuc { int Id PK string MaKhuVuc UK string TenKhuVuc decimal PhiShip }
   ThuongHieu { int maThuongHieu PK }
   LoaiTui { int maLoai PK }
   KhuyenMai { int maKM PK }
@@ -90,13 +80,10 @@ erDiagram
   DanhGia { int maDG PK int maTui FK int maKH FK int soSao string noiDung datetime ngayTao }
   YeuThich { int maKH PK int maTui PK datetime ngayThem }
   KhuyenMaiSuDung { long Id PK int MaKH FK int MaKM FK int MaDH FK string MaGiamGia }
-  DiaChiGiaoHang { int Id PK int MaKH FK bool MacDinh }
   DonHangLichSu { int Id PK int MaDH FK string TrangThai }
   GoiTraGop { int Id PK int SoThang UK decimal LaiSuatNamPhanTram decimal PhiPhanTram bool KichHoat }
-  NgayLeCache { int Id PK int Nam }
   BannerAnhCache { string Hash PK string Khoa }
-  ApiCache { int Id PK string Khoa UK string Nguon datetime TaoLuc datetime HetHanLuc int KichThuoc }
-  PasswordResetTokens { int Id PK string TokenHash UK int maTK FK datetime TaoLuc datetime HetHan datetime UsedAt }
+  MaXacThucs { int Id PK int MaTK FK string Loai string MaBam string Muoi datetime TaoLuc datetime HetHan int SoLanThu datetime DaDungLuc }
 ```
 
 ## Luồng đặt hàng và thanh toán
@@ -130,8 +117,9 @@ Trang chủ ưu tiên chương trình khuyến mãi phù hợp. Lịch ngày l�
 
 ```mermaid
 flowchart LR
-  N[NgayLeSyncService] --> NC[(NgayLeCache)]
-  NC --> VH[VietnamHolidayService]
+  N[NgayLeSyncService] --> NC[(IMemoryCache)]
+  SNAP[Snapshot JSON 2026–2030] --> VH[VietnamHolidayService]
+  NC --> VH
   CH[CommercialHolidays] --> PB[PromotionBannerService]
   VH --> PB
   KM[(KhuyenMai)] --> PB
@@ -204,7 +192,7 @@ Phản hồi `/api/chat` có `source` (`llm`, `fallback`, `guard`, `business`), 
 
 LLM chỉ nhận tiêu chí sản phẩm do `ChatProductSearch` phân tích và dữ liệu sản phẩm giới hạn từ CSDL. Câu hỏi tự do và `history` từ trình duyệt không được đưa vào message gửi nhà cung cấp AI; câu hỗn hợp chỉ phục vụ phần túi và có lời nhắc cố định từ server. Thiết kế này giữ ranh giới ngay cả khi câu khách dùng ngôn ngữ hoặc cách viết chưa có trong bộ từ khóa chặn.
 
-## Lưu đệm API bên ngoài và vận hành ngoại tuyến (`ApiCache`)
+## Lưu đệm API bên ngoài và vận hành ngoại tuyến
 
 ```mermaid
 flowchart LR
@@ -215,25 +203,36 @@ flowchart LR
   QR --> Cache[ApiCacheService<br/>Single-flight + Stale-while-error + Quota]
   Geo --> Cache
   Chat --> Cache
-  Cache --> DB[(Bảng ApiCache<br/>Unique Khoa)]
+  Cache --> RAM[(IMemoryCache<br/>128 MB)]
   Geo -. Miss .-> OSM[OSM Tile / Nominatim<br/>Rate limit + User-Agent]
   Chat -. Miss .-> LLM[Groq / OpenRouter]
-  BG[NgayLeSyncService / BannerImageSyncService] --> Legacy[(NgayLeCache / BannerAnhCache)]
-  BG -. Dọn định kỳ .-> Cache
+  BG[NgayLeSyncService / BannerImageSyncService] --> Legacy[(Bộ nhớ ngày lễ / BannerAnhCache)]
 ```
 
 | Dịch vụ / API bên ngoài | Nơi lưu | Chính sách hết hạn & dung lượng | Hành vi khi mất mạng / lỗi API |
 | --- | --- | --- | --- |
-| **Tallyfy** (Lịch ngày lễ VN) | Bảng `NgayLeCache` + `IMemoryCache` mỏng (`NgayLeSyncService`, đồng bộ 2026–2030) | Đồng bộ nền hằng ngày (năm hiện tại + kế tiếp); unique `(Ngay, Ten)` | Giữ nguyên dữ liệu trong `NgayLeCache` + `CommercialHolidays` tính tại chỗ; không gọi mạng khi mở trang |
+| **Tallyfy** (Lịch ngày lễ VN) | `IMemoryCache` sau đồng bộ, rồi snapshot `Data/Fallback/ngay-le-2026-2030.json` | Đồng bộ nền hằng ngày năm hiện tại và kế tiếp, thử lại khi lỗi | Giữ dữ liệu bộ nhớ cũ; nếu chưa có thì dùng snapshot và `CommercialHolidays`; không gọi mạng khi mở trang |
 | **Pixabay** (Ảnh banner lễ) | Bảng `BannerAnhCache` (29 ảnh seed sẵn `Khoa` + cache theo `Hash`) + đĩa cục bộ | Vĩnh viễn trong DB; chỉ gọi Pixabay khi thiếu và có API key; `BannerImagesController` trả kèm ETag | Phục vụ ảnh seed/đã lưu từ DB; nếu thiếu dùng ảnh `mac-dinh` hoặc `/images/holiday-banner-fallback.png` |
-| **VietQR** (QR chuyển khoản) | Tự sinh EMVCo NAPAS 247 (CRC16-CCITT) ở server bằng `QRCoder`, lưu PNG vào bảng `ApiCache` (`Nguon = vietqr`) | TTL 7 ngày, khóa gồm `maDH` + hash(BIN, STK, số tiền, nội dung), quota nguồn 16 MB; `Cache-Control: private` | **Hoàn toàn offline** (không gọi `img.vietqr.io`); lỗi render thì hiện fallback hướng dẫn chuyển khoản thủ công |
-| **OpenStreetMap Tile** (Ảnh nền bản đồ) | Proxy tải theo nhu cầu `/api/geo/tile/{z}/{x}/{y}.png` → bảng `ApiCache` (`Nguon = osm-tile`) | TTL 14 ngày, mỗi mục ≤ 512 KB, tổng nguồn ≤ 64 MB (dọn hết hạn/LRU), rate limit 120 req/phút, `Cache-Control: public, max-age=86400` + ETag | Phục vụ tile đã lưu (kể cả bản stale); tile chưa lưu trả `204 No Content`, giao diện thông báo nhẹ và vẫn cho nhập địa chỉ tay |
-| **Nominatim Reverse** (Tọa độ → địa chỉ) | Proxy `/api/geo/reverse` (`[Authorize]`, làm tròn 4 chữ số thập phân) → bảng `ApiCache` (`Nguon = nominatim`) | TTL 30 ngày, tổng nguồn ≤ 16 MB, cổng toàn cục ≤ 1 req/giây (`NominatimRateGate`), rate limit 20 req/phút/người dùng | Trả bản đã lưu (kể cả stale) nếu có; chưa có trả `503` kèm thông báo thân thiện để nhập địa chỉ tay, không chặn đặt hàng |
-| **LLM (Groq / OpenRouter)** (Tư vấn túi) | Lưu câu tư vấn đã làm sạch & kiểm bám dữ liệu vào `ApiCache` (`Nguon = llm`) theo hash(tiêu chí cấu trúc + `MaTui`/giá/tồn kho) | TTL 20 phút, tổng nguồn ≤ 8 MB; tự vô hiệu khi giá/tồn kho/danh sách sản phẩm thay đổi; **không lưu văn bản tự do hay PII** | Trả bản đã lưu nếu trùng tiêu chí + trạng thái sản phẩm; nếu không tự chuyển `Fallback` gợi ý trực tiếp từ CSDL |
+| **VietQR** (QR chuyển khoản) | Tự sinh EMVCo NAPAS 247 (CRC16-CCITT) ở server bằng `QRCoder`, lưu PNG trong bộ nhớ | TTL 7 ngày, khóa gồm `maDH` + hash(BIN, STK, số tiền, nội dung), quota nguồn 16 MB; `Cache-Control: private` | **Hoàn toàn offline** (không gọi `img.vietqr.io`); lỗi render thì hiện fallback hướng dẫn chuyển khoản thủ công |
+| **OpenStreetMap Tile** (Ảnh nền bản đồ) | Proxy tải theo nhu cầu `/api/geo/tile/{z}/{x}/{y}.png` → bộ nhớ (`osm-tile`) | TTL 14 ngày, mỗi mục ≤ 512 KB, tổng nguồn ≤ 64 MB (LRU), rate limit 120 req/phút, `Cache-Control: public, max-age=86400` + ETag | Phục vụ tile đã lưu (kể cả bản stale trong 7 ngày); tile chưa lưu trả `204 No Content` |
+| **Nominatim Reverse** (Tọa độ → địa chỉ) | Proxy `/api/geo/reverse` (`[Authorize]`, làm tròn 4 chữ số thập phân) → bộ nhớ (`nominatim`) | TTL 30 ngày, tổng nguồn ≤ 16 MB, cổng toàn cục ≤ 1 req/giây (`NominatimRateGate`), rate limit 20 req/phút/người dùng | Trả bản đã lưu (kể cả stale trong 7 ngày) nếu có; chưa có trả `503` kèm thông báo nhập địa chỉ tay |
+| **LLM (Groq / OpenRouter)** (Tư vấn túi) | Lưu câu tư vấn đã làm sạch & kiểm bám dữ liệu trong bộ nhớ (`llm`) theo hash(tiêu chí cấu trúc + `MaTui`/giá/tồn kho) | TTL 20 phút, tổng nguồn ≤ 8 MB; tự vô hiệu khi giá/tồn kho/danh sách sản phẩm thay đổi; **không lưu văn bản tự do hay PII** | Chế độ offline dùng `Fallback` gợi ý trực tiếp từ CSDL |
 | **Thư viện & phông CDN** (Bootstrap 5.3.3, Icons 1.11.3, SweetAlert2 11.14.5, model-viewer 3.5.0, Leaflet, SignalR, Josefin Sans, Oswald, Inter) | Tệp tĩnh cục bộ trong `wwwroot/lib/` và `wwwroot/font/` (có `asp-append-version="true"`) | Cache trình duyệt 1 năm khi có `?v=`, 30 ngày cho `/lib` | **Hoàn toàn offline**, 0 request ra ngoài origin |
 | **SMTP Email** (Xác nhận đơn / đặt lại mật khẩu) | Không lưu cache (là tác vụ gửi đi); xếp hàng bất đồng bộ qua `OrderEmailQueue` (`System.Threading.Channels`) | Gửi nền không chặn thao tác đặt hàng | Lỗi mạng được ghi log trong `OrderEmailQueue`, không làm lỗi luồng đặt hàng |
 
-- **Đặt lại mật khẩu & thu hồi quyền tức thì:** Token đặt lại mật khẩu lưu vào bảng `PasswordResetTokens` chỉ dưới dạng băm SHA-256 (`TokenHash` unique, không lưu token thô) và tiêu thụ nguyên tử một lần bằng `UPDATE ... WHERE UsedAt IS NULL AND HetHan > @now` kiểm tra đúng 1 dòng ảnh hưởng (`AccountService`), dọn định kỳ trong vòng lặp hằng ngày của `NgayLeSyncService`. Cột `TaiKhoan.PhienQuyen` (mặc định `1`) tăng lên mỗi khi đổi vai trò (`RoleManagementService`), đổi mật khẩu hoặc đặt lại mật khẩu; cookie auth lưu claim `phien_quyen` và `OnValidatePrincipal` đối chiếu trực tiếp với DB để từ chối/đăng xuất ngay cookie lỗi thời, đồng thời `SupportChatHub`/`NotificationHub`/`SupportChatService` kiểm tra lại quyền và `PhienQuyen` trước khi cho phép nhân viên thao tác trên kết nối WebSocket đang mở. `AccountService.UpdateProfileAsync` chạy trong `ConcurrencyGuard.RunSerializableAsync` + `LockAccountAsync(maTK)` để tránh trùng `KhachHang` hoặc ghi đè `ngaySinh` khi 2 request gửi song song.
+- **Đặt lại mật khẩu & thu hồi quyền tức thì:** Token đặt lại mật khẩu lưu vào bảng `MaXacThucs` chỉ dưới dạng băm SHA-256 (`MaBam`, không lưu token thô) và tiêu thụ nguyên tử một lần bằng `UPDATE ... WHERE DaDungLuc IS NULL AND HetHan > @now` kiểm tra đúng 1 dòng ảnh hưởng (`AccountService`), dọn định kỳ trong vòng lặp hằng ngày của `MaXacThucCleanupService`. Cột `TaiKhoan.PhienQuyen` (mặc định `1`) tăng lên mỗi khi đổi vai trò (`RoleManagementService`), đổi mật khẩu hoặc đặt lại mật khẩu; cookie auth lưu claim `phien_quyen` và `OnValidatePrincipal` đối chiếu trực tiếp với DB để từ chối/đăng xuất ngay cookie lỗi thời, đồng thời `SupportChatHub`/`NotificationHub`/`SupportChatService` kiểm tra lại quyền và `PhienQuyen` trước khi cho phép nhân viên thao tác trên kết nối WebSocket đang mở. `AccountService.UpdateProfileAsync` chạy trong `ConcurrencyGuard.RunSerializableAsync` + `LockAccountAsync(maTK)` để tránh trùng `KhachHang` hoặc ghi đè `ngaySinh` khi 2 request gửi song song.
+
+## Triển khai sau reverse proxy (rate limit theo IP)
+
+> Hướng dẫn triển khai đầy đủ (DB, biến môi trường, quyền thư mục, checklist): [DEPLOY.md](DEPLOY.md).
+
+Rate limit các đường công khai (đăng nhập, đăng ký, quên mật khẩu, tra cứu bảo hành...) phân vùng theo `RemoteIpAddress`. Sau Nginx/IIS/Cloudflare, mọi người dùng sẽ chung một IP của proxy nếu không bật chuyển tiếp header. Mặc định **tắt** để client không giả `X-Forwarded-For` đổi IP né giới hạn. Bật bằng cấu hình (biến môi trường dạng `ForwardedHeaders__Enabled=true`):
+
+```json
+"ForwardedHeaders": { "Enabled": true, "KnownProxies": ["10.0.0.5"] }
+```
+
+Chỉ header `X-Forwarded-For` đến từ IP trong `KnownProxies` mới được tin (`ForwardLimit = 1`); bật mà không có IP hợp lệ thì vẫn bỏ qua header và ghi cảnh báo khi khởi động. `X-Forwarded-Proto` **không** được tin mặc định; chỉ khi proxy luôn ghi đè header này mới đặt `"TrustProto": true` (biến môi trường `ForwardedHeaders__TrustProto=true`). Mã: `Infrastructure/ForwardedHeadersSetup.cs`.
 
 ## Thành phần giao diện
 
@@ -330,12 +329,15 @@ erDiagram
   PhieuNhapKho ||--|{ DongPhieuNhapKho : gom
   DonHang o|--o{ LichSuTonKho : tham_chieu
 ```
+<<<<<<< HEAD
 ## Bảo hành theo serial
+=======
+# G2 - Warranty by order
+>>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
-Mỗi túi trong đơn nhận một `SerialTui` khi trạng thái chuyển sang `Hoàn tất` (mốc giao xong của hệ thống hiện tại). Chỉ số unique `(MaDH, MaTui, ThuTu)` và khóa đơn hiện có chặn cấp trùng. Mã dùng 128 bit ngẫu nhiên; tra cứu công khai không trả dữ liệu người mua.
+Order code and phone matching reuses `OrderTrackingService`. Completed orders qualify; expiry is order date plus configured months, with remaining/expired duration computed by `WarrantyDuration` via `TimeProvider`/`VietnamTime`. No serial is stored.
+QR mã đơn: `OrderQrController` kiểm tra quyền rồi tạo PNG QRCoder chứa URL bảo hành tuyệt đối. `ScanOrderController` trong area Admin phân tích mã ở server, xác nhận đơn tồn tại và trả đường dẫn chi tiết; trang quét dùng `html5-qrcode@2.3.8` với SRI, nhập tay vẫn hoạt động khi không có camera.
 
-```mermaid
-erDiagram
-  DonHang ||--o{ SerialTui : cap_khi_hoan_tat
-  TuiXach ||--o{ SerialTui : duoc_bao_hanh
-```
+## Theo dõi đơn và vận chuyển
+
+Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang theo dõi đơn công khai (`OrderTrackingController`, view và rate-limit `order-tracking`) đã gỡ; `GET /OrderTracking` chỉ còn chuyển hướng tới `/Orders/History` để khách xem lại đơn sau khi đăng nhập. Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại.

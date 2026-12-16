@@ -63,6 +63,10 @@
             </div>
         </form>
 
+        <div class="mb-3">
+            <a asp-action="Export" asp-route-keyword="@Model.Keyword" asp-route-trangThai="@Model.SelectedTrangThai" class="btn btn-outline-secondary">Xuất CSV</a>
+        </div>
+
         <div id="adminOrderRealtimeBanner" class="d-none"></div>
 
         <p class="d-md-none text-muted small mb-2">Vuốt ngang bảng để xem thêm thông tin đơn hàng.</p>
@@ -127,11 +131,7 @@
                                     </td>
                                     <td class="text-center">
                                         <div class="list-icon-function justify-content-center">
-                                            <a asp-action="Detail" asp-route-id="@item.MaDH" title="Xem chi tiết & Đổi trạng thái">
-                                                <div class="item edit text-primary">
-                                                    <i class="icon-eye"></i>
-                                                </div>
-                                            </a>
+                                            <a asp-action="Detail" asp-route-id="@item.MaDH" title="Xem chi tiết & Đổi trạng thái" class="btn btn-sm btn-icon btn-outline-dark" aria-label="Xem chi tiết & Đổi trạng thái"><i class="icon-eye"></i></a>
                                         </div>
                                     </td>
                                 </tr>

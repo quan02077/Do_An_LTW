@@ -68,7 +68,7 @@ namespace DoAnLTW.Areas.Admin.ViewModels
         [Display(Name = "Tổng lượt dùng tối đa")]
         public int? TongLuotToiDa { get; set; }
 
-        [Range(0, 1000000000, ErrorMessage = "Đơn tối thiểu phải từ 0 đến 1.000.000.000 đ.")]
+        [Range(typeof(decimal), "0", "1000000000", ErrorMessage = "Đơn tối thiểu phải từ 0 đến 1.000.000.000 đ.")]
         [Display(Name = "Đơn tối thiểu (₫)")]
         public decimal? DonToiThieu { get; set; }
 
