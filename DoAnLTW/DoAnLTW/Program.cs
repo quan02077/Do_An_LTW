@@ -350,7 +350,10 @@ app.Use(async (context, next) =>
         headers.TryAdd("X-Content-Type-Options", "nosniff");
         headers.TryAdd("X-Frame-Options", "SAMEORIGIN");
         headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
-        headers.TryAdd("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
+        var permissionsPolicy = context.Request.Path.StartsWithSegments("/Admin/ScanOrder", StringComparison.OrdinalIgnoreCase)
+            ? "camera=(self), microphone=(), geolocation=(self)"
+            : "camera=(), microphone=(), geolocation=(self)";
+        headers.TryAdd("Permissions-Policy", permissionsPolicy);
         return Task.CompletedTask;
     });
     await next();
