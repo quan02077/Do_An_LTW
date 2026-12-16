@@ -5,7 +5,7 @@ BaSau dùng Bootstrap, Leaflet, model-viewer và các thư viện liệt kê bê
 ## Tham khảo ý tưởng
 
 - GIBOR Flower Shop (đồ án tham khảo do chủ dự án cung cấp): tham khảo luồng chọn quà, giao hàng và thanh toán để thiết kế lại các tính năng BaSau. Không sử dụng mã, văn bản hay ảnh từ đồ án này.
-- Phone Store Web (huynhquochuy915, đồ án tham khảo do chủ dự án cung cấp): tham khảo danh mục nghiệp vụ kho và hậu mãi cho kế hoạch mở rộng. Chưa sử dụng mã, văn bản hay ảnh từ đồ án này.
+- Phone Store Web (`huynhquochuy915/phone-store-web`, đồ án tham khảo do chủ dự án cung cấp): chỉ tham khảo ý tưởng luồng sổ tồn kho và phiếu nhập kho (xem thêm mục [Ý tưởng sổ tồn kho và phiếu nhập](#ý-tưởng-sổ-tồn-kho-và-phiếu-nhập) bên dưới). Mã nguồn, giao diện và tài liệu BaSau được thiết kế và viết lại độc lập.
 
 Danh sách dựa trên file đang có trong repo và khai báo dependency. Giấy phép của từng tài nguyên cần được đối chiếu với nguồn gốc trước khi phát hành lại.
 
@@ -23,6 +23,7 @@ Danh sách dựa trên file đang có trong repo và khai báo dependency. Giấ
 | SweetAlert2 11.14.5 (cục bộ) | `wwwroot/lib/sweetalert2/sweetalert2.all.min.js`, `LICENSE` (dùng trong `_Layout_user.cshtml` và `_Layout_admin.cshtml`; `wwwroot/js/sweetalert.min.js` là bản cũ từ template Admin) |
 | `@google/model-viewer` 3.5.0 (cục bộ) | `wwwroot/lib/model-viewer/model-viewer.min.js`, `LICENSE` (nạp từ `Views/Shared/Components/FlashSaleBanner/Default.cshtml`) |
 | Google Fonts Josefin Sans, Oswald, Inter (cục bộ) | `wwwroot/font/google-fonts.css`, `wwwroot/font/google/*.woff2`, `wwwroot/font/fonts.css`, `wwwroot/font/inter/*.woff2` (subset `vietnamese`, `latin-ext`, `latin`) |
+| `html5-qrcode` 2.3.8 (CDN `unpkg.com`, có SRI) | `Areas/Admin/Views/ScanOrder/Index.cshtml` (ngoại lệ CDN duy nhất cho trang quét mã đơn Admin) |
 
 Bản đồ dùng Leaflet (`wwwroot/lib/leaflet`) với proxy nội bộ `/api/geo/tile/{z}/{x}/{y}.png` (lấy ô nền từ `tile.openstreetmap.org`) và `/api/geo/reverse` (tra địa chỉ ngược qua `nominatim.openstreetmap.org`), lưu đệm trong bộ nhớ (`wwwroot/js/map.js`); dữ liệu © OpenStreetMap contributors.
 
@@ -41,7 +42,7 @@ Nguồn: `DoAnLTW/DoAnLTW.csproj`.
 | QRCoder | 1.6.0 (sinh mã PNG VietQR chuẩn EMVCo NAPAS 247 ở server) |
 | Swashbuckle.AspNetCore | 6.6.2 (Swagger UI cho `/api/`) |
 
-Gói test (`DoAnLTW.Tests.csproj`): xunit 2.9.3, Moq 4.21.0, Microsoft.EntityFrameworkCore.InMemory 8.0.1, Microsoft.AspNetCore.Mvc.Testing 8.0.11, Microsoft.NET.Test.Sdk 17.14.1, coverlet.collector 6.0.4.
+Gói test (`DoAnLTW.Tests.csproj` và `DoAnLTW.E2E.csproj`): xunit 2.9.3, Moq 4.21.0, Microsoft.EntityFrameworkCore.InMemory 8.0.1, Microsoft.AspNetCore.Mvc.Testing 8.0.11, Microsoft.NET.Test.Sdk 17.14.1, coverlet.collector 6.0.4, Microsoft.Playwright 1.58.0.
 
 ## Giấy phép công khai của thư viện
 
@@ -51,7 +52,7 @@ Bảng dưới ghi giấy phép mà dự án gốc công bố công khai theo hi
 |---|---|
 | Bootstrap, Bootstrap Icons, jQuery, jQuery Validation, SweetAlert2, ApexCharts, Bootstrap Select, SignalR client, Swashbuckle, MailKit, EF Core, QRCoder | MIT |
 | Leaflet | BSD-2-Clause |
-| model-viewer | Apache-2.0 |
+| model-viewer, `html5-qrcode`, Microsoft.Playwright | Apache-2.0 (cần xác minh từng gói) |
 | xunit, Microsoft.AspNetCore.Mvc.Testing | Apache-2.0 / MIT (cần xác minh từng gói) |
 | Moq | BSD-3-Clause |
 | Josefin Sans, Oswald, Inter (Google Fonts, tự host `.woff2`) | SIL Open Font License 1.1 |
@@ -63,6 +64,7 @@ Bảng dưới ghi giấy phép mà dự án gốc công bố công khai theo hi
 | Dịch vụ | Cách dùng trong mã |
 |---|---|
 | Tallyfy | Lịch ngày lễ qua `NgayLeSyncService` và `VietnamHolidayService` |
+| Pixabay | Tải ảnh banner ngày lễ khi có `Pixabay:ApiKey` (`Program.cs`, `Services/BannerImageService.cs`) |
 | VietQR | Tự sinh payload EMVCo NAPAS 247 + ảnh PNG ở server (`Services/VietQrService.cs`, `/Orders/PaymentQr/{maDH}`), không còn gọi `img.vietqr.io` |
 | OpenStreetMap / Nominatim | Proxy phía server có lưu đệm bộ nhớ, rate limit và `User-Agent` định danh (`Controllers/GeoController.cs`, `Services/GeoProxyService.cs`) |
 | SMTP | Email xác nhận đơn và đặt lại mật khẩu qua `Services/EmailService.cs` |

@@ -24,7 +24,7 @@ tên bảng/cột PascalCase/camelCase, VARCHAR→nvarchar, DATE/DATETIME→date
 
 ## Thay đổi theo từng migration
 
-Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi động app).
+Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi động app ở Development). Lưu ý: 2 migration viết tay `20261130120000_SplitBackOfficeRoles` và `20261130150000_AddBirthdayDiscount` không có tệp `.Designer.cs` kèm theo nhưng vẫn có đủ thuộc tính `[DbContext]` và `[Migration]` để chạy `database update` tiến lên bình thường. Tổng số hiện tại trên `main`: **40 migration** (không tính `.Designer.cs` và `ModelSnapshot`).
 
 | Migration | PR / commit | Bảng/cột thêm hoặc đổi | Lý do / tính năng | Cần làm |
 |---|---|---|---|---|
@@ -54,23 +54,17 @@ Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi đ�
 | 20261213003836_AddCustomDesignRequests | PR #74 | Bảng mới YeuCauThietKes, AnhThamKhaoThietKes | Yêu cầu thiết kế riêng | — |
 | 20261213010438_AddStockLedgerAndReceipts | PR #74 | Bảng mới LichSuTonKhos, PhieuNhapKhos, DongPhieuNhapKhos | Sổ kho + phiếu nhập | Migration nạp bút toán "Đầu kỳ" từ TuiXachs.soLuong |
 | 20261213011453_AddBagWarrantySerials | PR #75 | Bảng mới SerialTuis | Serial bảo hành | — |
-| 20261213021239_AddTradeInRequests | PR #75 | Bảng mới BangGiaThuCus, YeuCauThuCus, AnhThuCus | Thu cũ đổi mới (historical; removed by `20261216032256_DropTradeIn`) | — |
+| 20261213021239_AddTradeInRequests | PR #75 | Bảng mới BangGiaThuCus, YeuCauThuCus, AnhThuCus | Thu cũ đổi mới *(lịch sử — đã gỡ ở `20261216032256_DropTradeIn`)* | — |
 | 20261213021423_AddPromotionUsageLimits | PR #75 | KhuyenMais: +GioiHanMoiNguoi (default 0), TongLuotToiDa, DonToiThieu; bảng mới KhuyenMaiSuDungs | Giới hạn lượt dùng mã | Migration backfill KhuyenMaiSuDungs từ đơn đã dùng mã |
-| 20261213021630_AddAddressBook | PR #75 | Bảng mới DiaChiGiaoHangs (unique lọc địa chỉ mặc định) | Sổ địa chỉ | — |
+| 20261213021630_AddAddressBook | PR #75 | Bảng mới DiaChiGiaoHangs (unique lọc địa chỉ mặc định) | Sổ địa chỉ *(lịch sử — đã gỡ ở `20261216052027_DropAddressBook`)* | — |
 | 20261213021822_AddOrderTimeline | PR #75 | Bảng mới DonHangLichSus | Timeline đơn hàng | Migration backfill timeline từ DonHangs |
 | 20261213022247_AddInstallmentPlans | PR #75 | Bảng mới GoiTraGops | Trả góp | — |
 | 20261213022512_AddEmailVerification | PR #75 | TaiKhoans: +EmailDaXacMinh (default 1); bảng mới MaXacMinhEmails, NhatKyEmails | Xác minh email OTP | Tài khoản cũ mặc định đã xác minh |
-
-| 20261215145201_MergeVerificationCodes | Verification-code merge | `MaXacThucs` replaces `MaXacMinhEmails` and `PasswordResetTokens`; copies rows in Up and Down | 39 DbSets | No plaintext codes or tokens |
-
-| 20261215152829_MoveStoreSettingsToConfiguration | StoreSettings Options | Drops CauHinhCuaHang, NhatKyCauHinh and PhiVanChuyenKhuVuc; Down recreates constraints and indexes without data | 36 DbSets; copy DB settings into environment variables before Up | Up permanently deletes rows in the three tables |
-
-| 20261216032256_DropTradeIn | Remove trade-in | Drop AnhThuCus, BangGiaThuCus, YeuCauThuCus; Down recreates tables, foreign keys and indexes | 33 DbSets; ordinary promotions remain | Up permanently deletes data in all three tables; Down does not restore rows |
-
-| 20261216034928_DropSerialTui | Remove warranty serials | Drops only `SerialTuis`; Down recreates structure, FKs and indexes | 32 DbSets | Up permanently deletes serial rows; Down cannot restore them |
-
-| 20261216041041_DropCustomDesign | drop-custom-design branch | Drops AnhThamKhaoThietKes, then YeuCauThietKes | Custom design removed; Down restores schema only, not data | Uploaded images on developer machines remain on disk |
-| 20261216044011_DropApiCacheAndNgayLe | drop-apicache branch | Bỏ `ApiCache` và `NgayLeCache`; `Down` tạo lại cột và 5 index, không phục hồi dòng dữ liệu | 28 DbSet; cache API trong bộ nhớ, ngày lễ dùng snapshot Tallyfy 2026–2030 | `Up` xóa vĩnh viễn dữ liệu hai bảng |
-
-| 20261216051508_MergeBagSpecsIntoProduct | p12 phần A | Chép sáu thông số vào `TuiXachs`, CHECK dương, bỏ `ThongSoTuis`; Down chép ngược | 27 DbSet | Giữ thông số đã có; Down chỉ tái tạo dòng có ít nhất một giá trị |
-| 20261216052027_DropAddressBook | p12 phần B | Bỏ `DiaChiGiaoHangs`; Down tạo lại bảng, FK và chỉ mục lọc duy nhất | 26 DbSet | Up xóa dữ liệu sổ địa chỉ; Down không khôi phục dòng |
+| 20261215145201_MergeVerificationCodes | Gộp bảng mã xác thực | Tạo `MaXacThucs` thay cho `MaXacMinhEmails` và `PasswordResetTokens`; chép dữ liệu ở cả `Up` và `Down` | Còn 39 `DbSet` | Không lưu mã OTP hay token dạng văn bản thuần |
+| 20261215152829_MoveStoreSettingsToConfiguration | Chuyển `StoreSettings` sang cấu hình | Bỏ `CauHinhCuaHang`, `NhatKyCauHinh` và `PhiVanChuyenKhuVuc`; `Down` tạo lại ràng buộc và chỉ mục không kèm dữ liệu | Còn 36 `DbSet`; chép cấu hình DB sang biến môi trường trước khi `Up` | `Up` xóa vĩnh viễn dữ liệu ba bảng |
+| 20261216032256_DropTradeIn | Gỡ thu cũ đổi mới | Bỏ `AnhThuCus`, `BangGiaThuCus`, `YeuCauThuCus`; `Down` tạo lại bảng, FK và chỉ mục | Còn 33 `DbSet`; khuyến mãi thường giữ nguyên | `Up` xóa vĩnh viễn dữ liệu ba bảng; `Down` không khôi phục dòng |
+| 20261216034928_DropSerialTui | Gỡ serial bảo hành | Chỉ bỏ `SerialTuis`; `Down` tạo lại cấu trúc, FK và chỉ mục | Còn 32 `DbSet` | `Up` xóa vĩnh viễn dòng serial; `Down` không khôi phục được |
+| 20261216041041_DropCustomDesign | Gỡ thiết kế riêng | Bỏ `AnhThamKhaoThietKes`, sau đó bỏ `YeuCauThietKes` | Còn 30 `DbSet`; `Down` chỉ phục hồi lược đồ, không khôi phục dữ liệu | Ảnh đã tải lên trên máy phát triển vẫn giữ trên đĩa |
+| 20261216044011_DropApiCacheAndNgayLe | Gỡ bảng cache API và ngày lễ | Bỏ `ApiCache` và `NgayLeCache`; `Down` tạo lại cột và 5 index, không phục hồi dòng dữ liệu | Còn 28 `DbSet`; cache API dùng bộ nhớ, ngày lễ dùng snapshot Tallyfy 2026–2030 | `Up` xóa vĩnh viễn dữ liệu hai bảng |
+| 20261216051508_MergeBagSpecsIntoProduct | Gộp thông số vào `TuiXachs` | Chép 6 cột thông số vào `TuiXachs`, thêm CHECK dương, bỏ `ThongSoTuis`; `Down` chép ngược | Còn 27 `DbSet` | Giữ thông số đã có; `Down` chỉ tái tạo dòng có ít nhất một giá trị |
+| 20261216052027_DropAddressBook | Gỡ sổ địa chỉ | Bỏ `DiaChiGiaoHangs`; `Down` tạo lại bảng, FK và chỉ mục lọc duy nhất | Còn **26 `DbSet`** (+ 1 bảng nối `TuiXachDipTang` = 27 bảng vật lý) | `Up` xóa dữ liệu sổ địa chỉ; `Down` không khôi phục dòng |

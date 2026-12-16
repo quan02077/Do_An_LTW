@@ -19,9 +19,9 @@ flowchart LR
   BG[Dịch vụ nền: StartupWarmup, NgayLeSyncService, BannerImageSyncService, PendingPaymentExpiryService, OrderEmailQueue] --> S
 ```
 
-Ứng dụng dùng MVC để dựng trang, API để trả JSON và SignalR để gửi chat hoặc thông báo. Các service làm việc với SQL Server qua EF Core. Tác vụ nền gửi email, cập nhật ảnh banner và lịch ngày lễ.
+Ứng dụng dùng MVC để dựng trang, API để trả JSON và SignalR để gửi chat hoặc thông báo. Các service làm việc với SQL Server qua EF Core. Hệ thống đăng ký **6 tác vụ nền (`IHostedService`)**: `PendingPaymentExpiryService`, `StartupWarmup`, `BannerImageSyncService`, `NgayLeSyncService`, `MaXacThucCleanupService` và `OrderEmailQueue`.
 
-Khi chạy ở Development, ứng dụng áp dụng migration, nạp dữ liệu mẫu và mở Swagger. Các môi trường khác dùng trang lỗi chung và HSTS. Static files hỗ trợ cache, nén và WebP. Mã cấu hình và thứ tự các middleware nằm trong [Program.cs](../DoAnLTW/DoAnLTW/Program.cs).
+Khi chạy ở Development, ứng dụng áp dụng migration, nạp dữ liệu mẫu và mở Swagger. Các môi trường khác dùng trang lỗi chung và HSTS. Static files hỗ trợ cache, nén và WebP. Middleware bảo mật đầu pipeline gắn `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=(self)` cho `/Admin/ScanOrder` và `camera=(), microphone=(), geolocation=(self)` cho các route khác (chưa có CSP). Mã cấu hình và thứ tự các middleware nằm trong [Program.cs](../DoAnLTW/DoAnLTW/Program.cs).
 
 ## Mô hình dữ liệu
 
@@ -32,7 +32,7 @@ Nhãn sản phẩm F3: `ProductBadgeService` tổng hợp số lượng bán c�
 Sáu thông số nằm trực tiếp trong `TuiXach`, nullable để giữ sản phẩm chưa có thông số; kích thước/trọng lượng phải dương khi có. Catalog đọc sản phẩm liên quan cùng loại hoặc dịp. Danh sách so sánh (tối đa 3 ID) và đã xem gần đây (tối đa 8 ID) lưu cookie HttpOnly, SameSite Lax, 30 ngày; mọi ID được tra lại từ CSDL trước khi hiển thị.
 
 
-Tên dưới đây là tên entity trong `DbContext_TuiXach` (26 `DbSet`) cộng bảng nối `TuiXachDipTang` (không có `DbSet`, cấu hình bằng `UsingEntity`), tổng 27 bảng vật lý. Hai chỗ tên khác nhau: entity `BannerAnh` ánh xạ bảng `BannerAnhCache` (khóa chuỗi `Hash`, vẽ dưới tên bảng) và entity `MaXacThuc` ánh xạ bảng `MaXacThucs`. Ngày lễ nằm trong bộ nhớ hoặc snapshot JSON ngoài `wwwroot`. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` và CHECK `soSao` từ 1 đến 5. Mô hình chia thành bốn sơ đồ nhỏ theo nhóm; thực thể xuất hiện ở nhiều nhóm chỉ để nối quan hệ.
+Tên dưới đây là tên entity trong `DbContext_TuiXach` (26 `DbSet`) cộng bảng nối `TuiXachDipTang` (không có `DbSet`, cấu hình bằng `UsingEntity`), tổng 27 bảng vật lý (181 cột). Hai chỗ tên khác nhau: entity `BannerAnh` ánh xạ bảng `BannerAnhCache` (khóa chuỗi `Hash`, vẽ dưới tên bảng) và entity `MaXacThuc` ánh xạ bảng `MaXacThucs`. Ngày lễ nằm trong bộ nhớ hoặc snapshot JSON ngoài `wwwroot`. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` và CHECK `soSao` từ 1 đến 5. Mô hình chia thành bốn sơ đồ nhỏ theo nhóm; thực thể xuất hiện ở nhiều nhóm chỉ để nối quan hệ. Chi tiết đầy đủ 27 bảng và 181 cột xem [Từ điển dữ liệu](DATA_DICTIONARY.md).
 
 ### Tài khoản, xác thực và chat hỗ trợ
 
@@ -241,7 +241,7 @@ erDiagram
 
 Hệ thống kiểm tra giỏ và tồn kho trước khi ghi đơn. Khách chọn COD hoặc chuyển khoản. Khi một đơn đủ điều kiện bị hủy, hệ thống trả lại số hàng đã giữ.
 
-Đặt hàng, báo chuyển khoản và xác nhận tiền của nhân viên:
+Đặt hàng, báo chuyển khoản và xác nhận tiền của Quản trị viên:
 
 ```mermaid
 sequenceDiagram
@@ -266,7 +266,7 @@ sequenceDiagram
   end
 ```
 
-COD không có bước QR; khi Admin chuyển đơn COD sang Hoàn tất thì `trangThaiThanhToan` thành `DaThanhToan` (thu tiền khi giao). Việc khách bấm báo chuyển khoản không tự kiểm chứng giao dịch ngân hàng. Tiền về được xác nhận bởi webhook ngân hàng hoặc bởi nhân viên qua `AdminOrderController.ConfirmPayment`. Khách chỉ hủy được đơn Chờ duyệt và chưa báo thanh toán (`CancelAsync`).
+COD không có bước QR; khi Admin/Nhân viên chuyển đơn COD sang Hoàn tất thì `trangThaiThanhToan` thành `DaThanhToan` (thu tiền khi giao). Việc khách bấm báo chuyển khoản không tự kiểm chứng giao dịch ngân hàng. Tiền về được xác nhận bởi webhook ngân hàng hoặc bởi **Quản trị viên** qua `AdminOrderController.ConfirmPayment` (`[Authorize(Roles = Roles.Admin)]`). Khách chỉ hủy được đơn Chờ duyệt và chưa báo thanh toán (`CancelAsync`).
 
 Webhook ngân hàng và hết hạn giữ chỗ:
 
@@ -309,7 +309,7 @@ stateDiagram-v2
   DaHuy --> [*]
 ```
 
-Các chuyển trạng thái hợp lệ do `OrderStatus.CanTransition` quy định; Hoàn tất và Đã hủy là trạng thái kết thúc. Thanh toán là trường riêng `trangThaiThanhToan`: `ChuaThanhToan`, rồi `ChoXacNhan` khi khách báo đã chuyển khoản, rồi `DaThanhToan` khi webhook hoặc nhân viên xác nhận (COD thành `DaThanhToan` lúc Hoàn tất). Webhook chỉ tự xác nhận đơn đang Chờ duyệt.
+Các chuyển trạng thái hợp lệ do `OrderStatus.CanTransition` quy định; Hoàn tất và Đã hủy là trạng thái kết thúc. Thanh toán là trường riêng `trangThaiThanhToan`: `ChuaThanhToan`, rồi `ChoXacNhan` khi khách báo đã chuyển khoản, rồi `DaThanhToan` khi webhook hoặc Quản trị viên xác nhận (COD thành `DaThanhToan` lúc Hoàn tất). Webhook chỉ tự xác nhận đơn đang Chờ duyệt.
 
 ## Lịch sử đơn hàng
 
@@ -418,13 +418,19 @@ flowchart TD
     J -->|Code hoặc URL ngoài| L[Fallback từ CSDL]
 ```
 
-| Ý định | Nguồn dữ liệu | Quyền |
+| Ý định (`ChatBusinessRouter`) | Nguồn dữ liệu | Quyền |
 | --- | --- | --- |
-| `order_detail`, `my_orders`, `cancel_order` | Đơn hàng lọc theo mã khách trong phiên | Khách đăng nhập, chỉ đơn của mình |
-| `promotions`, `discount_code` | Khuyến mãi đang hiệu lực, luật mã từ OrderService | Khách đăng nhập |
-| `vip` | Cờ VIP qua OrderService | Khách đăng nhập |
-| `warranty` | Đơn Hoàn tất và ShopInfo | Khách đăng nhập, chỉ đơn của mình |
-| `payment`, `shipping`, `returns`, `contact` | Hằng số hệ thống và thông tin cửa hàng | Khách đăng nhập |
+| `order_detail`, `my_orders`, `cancel_order`, `ask_order_code` | Đơn hàng lọc theo mã khách trong phiên (`order_detail` đơn Hoàn tất kèm hạn bảo hành qua `ShopInfo.WarrantyUntil`) | Khách đăng nhập, chỉ đơn của mình |
+| `cart` | Hướng dẫn cố định kèm liên kết `/Cart` (không đọc CSDL giỏ) | Khách đăng nhập |
+| `catalog_types` | `LoaiTuis` đang có sản phẩm (nhắc Clutch khi có trong dữ liệu) | Khách đăng nhập |
+| `promotions`, `discount_code` | Khuyến mãi đang hiệu lực, luật mã từ `OrderService` | Khách đăng nhập |
+| `vip` | Cờ VIP qua `OrderService.IsVipAsync` | Khách đăng nhập |
+| `warranty` | Chính sách chung từ `StoreSettings.WarrantyMonths` và `Hotline` (kèm liên kết `/Warranty`, `/Orders/History`) | Khách đăng nhập |
+| `installment` | `GoiTraGops` đang kích hoạt và ngưỡng `InstallmentService.MinPrice` (3.000.000 đ) | Khách đăng nhập |
+| `bag_finder` | Hướng dẫn cố định kèm liên kết `/Catalog/Quiz` | Khách đăng nhập |
+| `payment`, `shipping`, `returns`, `contact` | Hằng số hệ thống (`ShopInfo`, `PendingPayment`) và `StoreSettings` | Khách đăng nhập |
+| `staff` | Trả lời cố định với `offerStaff = true` để chuyển chat nhân viên | Khách đăng nhập |
+| `custom_design`, `trade_in` | Câu từ chối cố định trung thực (hai tính năng đã bị gỡ) | Khách đăng nhập |
 
 Bot nghiệp vụ chỉ đọc; không gửi dữ liệu đơn cho nhà cung cấp AI. `POST /api/chat/handoff` làm sạch tối đa sáu lượt và lưu một tin vào cuộc hỗ trợ của khách.
 
@@ -465,10 +471,10 @@ flowchart LR
 | **OpenStreetMap Tile** (Ảnh nền bản đồ) | Proxy tải theo nhu cầu `/api/geo/tile/{z}/{x}/{y}.png` → bộ nhớ (`osm-tile`) | TTL 14 ngày, mỗi mục ≤ 512 KB, tổng nguồn ≤ 64 MB (LRU), rate limit 120 req/phút, `Cache-Control: public, max-age=86400` + ETag | Phục vụ tile đã lưu (kể cả bản stale trong 7 ngày); tile chưa lưu trả `204 No Content` |
 | **Nominatim Reverse** (Tọa độ → địa chỉ) | Proxy `/api/geo/reverse` (`[Authorize]`, làm tròn 4 chữ số thập phân) → bộ nhớ (`nominatim`) | TTL 30 ngày, tổng nguồn ≤ 16 MB, cổng toàn cục ≤ 1 req/giây (`NominatimRateGate`), rate limit 20 req/phút/người dùng | Trả bản đã lưu (kể cả stale trong 7 ngày) nếu có; chưa có trả `503` kèm thông báo nhập địa chỉ tay |
 | **LLM (Groq / OpenRouter)** (Tư vấn túi) | Lưu câu tư vấn đã làm sạch & kiểm bám dữ liệu trong bộ nhớ (`llm`) theo hash(tiêu chí cấu trúc + `MaTui`/giá/tồn kho) | TTL 20 phút, tổng nguồn ≤ 8 MB; tự vô hiệu khi giá/tồn kho/danh sách sản phẩm thay đổi; **không lưu văn bản tự do hay PII** | Chế độ offline dùng `Fallback` gợi ý trực tiếp từ CSDL |
-| **Thư viện & phông CDN** (Bootstrap 5.3.3, Icons 1.11.3, SweetAlert2 11.14.5, model-viewer 3.5.0, Leaflet, SignalR, Josefin Sans, Oswald, Inter) | Tệp tĩnh cục bộ trong `wwwroot/lib/` và `wwwroot/font/` (có `asp-append-version="true"`) | Cache trình duyệt 1 năm khi có `?v=`, 30 ngày cho `/lib` | **Hoàn toàn offline**, 0 request ra ngoài origin |
+| **Thư viện & phông giao diện** (Bootstrap 5.3.3, Icons 1.11.3, SweetAlert2 11.14.5, model-viewer 3.5.0, Leaflet, SignalR, Josefin Sans, Oswald, Inter) | Tệp tĩnh cục bộ trong `wwwroot/lib/` và `wwwroot/font/` (có `asp-append-version="true"`); **ngoại lệ duy nhất:** `/Admin/ScanOrder` nạp `html5-qrcode@2.3.8` từ `unpkg.com` kèm SRI | Cache trình duyệt 1 năm khi có `?v=`, 30 ngày cho `/lib` | Các trang khách và quản trị chung chạy **hoàn toàn offline** (0 request ngoài origin); trên `/Admin/ScanOrder`, nhập tay mã đơn vẫn hoạt động khi mất mạng |
 | **SMTP Email** (Xác nhận đơn / đặt lại mật khẩu) | Không lưu cache (là tác vụ gửi đi); xếp hàng bất đồng bộ qua `OrderEmailQueue` (`System.Threading.Channels`) | Gửi nền không chặn thao tác đặt hàng | Lỗi mạng được ghi log trong `OrderEmailQueue`, không làm lỗi luồng đặt hàng |
 
-- **Đặt lại mật khẩu & thu hồi quyền tức thì:** Token đặt lại mật khẩu lưu vào bảng `MaXacThucs` chỉ dưới dạng băm SHA-256 (`MaBam`, không lưu token thô) và tiêu thụ nguyên tử một lần bằng `UPDATE ... WHERE DaDungLuc IS NULL AND HetHan > @now` kiểm tra đúng 1 dòng ảnh hưởng (`AccountService`), dọn định kỳ trong vòng lặp hằng ngày của `MaXacThucCleanupService`. Cột `TaiKhoan.PhienQuyen` (mặc định `1`) tăng lên mỗi khi đổi vai trò (`RoleManagementService`), đổi mật khẩu hoặc đặt lại mật khẩu; cookie auth lưu claim `phien_quyen` và `OnValidatePrincipal` đối chiếu trực tiếp với DB để từ chối/đăng xuất ngay cookie lỗi thời, đồng thời `SupportChatHub`/`NotificationHub`/`SupportChatService` kiểm tra lại quyền và `PhienQuyen` trước khi cho phép nhân viên thao tác trên kết nối WebSocket đang mở. `AccountService.UpdateProfileAsync` chạy trong `ConcurrencyGuard.RunSerializableAsync` + `LockAccountAsync(maTK)` để tránh trùng `KhachHang` hoặc ghi đè `ngaySinh` khi 2 request gửi song song.
+- **Đặt lại mật khẩu & thu hồi quyền tức thì:** Token đặt lại mật khẩu lưu vào bảng `MaXacThucs` trên SQL Server chỉ dưới dạng băm SHA-256 (`MaBam`, không lưu token thô) và tiêu thụ nguyên tử một lần bằng `UPDATE ... WHERE DaDungLuc IS NULL AND HetHan > @now` kiểm tra đúng 1 dòng ảnh hưởng (`AccountService`), dọn định kỳ trong vòng lặp mặc định mỗi **1 giờ** (`Auth:VerificationCleanupHours`) của `MaXacThucCleanupService`. Cột `TaiKhoan.PhienQuyen` (mặc định `1`) tăng lên mỗi khi đổi vai trò (`RoleManagementService`), đổi mật khẩu hoặc đặt lại mật khẩu; cookie auth lưu claim `phien_quyen` và `OnValidatePrincipal` đối chiếu trực tiếp với DB ở mỗi HTTP request để từ chối/đăng xuất ngay cookie lỗi thời, đồng thời `SupportChatHub` kiểm tra lại quyền và `PhienQuyen` khi nhân viên gửi tin trên kết nối WebSocket đang mở (lưu ý: kết nối SignalR đã mở sẵn chưa tự bị ngắt chủ động khỏi nhóm `"admins"`/`"support-staff"` ngay lúc admin bấm gỡ quyền cho tới khi nhân viên tải lại trang hoặc gửi tin). `AccountService.UpdateProfileAsync` chạy trong `ConcurrencyGuard.RunSerializableAsync` + `LockAccountAsync(maTK)` để tránh trùng `KhachHang` hoặc ghi đè `ngaySinh` khi 2 request gửi song song.
 
 ## Triển khai sau reverse proxy (rate limit theo IP)
 
@@ -512,7 +518,7 @@ Nguyên tắc: **hai bên cùng "nhận" một đối tượng thì chỉ một 
 - `RunSerializableAsync`: chạy nghiệp vụ trong giao dịch `Serializable`; nếu thua cuộc đua (SqlException 1205 deadlock, 1222 timeout khóa, 3960/3961 xung đột snapshot, `DbUpdateConcurrencyException`, kể cả khi bọc trong `DbUpdateException`) thì rollback hoàn toàn, xóa `ChangeTracker`, chờ 20–80 ms ngẫu nhiên rồi thử lại, tối đa 3 lần; hết lượt ném `InvalidOperationException` thông báo thân thiện. Thông báo SignalR và email chỉ gửi **sau** khi hàm này trả về (sau commit), nên không bao giờ gửi cho giao dịch đã rollback.
 - Khóa ứng dụng theo giao dịch (`sp_getapplock`, tự nhả khi commit/rollback, hiệu lực giữa nhiều instance): theo khách (`customer:{id}`), theo đơn (`order:{id}`), theo tài khoản (`account:{id}`). Ai giữ khóa trước là bên "nhận" đối tượng; bên sau chờ rồi **đọc lại trạng thái** và thấy đối tượng đã đổi. Đây là dạng nhận việc nguyên tử tương đương `UPDATE ... WHERE trạng_thái_cũ`.
 - Khóa ghi dòng sản phẩm theo thứ tự `maTui` tăng dần (`LockProductsAsync`: `UPDATE ... SET soLuong = soLuong WHERE maTui IN (...)`) trước khi đọc tồn kho, để hai giao dịch xếp hàng thay vì cùng giữ khóa đọc rồi cùng xin nâng khóa (deadlock chuyển đổi) và để đơn nhiều sản phẩm theo thứ tự ngược nhau không deadlock.
-- Lưới an toàn ở CSDL: `CHECK soLuong >= 0`, chỉ số duy nhất (tên đăng nhập, email, tên loại/thương hiệu, mã giảm giá, khóa đặt hàng, `GioHang.maKH`, `CuocTroChuyen.maKH`, đánh giá theo (khách, túi), banner, ngày lễ), khóa ngoại `Restrict` cho chi tiết đơn và loại/thương hiệu, `rowversion` cho `TuiXach`. Service bắt vi phạm (SqlException 2601/2627/547) và đổi thành kết quả thân thiện.
+- Lưới an toàn ở CSDL: `CHECK soLuong >= 0`, chỉ số duy nhất (tên đăng nhập, email, tên loại/thương hiệu, mã giảm giá, khóa đặt hàng, `GioHang.maKH`, `CuocTroChuyen.maKH`, đánh giá theo (khách, túi), `BannerAnhCache.Khoa`), khóa ngoại `Restrict` cho chi tiết đơn và loại/thương hiệu, `rowversion` cho `TuiXach`. Service bắt vi phạm (SqlException 2601/2627/547) và đổi thành kết quả thân thiện.
 - Không giữ hàng trong giỏ (chỉ cảnh báo tồn tại thời điểm xem); tồn kho chỉ bị trừ ở bước đặt hàng, đọc từ CSDL chứ không từ cache. Chỉ đơn **chuyển khoản chưa báo** giữ hàng có hạn (mặc định 30 phút, cấu hình `Orders:BankTransferHoldMinutes`, biến môi trường `Orders__BankTransferHoldMinutes`, 0 = tắt), sau đó `PendingPaymentExpiryService` tự hủy và hoàn kho.
 
 ### Khi hai người cùng sửa hoặc đặt hàng
@@ -562,7 +568,7 @@ Mức cô lập: các luồng ghi nghiệp vụ (đặt/hủy/báo chuyển kho�
 - Hồ sơ cá nhân hai tab: chấp nhận "ghi sau thắng" cho họ tên/SĐT/địa chỉ (người dùng tự sửa dữ liệu của chính mình, không có tiền/kho); email trùng được chặn bằng chỉ số duy nhất. Đổi mật khẩu song song: ghi sau thắng, cả hai đều cần mật khẩu cũ đúng.
 - Cache hiển thị: trang chủ cho khách chưa đăng nhập cache tối đa 45 giây (`HomeCacheSeconds`) nên số "còn hàng"/giá có thể cũ tối đa 45 giây; Catalog/Detail/Checkout đọc CSDL trực tiếp (không cache) và Checkout luôn kiểm tồn/giá thật trong giao dịch. Trang thống kê Admin không có cache.
 - Khi gỡ quyền, cookie cũ bị từ chối ở lần gửi yêu cầu HTTP tiếp theo. Thao tác chat của nhân viên kiểm tra lại quyền. Cần kiểm tra việc kết nối SignalR đã mở còn nhận thông báo sau khi thu hồi quyền.
-- Dịch vụ nền nhiều instance: tự hủy quá hạn an toàn (khóa đơn ở CSDL); đồng bộ banner/ngày lễ chặn trùng bằng chỉ số duy nhất và bắt lỗi ghi log (không sập host); hàng đợi email là `Channel` trong tiến trình, mỗi email chỉ do instance tạo ra gửi (không gửi trùng); token đặt lại mật khẩu được lưu dạng băm trong SQL Server từ PR #72.
+- Dịch vụ nền nhiều instance: tự hủy quá hạn an toàn (khóa đơn ở CSDL); đồng bộ banner chặn trùng bằng chỉ số duy nhất trên `BannerAnhCache` và bắt lỗi ghi log (ngày lễ lưu trong `IMemoryCache` + snapshot JSON, không còn bảng SQL); hàng đợi email là `Channel` trong tiến trình, mỗi email chỉ do instance tạo ra gửi (không gửi trùng); token đặt lại mật khẩu lưu dạng băm SHA-256 trong bảng SQL Server `MaXacThucs` và tiêu thụ nguyên tử một lần nên an toàn giữa nhiều instance.
 - Ảnh sản phẩm bị Admin đổi/xóa lúc trang đang hiển thị: 404 ảnh tạm thời, đã có `onerror` thay ảnh mặc định; không sửa thêm.
 
 Tham khảo (chỉ ý tưởng, không sao chép mã): đồ án môn Hệ quản trị CSDL của nhóm (`Database-management-system`, `CSDL/QL_LinhKien_PC.sql`) minh họa 5 lỗi đồng thời cổ điển và giao tác bán hàng có rollback; các test `ClassicConcurrencySqlServerTests` chứng minh tương ứng trên web BaSau.
@@ -580,8 +586,9 @@ erDiagram
 
 ## Bảo hành theo mã đơn
 
-Order code and phone matching reuses `OrderTrackingService`. Completed orders qualify; expiry is order date plus configured months, with remaining/expired duration computed by `WarrantyDuration` via `TimeProvider`/`VietnamTime`. No serial is stored.
-QR mã đơn: `OrderQrController` kiểm tra quyền rồi tạo PNG QRCoder chứa URL bảo hành tuyệt đối. `ScanOrderController` trong area Admin phân tích mã ở server, xác nhận đơn tồn tại và trả đường dẫn chi tiết; trang quét dùng `html5-qrcode@2.3.8` với SRI, nhập tay vẫn hoạt động khi không có camera.
+Tra cứu bảo hành bằng mã đơn và số điện thoại dùng lại `OrderTrackingService` (có chuẩn hóa SĐT qua `PhoneNumber.Normalize` cho tiền tố `+84`/`84`, khoảng trắng và ký tự phân tách). Chỉ đơn hàng `Hoàn tất` đủ điều kiện bảo hành; hạn bảo hành bằng ngày đặt hàng cộng số tháng trong `StoreSettings.WarrantyMonths`, thời gian còn lại hoặc đã hết hạn do `WarrantyDuration` tính qua `TimeProvider`/`VietnamTime`. Hệ thống không còn lưu bảng serial.
+
+QR mã đơn: `OrderQrController` kiểm tra quyền rồi tạo PNG bằng QRCoder chứa URL bảo hành tuyệt đối (`/Warranty?maDon=DH…`, không chứa SĐT). `ScanOrderController` trong area Admin phân tích mã ở server, xác nhận đơn tồn tại và trả đường dẫn chi tiết; trang `/Admin/ScanOrder` đang nạp `html5-qrcode@2.3.8` từ `unpkg.com` kèm SRI. Header `Permissions-Policy` cho phép `camera=(self)` tại `/Admin/ScanOrder` và chặn camera trên các trang khác (`camera=()`); chức năng quét camera/tải ảnh QR chưa được kiểm chứng trên thiết bị thật; nhập tay mã đơn vẫn hoạt động bình thường kể cả khi không có camera hay mất mạng.
 
 ## Theo dõi đơn và vận chuyển
 

@@ -21,7 +21,7 @@ dotnet run --project DoAnLTW/DoAnLTW/DoAnLTW.csproj
 | `minhquan` / `123456` | Giỏ hàng, đặt hàng, theo dõi đơn và chat hỗ trợ. |
 | `admin` / `123456` | Sản phẩm, danh mục, đơn hàng, thống kê và quản lý quyền. |
 
-Hai tài khoản trên do bộ nạp dữ liệu mẫu tạo trên CSDL mới. Nhân viên bán hàng có quyền vận hành cửa hàng. Trang quản lý quyền dành cho quản trị viên. VIP là hạng của khách hàng. [Ma trận quyền](Docs/ROLE_MATRIX.md)
+Hai tài khoản trên do bộ nạp dữ liệu mẫu tạo trên CSDL mới. Hệ thống chỉ có **3 vai trò đăng nhập** (`Quản trị viên`, `Nhân viên bán hàng`, `Khách hàng`) kèm cờ VIP (`KhachHang.isVip`), **không có vai trò Quản lý**. Nhân viên bán hàng vận hành cửa hàng; riêng quản lý quyền (`/Admin/RoleManagement`), xác nhận đã nhận tiền chuyển khoản (`ConfirmPayment`), đối soát giao dịch ngân hàng (`/Admin/BankTransactions`), cấu hình gói trả góp (`/Admin/Installment`) và tải/xóa ảnh banner (`/api/banner-images/{khoa}`) chỉ dành cho **Quản trị viên**. [Ma trận quyền](Docs/ROLE_MATRIX.md)
 
 Trong Production, người triển khai chạy migration và tạo tài khoản quản trị. Trang đăng nhập nhanh `/demo` chỉ mở khi cấu hình cho phép. [Hướng dẫn triển khai](Docs/DEPLOY.md)
 
@@ -39,20 +39,21 @@ Web dùng ASP.NET Core MVC .NET 8, EF Core và SQL Server. Controller nhận yê
 
 Trang chủ giữ dữ liệu dùng chung trong `IMemoryCache`, mặc định 45 giây. SQL Server có index `(maCTC, guiLuc)` để tra lịch sử chat và `(maKH, maGiamGia, ngayDat)` để tra mã ưu đãi theo khách. Lịch ngày lễ dùng bộ nhớ đệm và bản lưu dự phòng. [Kết quả đo và log SQL](Docs/PERFORMANCE.md)
 
-Khi mất Internet, giao diện vẫn dùng thư viện và font cục bộ. Server tự sinh VietQR. Bản đồ dùng dữ liệu đã lưu trong bộ nhớ khi có. Khách vẫn có thể nhập địa chỉ tay. Chatbot có thể gợi ý túi từ CSDL. Thư gửi qua SMTP cần kết nối tới máy chủ mail.
+Khi mất Internet, giao diện chính vẫn dùng thư viện và font cục bộ (ngoại lệ duy nhất là `/Admin/ScanOrder` nạp `html5-qrcode@2.3.8` từ `unpkg.com` kèm SRI; nhập tay mã đơn vẫn hoạt động khi mất mạng). Server tự sinh VietQR. Bản đồ dùng dữ liệu đã lưu trong bộ nhớ khi có. Khách vẫn có thể nhập địa chỉ tay. Chatbot có thể gợi ý túi từ CSDL. Thư gửi qua SMTP cần kết nối tới máy chủ mail.
 
 ## Phạm vi và giới hạn
 
-- COD dùng được để demo đặt hàng. Đối soát VietQR tự động cần webhook đã cấu hình. Nhân viên cũng có thể xác nhận chuyển khoản sau khi kiểm tra thực tế. Đơn chuyển khoản chưa báo mặc định được giữ hàng 30 phút, có thể đổi qua `Orders__BankTransferHoldMinutes`.
-- Khách xem trạng thái đơn sau khi đăng nhập tại `/Orders/History`. Tích hợp hãng vận chuyển là hướng phát triển. Đơn mới được miễn phí giao hàng. Đơn cũ giữ phí đã lưu.
-- Số đo hiệu năng hiện lấy trên localhost. Nhóm chưa xác minh tốc độ trên Somee.
+- **Thanh toán là mô phỏng, hoàn tiền thủ công:** COD dùng được để demo đặt hàng. Đối soát VietQR tự động cần webhook đã cấu hình (`Payments__WebhookSecret`, chưa tích hợp ngân hàng/cổng thanh toán thật). **Quản trị viên** cũng có thể xác nhận đã nhận tiền chuyển khoản thủ công (`ConfirmPayment`, chỉ vai trò Quản trị viên) sau khi kiểm tra thực tế; mọi trường hợp hoàn tiền đều xử lý thủ công ngoài hệ thống. Đơn chuyển khoản chưa báo mặc định được giữ hàng 30 phút, có thể đổi qua `Orders__BankTransferHoldMinutes`.
+- **Theo dõi đơn và vận chuyển:** khách xem trạng thái đơn sau khi đăng nhập tại `/Orders/History` (`GET /OrderTracking` chuyển hướng về `/Orders/History`). Cửa hàng bàn giao vận chuyển cho đơn vị bên thứ ba, **không tích hợp API hãng vận chuyển** (chỉ ghi nhận trạng thái đơn). Đơn mới được miễn phí giao hàng (`phiVanChuyen = 0`); đơn cũ giữ phí đã lưu.
+- **Bảo hành tính từ ngày đặt hàng:** hạn bảo hành bằng `ngayDat + StoreSettings.WarrantyMonths` (chưa có cột ngày giao thực tế nên giao hàng trễ có thể rút ngắn vài ngày bảo hành thực tế); tra cứu công khai tại `/Warranty` bằng mã đơn + SĐT (có chuẩn hóa `+84`/`84`, khoảng trắng và dấu phân tách).
+- **Chưa kiểm chứng trên hệ thống sống:** chưa triển khai lên host thật (Somee/IIS, Azure), chưa kiểm chứng gửi email SMTP thật (`EmailSettings:AppPassword` mặc định để trống) và chưa kiểm chứng tốc độ trên Somee (mọi số đo hiện lấy trên localhost).
+- **Quét QR bằng camera tại `/Admin/ScanOrder`:** chưa thử trên thiết bị có camera thật (E2E mới kiểm tra nhập tay mã `DHxx`). Header `Permissions-Policy` cho phép `camera=(self)` tại route này; các trang khác đặt `camera=()`. Quy trình quét camera và tải ảnh QR vẫn cần kiểm chứng trên thiết bị thật.
 - Tác giả gốc và giấy phép của mô hình túi 3D còn cần xác nhận. [Nguồn và công cụ hỗ trợ](Docs/CREDITS.md)
-
 - Nhóm thử webhook bằng dữ liệu mô phỏng. Khi không có khóa AI, chatbot gợi ý từ dữ liệu sản phẩm của cửa hàng. Các giới hạn đã gặp khi thử biểu mẫu được ghi trong [biên bản demo](Docs/DEMO_RUN.md).
 
 ## Kiểm thử và Swagger
 
-GitHub Actions chạy build, test và các luồng trình duyệt khi mở PR. Ngày 13/12/2026, bản local `64aae8d` chạy bộ test với SQL Server và có **1.213 đạt, 0 lỗi, 0 bỏ qua**. Xem cách chạy lại, kết quả theo từng phiên bản và các ca kiểm tra trên web. [Kế hoạch kiểm thử](Docs/TESTPLAN.md)
+GitHub Actions chạy build, test và các luồng trình duyệt khi mở PR. Ngày 13/12/2026, bản local `64aae8d` chạy bộ test với SQL Server và có **1.213 đạt, 0 lỗi, 0 bỏ qua**. Đối chiếu trên `main` ngày 16/12/2026 (`4ceff1f`): **40 migration EF Core** (không tính `.Designer.cs` và `ModelSnapshot`); **26 thực thể (26 `DbSet`) + 1 bảng nối N-N `TuiXachDipTang` = 27 bảng vật lý** (181 cột); **21 lớp controller khách/API trong 19 tệp `.cs`** (18 tệp ở `Controllers/` + 1 tệp `Controllers/Api/ReadApiControllers.cs` chứa 3 lớp API); **14 lớp controller quản trị trong 14 tệp `.cs`** ở `Areas/Admin/Controllers/` (gồm `AdminBaseController` + 13 controller con); **69 tệp `.cs` tầng dịch vụ** (63 tệp trong `Services/` gồm `Services/Chatbot/` + 6 tệp trong `Areas/Admin/Services/`); **70 tệp `.cshtml`** (42 trong `Views/` + 28 trong `Areas/Admin/Views/`, tính cả layout, partial, `_ViewImports`/`_ViewStart`); **6 `IHostedService`** đăng ký `AddHostedService` trong `Program.cs`; lệnh `dotnet test --list-tests` liệt kê **1.422 ca** trong `DoAnLTW.Tests` (gồm **73 `[SqlServerFact]`** cần `BASAU_TEST_SQLSERVER_MASTER`) và **16 `[E2EFact]`** trong `DoAnLTW.E2E`. Xem cách chạy lại, kết quả theo từng phiên bản và các ca kiểm tra trên web. [Kế hoạch kiểm thử](Docs/TESTPLAN.md)
 
 Mở `/swagger` khi chạy ở Development để xem API. [Tài liệu API](Docs/API.md)
 

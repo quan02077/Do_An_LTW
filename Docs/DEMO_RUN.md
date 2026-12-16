@@ -1,4 +1,4 @@
-> Historical record: references below to regional shipping fees, free-shipping thresholds, admin settings pages, or shipping quote API describe the previous version. Current behavior uses StoreSettings options and offers free shipping for all new orders.
+> Ghi chú lịch sử: các chi tiết bên dưới về phí vận chuyển theo khu vực, ngưỡng miễn phí ship, trang quản trị cấu hình, API báo giá vận chuyển, sổ địa chỉ, thiết kế riêng, thu cũ và tra cứu đơn công khai phản ánh phiên bản ngày 13/12/2026. Phiên bản hiện tại dùng `StoreSettings` trong cấu hình, miễn phí vận chuyển cho mọi đơn hàng mới (`phiVanChuyen = 0`) và xem đơn sau khi đăng nhập tại `/Orders/History`.
 
 # Biên bản chạy thử BaSau trên trình duyệt Orca
 
@@ -22,14 +22,14 @@
 | 08 | Khách | Đăng ký: nhập sai thấy validate (ảnh 09c thực chất là trang validate, không phải trang lỗi máy chủ); đăng ký tài khoản mới thành công và vào trang chủ đã đăng nhập; chạy lại bằng HTTP không tái hiện lỗi 500 (xem mục Lỗi) | PASS | [09b](minh-chung/demo/09b-dang-ky-loi-validate.png), [09c](minh-chung/demo/09c-dang-ky-loi-may-chu.png), [57](minh-chung/demo/57-dang-ky-moi-thanh-cong.jpg) |
 | 09 | Khách | Đăng nhập tài khoản khách thành công; đã mở lại giao diện khách sau đăng xuất | PASS | [14](minh-chung/demo/14-dang-nhap-thanh-cong.png) |
 | 10 | Khách | Thêm giỏ, sửa số lượng, xóa một dòng | PASS | [19](minh-chung/demo/19-them-vao-gio.png), [22](minh-chung/demo/22-gio-sua-so-luong.png), [23](minh-chung/demo/23-gio-xoa-dong.png) |
-| 11 | Khách | Thêm địa chỉ, gồm lần nhập lỗi và sau khi lưu | PASS | [25](minh-chung/demo/25-dia-chi-loi-validate.png), [26](minh-chung/demo/26-dia-chi-da-luu.png) |
+| 11 | Khách | *(Đã gỡ ở `20261216052027_DropAddressBook`)* Sổ địa chỉ nhiều địa chỉ đã bị xóa; hiện Checkout tự điền sẵn tên/SĐT/địa chỉ từ hồ sơ `KhachHang` để sửa trực tiếp trên form. | ĐÃ GỠ | [25](minh-chung/demo/25-dia-chi-loi-validate.png), [26](minh-chung/demo/26-dia-chi-da-luu.png) *(ảnh lịch sử)* |
 | 12 | Khách | Nhập mã giảm giá sai và thấy lỗi | PASS | [29](minh-chung/demo/29-ma-giam-gia-sai-bao-loi.png) |
 | 13 | Khách | Mã giảm giá đúng `DEMO10` gắn vào đơn quà tặng DH05 | PASS | [28b](minh-chung/demo/28b-qua-tang-form.png), [47](minh-chung/demo/47-admin-don-hoan-tat.jpg) |
 | 14 | Khách | Đặt COD tặng quà: người nhận riêng, lời nhắn, gói quà, ẩn giá; DH05 xuất hiện trong quản trị | PASS | [28](minh-chung/demo/28-thanh-toan-dau-trang.png), [30](minh-chung/demo/30-lich-su-don-hang.png), [46](minh-chung/demo/46-admin-don-hang.jpg) |
-| 15 | Khách | Lịch sử và tra cứu đơn công khai, có thử sai SĐT | PASS | [30](minh-chung/demo/30-lich-su-don-hang.png), [31b](minh-chung/demo/31b-theo-doi-sai-sdt.png), [31c](minh-chung/demo/31c-theo-doi-ket-qua.png) |
+| 15 | Khách | *(Đã gỡ phần tra cứu đơn công khai `/OrderTracking` ở PR #119)* `GET /OrderTracking` nay chuyển hướng về `/Orders/History` (chỉ xem đơn sau khi đăng nhập); phần lịch sử đơn `/Orders/History` vẫn hoạt động bình thường. | ĐÃ GỠ (phần công khai) | [30](minh-chung/demo/30-lich-su-don-hang.png); [31b](minh-chung/demo/31b-theo-doi-sai-sdt.png), [31c](minh-chung/demo/31c-theo-doi-ket-qua.png) *(ảnh lịch sử)* |
 | 16 | Khách | Quiz tìm túi và kết quả | PASS | [32](minh-chung/demo/32-quiz-tim-tui.png), [33](minh-chung/demo/33-quiz-ket-qua.png) |
 | 17 | Khách | Chatbot: mở khung, hiển thị gợi ý 2 túi tote kèm giá và nút “Xem chi tiết”; trợ lý AI báo đang bận nên dùng gợi ý nhanh của cửa hàng (chưa cấu hình khóa AI) | PASS | [58](minh-chung/demo/58-chatbot-goi-y.jpg) |
-| 18 | Khách | Gửi yêu cầu thiết kế riêng qua form: báo “Đã gửi yêu cầu thiết kế”, yêu cầu #1 trạng thái Mới. | Removed in 20261216041041_DropCustomDesign | [62](minh-chung/demo/62-thiet-ke-rieng-da-gui.jpg) |
+| 18 | Khách | *(Đã gỡ ở `20261216041041_DropCustomDesign`)* Yêu cầu thiết kế riêng đã bị xóa khỏi hệ thống. | ĐÃ GỠ | [62](minh-chung/demo/62-thiet-ke-rieng-da-gui.jpg) *(ảnh lịch sử)* |
 | 19 | Khách | Trang 404 thân thiện | PASS | [34](minh-chung/demo/34-loi-404.jpg) |
 | 20 | Admin | Tab/profile riêng, đăng nhập và bảng điều khiển | PASS | [40](minh-chung/demo/40-admin-sau-dang-nhap.png), [45](minh-chung/demo/45-admin-dashboard.jpg) |
 | 21 | Admin | Thấy DH05; chuyển `Chờ duyệt → Đang giao → Hoàn tất`, UI báo thành công và COD thành đã thanh toán | PASS | [46](minh-chung/demo/46-admin-don-hang.jpg), [47](minh-chung/demo/47-admin-don-hoan-tat.jpg) |
@@ -47,7 +47,7 @@
 | 33 | Mobile | Viewport 390 px: trang chủ hiển thị menu hamburger và danh sách sản phẩm | PASS | [54](minh-chung/demo/54-mobile-trang-chu.jpg) |
 | 34 | Mobile | Viewport 390×844, tài khoản `dk_test1`: chi tiết túi → thêm giỏ → thanh toán → COD → xác nhận hộp thoại → tạo DH05 “Chờ duyệt”, DB có đơn COD *(ở lượt chạy 13/12/2026 có bước chọn khu vực giao, đã gỡ ở PR #108 do miễn phí vận chuyển mọi đơn)* | PASS | [65](minh-chung/demo/65-mobile-390-cod-dat-thanh-cong.png) |
 
-**Tổng: 33 PASS, 0 FAIL, 0 CHƯA (1 bước #30 đã gỡ ở PR #108).** Ghi chú: bước 08 chuyển từ FAIL sang PASS vì lỗi 500 không tái hiện được (xem mục Lỗi), không phải vì đã sửa mã. Ảnh là bằng chứng giao diện tại thời điểm chạy; các bước từ lượt chạy trước được giữ nguyên, lượt tiếp quản đã xác minh lại những điểm có thể qua tab Orca và DB demo còn tồn tại.
+**Tổng (đối chiếu 34 bước với bản `main` hiện tại): 30 PASS, 0 FAIL, 0 CHƯA, 4 ĐÃ GỠ (#11 sổ địa chỉ, #15 phần tra cứu đơn công khai, #18 thiết kế riêng, #30 cấu hình & phí vận chuyển).** Ghi chú: bước 08 chuyển từ FAIL sang PASS vì lỗi 500 không tái hiện được (xem mục Lỗi), không phải vì đã sửa mã. Toàn bộ ảnh trong `Docs/minh-chung/demo/` là bằng chứng chụp tại thời điểm 13/12/2026; trong đó **10 ảnh lịch sử của 5 tính năng đã gỡ** (`24-so-dia-chi.png`, `25-dia-chi-loi-validate.png`, `26-dia-chi-da-luu.png`, `31-theo-doi-don-cong-khai.png`, `31b-theo-doi-sai-sdt.png`, `31c-theo-doi-ket-qua.png`, `51-admin-cau-hinh.jpg`, `52-admin-phi-van-chuyen.jpg`, `62-thiet-ke-rieng-da-gui.jpg`, `68-thu-cu-da-gui.png`) chỉ giữ để truy vết lịch sử, **không dùng làm ảnh dự phòng khi thuyết trình**. Nhóm nên chạy lại một lượt demo đầy đủ trên bản 26 DbSet hiện tại trước khi nộp.
 
 ## Lỗi và bất thường
 

@@ -14,7 +14,7 @@ Trạng thái: rà soát ưu tiên theo rủi ro ngày 13/12/2026 (ba đợt). B
 | POST /Admin/Product/Add, Edit | tên, loại, thương hiệu, giá, tồn, ảnh | Tên Required (chặn cả khoảng trắng, một thông báo duy nhất); ID loại/thương hiệu >0 và tồn tại; giá/tồn có trần (giá dùng `Range(typeof(decimal))`, số cực lớn không còn 500); ảnh kiểm đuôi/MIME/signature/kích thước trong service, lưu bằng tên GUID | Form Admin có validation | AdminInputBoundaryTests, AdminOverflowBoundaryTests, AdminProductTests, HTTP giá/tồn âm và quá lớn, upload giả/svg/php/6 MB/hợp lệ |
 | POST /Admin/Promotion/Add, Edit | tên, mã, %, ngày, giới hạn | Tên Required (chặn cả khoảng trắng, một thông báo duy nhất); % 1–100; ngày 2000–2100, kết thúc >= bắt đầu; giới hạn có trần; đơn tối thiểu dùng `Range(typeof(decimal))` | Form Admin | AdminInputBoundaryTests, AdminOverflowBoundaryTests, PromotionLimitTests, HTTP % và ngày sai, đơn tối thiểu quá lớn |
 | POST /Admin/Category/* | tên loại, tên thương hiệu | Required (chặn cả chỉ khoảng trắng, một lỗi chỉ hiện MỘT thông báo, không còn Validate() trùng), tối đa 100; service kiểm trùng | Form Admin | AdminInputBoundaryTests, AdminCategoryTests |
-| GET /api/shipping/quote | zoneId, province, district, subTotal | zoneId >0, tỉnh/quận tối đa 100, tổng 0–1 tỷ | Không áp dụng | ShippingApiBoundaryTests |
+| ~~GET /api/shipping/quote~~ *(Đã gỡ)* | — | Đã xóa `ShippingApiController` ở PR #108; miễn phí vận chuyển cho mọi đơn (`phiVanChuyen = 0`) | Không áp dụng | `ShippingApiBoundaryTests` xác nhận controller không còn tồn tại |
 | POST /api/payments/webhook | body, timestamp, signature | Body tối đa 64KB, HMAC và thời gian xác thực trong service; miễn CSRF vì callback máy chủ | Không áp dụng | BankWebhookTests, HTTP thiếu chữ ký |
 | GET /api/search/suggest, /api/geo/*, /Catalog/Quiz | q, tọa độ, tile, bộ lọc | SearchText cắt 100 ký tự; Geo kiểm phạm vi và rate limit; quiz chọn từ tập cố định trong service | Search/quiz UI | BagFinderTests, GeoProxyTests, HTTP q dài/tọa độ sai |
 | POST /Admin/Inventory/Receive; GET Inventory, Export, Home/RevenueCsv | RequestKey, ghi chú, dòng nhập, from/to | Khóa ≤ 64, ghi chú ≤ 300, số lượng 1–100.000, không trùng sản phẩm; idempotent theo khóa; ngày lọc kẹp 2000–2100 (`to` < 2000 hoặc `from` > 2100 trả tập rỗng, không kẹp thành ngày biên), RevenueCsv trả 400 ngoài khoảng | Form phiếu nhập | ReviewFixesTests, AdminOverflowBoundaryTests, HTTP nhập hợp lệ hai lần chỉ cộng một lần, ngày 0001/9999 |
@@ -29,9 +29,9 @@ Trạng thái: rà soát ưu tiên theo rủi ro ngày 13/12/2026 (ba đợt). B
 
 Danh sách trên vẫn chưa phải kiểm kê từng trường của mọi endpoint. Ba đợt HTTP có đăng nhập (đợt 3: client/Razor, XSS, giỏ/đặt hàng biên, phân trang/tìm kiếm, lỗi Production, log) đã bao phủ Auth, IDOR, Admin POST, webhook, API công khai, redirect và 404/500. Chưa kiểm tra bằng client thật: SignalR hub chat (chỉ đọc mã và negotiate), `aria-invalid`/`aria-describedby` (chưa gắn tự động), form-guard/jQuery Validate trong trình duyệt, reverse geocode (môi trường không có Internet, trả 503), gửi email thật, và các ca đua nhiều tài khoản trên giao diện (đã có test SQL Server thật cho phần đua).
 
-Current behavior: both admin forms and the shipping quote API were removed. StoreSettings is validated at startup; shipping is free for all new orders (`phiVanChuyen = 0`).
+Hành vi hiện tại: cả hai form quản trị cấu hình/phí ship lẫn API báo giá vận chuyển đều đã bị gỡ. `StoreSettings` được kiểm tra khi khởi động ứng dụng; cửa hàng miễn phí vận chuyển cho mọi đơn hàng mới (`phiVanChuyen = 0`).
 
-G2 update (2026-12-16): check matched order code + phone, common mismatch message, owner-only MyOrder and order-date-based expiry. Serial checks above are historical.
+Cập nhật G2 (16/12/2026): kiểm tra khớp mã đơn và SĐT (có chuẩn hóa `+84`/`84`, khoảng trắng và dấu chấm/gạch qua `PhoneNumber.Normalize`), dùng chung một thông báo khi không khớp, `MyOrder/{id}` chỉ cho chủ đơn, hạn bảo hành tính theo ngày đặt hàng.
 
 ## Kiểm chứng cache bộ nhớ và ngày lễ (16/12/2026)
 

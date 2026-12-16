@@ -1,6 +1,6 @@
 # Từ điển dữ liệu
 
-Sinh từ `DbContext_TuiXachModelSnapshot.cs` bằng `python Docs/generate_data_dictionary.py`. Kiểu và ràng buộc dưới đây phản ánh mô hình EF Core hiện tại; kiểm tra migration khi triển khai CSDL.
+Sinh từ `DbContext_TuiXachModelSnapshot.cs` bằng `python Docs/generate_data_dictionary.py`. Mô hình gồm 26 thực thể (26 `DbSet`) + 1 bảng nối nhiều–nhiều `TuiXachDipTang` = 27 bảng vật lý (181 cột). Kiểu và ràng buộc dưới đây phản ánh mô hình EF Core hiện tại; kiểm tra migration khi triển khai CSDL.
 
 ## `BannerAnhCache`
 
@@ -441,14 +441,14 @@ Entity: `TuiXach`. Khóa chính: `maTui`.
 | Cột | Kiểu SQL Server | Bắt buộc |
 | --- | --- | --- |
 | `maTui` | `int` | Có |
+| `CaoCm` | `decimal(8,1)` | Không |
 | `ChatLieu` | `nvarchar(100)` | Không |
 | `MauSac` | `nvarchar(80)` | Không |
+| `NgayTao` | `datetime2` | Có |
 | `RongCm` | `decimal(8,1)` | Không |
-| `CaoCm` | `decimal(8,1)` | Không |
+| `RowVersion` | `rowversion` | Không |
 | `SauCm` | `decimal(8,1)` | Không |
 | `TrongLuongGram` | `int` | Không |
-| `NgayTao` | `datetime2` | Có |
-| `RowVersion` | `rowversion` | Không |
 | `badge` | `nvarchar(50)` | Không |
 | `donGia` | `decimal(15,2)` | Có |
 | `maKM` | `int` | Không |
@@ -460,7 +460,7 @@ Entity: `TuiXach`. Khóa chính: `maTui`.
 
 Chỉ mục: `maKM` (thường); `maLoai` (thường); `maThuongHieu` (thường).
 
-CHECK: `CK_TuiXach_donGia`: `[donGia] >= 0`; `CK_TuiXach_soLuong`: `[soLuong] >= 0`. Kích thước và trọng lượng nullable; nếu có phải dương (`CK_TuiXach_Rong/Cao/Sau/TrongLuong`).
+CHECK: `CK_TuiXach_Cao`: `[CaoCm] IS NULL OR [CaoCm] > 0`; `CK_TuiXach_Rong`: `[RongCm] IS NULL OR [RongCm] > 0`; `CK_TuiXach_Sau`: `[SauCm] IS NULL OR [SauCm] > 0`; `CK_TuiXach_TrongLuong`: `[TrongLuongGram] IS NULL OR [TrongLuongGram] > 0`; `CK_TuiXach_donGia`: `[donGia] >= 0`; `CK_TuiXach_soLuong`: `[soLuong] >= 0`.
 
 Quan hệ: `maKM` → `KhuyenMai` (xóa: mặc định); `maLoai` → `LoaiTui` (xóa: Restrict); `maThuongHieu` → `ThuongHieu` (xóa: Restrict).
 

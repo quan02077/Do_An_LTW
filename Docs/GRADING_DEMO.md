@@ -34,9 +34,9 @@ Dùng cửa sổ **khách** (đã đăng nhập, ví dụ `minhquan`) cho bướ
 |---|---|---|---|---|
 | 1 | Tìm túi: gõ vài chữ vào ô tìm kiếm, sau đó lọc giá và sắp xếp | `/` rồi `/Catalog` | Ô tìm kiếm hiện gợi ý; danh mục lọc theo khoảng giá, sắp xếp được, 12 sản phẩm/trang | [DEMO #03, #04] |
 | 2 | So sánh 2–3 túi: ở danh mục/chi tiết bấm thêm vào so sánh | `/Catalog/Compare` | Bảng so sánh tối đa 3 túi, có ảnh và thông số | [DEMO #06] |
-| 3 | Mở chi tiết một túi | `/Catalog/Detail/{id}` | Ảnh, thông số, đánh giá, sản phẩm liên quan; túi từ 3,5 triệu có tính trả góp | [DEMO #05] |
+| 3 | Mở chi tiết một túi | `/Catalog/Detail/{id}` | Ảnh, thông số, đánh giá, sản phẩm liên quan; túi từ 3.000.000 đ trở lên có máy tính trả góp tham khảo (dữ liệu seed có mẫu 3,5 triệu) | [DEMO #05] |
 | 4 | Thêm vào giỏ, đổi số lượng | `/Cart` | Giỏ cập nhật số lượng và tổng; xóa một dòng được | [DEMO #10] |
-| 5 | Thanh toán: chọn/thêm địa chỉ (thử nhập sai để thấy validate), nhập mã `DEMO10` | `/Orders/Checkout` | Địa chỉ sai bị báo lỗi tại ô; mã sai báo lỗi; mã đúng làm tổng giảm. Chỉ trang checkout cho thấy tổng sau giảm, hãy chỉ rõ dòng này | [DEMO #11, #12, #13] |
+| 5 | Thanh toán: kiểm tra/sửa địa chỉ điền sẵn từ hồ sơ (xóa trống để thấy validate), nhập mã `DEMO10` | `/Orders/Checkout` | Địa chỉ trống/sai bị báo lỗi tại ô; mã sai báo lỗi; mã đúng làm tổng giảm. Chỉ trang checkout cho thấy tổng sau giảm, hãy chỉ rõ dòng này | [DEMO #12, #13] |
 | 6 | Chọn **COD** (phí vận chuyển hiển thị Miễn phí), xác nhận hộp thoại | `/Orders/Checkout` | Tạo đơn trạng thái "Chờ duyệt" (DEMO_RUN ghi DH05 trên màn hình 390 px) | [DEMO #14, #34] |
 | 7 | Xem đơn của mình | `/Orders/History` (`GET /OrderTracking` chuyển hướng về `/Orders/History`) | Đơn hiện trong lịch sử sau khi đăng nhập; tra cứu công khai chỉ còn cho bảo hành tại `/Warranty` (tên túi, số lượng, hạn, thời gian còn lại) | [DEMO #15] (phần tra cứu đơn công khai trong ảnh cũ mang tính lịch sử) |
 | 8 | **Admin** mở đơn vừa tạo | `/Admin/AdminOrder` | Thấy đơn "Chờ duyệt" cùng người nhận và tổng tiền | [DEMO #14, #21] |
@@ -58,7 +58,7 @@ Mỗi mục làm được trong 30–60 giây.
 | Tiêu chí | Cách chứng minh | Đối chiếu / giới hạn |
 |---|---|---|
 | **Menu 2 cấp** | Ở trang chủ, mở menu "loại túi" (hamburger trên mobile) để thấy cấp con. Mã: `Views/Shared/Components/Menu` | [DEMO #02] |
-| **Validate hai lớp (client + server)** | (a) `/Account/Register`: nhập sai tên/SĐT/mật khẩu, thấy lỗi gắn từng ô. (b) `/Admin/Product`: nhập giá âm, form được giữ lại và báo "Đơn giá phải từ 1.000đ đến 1.000.000.000đ." Bảng luật từng form: [VALIDATION_MATRIX.md](VALIDATION_MATRIX.md) | [DEMO #08, #11, #24]. DEMO_RUN không tách riêng lỗi do trình duyệt hay do server; muốn chỉ rõ lớp server, tắt JavaScript hoặc gửi request trực tiếp rồi ghi lại, **[CHƯA KIỂM CHỨNG SỐNG]** theo cách đó |
+| **Validate hai lớp (client + server)** | (a) `/Account/Register`: nhập sai tên/SĐT/mật khẩu, thấy lỗi gắn từng ô. (b) `/Admin/Product`: nhập giá âm, form được giữ lại và báo "Đơn giá phải từ 1.000đ đến 1.000.000.000đ." Bảng luật từng form: [VALIDATION_MATRIX.md](VALIDATION_MATRIX.md) | [DEMO #08, #24]. DEMO_RUN không tách riêng lỗi do trình duyệt hay do server; muốn chỉ rõ lớp server, tắt JavaScript hoặc gửi request trực tiếp rồi ghi lại, **[CHƯA KIỂM CHỨNG SỐNG]** theo cách đó |
 | **Phân quyền** | Cửa sổ khách mở `/Admin`: bị chuyển tới `AccessDenied`. Đăng nhập khách khác rồi mở `/Orders/PrintSlip/{id}` của đơn người khác: "Không tìm thấy"; đơn của chính mình thì xem được. Ma trận: [ROLE_MATRIX.md](ROLE_MATRIX.md) | [DEMO #31, #32] |
 | **Responsive 390 px** | DevTools → thiết bị 390×844: trang chủ có hamburger, luồng chi tiết → giỏ → thanh toán COD chạy được | [DEMO #33, #34]; đo cuộn ngang ở một số trang trong [PERFORMANCE.md](PERFORMANCE.md) |
 | **API + Swagger** | Mở `http://localhost:5226/swagger` (có ở Development). Gọi thử `GET /api/v1/products`, `GET /api/v1/categories`. Chi tiết: [API.md](API.md) | Ảnh `Docs/img/swagger-ui.png` có trong repo; các lệnh gọi trong Swagger UI trực tiếp **[CHƯA KIỂM CHỨNG SỐNG]** trong DEMO_RUN. Production mặc định tắt Swagger |
