@@ -21,7 +21,7 @@ dotnet run --project DoAnLTW/DoAnLTW/DoAnLTW.csproj
 | `minhquan` / `123456` | Giỏ hàng, đặt hàng, theo dõi đơn và chat hỗ trợ. |
 | `admin` / `123456` | Sản phẩm, danh mục, đơn hàng, thống kê và quản lý quyền. |
 
-Hai tài khoản trên do bộ nạp dữ liệu mẫu tạo trên CSDL mới. Hệ thống chỉ có **3 vai trò đăng nhập** (`Quản trị viên`, `Nhân viên bán hàng`, `Khách hàng`) kèm cờ VIP (`KhachHang.isVip`), **không có vai trò Quản lý**. Nhân viên bán hàng vận hành cửa hàng; riêng quản lý quyền (`/Admin/RoleManagement`), xác nhận đã nhận tiền chuyển khoản (`ConfirmPayment`), đối soát giao dịch ngân hàng (`/Admin/BankTransactions`) và tải/xóa ảnh banner (`/api/banner-images/{khoa}`) chỉ dành cho **Quản trị viên**. [Ma trận quyền](Docs/ROLE_MATRIX.md)
+Hai tài khoản trên do bộ nạp dữ liệu mẫu tạo trên CSDL mới. Hệ thống chỉ có **3 vai trò đăng nhập** (`Quản trị viên`, `Nhân viên bán hàng`, `Khách hàng`) kèm cờ VIP (`KhachHang.isVip`), **không có vai trò Quản lý**. Nhân viên bán hàng vận hành cửa hàng; riêng quản lý quyền (`/Admin/RoleManagement`), xác nhận đã nhận tiền chuyển khoản (`ConfirmPayment`), đối soát giao dịch ngân hàng (`/Admin/BankTransactions`), cấu hình gói trả góp (`/Admin/Installment`) và tải/xóa ảnh banner (`/api/banner-images/{khoa}`) chỉ dành cho **Quản trị viên**. [Ma trận quyền](Docs/ROLE_MATRIX.md)
 
 Trong Production, người triển khai chạy migration và tạo tài khoản quản trị. Trang đăng nhập nhanh `/demo` chỉ mở khi cấu hình cho phép. [Hướng dẫn triển khai](Docs/DEPLOY.md)
 

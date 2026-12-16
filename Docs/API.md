@@ -69,7 +69,7 @@ Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId
 | `GET /api/search/suggest?q=` | Gợi ý tìm kiếm (≥2 ký tự, 60 lượt/phút) |
 | `/Catalog/Quiz` | Tìm túi hợp bạn (chấm điểm bằng quy tắc) |
 | `/Account/VerifyEmail`, `POST /Account/ResendVerification` | Xác minh email OTP (khi bật cờ) |
-| `/Admin/Installment`, `/Admin/EmailLog` | Gói trả góp tham khảo, nhật ký email |
+| `/Admin/Installment`, `/Admin/EmailLog` | Gói trả góp tham khảo (chỉ Quản trị viên), nhật ký email (BackOffice) |
 
 ## REST chỉ đọc v1
 

@@ -6,8 +6,8 @@ Khách xem và xử lý đơn của mình. Nhân viên vận hành cửa hàng. 
 | --- | --- | --- |
 | Khách hàng thường | `TaiKhoan.vaiTro = Khách hàng`, `KhachHang.isVip = false` | Giỏ hàng, checkout, lịch sử và hủy đơn của mình, chat hỗ trợ |
 | Khách VIP | `TaiKhoan.vaiTro = Khách hàng`, `KhachHang.isVip = true` | Quyền khách hàng và giảm thêm 5% lúc checkout |
-| Nhân viên bán hàng | `TaiKhoan.vaiTro = Nhân viên bán hàng` | Khu quản trị bán hàng (`Roles.BackOffice`): sản phẩm, danh mục, khuyến mãi, đơn hàng (trừ xác nhận nhận tiền chuyển khoản `ConfirmPayment`), tồn kho, đánh giá, gói trả góp, nhật ký email, quét mã đơn, chat hỗ trợ |
-| Quản trị viên | `TaiKhoan.vaiTro = Quản trị viên` | Toàn bộ quyền nhân viên và các chức năng chỉ dành cho Admin (`Roles.Admin`): quản lý quyền nhân viên/VIP (`/Admin/RoleManagement`), xác nhận đã nhận tiền chuyển khoản (`POST /Admin/AdminOrder/ConfirmPayment`), đối soát giao dịch ngân hàng (`/Admin/BankTransactions`) và tải/xóa ảnh banner (`POST/DELETE /api/banner-images/{khoa}`) |
+| Nhân viên bán hàng | `TaiKhoan.vaiTro = Nhân viên bán hàng` | Khu quản trị bán hàng (`Roles.BackOffice`): sản phẩm, danh mục, khuyến mãi, đơn hàng (trừ xác nhận nhận tiền chuyển khoản `ConfirmPayment`), tồn kho, đánh giá, nhật ký email, quét mã đơn, chat hỗ trợ |
+| Quản trị viên | `TaiKhoan.vaiTro = Quản trị viên` | Toàn bộ quyền nhân viên và các chức năng chỉ dành cho Admin (`Roles.Admin`): quản lý quyền nhân viên/VIP (`/Admin/RoleManagement`), xác nhận đã nhận tiền chuyển khoản (`POST /Admin/AdminOrder/ConfirmPayment`), đối soát giao dịch ngân hàng (`/Admin/BankTransactions`), cấu hình gói trả góp (`/Admin/Installment`) và tải/xóa ảnh banner (`POST/DELETE /api/banner-images/{khoa}`) |
 
 ## Quyền theo tính năng
 
@@ -28,12 +28,13 @@ Khách xem và xử lý đơn của mình. Nhân viên vận hành cửa hàng. 
 | `POST /Admin/AdminOrder/ConfirmPayment` (xác nhận đã nhận tiền chuyển khoản) | Chuyển tới đăng nhập | Bị từ chối | **Không** (`403` / AccessDenied) | **Có** (`[Authorize(Roles = Roles.Admin)]`) |
 | `/Admin/BankTransactions` (đối soát giao dịch ngân hàng, giả lập webhook Dev) | Chuyển tới đăng nhập | Bị từ chối | **Không** (`403` / AccessDenied) | **Có** (`[Authorize(Roles = Roles.Admin)]`) |
 | `/Admin/RoleManagement` (cấp/gỡ quyền nhân viên, cấp/gỡ VIP) | Chuyển tới đăng nhập | Bị từ chối | **Không** (`403` / AccessDenied) | **Có** (`[Authorize(Roles = Roles.Admin)]`) |
+| `/Admin/Installment` (xem và sửa gói trả góp tham khảo) | Chuyển tới đăng nhập | Bị từ chối | **Không** (`403` / AccessDenied) | **Có** (`[Authorize(Roles = Roles.Admin)]`) |
 | `POST/DELETE /api/banner-images/{khoa}` (tải lên/xóa ảnh banner) | 401 | 403 | **403** | **Có** (`[Authorize(Roles = Roles.Admin)]`) |
-| `/Admin/Product`, `/Admin/Category`, `/Admin/Promotion`, `/Admin/Inventory`, `/Admin/SupportChat`, `/Admin/ScanOrder`, `/Admin/Installment`, `/Admin/EmailLog` | Chuyển tới đăng nhập | Bị từ chối | Có (`Roles.BackOffice`) | Có (`Roles.BackOffice`) |
+| `/Admin/Product`, `/Admin/Category`, `/Admin/Promotion`, `/Admin/Inventory`, `/Admin/SupportChat`, `/Admin/ScanOrder`, `/Admin/EmailLog` | Chuyển tới đăng nhập | Bị từ chối | Có (`Roles.BackOffice`) | Có (`Roles.BackOffice`) |
 | `POST /api/chat`, `POST /api/chat/handoff` | 401 | Có (đăng nhập, anti-forgery, rate limit) | Có (đăng nhập) | Có (đăng nhập) |
 | `GET /demo`, `POST /demo/login` | Chỉ khi cấu hình bật; POST cần antiforgery và tên trong allowlist | `minhquan` mặc định | Chỉ hiện nếu thêm tên tường minh vào allowlist | Chỉ hiện nếu thêm tên tường minh vào allowlist; không cấu hình trên site công khai |
 
-Mọi controller trong Area Admin kế thừa `AdminBaseController` với `[Authorize(Roles = Roles.BackOffice)]`; riêng `/Admin/RoleManagement`, `POST /Admin/AdminOrder/ConfirmPayment`, `/Admin/BankTransactions` và `POST/DELETE /api/banner-images/{khoa}` gắn `[Authorize(Roles = Roles.Admin)]` nên chỉ dành cho **Quản trị viên**. Cột "Bị từ chối" suy từ thuộc tính `[Authorize]` trong mã; nhóm chưa ghi kết quả kiểm thử thủ công cho từng ô.
+Mọi controller trong Area Admin kế thừa `AdminBaseController` với `[Authorize(Roles = Roles.BackOffice)]`; riêng `/Admin/RoleManagement`, `POST /Admin/AdminOrder/ConfirmPayment`, `/Admin/BankTransactions`, `/Admin/Installment` và `POST/DELETE /api/banner-images/{khoa}` gắn `[Authorize(Roles = Roles.Admin)]` nên chỉ dành cho **Quản trị viên**. Cột "Bị từ chối" suy từ thuộc tính `[Authorize]` trong mã; nhóm chưa ghi kết quả kiểm thử thủ công cho từng ô.
 
 Tài khoản mới đăng ký luôn là khách thường. Quản trị viên có thể cấp hoặc thu hồi quyền nhân viên cho tài khoản đã đăng ký, cấp hoặc thu hồi VIP cho khách hàng. Khi cấp quyền nhân viên, trạng thái VIP được xóa; khi thu hồi quyền nhân viên, hồ sơ khách và giỏ hàng được giữ hoặc tạo nếu chưa có.
 
