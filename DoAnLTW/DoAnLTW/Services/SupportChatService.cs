@@ -1,5 +1,6 @@
 using DoAnLTW.Data;
 using DoAnLTW.Models;
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 
 namespace DoAnLTW.Services;
@@ -26,7 +27,7 @@ public interface ISupportChatService
     Task<bool> IsSessionValidAsync(int maTk, int? expectedPhienQuyen, CancellationToken ct = default);
 }
 
-public class SupportChatService(DbContext_TuiXach db) : ISupportChatService
+public class SupportChatService(DbContext_TuiXach db, IHttpContextAccessor? httpContextAccessor = null) : ISupportChatService
 {
     public async Task<int?> GetCustomerIdAsync(int maTk, CancellationToken ct = default) =>
         await db.KhachHangs.AsNoTracking().Where(x => x.maTK == maTk).Select(x => (int?)x.maKH).SingleOrDefaultAsync(ct);
@@ -121,9 +122,11 @@ public class SupportChatService(DbContext_TuiXach db) : ISupportChatService
 
         var staff = await db.TaiKhoans.AsNoTracking()
             .Where(a => a.maTK == maTkNhanVien)
-            .Select(a => new { a.tenDangNhap, a.vaiTro })
+            .Select(a => new { a.tenDangNhap, a.vaiTro, a.PhienQuyen })
             .SingleOrDefaultAsync(ct);
-        if (staff is null || staff.vaiTro is not (Roles.Admin or Roles.Staff))
+        var versionClaim = httpContextAccessor?.HttpContext?.User.FindFirst(TaiKhoan.PermissionVersionClaim)?.Value;
+        if (staff is null || staff.vaiTro is not (Roles.Admin or Roles.Staff)
+            || (int.TryParse(versionClaim, out var version) && staff.PhienQuyen != version))
             return ServiceResult<SupportMessageDto>.Fail("Tài khoản không còn quyền nhân viên.");
 
         var conv = await GetOrCreateConversationAsync(maKh, ct);
