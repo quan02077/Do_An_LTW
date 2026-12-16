@@ -1,6 +1,6 @@
 # Hệ thống giao diện hiện có
 
-Đây là bảng rút từ CSS và layout đang dùng, không phải bộ token thiết kế hoàn chỉnh.
+Giao diện BaSau dùng nền sáng, chữ đậm, màu đỏ cho điểm nhấn và nút góc vuông. Trang khách và khu quản trị dùng layout riêng. Bảng dưới ghi màu, kiểu chữ và ảnh thật ở các cỡ màn hình.
 
 | Phạm vi | Màu / biến trong mã |
 | --- | --- |
@@ -33,11 +33,15 @@ Form Admin mới dùng `.bs-form` thay cho `form-style-1` (lớp cũ ép ô đ�
 
 `wwwroot/js/validation-vi.js` ghi đè `$.validator.messages` (required, min, max, range, minlength, maxlength, email, number, digits, date, url, equalTo, remote, pattern...). File được nạp ngay sau `jquery.validate` trong `Views/Shared/_ValidationScriptsPartial.cshtml` nên áp dụng cho cả khách và Admin. Thông báo server gắn qua `data-val-*` vẫn được ưu tiên.
 
-## Khoảng trống đã biết
+## Trang lỗi và ảnh trên từng màn hình
 
-Trang 404 tại `Views/Home/NotFound.cshtml` dùng layout khách, nút về trang chủ và danh mục, hiển thị khi điều hướng HTML tới URL không tồn tại. `Error.cshtml` vẫn là view lỗi 500. Chưa có tài liệu token thiết kế độc lập hoặc ảnh chụp màn hình đã được nhóm xác minh.
+Trang 404 tại `Views/Home/NotFound.cshtml` dùng layout khách, nút về trang chủ và danh mục, hiển thị khi điều hướng HTML tới URL không tồn tại. `Error.cshtml` vẫn là view lỗi 500. Các ảnh dưới đây chụp trên Chrome, bản local 64aae8d, với dữ liệu demo.
 
-<!-- TODO: nhóm bổ sung ảnh chụp thật vào Docs/img/design-*.png và ghi chú thiết bị, kích thước màn hình. -->
+| Màn hình | Minh chứng |
+| --- | --- |
+| Danh mục khách | [390 px](minh-chung/catalog-390.png) · [768 px](minh-chung/catalog-768.png) · [1280 px](minh-chung/catalog-1280.png) |
+| Form thêm loại túi trong Admin | [768 px](minh-chung/admin-form-768.png) |
+| Thông báo lỗi khi bỏ trống form đăng nhập | [Kiểm tra trên trình duyệt](minh-chung/login-client.png) · [Phản hồi máy chủ](minh-chung/login-server.png) |
 
 ## Nút bấm toàn site
 

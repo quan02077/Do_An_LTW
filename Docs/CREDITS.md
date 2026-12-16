@@ -1,5 +1,7 @@
 # Nguồn mã và tài nguyên
 
+BaSau dùng Bootstrap, Leaflet, model-viewer và các thư viện liệt kê bên dưới. Tài liệu cũng ghi nguồn ý tưởng và phần có AI hỗ trợ. Tác giả và giấy phép gốc của mô hình túi 3D, ảnh sản phẩm cục bộ vẫn cần nhóm xác nhận.
+
 ## Tham khảo ý tưởng
 
 - GIBOR Flower Shop (đồ án tham khảo do chủ dự án cung cấp): tham khảo luồng chọn quà, giao hàng và thanh toán để thiết kế lại các tính năng BaSau. Không sử dụng mã, văn bản hay ảnh từ đồ án này.
@@ -63,10 +65,10 @@ Bảng dưới ghi giấy phép mà dự án gốc công bố công khai theo hi
 | Tallyfy | Lịch ngày lễ qua `NgayLeSyncService` và `VietnamHolidayService` |
 | VietQR | Tự sinh payload EMVCo NAPAS 247 + ảnh PNG ở server (`Services/VietQrService.cs`, `/Orders/PaymentQr/{maDH}`), không còn gọi `img.vietqr.io` |
 | OpenStreetMap / Nominatim | Proxy phía server có lưu đệm bộ nhớ, rate limit và `User-Agent` định danh (`Controllers/GeoController.cs`, `Services/GeoProxyService.cs`) |
-
-Snapshot `Data/Fallback/ngay-le-2026-2030.json` lấy từ API ngày lễ quốc gia Việt Nam của Tallyfy ngày 16/12/2026; mỗi năm 2026–2030 có 11 mục.
 | SMTP | Email xác nhận đơn và đặt lại mật khẩu qua `Services/EmailService.cs` |
 | Groq, OpenRouter | Chatbot qua `Services/Chatbot/`; chỉ dùng khi cấu hình khóa riêng |
+
+Snapshot `Data/Fallback/ngay-le-2026-2030.json` lấy từ API ngày lễ quốc gia Việt Nam của Tallyfy ngày 16/12/2026; mỗi năm 2026–2030 có 11 mục.
 
 ## Ảnh và mô hình
 
@@ -74,18 +76,18 @@ Snapshot `Data/Fallback/ngay-le-2026-2030.json` lấy từ API ngày lễ quốc
 - Ảnh sản phẩm và banner ở `wwwroot`: **CHƯA XÁC MINH** nguồn/giấy phép từng ảnh; nhóm cần lập danh mục.
 - `Data/SeedImages/holidays/README.md` ghi ảnh JPEG do **chủ dự án cung cấp** và giới hạn 6 MB mỗi ảnh. Các PR #50, #65 ghi việc thêm banner. Chưa có bằng chứng trong README xác nhận ảnh do AI tạo hoặc giấy phép, nên cần chủ dự án xác nhận.
 
-## Công cụ AI hỗ trợ
+## Nhóm dùng AI vào việc gì?
 
-Lịch sử commit có `Co-Authored-By: Claude Sonnet 5.5`, nhiều mô tả PR (ví dụ #41, #55, #59, #60) có dòng `Generated with Claude Code`; commit `cd06940` từng thêm `GEMINI.md` làm ngữ cảnh agent (tệp này đã được gỡ khỏi cây hiện tại khi dọn repo, vẫn còn trong lịch sử Git). PR #55 mô tả kami review trên Orca, nhưng trạng thái hoạt động thực tế chưa được kiểm tra. **CHƯA XÁC MINH:** mức sử dụng Codex, Gemini và Orca để tạo từng phần mã/tài liệu; nhóm cần tự khai báo. Nội dung PR và test là dấu vết kiểm tra được, không đủ để kết luận mọi mã do người viết rà soát.
+Nhóm có dùng AI để viết và sửa một số phần mã, viết unit test và soạn tài liệu. Các ví dụ dưới đây cho thấy AI đã hỗ trợ ở đâu trong đồ án.
 
-## Nguồn tham khảo bổ sung
+| Công cụ | Việc đã hỗ trợ |
+| --- | --- |
+| Claude Code | Tham gia viết mã ở một số commit ghi Claude Sonnet 5.5 là đồng tác giả. Ví dụ có các PR mở rộng đặt quà, phí giao hàng và bảo hành. [PR #74](https://github.com/quan02077/Do_An_LTW/pull/74) · [PR #75](https://github.com/quan02077/Do_An_LTW/pull/75) |
+| Codex | Sửa kiểm tra biểu mẫu, tách phần chuẩn bị dữ liệu banner, soạn lại tài liệu, chạy test và chụp minh chứng trên Chrome. [PR #64](https://github.com/quan02077/Do_An_LTW/pull/64) · [Kết quả kiểm thử](TESTPLAN.md) |
+| kami trên Orca | Hỗ trợ review mã theo thay đổi ghi trong PR. [PR #55](https://github.com/quan02077/Do_An_LTW/pull/55) |
 
-**NHÓM ĐIỀN:** nguồn, tác giả, URL và giấy phép cho từng ảnh, mô hình `.glb` và đoạn mã tham khảo. Chưa có thông tin trong repo, không suy đoán.
+AI cũng hỗ trợ viết một phần unit test. Nhóm ghi đây là điểm cần luyện thêm để tự viết test và giải thích được từng ca đang kiểm tra gì. [Bài học nhóm tự rút ra](DECISIONS.md#hai-bài-học-nhóm-tự-rút-ra)
 
-| Tài nguyên | Nguồn / tác giả | Giấy phép | Vị trí sử dụng |
-|---|---|---|---|
-|  |  |  |  |
-# Tham khảo ý tưởng — phần 2
+### Ý tưởng sổ tồn kho và phiếu nhập
 
-Tham khảo ý tưởng sổ tồn kho và phiếu nhập từ đồ án bán điện thoại `huynhquochuy915/phone-store-web` (bản đọc tại `<repo tham khảo cục bộ>`). Mã, giao diện và tài liệu BaSau được thiết kế và viết lại độc lập.
-
+Nhóm tham khảo luồng quản lý kho từ đồ án bán điện thoại huynhquochuy915/phone-store-web, sau đó thiết kế lại mã, giao diện và dữ liệu cho BaSau Bags. [Repo tham khảo](https://github.com/huynhquochuy915/phone-store-web)

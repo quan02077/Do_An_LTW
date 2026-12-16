@@ -1,6 +1,6 @@
 # Kiến trúc hệ thống
 
-Sơ đồ Mermaid render trên GitHub; nếu cần ảnh để nộp báo cáo thì xuất bằng mermaid.live.
+Khi khách đặt hàng, web nhận form, kiểm tra giá và tồn kho, rồi lưu đơn trong SQL Server. Phần dưới có [sơ đồ phân lớp](#phân-lớp-và-tiến-trình-yêu-cầu), [sơ đồ bảng dữ liệu](#mô-hình-dữ-liệu) và [luồng đặt hàng](#luồng-đặt-hàng-và-thanh-toán). Có thể xem các sơ đồ Mermaid ngay trên GitHub.
 
 Tài liệu liên quan khi chấm và thuyết trình: [lối chấm thử](GRADING_DEMO.md), [kịch bản thuyết trình](KICH_BAN_THUYET_TRINH.md), [minh bạch dùng AI](AI_USAGE.md).
 
@@ -19,7 +19,9 @@ flowchart LR
   BG[StartupWarmup NgayLeSyncService BannerImageSyncService OrderEmailQueue] --> S
 ```
 
-`Program.cs` chỉ bật ExceptionHandler và HSTS ngoài môi trường Development; Development chạy `DbInitializer` để áp migration và seed. Pipeline tiếp theo là HTTPS redirection, response compression, Swagger ở Development (hoặc khi bật `Swagger:Enabled`), StatusCodePages cho điều hướng HTML, WebP negotiation, static files, routing, rate limiter, authentication, authorization và route hub/MVC. API, hub và tệp tĩnh giữ phản hồi lỗi thô. Một middleware inline đặt đầu pipeline thêm header bảo mật vào mọi phản hồi (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` chỉ cho phép `geolocation=(self)`); chưa có `Content-Security-Policy`. Các service khác có `AccountService`, `CatalogService`, `ProductPricingService`, `PromotionBannerService`, `VietnamHolidayService`, `SupportChatService`, `ChatbotService`, `ReviewService`, `WishlistService`, `AdminStatsService`, `CurrentCustomerService`.
+Ứng dụng dùng MVC để dựng trang, API để trả JSON và SignalR để gửi chat hoặc thông báo. Các service làm việc với SQL Server qua EF Core. Tác vụ nền gửi email, cập nhật ảnh banner và lịch ngày lễ.
+
+Khi chạy ở Development, ứng dụng áp dụng migration, nạp dữ liệu mẫu và mở Swagger. Các môi trường khác dùng trang lỗi chung và HSTS. Static files hỗ trợ cache, nén và WebP. Mã cấu hình và thứ tự các middleware nằm trong [Program.cs](../DoAnLTW/DoAnLTW/Program.cs).
 
 ## Mô hình dữ liệu
 
@@ -86,6 +88,8 @@ erDiagram
 
 ## Luồng đặt hàng và thanh toán
 
+Hệ thống kiểm tra giỏ và tồn kho trước khi ghi đơn. Khách chọn COD hoặc chuyển khoản. Khi một đơn đủ điều kiện bị hủy, hệ thống trả lại số hàng đã giữ.
+
 ```mermaid
 sequenceDiagram
   actor K as Khách hàng
@@ -108,6 +112,8 @@ sequenceDiagram
 Việc khách nhấn xác nhận chuyển khoản không tự kiểm chứng giao dịch ngân hàng; admin xác nhận thanh toán qua `AdminOrderController`.
 
 ## Luồng banner và ngày lễ
+
+Trang chủ ưu tiên chương trình khuyến mãi phù hợp. Lịch ngày lễ và ảnh đã lưu phục vụ các dịp còn lại.
 
 ```mermaid
 flowchart LR
@@ -261,7 +267,7 @@ Nguyên tắc: **hai bên cùng "nhận" một đối tượng thì chỉ một 
 - Lưới an toàn ở CSDL: `CHECK soLuong >= 0`, chỉ số duy nhất (tên đăng nhập, email, tên loại/thương hiệu, mã giảm giá, khóa đặt hàng, `GioHang.maKH`, `CuocTroChuyen.maKH`, đánh giá theo (khách, túi), banner, ngày lễ), khóa ngoại `Restrict` cho chi tiết đơn và loại/thương hiệu, `rowversion` cho `TuiXach`. Service bắt vi phạm (SqlException 2601/2627/547) và đổi thành kết quả thân thiện.
 - Không giữ hàng trong giỏ (chỉ cảnh báo tồn tại thời điểm xem); tồn kho chỉ bị trừ ở bước đặt hàng, đọc từ CSDL chứ không từ cache. Chỉ đơn **chuyển khoản chưa báo** giữ hàng có hạn (mặc định 30 phút, cấu hình `Orders:BankTransferHoldMinutes`, biến môi trường `Orders__BankTransferHoldMinutes`, 0 = tắt), sau đó `PendingPaymentExpiryService` tự hủy và hoàn kho.
 
-### Ma trận kịch bản đua (luồng → cơ chế → test chứng minh)
+### Khi hai người cùng sửa hoặc đặt hàng
 
 Các test SQL Server thật nằm trong `DoAnLTW.Tests/Services/*SqlServerTests.cs`, mỗi kịch bản lặp 10–20 vòng với hàng rào đồng bộ (`SqlServerRaceDb.RaceAsync`).
 
@@ -285,7 +291,7 @@ Các test SQL Server thật nằm trong `DoAnLTW.Tests/Services/*SqlServerTests.
 | 16 | Hai Admin đổi quyền cùng tài khoản | RoleManagementService | khóa tài khoản + Serializable; người sau nhận "không ở trạng thái có thể đổi quyền" | `...RoleChange_TwoAdminsOnSameAccount...` |
 | 17 | Dùng lại token đặt lại mật khẩu song song | AccountService.ResetPasswordWithTokenAsync | kiểm tra và xóa token trong cùng một khóa (nhận một lần) | `ResetTokenRaceTests` (50 vòng × 4 luồng) |
 
-### Ma trận 5 lỗi đồng thời cổ điển và mức cô lập (mục "Cô lập giao tác")
+### Năm lỗi thường gặp khi ghi dữ liệu cùng lúc
 
 | Lỗi | Luồng có thể dính | Cách xử lý | Test (SQL Server thật) |
 |---|---|---|---|
@@ -301,18 +307,18 @@ Mức cô lập: các luồng ghi nghiệp vụ (đặt/hủy/báo chuyển kho�
 ### Kịch bản không áp dụng hoặc chỉ ghi nhận
 
 - Giữ hàng trong giỏ: không làm (xem DECISIONS); giỏ chỉ cảnh báo "chỉ còn N".
-- Giới hạn số lượng riêng của flash sale/khuyến mãi và giới hạn **tổng** lượt dùng mã giảm giá: dự án không có khái niệm này (`KhuyenMai` chỉ có phần trăm và khoảng ngày; mã giới hạn theo từng khách), nên không có bộ đếm để làm nguyên tử và không thêm tính năng mới.
+- Giới hạn lượt mã giảm giá đã có ở PR #75. Checkout kiểm tra hạn mỗi khách và hạn tổng trong cùng giao dịch. Giới hạn tồn riêng cho một đợt Flash Sale nằm ngoài phạm vi hiện tại.
 - Đánh giá đúng lúc đơn bị hủy: trạng thái `Hoàn tất` là trạng thái kết thúc (không thể hủy sau đó) và chỉ số duy nhất (khách, túi) chặn đánh giá trùng, nên không có tổ hợp vô lý.
 - Điểm/tổng chi tiêu VIP: được tính khi cấp VIP bằng truy vấn tổng (không có bộ đếm lưu), cấp VIP nằm trong khóa tài khoản + Serializable nên không lost update.
 - Gán nhân viên nhận cuộc chat: không có khái niệm "nhận cuộc", mọi nhân viên cùng thấy và trả lời; tin nhắn là INSERT độc lập nên không mất tin.
 - Hồ sơ cá nhân hai tab: chấp nhận "ghi sau thắng" cho họ tên/SĐT/địa chỉ (người dùng tự sửa dữ liệu của chính mình, không có tiền/kho); email trùng được chặn bằng chỉ số duy nhất. Đổi mật khẩu song song: ghi sau thắng, cả hai đều cần mật khẩu cũ đúng.
 - Cache hiển thị: trang chủ cho khách chưa đăng nhập cache tối đa 45 giây (`HomeCacheSeconds`) nên số "còn hàng"/giá có thể cũ tối đa 45 giây; Catalog/Detail/Checkout đọc CSDL trực tiếp (không cache) và Checkout luôn kiểm tồn/giá thật trong giao dịch. Trang thống kê Admin không có cache.
-- Nhân viên bị gỡ quyền trong lúc đang chat: quyền nằm trong cookie đăng nhập nên hiệu lực khi đăng nhập lại; **chưa xử lý** (không thuộc lỗi dữ liệu, ghi nhận giới hạn).
-- Dịch vụ nền nhiều instance: tự hủy quá hạn an toàn (khóa đơn ở CSDL); đồng bộ banner/ngày lễ chặn trùng bằng chỉ số duy nhất và bắt lỗi ghi log (không sập host); hàng đợi email là `Channel` trong tiến trình, mỗi email chỉ do instance tạo ra gửi (không gửi trùng); token đặt lại mật khẩu nằm trong `IMemoryCache` nên chỉ đúng khi một instance (giới hạn đã biết).
+- Khi gỡ quyền, cookie cũ bị từ chối ở lần gửi yêu cầu HTTP tiếp theo. Thao tác chat của nhân viên kiểm tra lại quyền. Cần kiểm tra việc kết nối SignalR đã mở còn nhận thông báo sau khi thu hồi quyền.
+- Dịch vụ nền nhiều instance: tự hủy quá hạn an toàn (khóa đơn ở CSDL); đồng bộ banner/ngày lễ chặn trùng bằng chỉ số duy nhất và bắt lỗi ghi log (không sập host); hàng đợi email là `Channel` trong tiến trình, mỗi email chỉ do instance tạo ra gửi (không gửi trùng); token đặt lại mật khẩu được lưu dạng băm trong SQL Server từ PR #72.
 - Ảnh sản phẩm bị Admin đổi/xóa lúc trang đang hiển thị: 404 ảnh tạm thời, đã có `onerror` thay ảnh mặc định; không sửa thêm.
 
 Tham khảo (chỉ ý tưởng, không sao chép mã): đồ án môn Hệ quản trị CSDL của nhóm (`Database-management-system`, `CSDL/QL_LinhKien_PC.sql`) minh họa 5 lỗi đồng thời cổ điển và giao tác bán hàng có rollback; các test `ClassicConcurrencySqlServerTests` chứng minh tương ứng trên web BaSau.
-# G1 — Sổ kho
+## Sổ kho
 
 `DbContext_TuiXach.SaveChanges` ghi `LichSuTonKho` cùng lệnh lưu khi `TuiXach.soLuong` thay đổi. Migration `AddStockLedgerAndReceipts` ghi số dư đầu kỳ cho sản phẩm đang có. Phiếu nhập nhiều dòng dùng khóa ứng dụng theo mã yêu cầu, khóa sản phẩm theo thứ tự mã và chỉ số unique của mã yêu cầu để tránh nhập lặp.
 
@@ -323,7 +329,8 @@ erDiagram
   PhieuNhapKho ||--|{ DongPhieuNhapKho : gom
   DonHang o|--o{ LichSuTonKho : tham_chieu
 ```
-# G2 - Warranty by order
+
+## Bảo hành theo mã đơn
 
 Order code and phone matching reuses `OrderTrackingService`. Completed orders qualify; expiry is order date plus configured months, with remaining/expired duration computed by `WarrantyDuration` via `TimeProvider`/`VietnamTime`. No serial is stored.
 QR mã đơn: `OrderQrController` kiểm tra quyền rồi tạo PNG QRCoder chứa URL bảo hành tuyệt đối. `ScanOrderController` trong area Admin phân tích mã ở server, xác nhận đơn tồn tại và trả đường dẫn chi tiết; trang quét dùng `html5-qrcode@2.3.8` với SRI, nhập tay vẫn hoạt động khi không có camera.

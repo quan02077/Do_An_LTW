@@ -1,15 +1,15 @@
 # Tự đánh giá và đánh giá đồng đội
 
-Thang 1–5: 1 = cần cải thiện nhiều, 2 = cần cải thiện, 3 = đạt yêu cầu, 4 = tốt, 5 = rất tốt. Mỗi người tự chấm và người đánh giá ghi nhận xét dựa trên việc cụ thể, ví dụ PR số, module, lỗi đã xử lý, kiểm thử hoặc hỗ trợ gộp nhánh. Không suy điểm từ số commit. Danh sách dưới đây suy từ Git và GitHub; **cần thành viên xác nhận danh tính và danh sách chính thức**.
+Mỗi người tự chấm rồi nhận xét một việc cụ thể mà đồng đội đã làm. Có thể dẫn PR, phần chức năng, lỗi đã sửa hoặc việc hỗ trợ khi gộp nhánh.
 
-**NHÓM ĐIỀN:** mọi cột điểm và nhận xét dưới đây do từng thành viên tự điền và đánh giá lẫn nhau; không ghi thay. Cột đầu chỉ là danh tính suy đoán từ Git, thành viên cần xác nhận hoặc sửa tên và vai trò chính thức.
+Thang điểm từ 1 đến 5. Mức 1 là cần cải thiện nhiều, 2 là cần cải thiện, 3 là đạt yêu cầu, 4 là tốt và 5 là rất tốt. Bảng Git ở cuối giúp tìm dẫn chứng cho nhận xét.
 
-| Thành viên / tài khoản suy đoán | Điểm tự đánh giá (1–5) | Dẫn chứng tự đánh giá | Điểm đồng đội (1–5) | Người đánh giá | Nhận xét cụ thể |
-|---|---|---|---|---|---|
-| Trịnh Hữu Kiến Quốc / `quoczai22` |  |  |  |  |  |
-| Quan Nguyen / `quan02077` / `quan` |  |  |  |  |  |
-| Kai / `nguyhaonhien123-lab` |  |  |  |  |  |
-| `Quandztv` |  |  |  |  |  |
+| Thành viên / tài khoản Git | Điểm tự đánh giá (1–5) | Dẫn chứng tự đánh giá | Điểm đồng đội (1–5) | Nhận xét cụ thể |
+|---|---|---|---|---|
+| Trịnh Hữu Kiến Quốc / `quoczai22` |4  | Ban đầu commit đẩy thẳng nhánh vào main không tạo feature riêng để thử nghiệm chạy test sau đó pull request | Quân - 4 | Quân: Vẫn bị lỗi giống tui commit trực tiếp lên main. Còn lại rất tốt đảm nhiệm các chức năng khó và quan trọng như chatbot, websocket,... Có tinh than trắc nhiệm cao luôn chủ động thúc giục mọi người và đưa ra nhiều sáng kiến. |
+| Nguyễn Nhật Minh Quân / `quan02077` | 4 | Ban đầu vẫn commit trực tiếp lên nhánh main. Cho đến khi có tiêu chí mở rộng mới bắt đầu chia nhánh. | Quốc - 4 | Do ban đầu không biết đến tiêu chí phụ nên không thể tạo rule cấm push vào main. Có tinh thần trắc nhiệm cao, luôn nghe đóng góp và đưa ra phần phản biện cho những ý tưởng không phù hợp với đồ án nhóm. |
+| Ngụy Hạo Nhiên / `nguyhaonhien123-lab` | 3 | Hoàn thành đúng các công việc được giao và có tuân thủ việc tạo nhánh, mở PR khi tích hợp code. Tuy nhiên tần suất commit/PR còn ít, thường gom code làm một lần thay vì chia nhỏ đều đặn, và đôi lúc phản hồi nhóm hơi chậm để đồng đội phải nhắc | Quân - 3<br>Văn Quan - 3 | Quân: Đã hoàn thành đúng và khá tốt các công việc được giao. Nhưng vẫn hay phản hồi chậm đợi nhắc khá nhiều. Liên kết với các đồng đội tốt.<br>Quan: Hoàn thành các phần việc trọng tâm được giao như tách partial view, xây dựng CatalogService, CRUD khuyến mãi Admin , review , sửa UI badge đơn hàng và hỗ trợ phần lịch sử đơn/gửi mail xác nhận. Tần suất commit còn thưa, vẫn có commit đẩy thẳng lên main. |
+| Lương Văn Quan / `Quandztv` | 3 | Đóng góp các phần nền tảng giai đoạn đầu như giao diện ban đầu, hiển thị sản phẩm gợi ý, đăng ký, hồ sơ khách hàng và quên mật khẩu .Có commit đẩy thẳng lên main (0 PR). | Quân - 3 | Quân: Đảm nhiệm đạt yêu cầu và tương đối tốt các công việc. Phối hợp với các đồng đội còn lại tốt để hoàn thành công việc đúng hạn. Đôi lúc cần nhóm nhắc cập nhật tiến độ. |
 
 ## Số liệu Git để tham khảo
 

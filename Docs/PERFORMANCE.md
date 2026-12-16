@@ -1,6 +1,36 @@
 # Hiệu năng và cách đo
 
-## Tối ưu đã có trong mã
+Ở lượt nhóm chụp trên Chrome, **Catalog tải trong 415 ms**, còn **trang chủ tải trong 720 ms**. Mốc của đề là dưới 500 ms. Hai ảnh và các lượt đo localhost được ghi ngay bên dưới.
+
+## Ảnh Chrome DevTools do nhóm chụp
+
+Hai ảnh dưới đây được chụp ở localhost:7258 bằng Chrome, bật Disable cache và để No throttling. Các số đọc trực tiếp từ thanh tổng kết Network.
+
+| Trang | Request | DOMContentLoaded | Load | Finish | So với mốc Load dưới 500 ms |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Catalog | 101 | 351 ms | **415 ms** | 1,98 giây | Đạt ở lượt chụp |
+| Trang chủ | 116 | 693 ms | **720 ms** | 2,57 giây | Cao hơn 220 ms ở lượt chụp |
+
+![Trang Catalog với tab Network và Load 415 ms](minh-chung/network-catalog-chrome.png)
+
+[Ảnh lượt đo trang chủ](minh-chung/network-trang-chu-chrome.png). Finish tính tới request cuối trong bảng. Hai ảnh ghi lại phép đo trên trình duyệt của nhóm và được trình bày riêng với các lượt đo tự động ở dưới.
+
+## Minh chứng trên bản local 64aae8d
+
+Đo ngày 13/12/2026 trên Chrome qua Chrome DevTools Protocol, localhost, SQL Server demo. Tắt cache trình duyệt khi đo, mỗi trang một lượt. Thời gian đọc từ Navigation Timing.
+
+| Trang | TTFB (ms) | DOMContentLoaded (ms) | Tải hoàn tất (ms) |
+| --- | ---: | ---: | ---: |
+| Trang chủ | 32 | 252 | 262 |
+| Danh mục | 72 | 131 | 161 |
+| Flash Sale | 143 | 237 | 241 |
+| Đăng nhập | 10 | 55 | 74 |
+
+Sau khi bật lại cache, URL jQuery có tham số phiên bản và phản hồi HTTP 200 với Cache-Control: public,max-age=31536000. Đây là một lượt đo local cho mỗi trang. [Bảng số liệu và header](minh-chung/network-local.png) · [Tab Network khi mở Catalog](minh-chung/devtools-network-catalog.png)
+
+Log EF Core ở Development cho thấy Catalog phân trang bằng OFFSET và FETCH NEXT trên SQL Server. Ảnh trích các dòng liên quan và giữ tham số ở dạng ?. Ca này minh chứng truy vấn phân trang, còn kiểm tra N+1 của từng luồng và kết quả dưới 500 ms trên host nộp bài cần đo riêng. [Ảnh trích log SQL](minh-chung/sql-catalog-local.png)
+
+## Nhóm đã làm gì để tải nhanh hơn?
 
 | Vị trí | Cơ chế | Tác dụng dự kiến |
 | --- | --- | --- |
@@ -31,7 +61,7 @@ Kiểm chứng trên ứng dụng chạy cổng `5470` với LocalDB `QL_TuiXach
   - `GET /api/geo/tile/14/13050/7699.png` (upstream giả lập 60 ms): 204 ms (`X-Cache: MISS`) → 14 ms (`X-Cache: HIT`)
   - `GET /api/geo/reverse?lat=10.7769&lon=106.7009` (upstream giả lập 60 ms): 130 ms (`X-Cache: MISS`) → 11 ms (`X-Cache: HIT`, làm tròn 4 chữ số thập phân)
 
-## Số đo có nguồn
+## Số đo được ghi trong các PR
 
 [PR #56](https://github.com/quan02077/Do_An_LTW/pull/56) ghi 22,6 MB xuống 10,4 MB cho nhóm PNG được nén. [PR #58](https://github.com/quan02077/Do_An_LTW/pull/58) ghi request đầu tiên tới trang chủ trên bản publish Release với DB thật từ khoảng 0,27–0,32 giây xuống 0,014–0,044 giây sau warmup, đo bốn lần khởi động mỗi bên. [PR #59](https://github.com/quan02077/Do_An_LTW/pull/59) ghi 49 ảnh WebP tổng 1,20 MB so với PNG 7,56 MB và lượng ảnh tải trong trình duyệt: Home 176 KB, Catalog 211 KB, Detail 80 KB, FlashSale 52 KB. Đây là số đo được tác giả PR công bố trên môi trường local/Release, không phải kiểm chứng độc lập trong worktree này.
 
@@ -48,13 +78,16 @@ Kiểm chứng trên ứng dụng chạy cổng `5470` với LocalDB `QL_TuiXach
 | `127.0.0.12` | `/Catalog` | 1 | 40 | 41 |
 | `127.0.0.12` | `/FlashSale` | 1 | 42 | 43 |
 
-Số đo cache lạnh bằng trình duyệt thật từ phiên trước, **không có PR làm nguồn**: Home 330–480 ms, Catalog 280–310 ms, Detail khoảng 280 ms, FlashSale 190–280 ms (tổng thời gian tải). Đây đều là số đo ít lần trên máy local, không phải Somee và không thay thế ảnh chụp DevTools mà nhóm cần tự chụp. Tiêu chí dưới 500 ms đạt trong các lần đo local này; **chưa xác minh trên host triển khai**.
+Số đo cache lạnh bằng trình duyệt thật từ phiên trước, **không có PR làm nguồn**: Home 330–480 ms, Catalog 280–310 ms, Detail khoảng 280 ms, FlashSale 190–280 ms (tổng thời gian tải). Các lượt đo local này đều dưới 500 ms. Ảnh Chrome ở đầu trang ghi một lượt khác, trong đó trang chủ tải trong 720 ms. Nhóm chưa đo trên host triển khai.
 
-## Cách nhóm đo lại
+## Cách đo lại bằng Chrome
 
-Dùng Chrome DevTools → Network, bật Disable cache cho lần cache lạnh; ghi rõ URL, thiết bị, mạng, thời điểm, TTFB, DOMContentLoaded và tải hoàn tất. Lặp lại với cache ấm, chụp ảnh màn hình cùng thông số. Khi phát triển, có thể bật `EnableSensitiveDataLogging` và log SQL **chỉ ở môi trường local**, tránh ghi dữ liệu nhạy cảm vào log công khai.
+1. Mở tab Network trong Chrome DevTools, chọn No throttling, bật Disable cache rồi tải lại trang.
+2. Ghi URL, thiết bị, mạng và thời điểm đo. `Load` là thời gian tải trang ở lần đó. TTFB là thời gian chờ byte đầu tiên.
+3. Tắt Disable cache và tải lại để xem tệp CSS/JS được tải lại hay dùng cache. Mở Headers để xem URL có phiên bản và `Cache-Control`.
 
-**NHÓM ĐIỀN:** ảnh chụp trang từ trình duyệt Orca nằm ở `Docs/img/perf/` (xem phần đo lại bên dưới). Nhóm vẫn cần chụp màn hình DevTools Network cho các URL đã đo, lưu vào `Docs/img/perf/` và thêm liên kết ảnh thật tại đây.
+Log SQL minh chứng lấy từ Development với dữ liệu demo. Khi cần bật `EnableSensitiveDataLogging` để kiểm tra thêm, chỉ dùng trên máy phát triển với dữ liệu demo.
+
 ## Đo phân trang tại máy phát triển (12/12/2026)
 
 Catalog trả tối đa 12 sản phẩm mỗi trang, Admin trả 15 dòng mỗi trang. Đo trên cùng LocalDB có 15 sản phẩm, hai bản `Release` chạy song song trên localhost: nhánh `main` tại `fd6d0a1` ở port 5413 và bản phân trang tại `2412ad4` ở port 5412. Mỗi URL gọi `Invoke-WebRequest` 11 lần, bỏ lần đầu, lấy trung vị 10 lần tiếp theo; `RawContentLength` là kích thước HTML không nén, không gồm ảnh/CSS/JS.
