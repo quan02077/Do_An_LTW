@@ -2,19 +2,19 @@
 
 ## Chọn nền tảng
 
-- **Somee/IIS:** tiếp tục theo hướng dẫn trong tài liệu này.
+- **Somee/IIS (demo, cấu hình bằng `appsettings.Production.json`):** làm theo [DEPLOY_SOMEE.md](DEPLOY_SOMEE.md); tài liệu này giữ phần tổng quát.
 - **Azure App Service + Azure SQL:** xem [DEPLOY_AZURE.md](DEPLOY_AZURE.md). Quy trình Azure chưa được kiểm chứng trên tài khoản thật.
 
 Tài liệu cho người mới. **Trạng thái kiểm chứng:** các bước dưới đây được viết từ mã nguồn và cấu hình trong repo. **Chưa có lần triển khai thật nào lên Somee hay IIS được nhóm chạy và ghi lại**, nên mọi bước đều là "đúng theo mã, chưa thử trên host". Gặp khác biệt thì ghi lại vào mục [Lỗi thường gặp](#lỗi-thường-gặp).
 
-Không bao giờ ghi giá trị thật (chuỗi kết nối, mật khẩu, khóa API) vào file trong repo; repo công khai. Chỉ đặt chúng trong bảng biến môi trường / cấu hình của host.
+Không bao giờ ghi giá trị thật (chuỗi kết nối, mật khẩu, khóa API) vào file trong repo; repo công khai. Đặt chúng trong `appsettings.Production.json` (đã nằm trong `.gitignore`, tạo từ `appsettings.Production.example.json`) hoặc trong biến môi trường của host.
 
 ## 0. Điều cần biết trước (khác với lúc chạy local)
 
-1. **Bản Production KHÔNG tự migrate và KHÔNG tự seed.** Trong `Program.cs`, `DbInitializer.InitializeAsync` (gọi `Database.MigrateAsync()` và nạp dữ liệu mẫu) chỉ chạy khi `ASPNETCORE_ENVIRONMENT=Development`. Ở Production, app kết nối thẳng vào DB và giả định schema đã có. Vì vậy cần tạo schema theo [mục 2](#2-tạo-schema-trong-db).
-2. **Production không có tài khoản admin sẵn.** Tài khoản `admin` và các tài khoản demo chỉ do `DbInitializer` (Development) tạo. Xem [mục 3](#3-tạo-tài-khoản-quản-trị-đầu-tiên).
-3. File `.env` chỉ được đọc ở Development. Ở host, dùng biến môi trường của host.
-4. `appsettings.json` trong repo có chuỗi kết nối `localhost`; email gửi (`EmailSettings:SenderEmail`) và tài khoản nhận chuyển khoản (`BankTransfer:AccountNo`, `BankTransfer:AccountName`) là **giá trị giả**. Khi triển khai thật, phải ghi đè bằng biến môi trường `EmailSettings__SenderEmail`, `BankTransfer__AccountNo`, `BankTransfer__AccountName` trên host (xem mục 4 bên dưới).
+1. **Production mặc định không tự migrate và không tự seed**, nhưng có cờ cấu hình: `Database:MigrateOnStartup` (chạy `MigrateAsync()`) và `Database:SeedDemoData` (nạp tài khoản và dữ liệu mẫu khi CSDL trống; cần `Demo:AdminPassword`, `Demo:StaffPassword`, `Demo:CustomerPassword`). Development bật cả hai theo mặc định. Không bật cờ nào thì app kết nối thẳng vào DB và giả định schema đã có ([mục 2](#2-tạo-schema-trong-db)). Seed demo ở Production ghi cảnh báo lớn vào log và chỉ nên dùng cho buổi demo.
+2. **Production không có tài khoản admin sẵn** trừ khi bật `Database:SeedDemoData` ([mục 3](#3-tạo-tài-khoản-quản-trị-đầu-tiên)).
+3. File `.env` chỉ được đọc ở Development. Ở host, dùng `appsettings.Production.json` hoặc biến môi trường.
+4. `appsettings.json` trong repo chỉ chứa giá trị an toàn hoặc placeholder `<điền-khi-deploy>` (coi như chưa cấu hình). Chuỗi kết nối là `localhost`; email gửi và tài khoản nhận chuyển khoản là **giá trị giả**. Khi triển khai thật, ghi đè trong `appsettings.Production.json` (xem mục 4).
 
 ## 1. Chuẩn bị
 
@@ -52,20 +52,21 @@ dotnet ef database update
 
 Tài khoản SQL cần quyền tạo bảng, ràng buộc, chỉ mục (ví dụ `db_ddladmin` + `db_datareader`/`db_datawriter`, hoặc `db_owner` cho lần đầu). Mô hình hiện tại có **26 thực thể (26 `DbSet`) + 1 bảng nối N-N `TuiXachDipTang` = 27 bảng vật lý** trong `DbContext_TuiXach`; thời gian chạy toàn bộ migration trên DB trống chưa được nhóm đo trên host.
 
-> Ghi chú về `MigrateAsync()`: nếu một ngày nhóm muốn app tự migrate khi khởi động ở Production, cần sửa mã (hiện chưa có). [MIGRATIONS_CHANGELOG.md](MIGRATIONS_CHANGELOG.md) mô tả việc tự áp migration khi chạy app, và điều đó chỉ đúng ở Development.
+> Ghi chú về `MigrateAsync()`: đặt `Database:MigrateOnStartup=true` trong `appsettings.Production.json` để app tự migrate khi khởi động (lỗi được ghi log, app không dừng). Không đặt cờ thì chỉ Development tự migrate; xem [MIGRATIONS_CHANGELOG.md](MIGRATIONS_CHANGELOG.md).
 
 ## 3. Tạo tài khoản quản trị đầu tiên
 
-Mật khẩu được băm bằng `IPasswordService` nên **không thể tự viết `INSERT` SQL cho tài khoản mới**. Hiện repo chưa có công cụ tạo admin cho Production. Các lựa chọn, đều chưa kiểm chứng trên host:
+Mật khẩu được băm bằng `IPasswordService` nên **không thể tự viết `INSERT` SQL cho tài khoản mới**. Các lựa chọn:
 
-1. **Seed một lần từ máy dev:** đặt `ASPNETCORE_ENVIRONMENT=Development` và `ConnectionStrings__DefaultConnection` trỏ vào DB host, chạy app local một lần để `DbInitializer` migrate và seed, rồi dừng. Hệ quả: DB host có thêm tài khoản demo (`admin`, `minhquan`, `ngocanh`, `thanhhoa`, `quanghuy`, `thimai`) và dữ liệu mẫu với **mật khẩu demo-only xem trong `Data/DbInitializer.cs`**. Sau đó phải đăng nhập admin, **đổi mật khẩu** (hoặc xóa) mọi tài khoản demo trước khi mở công khai.
-2. **Đăng ký tài khoản qua web rồi nâng vai trò bằng SQL:** đăng ký tại `/Account/Register`, sau đó cập nhật cột `vaiTro` của bảng `TaiKhoans` thành `Quản trị viên` (đúng chuỗi trong `Models/Roles.cs`). Cột `PhienQuyen` nên tăng thêm 1 để phiên cũ bị buộc đăng nhập lại.
+1. **Seed bằng cờ cấu hình (khuyên dùng cho demo):** đặt `Database:SeedDemoData=true` cùng `Demo:AdminPassword`, `Demo:StaffPassword`, `Demo:CustomerPassword` trong `appsettings.Production.json`. Lần khởi động đầu (CSDL chưa có sản phẩm) tạo `admin`, `nhanvien`, năm khách mẫu và dữ liệu mẫu. Mật khẩu lấy từ cấu hình, không có mật khẩu mặc định ở Production. Xem [DEPLOY_SOMEE.md](DEPLOY_SOMEE.md).
+2. **Seed một lần từ máy dev:** đặt `ASPNETCORE_ENVIRONMENT=Development` và `ConnectionStrings__DefaultConnection` trỏ vào DB host, chạy app local một lần. Tài khoản demo dùng **mật khẩu demo-only xem trong `Data/DbInitializer.cs`**; phải đổi mật khẩu hoặc xóa trước khi mở công khai.
+3. **Đăng ký tài khoản qua web rồi nâng vai trò bằng SQL:** đăng ký tại `/Account/Register`, sau đó cập nhật cột `vaiTro` của bảng `TaiKhoans` thành `Quản trị viên` (đúng chuỗi trong `Constants/AppConstants.cs`). Cột `PhienQuyen` nên tăng thêm 1 để phiên cũ bị buộc đăng nhập lại.
 
 Dù chọn cách nào, kiểm tra lại bằng checklist ở mục 8.
 
 ## 4. Biến môi trường / cấu hình cần đặt
 
-ASP.NET Core đọc khóa dạng `A:B` từ biến môi trường `A__B` (hai dấu gạch dưới). Tất cả khóa dưới đây có trong mã hoặc `appsettings.json`.
+Mọi khóa dưới đây đã có trong `appsettings.json` (giá trị an toàn hoặc placeholder). **Cách chính: đặt giá trị trong `appsettings.Production.json`** (JSON lồng, ví dụ `"Payments": { "WebhookSecret": "..." }`; mẫu: `appsettings.Production.example.json`). Bảng đầy đủ khóa, mặc định và tính năng cần: [DEPLOY_SOMEE.md](DEPLOY_SOMEE.md#kiểm-kê-khóa-cấu-hình). Cột đầu bên dưới là tên biến môi trường tương đương `A__B` (hai dấu gạch dưới) cho host nào dùng biến; biến môi trường luôn ghi đè appsettings. Thêm các khóa `Database__MigrateOnStartup`, `Database__SeedDemoData`, `Demo__AdminPassword`, `Demo__StaffPassword`, `Demo__CustomerPassword` (xem mục 0 và 3).
 
 | Biến môi trường | Bắt buộc? | Ý nghĩa |
 |---|---|---|
@@ -76,6 +77,7 @@ ASP.NET Core đọc khóa dạng `A:B` từ biến môi trường `A__B` (hai d�
 | `EmailSettings__SmtpServer`, `__Port`, `__SecureSocket` | Không | Mặc định `smtp.gmail.com`, `587`, `StartTls`. Chỉ đổi nếu dùng SMTP khác. |
 | `BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName` | Có | Tài khoản nhận chuyển khoản dùng để sinh VietQR. Giá trị trong repo là giả; ghi đè trên host khi triển khai thật. `BankTransfer__BankId` là mã ngân hàng công khai. Không ghi thông tin thật vào repo. |
 | `Chatbot__Groq__ApiKey`, `Chatbot__OpenRouter__ApiKey` | Không | Không có khóa thì chatbot dùng gợi ý từ CSDL. |
+| `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret` | Không | Đăng nhập Google. Placeholder/để trống thì nút ẩn và `/Account/GoogleLogin` 404. Redirect URI `https://<host>/signin-google`; xem [DEPLOY_SOMEE.md](DEPLOY_SOMEE.md#đăng-nhập-google). `ClientSecret` là bí mật. |
 | `Pixabay__ApiKey` | Không | Không có khóa thì banner dùng ảnh nền sẵn có. |
 | `Auth__RequireEmailVerification` | Không | `true` để bắt xác minh email khi đăng ký (cần SMTP chạy được). Mặc định `false`. |
 | `Orders__BankTransferHoldMinutes` | Không | Số phút giữ hàng cho đơn chuyển khoản, mặc định 30, `0` = tắt tự hủy. |
@@ -133,7 +135,7 @@ Nếu `Enabled=true` mà `KnownProxies` rỗng hoặc không hợp lệ, app b�
 dotnet publish DoAnLTW/DoAnLTW/DoAnLTW.csproj -c Release -o publish
 ```
 
-Thư mục `publish/` chứa `DoAnLTW.dll`, `web.config` và `wwwroot/`. Tải toàn bộ nội dung `publish/` lên thư mục gốc của site (FTP/Web Deploy của host). Đừng tải `appsettings.Development.json` thật chứa cấu hình riêng của máy bạn nếu có sửa.
+Thư mục `publish/` chứa `DoAnLTW.dll`, `web.config` và `wwwroot/`. Tải toàn bộ nội dung `publish/` lên thư mục gốc của site (FTP/Web Deploy của host). `appsettings.Production.json` (nếu bạn đã tạo cạnh `appsettings.json`) được SDK tự chép vào `publish/`; không commit file này. Đừng tải `appsettings.Development.json` chứa cấu hình riêng của máy bạn nếu có sửa.
 
 Trên IIS: tạo site trỏ vào thư mục này, Application Pool đặt **No Managed Code**, cài Hosting Bundle. SignalR (`/hubs/notifications`, `/hubs/support-chat`) cần bật WebSocket (IIS: tính năng *WebSocket Protocol*). Nếu host không có WebSocket, SignalR có thể hạ về kiểu kết nối khác, **chưa kiểm chứng**.
 

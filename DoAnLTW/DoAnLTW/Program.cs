@@ -14,6 +14,7 @@ using DoAnLTW.Models;
 using DoAnLTW.Middleware;
 using Microsoft.OpenApi.Models;
 using Microsoft.AspNetCore.Diagnostics;
+using DoAnLTW.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +24,10 @@ if (builder.Environment.IsDevelopment())
 {
     builder.Configuration.AddDotEnvFile(Path.Combine(builder.Environment.ContentRootPath, ".env"));
 }
+
+// giá trị placeholder dạng "<điền-khi-deploy>" trong appsettings coi như chưa cấu hình (tính năng tắt hoặc dùng dự phòng).
+// Chạy sau mọi nguồn cấu hình (appsettings.Production.json, biến môi trường...) nên giá trị thật luôn thắng.
+ConfigPlaceholders.Normalize(builder.Configuration);
 
 // add services to the container.
 builder.Services.AddControllersWithViews(DoAnLTW.Infrastructure.VietnameseModelBindingMessages.Apply);
@@ -266,8 +271,8 @@ builder.Services.AddRateLimiter(limiter =>
 });
 
 builder.Services.AddHttpContextAccessor();
-var googleEnabled = !string.IsNullOrWhiteSpace(builder.Configuration["Authentication:Google:ClientId"])
-    && !string.IsNullOrWhiteSpace(builder.Configuration["Authentication:Google:ClientSecret"]);
+var googleEnabled = ConfigPlaceholders.IsConfigured(builder.Configuration["Authentication:Google:ClientId"])
+    && ConfigPlaceholders.IsConfigured(builder.Configuration["Authentication:Google:ClientSecret"]);
 var authentication = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -367,10 +372,14 @@ if (app.Configuration.GetValue<bool>("Demo:QuickLogin:Enabled") && !app.Environm
         app.Logger.LogWarning("Demo quick login requested outside Development without AllowOutsideDevelopment; endpoints remain disabled.");
 }
 
-// chỉ môi trường phát triển tự áp dụng migration và nạp dữ liệu demo.
-if (app.Environment.IsDevelopment())
+if (!ConfigPlaceholders.IsConfigured(app.Configuration.GetConnectionString("DefaultConnection")))
+    app.Logger.LogError("ConnectionStrings:DefaultConnection chưa được cấu hình (đang là placeholder hoặc rỗng). Tạo appsettings.Production.json từ appsettings.Production.example.json.");
+
+// migrate/seed theo cờ Database:MigrateOnStartup và Database:SeedDemoData (mặc định: bật ở Development, tắt ở môi trường khác).
+var dbStartup = DatabaseStartupOptions.From(app.Configuration, app.Environment);
+if (dbStartup.MigrateOnStartup || dbStartup.SeedDemoData)
 {
-    await DbInitializer.InitializeAsync(app.Services);
+    await DbInitializer.InitializeAsync(app.Services, dbStartup);
 }
 
 // configure the http request pipeline.

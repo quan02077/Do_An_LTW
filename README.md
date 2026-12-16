@@ -23,7 +23,7 @@ dotnet run --project DoAnLTW/DoAnLTW/DoAnLTW.csproj
 
 Hai tài khoản trên do bộ nạp dữ liệu mẫu tạo trên CSDL mới. Hệ thống chỉ có **3 vai trò đăng nhập** (`Quản trị viên`, `Nhân viên bán hàng`, `Khách hàng`) kèm cờ VIP (`KhachHang.isVip`), **không có vai trò Quản lý**. Nhân viên bán hàng vận hành cửa hàng; riêng quản lý quyền (`/Admin/RoleManagement`), xác nhận đã nhận tiền chuyển khoản (`ConfirmPayment`), đối soát giao dịch ngân hàng (`/Admin/BankTransactions`), cấu hình gói trả góp (`/Admin/Installment`) và tải/xóa ảnh banner (`/api/banner-images/{khoa}`) chỉ dành cho **Quản trị viên**. [Ma trận quyền](Docs/ROLE_MATRIX.md)
 
-Trong Production, người triển khai chạy migration và tạo tài khoản quản trị. Trang đăng nhập nhanh `/demo` chỉ mở khi cấu hình cho phép. [Hướng dẫn triển khai](Docs/DEPLOY.md)
+Trong Production, mặc định người triển khai chạy migration và tạo tài khoản quản trị; có thể bật `Database:MigrateOnStartup` và `Database:SeedDemoData` trong `appsettings.Production.json` (không commit) cho buổi demo, xem [triển khai demo lên Somee](Docs/DEPLOY_SOMEE.md). Trang đăng nhập nhanh `/demo` chỉ mở khi cấu hình cho phép. [Hướng dẫn triển khai](Docs/DEPLOY.md)
 
 ## Ba việc có thể demo
 
@@ -84,7 +84,7 @@ Nhóm có dùng AI để hỗ trợ viết mã, viết unit test và soạn tài
 | Phân công và cách phối hợp | [Phân công](Docs/TASKS.md) · [Trao đổi nhóm](Docs/MEETING_NOTES.md) · [Đánh giá đồng đội](Docs/PEER_REVIEW.md) · [Quy trình Git](CONTRIBUTING.md) |
 | Quyết định và nguồn | [Bài học kinh nghiệm](Docs/DECISIONS.md#bài-học-có-chứng-cứ) · [Nguồn mã và tài nguyên](Docs/CREDITS.md) |
 
-Hướng dẫn khác của nhóm gồm [chạy E2E](Docs/TESTPLAN.md#e2e-trình-duyệt), [kiểm chứng dịch vụ ngoài](Docs/KIEM_CHUNG_DICH_VU.md), [triển khai Azure](Docs/DEPLOY_AZURE.md) và [checklist nộp bài](Docs/CHECKLIST_NOP_BAI.md). [Kịch bản thuyết trình](Docs/KICH_BAN_THUYET_TRINH.md) · [Biên bản chạy thử](Docs/DEMO_RUN.md) · [Lịch sử migration](Docs/MIGRATIONS_CHANGELOG.md)
+Hướng dẫn khác của nhóm gồm [chạy E2E](Docs/TESTPLAN.md#e2e-trình-duyệt), [kiểm chứng dịch vụ ngoài](Docs/KIEM_CHUNG_DICH_VU.md), [triển khai Azure](Docs/DEPLOY_AZURE.md), [triển khai Somee](Docs/DEPLOY_SOMEE.md) và [checklist nộp bài](Docs/CHECKLIST_NOP_BAI.md). [Kịch bản thuyết trình](Docs/KICH_BAN_THUYET_TRINH.md) · [Biên bản chạy thử](Docs/DEMO_RUN.md) · [Lịch sử migration](Docs/MIGRATIONS_CHANGELOG.md)
 
 ## Cấu trúc thư mục
 
