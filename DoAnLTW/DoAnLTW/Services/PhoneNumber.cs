@@ -32,11 +32,13 @@ public static class PhoneNumber
         var compact = new string(buffer[..length]);
         if (compact.StartsWith("+84", StringComparison.Ordinal))
         {
-            compact = "0" + compact[3..];
+            var rest = compact[3..];
+            compact = rest.StartsWith('0') ? rest : "0" + rest;
         }
         else if (compact.StartsWith("84", StringComparison.Ordinal))
         {
-            compact = "0" + compact[2..];
+            var rest = compact[2..];
+            compact = rest.StartsWith('0') ? rest : "0" + rest;
         }
 
         if (compact.Length < MinLength || compact.Length > MaxLength)

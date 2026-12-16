@@ -179,7 +179,11 @@ public class OrderTrackingTests
     [InlineData("(091) 234-5678")]
     [InlineData("+84912345678")]
     [InlineData("+84 912 345 678")]
+    [InlineData("+84 0912 345 678")]
+    [InlineData("+840912345678")]
     [InlineData("84912345678")]
+    [InlineData("84 0912345678")]
+    [InlineData("840912345678")]
     public async Task TrackOrderAsync_FormattedPhoneVariants_MatchesOrder(string inputPhone)
     {
         using var db = TestDbContextFactory.Create();
