@@ -90,19 +90,19 @@
                                 </li>
 
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/EmailLog") ? "active" : "")">
-                                    <a asp-area="Admin" asp-controller="EmailLog" asp-action="Index"><div class="icon"><i class="icon-file-plus"></i></div><div class="text">Nhật ký email</div></a>
+                                    <a asp-area="Admin" asp-controller="EmailLog" asp-action="Index"><div class="icon"><i class="icon-mail"></i></div><div class="text">Nhật ký email</div></a>
                                 </li>
 
                                 <!-- Mục Order (Đơn hàng - bấm trực tiếp ra danh sách) -->
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/AdminOrder") ? "active" : "")">
                                     <a asp-area="Admin" asp-controller="AdminOrder" asp-action="Index" class="">
-                                        <div class="icon"><i class="icon-file-plus"></i></div>
+                                        <div class="icon"><i class="icon-clipboard"></i></div>
                                         <div class="text">Đơn hàng</div>
                                     </a>
                                 </li>
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/Review") ? "active" : "")">
                                     <a asp-area="Admin" asp-controller="Review" asp-action="Index">
-                                        <div class="icon"><i class="icon-message-circle"></i></div>
+                                        <div class="icon"><i class="icon-star"></i></div>
                                         <div class="text">Đánh giá</div>
                                     </a>
                                 </li>
@@ -122,13 +122,13 @@
                                 {
                                     <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/Installment") ? "active" : "")">
                                         <a asp-area="Admin" asp-controller="Installment" asp-action="Index">
-                                            <div class="icon"><i class="icon-file-plus"></i></div>
+                                            <div class="icon"><i class="icon-calendar"></i></div>
                                             <div class="text">Gói trả góp</div>
                                         </a>
                                     </li>
                                     <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/RoleManagement") ? "active" : "")">
                                         <a asp-area="Admin" asp-controller="RoleManagement" asp-action="Index">
-                                            <div class="icon"><i class="icon-user"></i></div>
+                                            <div class="icon"><i class="icon-key"></i></div>
                                             <div class="text">Quản lý quyền</div>
                                         </a>
                                     </li>
