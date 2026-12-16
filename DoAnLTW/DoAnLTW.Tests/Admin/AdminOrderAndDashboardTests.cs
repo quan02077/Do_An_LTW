@@ -91,7 +91,7 @@ public class AdminOrderAndDashboardTests
     }
 
     [Fact]
-    public async Task AdminDashboardService_GetStats_CalculatesTotalsCorrectly()
+    public async Task AdminStatsService_GetStats_CalculatesTotalsCorrectly()
     {
         // Arrange
         using var db = TestDbContextFactory.Create();
@@ -125,10 +125,10 @@ public class AdminOrderAndDashboardTests
         );
         await db.SaveChangesAsync();
 
-        var service = new AdminDashboardService(db, clock);
+        var service = new AdminStatsService(db, clock);
 
         // Act
-        var stats = await service.GetStatsAsync(now.Year);
+        var stats = await service.GetStatsAsync(30);
 
         // Assert: 2 orders in total, completed revenue is 2,000,000
         Assert.NotNull(stats);

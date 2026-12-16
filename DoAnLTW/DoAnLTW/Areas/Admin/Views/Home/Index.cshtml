@@ -1,72 +1,237 @@
-@model DoAnLTW.ViewModels.AdminStatsViewModel
-@inject TimeProvider TimeProvider
+@model DoAnLTW.Areas.Admin.ViewModels.AdminStatsViewModel
+@using System.Globalization
 @{
     ViewData["Title"] = "Thống kê quản trị";
-    var today = VietnamTime.GetNow(TimeProvider).Date;
-    var maxRevenue = Math.Max(1m, Model.DailyRevenue.Max(x => x.Revenue));
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+    var cards = new[]
+    {
+        ("shopping-bag", "Tổng đơn hàng", Model.TongDonHang.ToString("N0", vi)),
+        ("dollar-sign", "Tổng doanh thu", Model.TongDoanhThu.ToString("N0", vi) + " ₫"),
+        ("clock", "Đơn hôm nay", Model.DonHomNay.ToString("N0", vi)),
+        ("calendar", "Đơn tháng này", Model.DonThangNay.ToString("N0", vi)),
+        ("users", "Khách hàng", Model.TongKhachHang.ToString("N0", vi)),
+        ("percent", "Tỷ lệ hủy", Model.TyLeHuy.ToString("N1", vi) + "%")
+    };
+    (string Label, int Count, string Color)[] statuses =
+    {
+        (OrderStatus.ChoDuyet, Model.DonChoDuyet, "#d99400"),
+        (OrderStatus.DangGiao, Model.DonDangGiao, "#18181b"),
+        (OrderStatus.HoanTat, Model.DonHoanTat, "#148765"),
+        (OrderStatus.DaHuy, Model.DonDaHuy, "#dc3545")
+    };
 }
+
 <div class="main-content-wrap">
-    <div class="wg-box mb-30">
-        <div class="flex items-center justify-between flex-wrap gap10">
-            <h3>Thống kê quản trị</h3>
-            <div class="d-flex gap-2 align-items-center flex-wrap">
-                <form method="get" asp-action="Index" class="d-flex gap-2 align-items-center">
-                    <label for="days">Khoảng thời gian</label>
-                    <select id="days" name="days" class="form-select" onchange="this.form.submit()">
-                        @foreach (var days in new[] { 7, 30, 90 })
-                        {
-                            <option value="@days" selected="@(days == Model.Days)">@days ngày</option>
-                        }
-                    </select>
-                </form>
-                <a asp-action="RevenueCsv" asp-route-from="@today.AddDays(1 - Model.Days).ToString("yyyy-MM-dd")" asp-route-to="@today.ToString("yyyy-MM-dd")" class="tf-button style-2">Tải CSV</a>
+    <h3 class="mb-27">Thống kê quản trị</h3>
+
+    <div class="tf-section-2 mb-30">
+        <div class="row g-4">
+            @foreach (var (icon, label, value) in cards)
+            {
+                <div class="col-6">
+                    <div class="wg-chart-default h-100 justify-content-center">
+                        <div class="flex items-center gap14">
+                            <div class="image flex-shrink-0 d-none d-sm-block" aria-hidden="true"><i class="icon-@icon"></i></div>
+                            <div>
+                                <div class="body-text mb-2">@label</div>
+                                <h4 class="text-break">@value</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="wg-box">
+            <h5>Trạng thái đơn hàng</h5>
+            @if (Model.TongDonHang > 0)
+            {
+                <div id="order-status-pie-chart" aria-hidden="true"></div>
+            }
+            else
+            {
+                <p>Chưa có đơn hàng.</p>
+            }
+            <div class="row g-3">
+                @foreach (var (label, count, color) in statuses)
+                {
+                    <div class="col-6">
+                        <div class="block-legend">
+                            <span class="dot" style="background-color: @color"></span>
+                            <span class="body-text">@label</span>
+                            <strong class="ms-2">@count.ToString("N0", vi)</strong>
+                        </div>
+                    </div>
+                }
             </div>
         </div>
     </div>
-    <div class="row g-3 mb-4">
-        @foreach (var card in new[] {
-            ("Tổng doanh thu", Model.TotalRevenue.ToString("N0") + " ₫"),
-            ("Đơn hôm nay", Model.OrdersToday.ToString()), ("Đơn tháng này", Model.OrdersThisMonth.ToString()),
-            ("Chờ duyệt", Model.Pending.ToString()), ("Đang giao", Model.Shipping.ToString()),
-            ("Hoàn tất", Model.Completed.ToString()), ("Đã hủy", Model.Cancelled.ToString()),
-            ("Tỷ lệ hủy", Model.CancellationRate.ToString("N1") + "%"),
-            ("Khách hàng", Model.CustomerCount.ToString()), ("Sắp hết hàng", Model.LowStockCount.ToString()),
-            ("Hết hàng", Model.OutOfStockCount.ToString()) })
-        {
-            <div class="col-12 col-sm-6 col-xl-3"><div class="wg-chart-default h-100"><div class="body-text">@card.Item1</div><h4>@card.Item2</h4></div></div>
-        }
-    </div>
+
     <div class="wg-box mb-30">
-        <h5>Doanh thu @Model.Days ngày gần nhất</h5>
-        <div style="overflow-x:auto"><svg role="img" aria-label="Biểu đồ doanh thu theo ngày" viewBox="0 0 900 210" style="min-width:600px;width:100%;height:210px">
-            @for (var i = 0; i < Model.DailyRevenue.Count; i++)
-            {
-                var point = Model.DailyRevenue[i];
-                var width = 880.0 / Model.DailyRevenue.Count;
-                var height = (double)(point.Revenue / maxRevenue) * 170;
-                <rect x="@((10 + i * width).ToString(System.Globalization.CultureInfo.InvariantCulture))" y="@((180 - height).ToString(System.Globalization.CultureInfo.InvariantCulture))" width="@(Math.Max(2, width - 2).ToString(System.Globalization.CultureInfo.InvariantCulture))" height="@(height.ToString(System.Globalization.CultureInfo.InvariantCulture))" fill="#18181b"><title>@point.Date.ToString("dd/MM/yyyy"): @point.Revenue.ToString("N0") ₫</title></rect>
-            }
-        </svg></div>
-        @if (Model.DailyRevenue.All(x => x.Revenue == 0)) { <p>Chưa có doanh thu trong khoảng thời gian này.</p> }
+        <div class="flex items-center justify-between flex-wrap gap14">
+            <h5>Doanh thu @Model.SoNgay ngày gần nhất</h5>
+            <div class="flex items-center flex-wrap gap10">
+                <form method="get" asp-action="Index" class="flex items-center gap10">
+                    <label for="days" class="visually-hidden">Khoảng thời gian</label>
+                    <select id="days" name="days" class="form-select fs-5 py-3 ps-3 pe-5" onchange="this.form.submit()">
+                        @foreach (var days in new[] { 7, 30, 90 })
+                        {
+                            <option value="@days" selected="@(days == Model.SoNgay)">@days ngày</option>
+                        }
+                    </select>
+                </form>
+                <a asp-action="RevenueCsv"
+                   asp-route-from="@Model.DoanhThuTheoNgay.First().Ngay.ToString("yyyy-MM-dd")"
+                   asp-route-to="@Model.DoanhThuTheoNgay.Last().Ngay.ToString("yyyy-MM-dd")"
+                   class="tf-button style-2">
+                    <i class="icon-download" aria-hidden="true"></i> Tải CSV
+                </a>
+            </div>
+        </div>
+        @await Html.PartialAsync("_Revenue", (Model.DoanhThuTheoNgay, Monthly: false))
     </div>
+
     <div class="wg-box mb-30">
         <h5>Doanh thu 12 tháng gần nhất</h5>
-        <div class="table-responsive"><table class="table"><thead><tr><th>Tháng</th><th>Doanh thu</th></tr></thead><tbody>
-            @foreach (var point in Model.MonthlyRevenue) { <tr><td>@point.Date.ToString("MM/yyyy")</td><td>@point.Revenue.ToString("N0") ₫</td></tr> }
-        </tbody></table></div>
+        @await Html.PartialAsync("_Revenue", (Model.DoanhThuTheoThang, Monthly: true))
     </div>
-    <div class="row g-3">
-        <div class="col-12 col-xl-4"><div class="wg-box h-100"><h5>Top 5 sản phẩm được đặt nhiều</h5><p class="text-muted small mb-2">Tính trên đơn không hủy</p>
-            @if (Model.TopProducts.Count == 0) { <p>Chưa có dữ liệu.</p> }
-            @foreach (var item in Model.TopProducts) { <div class="d-flex justify-content-between"><span>@item.Name</span><strong>@item.Quantity</strong></div> }
-        </div></div>
-        <div class="col-12 col-xl-4"><div class="wg-box h-100"><h5>Top 5 khách chi tiêu nhiều</h5><p class="text-muted small mb-2">Tính trên đơn hoàn tất đã thanh toán</p>
-            @if (Model.TopCustomers.Count == 0) { <p>Chưa có dữ liệu.</p> }
-            @foreach (var item in Model.TopCustomers) { <div class="d-flex justify-content-between"><span>@item.Name</span><strong>@item.Spending.ToString("N0") ₫</strong></div> }
-        </div></div>
-        <div class="col-12 col-xl-4"><div class="wg-box h-100"><h5>Sản phẩm sắp hết hàng</h5><a asp-area="Admin" asp-controller="Inventory" asp-action="Index">Xem lịch sử tồn kho</a>
-            @if (Model.LowStockProducts.Count == 0) { <p>Không có sản phẩm sắp hết hàng.</p> }
-            @foreach (var item in Model.LowStockProducts) { <div class="d-flex justify-content-between"><a asp-area="Admin" asp-controller="Product" asp-action="Edit" asp-route-id="@item.Id">@item.Name</a><strong>@item.Quantity</strong></div> }
-        </div></div>
+
+    <div class="tf-section-2 mb-30">
+        <div class="wg-box">
+            <div>
+                <h5 class="mb-2">Top 5 sản phẩm được đặt nhiều</h5>
+                <p class="body-text">Tính trên đơn không hủy</p>
+            </div>
+            @if (Model.SanPhamDatNhieu.Count == 0)
+            {
+                <p>Chưa có dữ liệu.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr><th>Tên túi</th><th class="text-end">Số lượng</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.SanPhamDatNhieu)
+                            {
+                                <tr>
+                                    <td class="text-break"><span class="tb-name">@item.TenTui</span></td>
+                                    <td class="text-end"><strong>@item.SoLuong.ToString("N0", vi)</strong></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="wg-box">
+            <div>
+                <h5 class="mb-2">Top 5 khách chi tiêu nhiều</h5>
+                <p class="body-text">Tính trên đơn hoàn tất đã thanh toán</p>
+            </div>
+            @if (Model.KhachHangChiTieuNhieu.Count == 0)
+            {
+                <p>Chưa có dữ liệu.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr><th>Khách hàng</th><th class="text-end">Chi tiêu</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.KhachHangChiTieuNhieu)
+                            {
+                                <tr>
+                                    <td class="text-break">@item.HoTen</td>
+                                    <td class="text-end"><span class="tb-price">@item.TongChiTieu.ToString("N0", vi) ₫</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="wg-box">
+        <div class="flex items-center justify-between flex-wrap gap14">
+            <div>
+                <h5 class="mb-2">Sản phẩm sắp hết hàng</h5>
+                <div class="flex gap20 body-text">
+                    <span>Sắp hết hàng <strong>@Model.SoSanPhamSapHet</strong></span>
+                    <span>Hết hàng <strong>@Model.SoSanPhamHetHang</strong></span>
+                </div>
+            </div>
+            <a asp-controller="Inventory" asp-action="Index" class="tf-button style-2">Xem lịch sử tồn kho</a>
+        </div>
+        @if (Model.SanPhamSapHet.Count == 0)
+        {
+            <p>Không có sản phẩm sắp hết hàng.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr><th>Tên túi</th><th class="text-end">Còn lại</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.SanPhamSapHet)
+                        {
+                            <tr>
+                                <td class="text-break">
+                                    <a asp-controller="Product" asp-action="Edit" asp-route-id="@item.MaTui" class="tb-name">@item.TenTui</a>
+                                </td>
+                                <td class="text-end"><strong>@item.SoLuong</strong></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        const orderChart = document.getElementById("order-status-pie-chart");
+        if (orderChart) {
+            new ApexCharts(orderChart, {
+                chart: { type: "donut", height: 240, animations: { enabled: false } },
+                series: @Json.Serialize(statuses.Select(s => s.Count)),
+                labels: @Json.Serialize(statuses.Select(s => s.Label)),
+                colors: @Json.Serialize(statuses.Select(s => s.Color)),
+                legend: { show: false },
+                dataLabels: { enabled: false },
+                plotOptions: {
+                    pie: { donut: { labels: { show: true, total: { show: true, label: "Tổng đơn" } } } }
+                },
+                tooltip: { y: { formatter: value => value + " đơn" } }
+            }).render();
+        }
+
+        document.querySelectorAll("[data-revenue-chart]").forEach(element => {
+            const data = JSON.parse(element.dataset.revenueChart);
+            const money = new Intl.NumberFormat("vi-VN");
+            new ApexCharts(element, {
+                chart: { type: "bar", height: 280, toolbar: { show: false }, animations: { enabled: false } },
+                series: [{ name: "Doanh thu", data }],
+                colors: ["#18181b"],
+                dataLabels: { enabled: false },
+                xaxis: {
+                    tickAmount: Math.min(data.length - 1, 12),
+                    axisTicks: { show: false },
+                    labels: { rotate: 0, hideOverlappingLabels: true }
+                },
+                responsive: [{ breakpoint: 576, options: { xaxis: { tickAmount: 3 } } }],
+                yaxis: { labels: { formatter: value => money.format(value) } },
+                tooltip: { y: { formatter: value => money.format(value) + " ₫" } }
+            }).render();
+        });
+    </script>
+}
