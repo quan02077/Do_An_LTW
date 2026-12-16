@@ -65,6 +65,13 @@
                                     </a>
                                 </li>
 
+                                <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/Inventory") ? "active" : "")">
+                                    <a asp-area="Admin" asp-controller="Inventory" asp-action="Index" class="">
+                                        <div class="icon"><i class="icon-package"></i></div>
+                                        <div class="text">Tồn kho</div>
+                                    </a>
+                                </li>
+
                                 <!-- Mục Category (Loại túi - bấm trực tiếp ra trang danh sách) -->
                                 <li class="menu-item">
                                     <a href="/Admin/Category" class="">
