@@ -230,7 +230,7 @@ public class DeployConfigTests
         Assert.False(r.GetProperty("Demo").GetProperty("QuickLogin").GetProperty("Enabled").GetBoolean());
         Assert.False(r.GetProperty("ExternalApis").GetProperty("OfflineMode").GetBoolean());
         foreach (var path in new[] { "Payments:WebhookSecret", "Pixabay:ApiKey", "Chatbot:Groq:ApiKey", "Chatbot:OpenRouter:ApiKey",
-                     "EmailSettings:AppPassword", "Demo:AdminPassword", "Demo:StaffPassword", "Demo:CustomerPassword" })
+                     "EmailSettings:AppPassword", "Authentication:Google:ClientId", "Authentication:Google:ClientSecret", "Demo:AdminPassword", "Demo:StaffPassword", "Demo:CustomerPassword" })
         {
             var el = r;
             foreach (var part in path.Split(':')) el = el.GetProperty(part);

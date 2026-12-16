@@ -11,14 +11,17 @@ namespace DoAnLTW.Tests.Controllers;
 
 public class GoogleLoginDisabledTests
 {
-    [Fact]
-    public async Task MissingKeys_HidesButtonAndReturns404()
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("<điền-khi-deploy>", "<điền-khi-deploy>")]
+    [InlineData("real-id.apps.googleusercontent.com", "<điền-khi-deploy>")]
+    public async Task MissingOrPlaceholderKeys_HidesButtonAndReturns404(string clientId, string clientSecret)
     {
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
-            builder.UseSetting("Authentication:Google:ClientId", "");
-            builder.UseSetting("Authentication:Google:ClientSecret", "");
+            builder.UseSetting("Authentication:Google:ClientId", clientId);
+            builder.UseSetting("Authentication:Google:ClientSecret", clientSecret);
             builder.ConfigureTestServices(services =>
             {
                 services.Remove(services.Single(x => x.ServiceType == typeof(DbContextOptions<DbContext_TuiXach>)));

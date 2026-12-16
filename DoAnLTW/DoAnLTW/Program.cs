@@ -271,8 +271,8 @@ builder.Services.AddRateLimiter(limiter =>
 });
 
 builder.Services.AddHttpContextAccessor();
-var googleEnabled = !string.IsNullOrWhiteSpace(builder.Configuration["Authentication:Google:ClientId"])
-    && !string.IsNullOrWhiteSpace(builder.Configuration["Authentication:Google:ClientSecret"]);
+var googleEnabled = ConfigPlaceholders.IsConfigured(builder.Configuration["Authentication:Google:ClientId"])
+    && ConfigPlaceholders.IsConfigured(builder.Configuration["Authentication:Google:ClientSecret"]);
 var authentication = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {

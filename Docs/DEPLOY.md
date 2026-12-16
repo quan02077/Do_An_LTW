@@ -77,6 +77,7 @@ Mọi khóa dưới đây đã có trong `appsettings.json` (giá trị an toàn
 | `EmailSettings__SmtpServer`, `__Port`, `__SecureSocket` | Không | Mặc định `smtp.gmail.com`, `587`, `StartTls`. Chỉ đổi nếu dùng SMTP khác. |
 | `BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName` | Có | Tài khoản nhận chuyển khoản dùng để sinh VietQR. Giá trị trong repo là giả; ghi đè trên host khi triển khai thật. `BankTransfer__BankId` là mã ngân hàng công khai. Không ghi thông tin thật vào repo. |
 | `Chatbot__Groq__ApiKey`, `Chatbot__OpenRouter__ApiKey` | Không | Không có khóa thì chatbot dùng gợi ý từ CSDL. |
+| `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret` | Không | Đăng nhập Google. Placeholder/để trống thì nút ẩn và `/Account/GoogleLogin` 404. Redirect URI `https://<host>/signin-google`; xem [DEPLOY_SOMEE.md](DEPLOY_SOMEE.md#đăng-nhập-google). `ClientSecret` là bí mật. |
 | `Pixabay__ApiKey` | Không | Không có khóa thì banner dùng ảnh nền sẵn có. |
 | `Auth__RequireEmailVerification` | Không | `true` để bắt xác minh email khi đăng ký (cần SMTP chạy được). Mặc định `false`. |
 | `Orders__BankTransferHoldMinutes` | Không | Số phút giữ hàng cho đơn chuyển khoản, mặc định 30, `0` = tắt tự hủy. |

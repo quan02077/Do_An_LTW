@@ -119,8 +119,8 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
     private bool GoogleEnabled()
     {
         var config = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
-        return !string.IsNullOrWhiteSpace(config["Authentication:Google:ClientId"])
-            && !string.IsNullOrWhiteSpace(config["Authentication:Google:ClientSecret"]);
+        return ConfigPlaceholders.IsConfigured(config["Authentication:Google:ClientId"])
+            && ConfigPlaceholders.IsConfigured(config["Authentication:Google:ClientSecret"]);
     }
 
     [HttpPost]

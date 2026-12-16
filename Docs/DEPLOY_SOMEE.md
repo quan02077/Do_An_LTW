@@ -72,7 +72,7 @@ Cột "Bí mật" = chỉ đặt trong `appsettings.Production.json`/biến môi
 | `StoreSettings:*` | Tên, hotline, địa chỉ, phí gói quà... | Không | dữ liệu mẫu | Giao diện |
 | `Swagger:Enabled` | Mở `/swagger` ở Production | Không | `false` | Tài liệu API |
 | `ForwardedHeaders:*` | Tin `X-Forwarded-*` sau proxy | Không | tắt | Rate limit theo IP |
-| `Authentication:Google:*` (khi PR đăng nhập Google được merge) | Đăng nhập Google | `ClientSecret` có | theo PR đó | Đăng nhập Google |
+| `Authentication:Google:ClientId`, `Authentication:Google:ClientSecret` | Đăng nhập Google | `ClientSecret` có | placeholder (nút Google ẩn, `/Account/GoogleLogin` 404) | Đăng nhập Google |
 
 Ngoài ra `ASPNETCORE_ENVIRONMENT` (Somee/IIS thường mặc định `Production`) vẫn đọc từ môi trường host. Biến môi trường kiểu `A__B` luôn ghi đè appsettings.
 
@@ -88,10 +88,17 @@ Ngoài ra `ASPNETCORE_ENVIRONMENT` (Somee/IIS thường mặc định `Productio
 | Chatbot AI | `Chatbot:Groq:ApiKey` hoặc `OpenRouter:ApiKey` | Chatbot trả lời bằng gợi ý sản phẩm từ CSDL | Để trống khóa hoặc bật `ExternalApis:OfflineMode`: vẫn trả lời từ CSDL. |
 | Chat khách - nhân viên (SignalR) | Tài khoản `nhanvien` + khách | Không có nhân viên thì không có người nhận | Mở hai trình duyệt: khách `minhquan` và nhân viên `nhanvien`. |
 | Quét QR đơn `/Admin/ScanOrder` | Trang **HTTPS** (trình duyệt chỉ cấp camera cho HTTPS hoặc localhost) | Camera không bật | Dùng địa chỉ `https://` của Somee. Trang có ô nhập mã đơn thủ công (ví dụ `DH04`) khi không dùng được camera. |
-| Đăng nhập Google | Khóa Google (khi PR đăng nhập Google có trong bản deploy) | Theo PR đó; đăng nhập thường vẫn dùng được | Dùng tài khoản demo. |
+| Đăng nhập Google | `Authentication:Google:ClientId` + `ClientSecret`, và HTTPS (xem mục [Đăng nhập Google](#đăng-nhập-google)) | Nút Google ẩn, `/Account/GoogleLogin` trả 404; đăng nhập thường vẫn dùng được | Dùng tài khoản demo. |
 | Bản đồ, địa chỉ (Geo) | Mạng ra Nominatim/OSM | Hết thời gian chờ ngắn rồi dùng cache hoặc nhập địa chỉ tay | `ExternalApis:OfflineMode=true` để khỏi chờ. |
 | Ngày lễ, banner | Không bắt buộc | Dùng snapshot `Data/Fallback/ngay-le-2026-2030.json` và ảnh nền dự phòng | Offline hoàn toàn được. |
 | Đăng nhập nhanh `/demo` | `Demo:QuickLogin:Enabled=true` và `AllowOutsideDevelopment=true` | `/demo` trả 404 | Thêm `"admin"`, `"nhanvien"` vào `Accounts` nếu cần vai đó. **Chỉ bật cho buổi demo**; mặc định allowlist chỉ có `minhquan`. |
+
+## Đăng nhập Google
+
+1. Trong Google Cloud Console tạo OAuth client (Web application).
+2. Thêm vào **Authorized redirect URIs**: `https://<host>.somee.com/signin-google` (đúng tên miền Somee, đúng `https`, không dấu `/` cuối). Giữ cả URI localhost nếu còn thử trên máy dev.
+3. Điền `Authentication:Google:ClientId` và `ClientSecret` trong `appsettings.Production.json` (không commit). Để placeholder thì tính năng tắt: nút ẩn và `/Account/GoogleLogin` trả 404.
+4. Chỉ demo khi site có HTTPS; Google từ chối redirect URI `http://` ngoài localhost. Chưa kiểm chứng HTTPS và cookie xác thực qua proxy của Somee (xem [Chưa kiểm chứng](#chưa-kiểm-chứng-trên-somee-thật)).
 
 ## Checklist demo
 
@@ -102,6 +109,7 @@ Ngoài ra `ASPNETCORE_ENVIRONMENT` (Somee/IIS thường mặc định `Productio
 - [ ] Chat: khách nhắn, nhân viên nhận (kiểm tra SignalR).
 - [ ] Chatbot trả lời (AI hoặc gợi ý CSDL).
 - [ ] `/Admin/ScanOrder` mở camera qua HTTPS.
+- [ ] Nếu bật Google: nút "Đăng nhập bằng Google" hiện trên `/Account/Login`, bấm vào quay lại site đã đăng nhập (redirect URI `/signin-google` đã đăng ký); nếu chưa cấu hình, nút ẩn.
 - [ ] `/swagger` trả 404; `/nope` trả trang 404 tiếng Việt.
 - [ ] Sau demo: tắt `/demo`, đổi mật khẩu demo.
 
@@ -112,7 +120,7 @@ Ngoài ra `ASPNETCORE_ENVIRONMENT` (Somee/IIS thường mặc định `Productio
 - **HTTPS** cho `*.somee.com` và chuyển hướng HTTP→HTTPS (camera quét QR phụ thuộc điều này); nếu log báo `Failed to determine the https port`, xem [DEPLOY.md](DEPLOY.md#sau-reverse-proxy-iis-arr-nginx-cloudflare).
 - **SMTP ra ngoài** (cổng 587) và **gọi HTTP ra ngoài** (Groq, OSM, Tallyfy) có bị chặn hay không.
 - Quyền ghi `wwwroot/HinhAnh/`, thời gian khởi động lạnh, và `MigrateAsync()` chạy bằng tài khoản DB của Somee (cần quyền tạo bảng).
-- Đăng nhập Google: cần PR Google được merge và đăng ký URL gọi lại theo tên miền Somee.
+- Đăng nhập Google: chưa thử vòng đăng nhập thật với tên miền Somee (cần HTTPS và redirect URI đã đăng ký).
 
 ## Sự cố thường gặp
 
