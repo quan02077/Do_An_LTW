@@ -51,7 +51,7 @@ public class BankTransactionsController(
         var secret = configuration[BankWebhookService.SecretConfigKey]?.Trim();
         if (string.IsNullOrWhiteSpace(secret))
         {
-            TempData["BankError"] = "Chưa cấu hình Payments:WebhookSecret trong biến môi trường hoặc user-secrets.";
+            TempData["BankError"] = "Chưa cấu hình Payments:WebhookSecret (appsettings.Production.json, biến môi trường hoặc user-secrets).";
             return RedirectToAction(nameof(Index));
         }
 

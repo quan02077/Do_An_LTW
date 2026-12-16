@@ -9,29 +9,67 @@ namespace DoAnLTW.Data;
 public static class DbInitializer
 {
     public const string DemoPassword = "123456";
-    public static async Task InitializeAsync(IServiceProvider serviceProvider)
+    // Hành vi Development cũ: migrate + seed với mật khẩu demo mặc định.
+    public static Task InitializeAsync(IServiceProvider serviceProvider) =>
+        InitializeAsync(serviceProvider, new DatabaseStartupOptions(true, true, null, null, null, true));
+
+    /// <summary>
+    /// Khởi tạo CSDL theo cờ cấu hình. Không bao giờ ném lỗi ra ngoài: lỗi được ghi log rõ để app vẫn lên được và
+    /// người vận hành đọc log thay vì gặp trang trắng. Trả về true nếu các bước được yêu cầu đều chạy xong.
+    /// </summary>
+    public static async Task<bool> InitializeAsync(IServiceProvider serviceProvider, DatabaseStartupOptions options)
     {
         using var scope = serviceProvider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
         var passwordService = scope.ServiceProvider.GetRequiredService<IPasswordService>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(DbInitializer));
 
+        if (options.MigrateOnStartup)
+        {
+            try
+            {
+                logger.LogInformation("Database:MigrateOnStartup=true: đang áp dụng migration (MigrateAsync)...");
+                await db.Database.MigrateAsync();
+                logger.LogInformation("Migration hoàn tất.");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "MIGRATE THẤT BẠI: kiểm tra chuỗi kết nối ConnectionStrings:DefaultConnection và quyền DDL của tài khoản DB. " +
+                    "Có thể tạo schema bằng script SQL idempotent (xem Docs/DEPLOY.md mục 2). Các bước seed bị bỏ qua.");
+                return false;
+            }
+        }
+
+        if (!options.SeedDemoData) return true;
+
+        var adminPw = options.Resolve(options.AdminPassword);
+        var customerPw = options.Resolve(options.CustomerPassword);
+        var staffPw = options.Resolve(options.StaffPassword);
+        if (adminPw is null || customerPw is null)
+        {
+            logger.LogError("Database:SeedDemoData=true nhưng thiếu Demo:AdminPassword hoặc Demo:CustomerPassword (tối thiểu {Min} ký tự, không được là placeholder). " +
+                "Bỏ qua seed: repo không chứa mật khẩu demo cho môi trường ngoài Development.", DatabaseStartupOptions.MinPasswordLength);
+            return false;
+        }
+        if (!options.IsDevelopment)
+            logger.LogWarning("!!!! SEED DỮ LIỆU DEMO ĐANG CHẠY NGOÀI DEVELOPMENT (Database:SeedDemoData=true). Tài khoản admin/khách demo sẽ được tạo với mật khẩu từ cấu hình. " +
+                "Chỉ dùng cho buổi demo; tắt cờ này và đổi mật khẩu sau khi xong. !!!!");
+
         try
         {
-            await db.Database.MigrateAsync();
-
             // chạy cả khi CSDL đã có dữ liệu: chuyển mật khẩu plaintext cũ sang dạng hash.
             await HashLegacyPasswordsAsync(db, passwordService);
             await SeedOccasionsAsync(db);
             await SeedInstallmentPlansAsync(db);
             await SeedProductSpecsAsync(db);
             await SeedInstallmentDemoPriceAsync(db);
+            await SeedStaffAccountAsync(db, passwordService, staffPw, options.IsDevelopment, logger);
 
             if (await db.TuiXachs.AnyAsync())
             {
                 await SeedReviewDemoAsync(db);
                 Console.WriteLine("[DbInitializer] CSDL đã có sẵn dữ liệu, bỏ qua bước Seed.");
-                return;
+                return true;
             }
 
             Console.WriteLine("[DbInitializer] Bắt đầu nạp dữ liệu mẫu (Seeder)...");
@@ -47,7 +85,7 @@ public static class DbInitializer
             // mật khẩu demo vẫn là 123456 nhưng được lưu dưới dạng hash
             foreach (var tk in new[] { admin, tk1, tk2, tk3, tk4, tk5 })
             {
-                tk.matKhau = passwordService.Hash(tk, DemoPassword);
+                tk.matKhau = passwordService.Hash(tk, ReferenceEquals(tk, admin) ? adminPw : customerPw);
             }
 
             db.TaiKhoans.AddRange(admin, tk1, tk2, tk3, tk4, tk5);
@@ -140,8 +178,22 @@ public static class DbInitializer
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Không thể migrate hoặc nạp dữ liệu mẫu.");
+            logger.LogError(ex, "Không thể nạp dữ liệu mẫu.");
+            return false;
         }
+        return true;
+    }
+
+    // Tài khoản nhân viên demo (chat hỗ trợ, quét QR): chỉ tạo khi có mật khẩu cấu hình; Development không tự thêm để giữ nguyên dữ liệu cũ.
+    private static async Task SeedStaffAccountAsync(DbContext_TuiXach db, IPasswordService passwordService, string? password, bool isDevelopment, ILogger logger)
+    {
+        if (password is null || (isDevelopment && password == DemoPassword)) return;
+        if (await db.TaiKhoans.AnyAsync(x => x.tenDangNhap == "nhanvien")) return;
+        var staff = new TaiKhoan { tenDangNhap = "nhanvien", vaiTro = Roles.Staff };
+        staff.matKhau = passwordService.Hash(staff, password);
+        db.TaiKhoans.Add(staff);
+        await db.SaveChangesAsync();
+        logger.LogInformation("Đã tạo tài khoản nhân viên demo 'nhanvien'.");
     }
 
     // Đơn demo riêng để thử đánh giá; không thay đổi tồn kho hay đơn thật.

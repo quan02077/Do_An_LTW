@@ -2,8 +2,8 @@ namespace DoAnLTW.Services.Chatbot;
 
 /// <summary>
 /// cấu hình chatbot, đọc từ mục "Chatbot" trong appsettings.json.
-/// khóa API KHÔNG nằm trong appsettings: đặt bằng `dotnet user-secrets set "Chatbot:Groq:ApiKey" "..."`
-/// hoặc biến môi trường Chatbot__Groq__ApiKey.
+/// appsettings.json chỉ chứa placeholder cho khóa API; khóa thật đặt trong appsettings.Production.json (không commit),
+/// `dotnet user-secrets set "Chatbot:Groq:ApiKey" "..."` hoặc biến môi trường Chatbot__Groq__ApiKey.
 /// </summary>
 public class ChatbotOptions
 {

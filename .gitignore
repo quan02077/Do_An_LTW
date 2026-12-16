@@ -35,6 +35,8 @@ logs/
 # Local publish and database settings
 [Pp]ublish/
 appsettings.Local.json
+# cấu hình thật/bí mật khi deploy (Somee): tạo từ appsettings.Production.example.json, KHÔNG commit
+appsettings.Production.json
 appsettings.Development.Local.json
 /DoAnLTW/DoAnLTW/wwwroot/images/holiday-cache/
 /artifacts/
