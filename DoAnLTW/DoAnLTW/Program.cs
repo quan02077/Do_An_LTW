@@ -341,6 +341,8 @@ if (googleEnabled)
         options.Scope.Add("openid");
         options.Scope.Add("profile");
         options.Scope.Add("email");
+        options.ClaimActions.MapJsonKey("email_verified", "verified_email");
+        options.ClaimActions.MapJsonKey("email_verified", "email_verified");
         options.Events.OnRemoteFailure = context =>
         {
             context.HandleResponse();
