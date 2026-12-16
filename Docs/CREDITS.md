@@ -23,7 +23,7 @@ Danh sách dựa trên file đang có trong repo và khai báo dependency. Giấ
 | SweetAlert2 11.14.5 (cục bộ) | `wwwroot/lib/sweetalert2/sweetalert2.all.min.js`, `LICENSE` (dùng trong `_Layout_user.cshtml` và `_Layout_admin.cshtml`; `wwwroot/js/sweetalert.min.js` là bản cũ từ template Admin) |
 | `@google/model-viewer` 3.5.0 (cục bộ) | `wwwroot/lib/model-viewer/model-viewer.min.js`, `LICENSE` (nạp từ `Views/Shared/Components/FlashSaleBanner/Default.cshtml`) |
 | Google Fonts Josefin Sans, Oswald, Inter (cục bộ) | `wwwroot/font/google-fonts.css`, `wwwroot/font/google/*.woff2`, `wwwroot/font/fonts.css`, `wwwroot/font/inter/*.woff2` (subset `vietnamese`, `latin-ext`, `latin`) |
-| `html5-qrcode` 2.3.8 (CDN `unpkg.com`, có SRI) | `Areas/Admin/Views/ScanOrder/Index.cshtml` (ngoại lệ CDN duy nhất cho trang quét mã đơn Admin) |
+| `html5-qrcode` 2.3.8 | `wwwroot/lib/html5-qrcode/` (JS và LICENSE cục bộ cho trang quét mã đơn Admin) |
 
 Bản đồ dùng Leaflet (`wwwroot/lib/leaflet`) với proxy nội bộ `/api/geo/tile/{z}/{x}/{y}.png` (lấy ô nền từ `tile.openstreetmap.org`) và `/api/geo/reverse` (tra địa chỉ ngược qua `nominatim.openstreetmap.org`), lưu đệm trong bộ nhớ (`wwwroot/js/map.js`); dữ liệu © OpenStreetMap contributors.
 
