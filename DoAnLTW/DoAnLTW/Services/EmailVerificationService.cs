@@ -45,9 +45,10 @@ public sealed class EmailVerificationService(DbContext_TuiXach db, IConfiguratio
 
     public async Task<ServiceResult> IssueByUserNameAsync(string tenDangNhap, CancellationToken ct = default)
     {
-        var id = await db.TaiKhoans.AsNoTracking().Where(x => x.tenDangNhap == tenDangNhap && !x.EmailDaXacMinh)
+        var clean = (tenDangNhap ?? string.Empty).Trim();
+        if (clean.Length == 0 || clean.Length > 50) return ServiceResult.Ok();
+        var id = await db.TaiKhoans.AsNoTracking().Where(x => x.tenDangNhap == clean && !x.EmailDaXacMinh)
             .Select(x => (int?)x.maTK).FirstOrDefaultAsync(ct);
-        // không phân biệt tài khoản không tồn tại / đã xác minh: luôn trả thành công để không lộ thông tin
         return id is null ? ServiceResult.Ok() : await IssueAsync(id.Value, false, ct);
     }
 

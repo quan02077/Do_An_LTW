@@ -22,6 +22,18 @@ public class WishlistController(IWishlistService wishlist, IReviewService review
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ReviewUpsert(int maTui, int soSao, string? noiDung, CancellationToken ct)
     {
+        if (maTui <= 0)
+        {
+            TempData["ReviewError"] = "Sản phẩm không hợp lệ.";
+            return RedirectToAction("Index", "Catalog");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            TempData["ReviewError"] = "Dữ liệu đánh giá không hợp lệ.";
+            return RedirectToAction("Detail", "Catalog", new { id = maTui });
+        }
+
         var result = await reviews.UpsertAsync(await customer.GetRequiredCustomerIdAsync(ct), maTui, soSao, noiDung, ct);
         TempData[result.Success ? "ReviewSuccess" : "ReviewError"] = result.Success ? "Đã lưu đánh giá." : result.Error;
         return RedirectToAction("Detail", "Catalog", new { id = maTui });

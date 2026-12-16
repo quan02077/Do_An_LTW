@@ -96,6 +96,16 @@ namespace DoAnLTW.Areas.Admin.ViewModels
             {
                 yield return new ValidationResult("Ngày kết thúc phải nằm trong khoảng năm 2000 đến 2100.", new[] { nameof(NgayKetThuc) });
             }
+
+            if (NgayKetThuc < NgayBatDau)
+            {
+                yield return new ValidationResult("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.", new[] { nameof(NgayKetThuc) });
+            }
+
+            if (TongLuotToiDa.HasValue && TongLuotToiDa.Value < GioiHanMoiNguoi)
+            {
+                yield return new ValidationResult("Tổng lượt dùng tối đa phải lớn hơn hoặc bằng số lần tối đa mỗi khách.", new[] { nameof(TongLuotToiDa) });
+            }
         }
     }
 

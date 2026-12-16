@@ -18,15 +18,22 @@ public class OrderTrackingService(DbContext_TuiXach db, TimeProvider? timeProvid
             return null;
         }
 
-        // 1. Chuẩn hóa mã đơn: người dùng có thể nhập "DH01", "dh1", hoặc số "1"
-        var rawCode = request.MaDonHang.Trim().ToLower();
-        int? maDhTim = int.TryParse(rawCode.StartsWith("dh") ? rawCode[2..] : rawCode, out var so) ? so : null;
+        var trimmedCode = request.MaDonHang.Trim();
+        var trimmedPhone = request.SoDienThoai.Trim();
+        if (trimmedCode.Length > 20 || trimmedPhone.Length > 20)
+        {
+            return null;
+        }
+
+        var rawCode = trimmedCode.ToLowerInvariant();
+        var numericPart = rawCode.StartsWith("dh") ? rawCode[2..] : rawCode;
+        int? maDhTim = int.TryParse(numericPart, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var so) && so > 0 ? so : null;
         if (!maDhTim.HasValue)
         {
             return null;
         }
 
-        var normalizedPhone = PhoneNumber.Normalize(request.SoDienThoai);
+        var normalizedPhone = PhoneNumber.Normalize(trimmedPhone);
         if (normalizedPhone is null)
         {
             return null;

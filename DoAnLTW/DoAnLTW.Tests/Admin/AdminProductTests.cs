@@ -84,7 +84,8 @@ public class AdminProductTests
         using var db = TestDbContextFactory.Create();
         var category = new LoaiTui { maLoai = 2, tenLoai = "Ví" };
         var brand = new ThuongHieu { maThuongHieu = 2, tenThuongHieu = "LV" };
-        var product = new TuiXach { maTui = 10, tenTui = "Ví LV Cũ", donGia = 5_000_000, soLuong = 10, maLoai = 2, maThuongHieu = 2 };
+        var version = new byte[] { 0, 0, 0, 0, 0, 0, 0, 1 };
+        var product = new TuiXach { maTui = 10, tenTui = "Ví LV Cũ", donGia = 5_000_000, soLuong = 10, maLoai = 2, maThuongHieu = 2, RowVersion = version };
 
         db.LoaiTuis.Add(category);
         db.ThuongHieus.Add(brand);
@@ -99,6 +100,8 @@ public class AdminProductTests
             MaThuongHieu = 2,
             DonGia = 6_500_000,
             SoLuong = 8,
+            SoLuongGoc = 10,
+            RowVersion = Convert.ToBase64String(version),
             MoTa = "Cập nhật mô tả mới"
         };
 

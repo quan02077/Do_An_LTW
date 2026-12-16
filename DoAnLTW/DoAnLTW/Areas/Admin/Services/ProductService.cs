@@ -23,6 +23,7 @@ namespace DoAnLTW.Areas.Admin.Services
         private const string ImageFolder = "HinhAnh";
         private const long MaxImageBytes = 2 * 1024 * 1024; // 2MB
         private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+        private static readonly string[] AllowedBadges = ["VIP", "Cao cấp"];
 
         // ảnh do trang quản trị tải lên luôn có tên bắt đầu bằng Guid 32 ký tự hex.
         // chỉ những file này mới được xóa khỏi ổ đĩa, ảnh mẫu (tui1_1.png...) dùng chung trong repo được giữ lại.
@@ -97,9 +98,11 @@ namespace DoAnLTW.Areas.Admin.Services
         // 3. thêm sản phẩm mới
         public async Task<ServiceResult> AddAsync(ProductFormViewModel model, CancellationToken cancellationToken = default)
         {
-            // kiểm tra ảnh TRƯỚC khi ghi CSDL để không tạo sản phẩm "mồ côi" khi ảnh không hợp lệ.
             var imageError = ValidateImage(model.FileHinhAnh);
             if (imageError != null) return ServiceResult.Fail(imageError, nameof(model.FileHinhAnh));
+
+            if (!TryNormalizeBadge(model.Badge, out var normalizedBadge))
+                return ServiceResult.Fail("Nhãn sản phẩm chỉ chấp nhận 'VIP', 'Cao cấp' hoặc để trống.", nameof(model.Badge));
 
             var refError = await ValidateReferencesAsync(model, cancellationToken);
             if (refError != null) return refError;
@@ -113,8 +116,8 @@ namespace DoAnLTW.Areas.Admin.Services
                 maThuongHieu = model.MaThuongHieu,
                 donGia = model.DonGia,
                 soLuong = model.SoLuong,
-                moTa = model.MoTa,
-                badge = model.Badge
+                moTa = string.IsNullOrWhiteSpace(model.MoTa) ? null : model.MoTa.Trim(),
+                badge = normalizedBadge
             };
             foreach (var occasion in occasions) p.DipTangs.Add(occasion);
             SetSpecs(p, model);
@@ -154,6 +157,9 @@ namespace DoAnLTW.Areas.Admin.Services
             var imageError = ValidateImage(model.FileHinhAnh);
             if (imageError != null) return ServiceResult.Fail(imageError, nameof(model.FileHinhAnh));
 
+            if (!TryNormalizeBadge(model.Badge, out var normalizedBadge))
+                return ServiceResult.Fail("Nhãn sản phẩm chỉ chấp nhận 'VIP', 'Cao cấp' hoặc để trống.", nameof(model.Badge));
+
             var refError = await ValidateReferencesAsync(model, cancellationToken);
             if (refError != null) return refError;
             var occasions = await db.DipTangs.Where(d => model.DipTangIds.Contains(d.Id)).ToListAsync(cancellationToken);
@@ -162,21 +168,19 @@ namespace DoAnLTW.Areas.Admin.Services
             var p = await db.TuiXachs.Include(x => x.HinhAnhTuis).Include(x => x.DipTangs).FirstOrDefaultAsync(x => x.maTui == maTui, cancellationToken);
             if (p == null) return ServiceResult.Fail("Không tìm thấy sản phẩm.");
 
-            // khóa lạc quan: dòng đã đổi kể từ lúc admin mở form (khách đặt/hủy đơn, người khác sửa) thì từ chối lưu.
-            if (TryDecodeRowVersion(model.RowVersion) is { } formVersion)
+            if (!model.SoLuongGoc.HasValue || TryDecodeRowVersion(model.RowVersion) is not { Length: 8 } formVersion)
             {
-                if (p.RowVersion is not null && !p.RowVersion.AsSpan().SequenceEqual(formVersion))
-                {
-                    return ServiceResult.Fail(ProductConflictMessage);
-                }
-                db.Entry(p).Property(x => x.RowVersion).OriginalValue = formVersion;
+                return ServiceResult.Fail(InvalidVersionMessage);
             }
 
-            // chống ghi đè tồn kho: giữa lúc admin mở form và bấm lưu, khách có thể đã đặt/hủy đơn làm tồn kho đổi.
-            // - admin KHÔNG sửa ô tồn kho (giá trị gửi lên = giá trị lúc mở form): giữ nguyên tồn kho hiện tại trong CSDL.
-            // - admin CÓ sửa ô tồn kho nhưng CSDL cũng vừa đổi: báo xung đột, để admin xem lại số mới rồi lưu lần nữa.
+            if (p.RowVersion is not null && !p.RowVersion.AsSpan().SequenceEqual(formVersion))
+            {
+                return ServiceResult.Fail(ProductConflictMessage);
+            }
+            db.Entry(p).Property(x => x.RowVersion).OriginalValue = formVersion;
+
             var keepCurrentStock = false;
-            if (model.SoLuongGoc.HasValue && model.SoLuongGoc.Value != p.soLuong)
+            if (model.SoLuongGoc.Value != p.soLuong)
             {
                 if (model.SoLuong != model.SoLuongGoc.Value)
                 {
@@ -193,8 +197,8 @@ namespace DoAnLTW.Areas.Admin.Services
             p.maThuongHieu = model.MaThuongHieu;
             p.donGia = model.DonGia;
             if (!keepCurrentStock) p.soLuong = model.SoLuong;
-            p.moTa = model.MoTa;
-            p.badge = model.Badge;
+            p.moTa = string.IsNullOrWhiteSpace(model.MoTa) ? null : model.MoTa.Trim();
+            p.badge = normalizedBadge;
             p.DipTangs.Clear();
             foreach (var occasion in occasions) p.DipTangs.Add(occasion);
             SetSpecs(p, model);
@@ -246,6 +250,29 @@ namespace DoAnLTW.Areas.Admin.Services
 
         internal const string ProductConflictMessage =
             "Sản phẩm vừa được thay đổi bởi người khác (ví dụ có đơn vừa đặt), vui lòng tải lại trang rồi sửa lại.";
+
+        internal const string InvalidVersionMessage =
+            "Thiếu hoặc sai phiên bản dữ liệu sản phẩm, vui lòng tải lại trang rồi sửa lại.";
+
+        private static bool TryNormalizeBadge(string? raw, out string? normalized)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                normalized = null;
+                return true;
+            }
+
+            var trimmed = raw.Trim();
+            var match = AllowedBadges.FirstOrDefault(x => string.Equals(x, trimmed, StringComparison.Ordinal));
+            if (match is null)
+            {
+                normalized = null;
+                return false;
+            }
+
+            normalized = match;
+            return true;
+        }
 
         private static void SetSpecs(TuiXach product, ProductFormViewModel model)
         {

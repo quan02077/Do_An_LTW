@@ -30,6 +30,17 @@ public interface IFlashSaleService
 public class CatalogService(DbContext_TuiXach db, IProductPricingService pricingService, TimeProvider? timeProvider = null,
     IProductBadgeService? badgeService = null) : ICatalogService, IFlashSaleService
 {
+    private const int MaxFilterLength = 100;
+    private static readonly string[] AllowedPriceRanges = ["under500k", "500k-1m", "1m-2m", "over2m", "under700k", "700k-1.2m", "over1.2m"];
+    private static readonly string[] AllowedSorts = ["price-asc", "price-desc", "stock-desc"];
+
+    private static string? CleanFilter(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var trimmed = value.Trim();
+        return trimmed.Length > MaxFilterLength ? null : trimmed;
+    }
+
     private DateTime VietnamNow => VietnamTime.GetNow(timeProvider);
     internal static string ResolveImageUrl(string? path)
     {
@@ -98,6 +109,31 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .ToListAsync(ct);
         var occasions = await db.DipTangs.AsNoTracking().OrderBy(x => x.Id).ToListAsync(ct);
 
+        var cleanBrand = CleanFilter(brand);
+        brand = cleanBrand is null || string.Equals(cleanBrand, "all", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : brands.FirstOrDefault(b => string.Equals(b, cleanBrand, StringComparison.OrdinalIgnoreCase));
+
+        var cleanCategory = CleanFilter(category);
+        category = cleanCategory is null
+            ? null
+            : categories.FirstOrDefault(c => string.Equals(c, cleanCategory, StringComparison.OrdinalIgnoreCase));
+
+        var cleanOccasion = CleanFilter(occasion);
+        occasion = cleanOccasion is null
+            ? null
+            : occasions.FirstOrDefault(o => string.Equals(o.Slug, cleanOccasion, StringComparison.OrdinalIgnoreCase))?.Slug;
+
+        var cleanPriceRange = CleanFilter(priceRange);
+        priceRange = cleanPriceRange is null
+            ? null
+            : AllowedPriceRanges.FirstOrDefault(r => string.Equals(r, cleanPriceRange, StringComparison.Ordinal));
+
+        var cleanSort = CleanFilter(sort);
+        sort = cleanSort is null
+            ? null
+            : AllowedSorts.FirstOrDefault(s => string.Equals(s, cleanSort, StringComparison.Ordinal));
+
         var query = db.TuiXachs
             .AsNoTracking()
             .Include(t => t.ThuongHieu)
@@ -106,13 +142,11 @@ public class CatalogService(DbContext_TuiXach db, IProductPricingService pricing
             .Include(t => t.HinhAnhTuis)
             .AsQueryable();
 
-        // loc theo thuong hieu
-        if (!string.IsNullOrWhiteSpace(brand) && brand != "all")
+        if (!string.IsNullOrWhiteSpace(brand))
         {
             query = query.Where(t => t.ThuongHieu != null && t.ThuongHieu.tenThuongHieu == brand);
         }
 
-        // loc theo loai tui
         if (!string.IsNullOrWhiteSpace(category))
         {
             query = query.Where(t => t.LoaiTui != null && t.LoaiTui.tenLoai == category);

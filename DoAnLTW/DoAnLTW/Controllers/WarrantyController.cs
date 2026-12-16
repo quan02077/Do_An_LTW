@@ -21,10 +21,23 @@ public sealed class WarrantyController(DbContext_TuiXach db, ICurrentCustomerSer
     [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("warranty-lookup")]
     public async Task<IActionResult> Index(string? maDon, string? sdt, CancellationToken ct)
     {
-        var request = new OrderTrackingSearchViewModel { MaDonHang = maDon?.Trim() ?? "", SoDienThoai = sdt?.Trim() ?? "" };
+        var cleanCode = maDon?.Trim() ?? string.Empty;
+        var cleanPhone = sdt?.Trim() ?? string.Empty;
+
+        if (cleanCode.Length == 0 || cleanCode.Length > 20 || cleanPhone.Length == 0 || cleanPhone.Length > 20)
+        {
+            ViewData["MaDon"] = cleanCode.Length > 20 ? cleanCode[..20] : cleanCode;
+            ViewData["Sdt"] = cleanPhone.Length > 20 ? cleanPhone[..20] : cleanPhone;
+            ViewBag.Message = LookupFailure;
+            return View();
+        }
+
+        var request = new OrderTrackingSearchViewModel { MaDonHang = cleanCode, SoDienThoai = cleanPhone };
         var match = await tracking.TrackOrderAsync(request, ct);
         if (match is null)
         {
+            ViewData["MaDon"] = cleanCode;
+            ViewData["Sdt"] = cleanPhone;
             ViewBag.Message = LookupFailure;
             return View();
         }

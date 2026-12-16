@@ -157,11 +157,18 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
     }
 
     [HttpPost, ValidateAntiForgeryToken, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("verify-email")]
-    public async Task<IActionResult> ResendVerification(string user, CancellationToken ct)
+    public async Task<IActionResult> ResendVerification(string? user, CancellationToken ct)
     {
-        var result = emailVerification is null ? ServiceResult.Ok() : await emailVerification.IssueByUserNameAsync(user ?? string.Empty, ct);
+        var cleanUser = (user ?? string.Empty).Trim();
+        if (cleanUser.Length == 0 || cleanUser.Length > 50)
+        {
+            TempData["AuthError"] = "Tên đăng nhập không hợp lệ.";
+            return RedirectToAction(nameof(VerifyEmail));
+        }
+
+        var result = emailVerification is null ? ServiceResult.Ok() : await emailVerification.IssueByUserNameAsync(cleanUser, ct);
         TempData["AuthSuccess"] = result.Success ? "Nếu tài khoản tồn tại và chưa xác minh, mã mới đã được gửi tới email." : result.Error;
-        return RedirectToAction(nameof(VerifyEmail), new { user });
+        return RedirectToAction(nameof(VerifyEmail), new { user = cleanUser });
     }
 
     // hồ sơ khách hàng (customer profile)
@@ -205,6 +212,7 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
         request.VaiTro = current.VaiTro;
         request.SoDonHang = current.SoDonHang;
         request.TongChiTieu = current.TongChiTieu;
+        request.IsVip = current.IsVip;
         return View(request);
     }
 
@@ -251,7 +259,12 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
     {
         if (!ModelState.IsValid) return View(model);
 
-        var linkTemplate = Url.Action(nameof(ResetPassword), "Account", new { token = "__TOKEN__" }, Request.Scheme)!.Replace("__TOKEN__", "{0}");
+        var publicBaseUrl = HttpContext?.RequestServices?.GetService<IConfiguration>()?["PublicBaseUrl"]?.Trim();
+        var linkTemplate = !string.IsNullOrWhiteSpace(publicBaseUrl)
+            && Uri.TryCreate(publicBaseUrl, UriKind.Absolute, out var baseUri)
+            && (baseUri.Scheme == Uri.UriSchemeHttp || baseUri.Scheme == Uri.UriSchemeHttps)
+            ? $"{publicBaseUrl.TrimEnd('/')}{Url.Action(nameof(ResetPassword), "Account", new { token = "__TOKEN__" })}".Replace("__TOKEN__", "{0}")
+            : Url.Action(nameof(ResetPassword), "Account", new { token = "__TOKEN__" }, Request.Scheme)!.Replace("__TOKEN__", "{0}");
 
         await accountService.SendResetPasswordEmailAsync(model.Email, linkTemplate, ct);
 

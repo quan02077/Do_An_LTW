@@ -124,15 +124,33 @@ public class BankWebhookService(
 
     public async Task<BankWebhookProcessResult> ProcessPayloadAsync(BankWebhookPayload payload, CancellationToken ct = default)
     {
+        if (payload is null || string.IsNullOrWhiteSpace(payload.TransactionId) || string.IsNullOrWhiteSpace(payload.Description))
+            return new BankWebhookProcessResult(StatusCodes.Status400BadRequest, "invalid_payload", "Thiếu mã giao dịch hoặc nội dung chuyển khoản.");
+
         var txId = payload.TransactionId.Trim();
-        if (txId.Length > 100) txId = txId[..100];
         var description = payload.Description.Trim();
-        if (description.Length > 300) description = description[..300];
+        if (txId.Length > 100 || description.Length > 300)
+            return new BankWebhookProcessResult(StatusCodes.Status400BadRequest, "invalid_payload", "Mã giao dịch tối đa 100 ký tự và nội dung chuyển khoản tối đa 300 ký tự.");
+
+        if (payload.Amount < MinAmount || payload.Amount > MaxAmount || decimal.Round(payload.Amount, 2) != payload.Amount)
+            return new BankWebhookProcessResult(StatusCodes.Status400BadRequest, "invalid_payload", "Số tiền giao dịch không hợp lệ.");
+
         var amount = payload.Amount;
         var nowVn = VietnamTime.GetNow(timeProvider);
-        var txTime = payload.OccurredAt.HasValue
-            ? payload.OccurredAt.Value.ToOffset(TimeSpan.FromHours(7)).DateTime
-            : nowVn;
+        DateTime txTime;
+        if (payload.OccurredAt.HasValue)
+        {
+            var occurredUtcYear = payload.OccurredAt.Value.UtcDateTime.Year;
+            if (occurredUtcYear is < 1999 or > 2101)
+                return new BankWebhookProcessResult(StatusCodes.Status400BadRequest, "invalid_payload", "Thời gian giao dịch không hợp lệ.");
+            txTime = payload.OccurredAt.Value.ToOffset(TimeSpan.FromHours(7)).DateTime;
+            if (txTime.Year is < 2000 or > 2100)
+                return new BankWebhookProcessResult(StatusCodes.Status400BadRequest, "invalid_payload", "Thời gian giao dịch phải nằm trong khoảng năm 2000 đến 2100.");
+        }
+        else
+        {
+            txTime = nowVn;
+        }
 
         var matchedOrderId = ExtractOrderId(description);
 

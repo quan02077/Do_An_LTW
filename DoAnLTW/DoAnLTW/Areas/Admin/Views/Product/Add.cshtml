@@ -69,6 +69,7 @@
                         <input type="checkbox" name="DipTangIds" value="@item.Value" checked="@Model.DipTangIds.Contains(int.Parse(item.Value))" /> @item.Text
                     </label>
                 }
+                <span asp-validation-for="DipTangIds" class="text-danger small mt-1 d-block"></span>
             </fieldset>
             <partial name="_Specs" model="Model" />
 

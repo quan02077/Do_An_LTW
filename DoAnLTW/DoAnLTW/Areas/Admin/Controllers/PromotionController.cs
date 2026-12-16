@@ -38,14 +38,8 @@ namespace DoAnLTW.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Add(PromotionFormViewModel model, CancellationToken cancellationToken)
         {
-            if (model.NgayKetThuc < model.NgayBatDau)
-            {
-                ModelState.AddModelError(nameof(model.NgayKetThuc), "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.");
-            }
-
             if (!ModelState.IsValid)
             {
-                // danh sách checkbox không được gửi lên từ form -> nạp lại, giữ nguyên các ô đã tick
                 await promotionService.PopulateProductOptionsAsync(model, cancellationToken);
                 return View(model);
             }
@@ -58,7 +52,7 @@ namespace DoAnLTW.Areas.Admin.Controllers
                 await promotionService.PopulateProductOptionsAsync(model, cancellationToken);
                 return View(model);
             }
-            TempData["Success"] = $"Đã thêm khuyến mãi '{model.TenKM}' cho {soSanPham} sản phẩm.";
+            TempData["Success"] = $"Đã thêm khuyến mãi '{model.TenKM.Trim()}' cho {soSanPham} sản phẩm.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -75,11 +69,6 @@ namespace DoAnLTW.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, PromotionFormViewModel model, CancellationToken cancellationToken)
         {
-            if (model.NgayKetThuc < model.NgayBatDau)
-            {
-                ModelState.AddModelError(nameof(model.NgayKetThuc), "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.");
-            }
-
             if (!ModelState.IsValid)
             {
                 await promotionService.PopulateProductOptionsAsync(model, cancellationToken);
@@ -96,7 +85,7 @@ namespace DoAnLTW.Areas.Admin.Controllers
             }
             if (soSanPham == null) return NotFound();
 
-            TempData["Success"] = $"Đã cập nhật khuyến mãi '{model.TenKM}' ({soSanPham} sản phẩm áp dụng).";
+            TempData["Success"] = $"Đã cập nhật khuyến mãi '{model.TenKM.Trim()}' ({soSanPham} sản phẩm áp dụng).";
             return RedirectToAction(nameof(Index));
         }
 

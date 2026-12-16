@@ -1,13 +1,44 @@
 @model DoAnLTW.Areas.Admin.Controllers.InventoryController.ReceiptInput
-@{ ViewData["Title"] = "Nhập kho"; }
+@{
+    ViewData["Title"] = "Nhập kho";
+    var rowCount = Math.Min(DoAnLTW.Areas.Admin.Controllers.InventoryController.MaxReceiptLines, Math.Max(5, Model.Lines?.Count ?? 0));
+}
 <main class="container py-4">
     <h1>Lập phiếu nhập kho</h1>
     <form asp-action="Receive" method="post" class="row g-3">
         @Html.AntiForgeryToken()
         <div asp-validation-summary="All" class="col-12 alert alert-danger" role="alert" style="@(ViewData.ModelState.IsValid ? "display:none" : "")"></div>
         <input asp-for="RequestKey" type="hidden" />
-        <div class="col-12"><label asp-for="Note" class="form-label">Ghi chú</label><input asp-for="Note" class="form-control" maxlength="300" /></div>
-        @for (var i = 0; i < 5; i++) { <div class="col-sm-8"><label for="product-@i" class="form-label">Sản phẩm @(i + 1)</label><select id="product-@i" name="Lines[@i].ProductId" class="form-select"><option value="0">Chọn sản phẩm</option>@foreach (Microsoft.AspNetCore.Mvc.Rendering.SelectListItem product in ViewBag.Products) { <option value="@product.Value">@product.Text</option> }</select></div><div class="col-sm-4"><label for="quantity-@i" class="form-label">Số lượng</label><input id="quantity-@i" name="Lines[@i].Quantity" type="number" min="0" max="100000" value="0" class="form-control" /></div> }
+        <div class="col-12"><label asp-for="Note" class="form-label">Ghi chú</label><input asp-for="Note" class="form-control" maxlength="300" /><span asp-validation-for="Note" class="text-danger small d-block"></span></div>
+        @for (var i = 0; i < rowCount; i++)
+        {
+            var line = i < (Model.Lines?.Count ?? 0) ? Model.Lines![i] : null;
+            var productIdKey = $"Lines[{i}].ProductId";
+            var quantityKey = $"Lines[{i}].Quantity";
+            var selectedProductId = ViewData.ModelState.TryGetValue(productIdKey, out var productEntry) && !string.IsNullOrEmpty(productEntry.AttemptedValue)
+                ? productEntry.AttemptedValue
+                : (line?.ProductId ?? 0).ToString();
+            var quantityValue = ViewData.ModelState.TryGetValue(quantityKey, out var qtyEntry) && !string.IsNullOrEmpty(qtyEntry.AttemptedValue)
+                ? qtyEntry.AttemptedValue
+                : (line?.Quantity ?? 0).ToString();
+            <div class="col-sm-8">
+                <label for="product-@i" class="form-label">Sản phẩm @(i + 1)</label>
+                <select id="product-@i" name="@productIdKey" class="form-select">
+                    <option value="0">Chọn sản phẩm</option>
+                    @foreach (Microsoft.AspNetCore.Mvc.Rendering.SelectListItem product in ViewBag.Products)
+                    {
+                        <option value="@product.Value" selected="@(selectedProductId == product.Value)">@product.Text</option>
+                    }
+                </select>
+                @Html.ValidationMessage(productIdKey, null, new { @class = "text-danger small d-block" })
+            </div>
+            <div class="col-sm-4">
+                <label for="quantity-@i" class="form-label">Số lượng</label>
+                <input id="quantity-@i" name="@quantityKey" type="number" min="0" max="100000" value="@quantityValue" class="form-control" />
+                @Html.ValidationMessage(quantityKey, null, new { @class = "text-danger small d-block" })
+            </div>
+        }
         <div class="col-12"><button type="submit" class="btn btn-primary">Lưu phiếu nhập</button></div>
     </form>
 </main>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

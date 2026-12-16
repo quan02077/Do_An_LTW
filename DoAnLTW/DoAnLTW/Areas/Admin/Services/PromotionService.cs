@@ -66,8 +66,18 @@ namespace DoAnLTW.Areas.Admin.Services
 
         private const string PromotionBusy = "Khuyến mãi hoặc sản phẩm vừa được thay đổi bởi người khác. Vui lòng tải lại trang rồi thử lại.";
 
-        public Task<int> AddAsync(PromotionFormViewModel model, CancellationToken cancellationToken = default) =>
-            ConcurrencyGuard.RunSerializableAsync(db, async () =>
+        private static void ValidateBusinessRules(PromotionFormViewModel model)
+        {
+            if (model.NgayKetThuc < model.NgayBatDau)
+                throw new InvalidOperationException("Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.");
+            if (model.TongLuotToiDa.HasValue && model.TongLuotToiDa.Value < model.GioiHanMoiNguoi)
+                throw new InvalidOperationException("Tổng lượt dùng tối đa phải lớn hơn hoặc bằng số lần tối đa mỗi khách.");
+        }
+
+        public Task<int> AddAsync(PromotionFormViewModel model, CancellationToken cancellationToken = default)
+        {
+            ValidateBusinessRules(model);
+            return ConcurrencyGuard.RunSerializableAsync(db, async () =>
             {
                 var normalizedCode = model.MaGiamGia?.Trim().ToUpperInvariant();
                 if (!string.IsNullOrEmpty(normalizedCode))
@@ -80,7 +90,7 @@ namespace DoAnLTW.Areas.Admin.Services
 
                 var promotion = new KhuyenMai
                 {
-                    tenKM = model.TenKM,
+                    tenKM = model.TenKM.Trim(),
                     maGiamGia = code,
                     phanTramGiam = model.PhanTramGiam,
                     ngayBatDau = model.NgayBatDau,
@@ -99,9 +109,12 @@ namespace DoAnLTW.Areas.Admin.Services
                 await SaveAsync(cancellationToken);
                 return selectedBags.Count;
             }, PromotionBusy, ct: cancellationToken);
+        }
 
-        public Task<int?> UpdateAsync(int maKM, PromotionFormViewModel model, CancellationToken cancellationToken = default) =>
-            ConcurrencyGuard.RunSerializableAsync(db, async () =>
+        public Task<int?> UpdateAsync(int maKM, PromotionFormViewModel model, CancellationToken cancellationToken = default)
+        {
+            ValidateBusinessRules(model);
+            return ConcurrencyGuard.RunSerializableAsync(db, async () =>
             {
                 await ConcurrencyGuard.LockPromotionAsync(db, maKM, cancellationToken);
                 var normalizedCode = model.MaGiamGia?.Trim().ToUpperInvariant();
@@ -124,7 +137,7 @@ namespace DoAnLTW.Areas.Admin.Services
 
                 var code = await ValidateCodeAsync(model.MaGiamGia, maKM, cancellationToken);
 
-                promotion.tenKM = model.TenKM;
+                promotion.tenKM = model.TenKM.Trim();
                 promotion.maGiamGia = code;
                 promotion.phanTramGiam = model.PhanTramGiam;
                 promotion.ngayBatDau = model.NgayBatDau;
@@ -151,6 +164,7 @@ namespace DoAnLTW.Areas.Admin.Services
                 await SaveAsync(cancellationToken);
                 return (int?)selectedBags.Count;
             }, PromotionBusy, ct: cancellationToken);
+        }
 
         public Task<bool> DeleteAsync(int maKM, CancellationToken cancellationToken = default) =>
             ConcurrencyGuard.RunSerializableAsync(db, async () =>

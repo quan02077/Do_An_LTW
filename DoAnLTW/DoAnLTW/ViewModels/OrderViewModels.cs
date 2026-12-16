@@ -46,9 +46,15 @@ public class CheckoutViewModel
     [Display(Name = "Tên người nhận quà")]
     public string? TenNguoiNhanQua { get; set; }
 
-    [RegularExpression(@"^$|^(0\d{9})$", ErrorMessage = "Số điện thoại người nhận quà phải gồm 10 chữ số và bắt đầu bằng số 0.")]
+    private string? _sdtNguoiNhanQua;
+
+    [RegularExpression(@"^\s*$|^0\d{9}$", ErrorMessage = "Số điện thoại người nhận quà phải gồm 10 chữ số và bắt đầu bằng số 0.")]
     [Display(Name = "SĐT người nhận quà")]
-    public string? SdtNguoiNhanQua { get; set; }
+    public string? SdtNguoiNhanQua
+    {
+        get => _sdtNguoiNhanQua;
+        set => _sdtNguoiNhanQua = string.IsNullOrWhiteSpace(value) ? null : value;
+    }
 
     [StringLength(255, ErrorMessage = "Địa chỉ nhận quà không quá 255 ký tự.")]
     [Display(Name = "Địa chỉ nhận quà")]
