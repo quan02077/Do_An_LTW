@@ -41,7 +41,7 @@ public class RegisterViewModel
     [Compare("MatKhau", ErrorMessage = "Mật khẩu xác nhận không khớp với mật khẩu đã nhập.")]
     [Display(Name = "Xác nhận mật khẩu")]
     public string XacNhanMatKhau { get; set; } = string.Empty;
-
+
     public string? ReturnUrl { get; set; }
 }
 

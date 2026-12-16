@@ -46,6 +46,8 @@ namespace DoAnLTW.Areas.Admin.Services
                     NgayDat = d.ngayDat,
                     TongTien = d.tongTien,
                     TrangThai = d.trangThai,
+                    DaXacNhanThongTin = d.XacNhanThongTinLuc != null,
+                    XacNhanThongTinLuc = d.XacNhanThongTinLuc,
                     TrangThaiThanhToan = d.trangThaiThanhToan,
                     DiaChiNhan = d.diaChiNhan,
                     LaQuaTang = d.laQuaTang,
@@ -140,6 +142,8 @@ namespace DoAnLTW.Areas.Admin.Services
                 NgayDat = donHang.ngayDat,
                 TongTien = donHang.tongTien,
                 TrangThai = donHang.trangThai,
+                DaXacNhanThongTin = donHang.XacNhanThongTinLuc != null,
+                XacNhanThongTinLuc = donHang.XacNhanThongTinLuc,
                 PhuongThucThanhToan = donHang.phuongThucThanhToan,
                 TrangThaiThanhToan = donHang.trangThaiThanhToan,
                 NgayThanhToan = donHang.ngayThanhToan,
@@ -218,6 +222,9 @@ namespace DoAnLTW.Areas.Admin.Services
                         .FirstOrDefaultAsync(d => d.maDH == maDh, cancellationToken);
 
                     if (donHang == null) return ServiceResult.Fail("Không tìm thấy đơn hàng.");
+
+                    if ((trangThaiMoi == OrderStatus.DangGiao || trangThaiMoi == OrderStatus.HoanTat) && donHang.XacNhanThongTinLuc == null)
+                        return ServiceResult.Fail("Khách hàng chưa xác nhận thông tin nhận hàng nên chưa thể duyệt đơn.");
 
                     if (!OrderStatus.CanTransition(donHang.trangThai, trangThaiMoi))
                     {

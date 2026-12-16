@@ -18,6 +18,7 @@ public class DonHangLichSu
 public static class OrderTimelineEvent
 {
     public const string DatHang = "Đặt hàng";
+    public const string XacNhanThongTin = "Khách xác nhận thông tin nhận hàng";
     public const string ChoThanhToan = "Chờ thanh toán";
     public const string BaoChuyenKhoan = "Khách báo đã chuyển khoản";
     public const string DaThanhToan = "Đã thanh toán";

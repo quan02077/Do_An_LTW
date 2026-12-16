@@ -72,3 +72,7 @@ Mỗi mục làm được trong 30–60 giây.
 - Gửi form đăng ký quá 10 lần/10 phút từ một IP bị giới hạn tốc độ và trả JSON thô (hạn chế đã ghi trong DEMO_RUN).
 - Trang Lịch sử tồn kho: mã tham chiếu dài đè lên cột "Lúc" ở 1280 px (lỗi giao diện nhẹ, chưa sửa).
 - Dữ liệu và nhật ký chạy thử nằm ở [DEMO_RUN.md](DEMO_RUN.md), kịch bản thuyết trình ở [KICH_BAN_THUYET_TRINH.md](KICH_BAN_THUYET_TRINH.md), minh bạch về trợ lý AI ở [AI_USAGE.md](AI_USAGE.md).
+
+## Xác nhận thông tin nhận hàng
+
+Bước demo: đặt hàng, trang xác nhận thông tin nhận hàng hiện banner nhắc kiểm tra; ở admin đơn chưa xác nhận có badge vàng và không chọn được Đang giao hoặc Hoàn tất; khách xác nhận xong badge chuyển xanh và admin duyệt được; hủy đơn không bị chặn. Hạn chế đã biết: nếu khách không xác nhận thì đơn đứng yên ở Chờ duyệt; nhân viên liên hệ khách hoặc hủy đơn và hoàn tiền thủ công. Hệ thống không có hẹn giờ hay tự xác nhận, đây là lựa chọn có chủ đích.

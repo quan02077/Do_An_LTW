@@ -35,7 +35,7 @@ public sealed class BrowserFlows(AppFixture app)
     {
         await using var context = await app.Browser.NewContextAsync(new() { ViewportSize = viewport });
         var page = await context.NewPageAsync();
-        page.SetDefaultTimeout(15000);
+        page.SetDefaultTimeout(30000);
         try { await action(page); }
         catch
         {
@@ -201,14 +201,34 @@ public sealed class BrowserFlows(AppFixture app)
         await page.Locator("#payment-COD").CheckAsync();
         page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
         await page.Locator("form[action*='/Orders/Checkout'] button[type=submit]").ClickAsync();
+        await page.WaitForURLAsync("**/Orders/ConfirmInfo/*");
+        var id = int.Parse(page.Url.Split('/').Last());
+        var confirmationShots = Path.Combine(Directory.GetCurrentDirectory(), "TestResults", "confirm-info");
+        Directory.CreateDirectory(confirmationShots);
+        await page.ScreenshotAsync(new() { Path = Path.Combine(confirmationShots, "customer-confirm.png"), FullPage = true });
+        await using (var pendingAdmin = await app.Browser.NewContextAsync())
+        {
+            var pendingPage = await pendingAdmin.NewPageAsync();
+            await Login(pendingPage, "admin");
+            await pendingPage.GotoAsync(app.BaseUrl + "/Admin/AdminOrder/Detail/" + id);
+            Assert.Contains("Chờ khách xác nhận thông tin nhận hàng", await pendingPage.Locator("body").InnerTextAsync());
+            Assert.True(await pendingPage.Locator("option[value='Đang giao']").IsDisabledAsync());
+            await pendingPage.ScreenshotAsync(new() { Path = Path.Combine(confirmationShots, "admin-pending.png"), FullPage = true });
+        }
+        await page.Locator("#diaChiNhan").FillAsync("24 Nguyễn Văn Bảo, TP.HCM");
+        await page.Locator("button:has-text('Xác nhận thông tin nhận hàng')").ClickAsync();
         await page.WaitForURLAsync("**/Orders/History");
+        Assert.Contains("Đã xác nhận thông tin nhận hàng", await page.Locator("body").InnerTextAsync());
+        await page.GotoAsync(app.BaseUrl + "/Orders/ConfirmInfo/" + id);
+        Assert.Equal(0, await page.Locator("input[name=tenNguoiNhan]").CountAsync());
+        await page.ScreenshotAsync(new() { Path = Path.Combine(confirmationShots, "customer-readonly.png"), FullPage = true });
+        await page.GotoAsync(app.BaseUrl + "/Orders/History");
         var historyBody = await page.Locator("body").InnerTextAsync();
-        Assert.Contains("Đã tạo đơn hàng", historyBody);
         Assert.Contains("Phí vận chuyển", historyBody);
         Assert.Contains("Miễn phí", historyBody);
         var orderLink = page.Locator("a[href*='/Orders/PrintSlip/']").First;
         var href = await orderLink.GetAttributeAsync("href");
-        var id = int.Parse(href!.Split('/').Last());
+        Assert.Equal(id, int.Parse(href!.Split('/').Last()));
         var slip = await page.GotoAsync(app.BaseUrl + "/Orders/PrintSlip/" + id);
         Assert.Equal(200, slip!.Status);
         var qr = await page.GotoAsync(app.BaseUrl + "/Orders/OrderQr/" + id);

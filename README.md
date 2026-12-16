@@ -185,3 +185,7 @@ flowchart LR
 | **UC12** | Quản lý khuyến mãi | Quản trị viên, Nhân viên bán hàng | - | Thiết lập các đợt giảm giá, phần trăm chiết khấu và thời gian áp dụng Flash Sale. |
 | **UC13** | Quản lý & Duyệt đơn hàng | Quản trị viên, Nhân viên bán hàng | - | Xem danh sách đơn, duyệt đơn từ `Chờ duyệt` sang `Đang giao` hoặc `Hoàn tất` (đồng bộ Stepper). |
 | **UC14** | Thống kê doanh thu & Tồn kho | Quản trị viên, Nhân viên bán hàng | - | Dashboard doanh thu 7/30/90 ngày, đơn hoàn tất, top bán chạy, cảnh báo tồn kho thấp và tải CSV doanh thu (`/Admin/Home`). |
+
+## Xác nhận thông tin nhận hàng
+
+Sau khi đặt hàng (cả COD lẫn chuyển khoản), khách được chuyển tới `/Orders/ConfirmInfo/{id}` để kiểm tra tên, số điện thoại và địa chỉ giao hàng, sửa nếu cần rồi bấm Xác nhận thông tin nhận hàng. Mốc xác nhận lưu ở cột `DonHang.XacNhanThongTinLuc` (NULL là chưa xác nhận). Nhân viên, quản lý và admin chỉ chuyển đơn sang Đang giao hoặc Hoàn tất khi khách đã xác nhận; hủy đơn không bị chặn. Đơn chuyển khoản chưa thanh toán vẫn có liên kết Tiếp tục thanh toán trên trang xác nhận. Hạn chế đã biết: nếu khách không xác nhận thì đơn đứng yên ở Chờ duyệt; nhân viên liên hệ khách hoặc hủy đơn và hoàn tiền thủ công. Hệ thống không có hẹn giờ hay tự xác nhận, đây là lựa chọn có chủ đích.

@@ -344,6 +344,10 @@ public class StockLedgerCancelSqlServerTests
         var order2 = (await env.CheckoutAsync(customer, SqlServerRaceDb.Request([product]))).Order!;
         Assert.Equal(7, await env.StockAsync(product));
 
+        await using (var confirmationCtx = env.NewContext())
+            await confirmationCtx.DonHangs.Where(d => d.maDH == order2.MaDonHang)
+                .ExecuteUpdateAsync(set => set.SetProperty(d => d.XacNhanThongTinLuc, DateTime.Now));
+
         await using (var shippingCtx = env.NewContext())
         {
             var ship = await env.AdminOrders(shippingCtx).UpdateStatusAsync(order2.MaDonHang, OrderStatus.DangGiao);

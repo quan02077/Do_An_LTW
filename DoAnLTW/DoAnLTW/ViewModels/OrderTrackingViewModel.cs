@@ -43,6 +43,7 @@ public class OrderTrackingResultViewModel
     public int MaDH { get; set; }
     public string MaHienThi => $"DH{MaDH:D2}";
     public DateTime NgayDat { get; set; }
+    public DateTime? XacNhanThongTinLuc { get; set; }
     public string TrangThai { get; set; } = string.Empty;
     public string TenNguoiNhan { get; set; } = string.Empty;
     public string SdtNguoiNhan { get; set; } = string.Empty;

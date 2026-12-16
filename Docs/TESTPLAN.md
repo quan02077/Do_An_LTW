@@ -496,3 +496,7 @@ Phạm vi kiểm thử tự động:
 - `OrderTrackingTests` tiếp tục phủ `OrderTrackingService.TrackOrderAsync` phục vụ `/Warranty`.
 - `WarrantyTests` phủ `WarrantyDuration` (đúng ngày hết hạn, cuối tháng 29/30/31, năm nhuận, đơn chưa Hoàn tất không tính, đã hết hạn) và kết quả trên cả `/Warranty` lẫn `/Warranty/MyOrder/{id}`.
 - Chatbot: `ChatBusinessServiceTests` kiểm tra liên kết chuyển về `/Orders/History` và không lộ dữ liệu đơn của khách khác.
+
+## Xác nhận thông tin nhận hàng
+
+Kiểm thử tự động trong `ReceiverInfoConfirmationTests` và `ReceiverInfoMigrationTests`: xác nhận đúng chủ đơn đặt mốc và ghi một dòng timeline; người khác nhận Không tìm thấy; đơn Đang giao, Hoàn tất, Đã hủy bị từ chối; xác nhận lần hai không ghi đè mốc; dữ liệu sai giữ khóa mở; admin duyệt khi chưa xác nhận bị từ chối với đúng thông báo, hủy vẫn được và hoàn kho; đua giữa khách xác nhận và admin duyệt trên SQL Server thật; sau checkout (COD và chuyển khoản) chuyển tới trang xác nhận; thiếu antiforgery bị từ chối; trang không có chữ hẹn giờ; chế độ chỉ xem không có ô nhập; lựa chọn Đang giao bị `disabled` ở admin khi chưa xác nhận; migration gán `XacNhanThongTinLuc = ngayDat` cho đơn cũ. Luồng E2E: đặt hàng, trang xác nhận, sửa địa chỉ và xác nhận, admin duyệt được. Hạn chế đã biết: nếu khách không xác nhận thì đơn đứng yên ở Chờ duyệt; nhân viên liên hệ khách hoặc hủy đơn và hoàn tiền thủ công. Hệ thống không có hẹn giờ hay tự xác nhận, đây là lựa chọn có chủ đích.

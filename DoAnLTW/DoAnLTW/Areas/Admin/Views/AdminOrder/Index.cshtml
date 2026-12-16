@@ -127,6 +127,10 @@
                                         <span class="badge px-3 py-2 rounded-pill @GetStatusBadgeClass(item.TrangThai)">
                                             @item.TrangThai
                                         </span>
+                                        @if (item.TrangThai == OrderStatus.ChoDuyet)
+                                        {
+                                            <div><span class="badge @(item.DaXacNhanThongTin ? "bg-success" : "bg-warning text-dark")">@(item.DaXacNhanThongTin ? "Đã xác nhận thông tin nhận hàng" : "Chờ khách xác nhận thông tin nhận hàng")</span></div>
+                                        }
                                         <div class="small mt-1" data-payment-label>@PaymentStatus.GetLabel(item.TrangThaiThanhToan)</div>
                                     </td>
                                     <td class="text-center">

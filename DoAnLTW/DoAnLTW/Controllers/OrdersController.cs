@@ -61,12 +61,7 @@ public class OrdersController(
         {
             var order = await orderService.CheckoutAsync(maKh, request, ct);
             TempData["OrderSuccess"] = $"Đã tạo đơn hàng #{order.MaHienThi}.";
-            if (order.PhuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
-                order.TrangThai == OrderStatus.ChoDuyet &&
-                order.TrangThaiThanhToan == Constants.PaymentStatus.ChuaThanhToan)
-                return RedirectToAction(nameof(Payment), new { id = order.MaDonHang });
-
-            return RedirectToAction(nameof(History));
+            return RedirectToAction(nameof(ConfirmInfo), new { id = order.MaDonHang });
         }
         catch (PriceChangedException ex)
         {
@@ -101,6 +96,30 @@ public class OrdersController(
     [HttpGet]
     public async Task<IActionResult> History(CancellationToken ct) =>
         View(await orderService.GetHistoryAsync(await currentCustomer.GetRequiredCustomerIdAsync(ct), ct));
+
+    [HttpGet("/Orders/ConfirmInfo/{id:int}")]
+    public async Task<IActionResult> ConfirmInfo(int id, CancellationToken ct)
+    {
+        var order = await orderService.GetByIdAsync(await currentCustomer.GetRequiredCustomerIdAsync(ct), id, ct);
+        return order is null ? NotFound() : View(order);
+    }
+
+    [HttpPost("/Orders/ConfirmInfo/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ConfirmInfo(int id, [FromForm] string? tenNguoiNhan, [FromForm] string? sdtNguoiNhan, [FromForm] string? diaChiNhan, CancellationToken ct)
+    {
+        var maKh = await currentCustomer.GetRequiredCustomerIdAsync(ct);
+        var result = await orderService.ConfirmReceiverInfoAsync(maKh, id, tenNguoiNhan, sdtNguoiNhan, diaChiNhan, ct);
+        if (result.Success)
+        {
+            TempData[Constants.AppConstants.TempDataKeys.OrderSuccess] = "Đã xác nhận thông tin nhận hàng.";
+            return RedirectToAction(nameof(History));
+        }
+        var order = await orderService.GetByIdAsync(maKh, id, ct);
+        if (order is null) return NotFound();
+        ViewData["ConfirmError"] = result.Error;
+        return View(order);
+    }
 
     [HttpGet]
     public async Task<IActionResult> PrintSlip(int id, CancellationToken ct)
