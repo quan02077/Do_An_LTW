@@ -10,9 +10,37 @@
         <div class="col-sm-2"><label for="to" class="form-label">Đến ngày</label><input id="to" name="to" type="date" value="@Context.Request.Query["to"]" class="form-control" /></div>
         <div class="col-sm-2 align-self-end"><button class="btn btn-secondary w-100">Lọc</button></div>
     </form>
-    <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Sản phẩm</th><th>Loại</th><th>Thay đổi</th><th>Tồn sau</th><th>Tham chiếu</th><th>Lúc</th></tr></thead><tbody>
-    @foreach (var row in Model) { <tr><td>@row.TuiXach.tenTui (#@row.MaTui)</td><td>@row.Loai</td><td>@row.SoLuongThayDoi</td><td>@row.TonSau</td><td>@row.ThamChieu</td><td>@row.TaoLuc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td></tr> }
-    </tbody></table></div>
+    <div class="table-responsive">
+        <table class="table table-striped inv-ledger-table">
+            <thead>
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th>Loại</th>
+                    <th>Thay đổi</th>
+                    <th>Tồn sau</th>
+                    <th>Tham chiếu</th>
+                    <th>Lúc</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var row in Model)
+            {
+                var refFull = row.ThamChieu;
+                var refDisplay = refFull is not null && refFull.StartsWith("Phiếu ", StringComparison.Ordinal) && refFull.Length > 14
+                    ? refFull[..14] + "…"
+                    : refFull;
+                <tr>
+                    <td>@row.TuiXach.tenTui (#@row.MaTui)</td>
+                    <td class="inv-kind">@row.Loai</td>
+                    <td class="inv-num">@row.SoLuongThayDoi</td>
+                    <td class="inv-num">@row.TonSau</td>
+                    <td class="inv-ref" title="@(string.IsNullOrEmpty(refFull) ? null : refFull)">@refDisplay</td>
+                    <td class="inv-time">@row.TaoLuc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
     @{ var q = Context.Request.Query; }
     <nav aria-label="Phân trang lịch sử"><a asp-action="Index" asp-route-productId="@q["productId"]" asp-route-type="@q["type"]" asp-route-from="@q["from"]" asp-route-to="@q["to"]" asp-route-page="@((int)ViewBag.Page - 1)" class="btn btn-outline-secondary @(ViewBag.Page <= 1 ? "disabled" : "")">Trước</a> <span>Trang @ViewBag.Page</span> <a asp-action="Index" asp-route-productId="@q["productId"]" asp-route-type="@q["type"]" asp-route-from="@q["from"]" asp-route-to="@q["to"]" asp-route-page="@((int)ViewBag.Page + 1)" class="btn btn-outline-secondary @((int)ViewBag.Total <= (int)ViewBag.Page * 30 ? "disabled" : "")">Sau</a></nav>
 </main>
