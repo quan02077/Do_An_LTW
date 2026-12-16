@@ -17,8 +17,9 @@ public interface IRoleManagementService
     Task SetVipAsync(int id, bool vip, CancellationToken ct = default);
 }
 
-public class RoleManagementService(DbContext_TuiXach db) : IRoleManagementService
+public class RoleManagementService(DbContext_TuiXach db, AccountConnectionTracker connections) : IRoleManagementService
 {
+    public RoleManagementService(DbContext_TuiXach db) : this(db, new AccountConnectionTracker()) { }
     public const decimal VipSpendingThreshold = 5_000_000m;
 
     public async Task<List<ManagedAccount>> ListAsync(CancellationToken ct = default) =>
@@ -45,8 +46,11 @@ public class RoleManagementService(DbContext_TuiXach db) : IRoleManagementServic
             await work();
         }, "Tài khoản đang được cập nhật bởi người khác, vui lòng tải lại trang rồi thử lại.", ct: ct);
 
-    public Task SetStaffAsync(int id, bool staff, CancellationToken ct = default) =>
-        RunAsync(id, () => SetStaffCoreAsync(id, staff, ct), ct);
+    public async Task SetStaffAsync(int id, bool staff, CancellationToken ct = default)
+    {
+        await RunAsync(id, () => SetStaffCoreAsync(id, staff, ct), ct);
+        connections.AbortAccount(id);
+    }
 
     public Task SetVipAsync(int id, bool vip, CancellationToken ct = default) =>
         RunAsync(id, () => SetVipCoreAsync(id, vip, ct), ct);

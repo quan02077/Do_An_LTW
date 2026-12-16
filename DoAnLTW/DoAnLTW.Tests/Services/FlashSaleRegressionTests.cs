@@ -18,15 +18,18 @@ public class FlashSaleRegressionTests
     public void Pricing_UsesVietnamDateAndClampsAndRounds()
     {
         var campaign = new KhuyenMai { trangThai = true, ngayBatDau = new(2026, 12, 4), ngayKetThuc = new(2026, 12, 4), phanTramGiam = 100 };
-        var bag = new TuiXach { donGia = 10.05m, KhuyenMai = campaign };
+        var bag = new TuiXach { donGia = 11m, KhuyenMai = campaign };
         var before = new ProductPricingService(new Clock(new(2026, 12, 3, 16, 59, 0, TimeSpan.Zero)));
         var after = new ProductPricingService(new Clock(new(2026, 12, 3, 17, 0, 0, TimeSpan.Zero)));
-        Assert.Equal(10.05m, before.GetPrice(bag).DonGiaApDung);
+        Assert.Equal(11m, before.GetPrice(bag).DonGiaApDung);
         Assert.Equal(0, after.GetPrice(bag).DonGiaApDung);
         campaign.phanTramGiam = 0;
-        Assert.Equal(10.05m, after.GetPrice(bag).DonGiaApDung);
+        Assert.Equal(11m, after.GetPrice(bag).DonGiaApDung);
         campaign.phanTramGiam = 50;
-        Assert.Equal(5.02m, after.GetPrice(bag).DonGiaApDung);
+        Assert.Equal(5m, after.GetPrice(bag).DonGiaApDung);
+        bag.donGia = 199_990m;
+        campaign.phanTramGiam = 15;
+        Assert.Equal(169_991m, after.GetPrice(bag).DonGiaApDung);
     }
 
     [Fact]

@@ -13,7 +13,7 @@ namespace DoAnLTW.Hubs;
 /// các hàm của nhân viên khóa bằng [Authorize(Roles)]; mọi tin đều được kiểm tra độ dài, ký tự và giới hạn tốc độ.
 /// </summary>
 [Authorize]
-public class SupportChatHub(ISupportChatService service, SupportChatRateGate gate, StaffPresenceTracker presence, ILogger<SupportChatHub> logger) : Hub
+public class SupportChatHub(ISupportChatService service, SupportChatRateGate gate, StaffPresenceTracker presence, AccountConnectionTracker connections, ILogger<SupportChatHub> logger) : Hub
 {
     internal const string StaffGroup = "support-staff";
     internal static string CustomerGroup(int maKh) => $"support-customer-{maKh}";
@@ -41,6 +41,7 @@ public class SupportChatHub(ISupportChatService service, SupportChatRateGate gat
             }
             await Groups.AddToGroupAsync(Context.ConnectionId, StaffGroup, Context.ConnectionAborted);
             presence.StaffConnected(Context.ConnectionId);
+            connections.Register(AccountId, Context.ConnectionId, Context.Abort);
         }
         else
         {
@@ -66,6 +67,7 @@ public class SupportChatHub(ISupportChatService service, SupportChatRateGate gat
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         if (IsStaff) presence.StaffDisconnected(Context.ConnectionId);
+        connections.Unregister(Context.ConnectionId);
         await base.OnDisconnectedAsync(exception);
     }
 

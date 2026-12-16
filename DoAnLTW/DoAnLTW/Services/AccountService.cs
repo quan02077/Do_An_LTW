@@ -214,6 +214,9 @@ public class AccountService(
 
     public async Task<ServiceResult> ChangePasswordAsync(int maTk, string matKhauHienTai, string matKhauMoi, CancellationToken ct = default)
     {
+        return await ConcurrencyGuard.RunSerializableAsync(db, async () =>
+        {
+        await ConcurrencyGuard.LockAccountAsync(db, maTk, ct);
         var account = await db.TaiKhoans.FirstOrDefaultAsync(x => x.maTK == maTk, ct);
         if (account is null) return ServiceResult.Fail("Không tìm thấy tài khoản.");
 
@@ -231,6 +234,7 @@ public class AccountService(
         account.PhienQuyen++;
         await db.SaveChangesAsync(ct);
         return ServiceResult.Ok();
+        }, "Tài khoản đang được cập nhật, vui lòng thử lại.", ct: ct);
     }
 
     public async Task<ServiceResult> SendResetPasswordEmailAsync(string email, string linkTemplate, CancellationToken ct = default)
@@ -281,7 +285,14 @@ public class AccountService(
 
         if (db.Database.IsRelational())
         {
-            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            return await ConcurrencyGuard.RunSerializableAsync(db, async () =>
+            {
+            var tokenAccountId = await db.MaXacThucs.AsNoTracking()
+                .Where(t => t.Loai == MaXacThuc.DatLaiMatKhau && t.MaBam == tokenHash)
+                .Select(t => (int?)t.MaTK).SingleOrDefaultAsync(ct);
+            if (!tokenAccountId.HasValue)
+                return ServiceResult.Fail("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn (chỉ có hiệu lực trong 15 phút). Vui lòng yêu cầu lại.");
+            await ConcurrencyGuard.LockAccountAsync(db, tokenAccountId.Value, ct);
             var affected = await db.MaXacThucs
                 .Where(t => t.Loai == MaXacThuc.DatLaiMatKhau && t.MaBam == tokenHash && t.DaDungLuc == null && t.HetHan > now)
                 .ExecuteUpdateAsync(s => s.SetProperty(t => t.DaDungLuc, now), ct);
@@ -305,8 +316,8 @@ public class AccountService(
             account.matKhau = passwordService.Hash(account, matKhauMoi);
             account.PhienQuyen++;
             await db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
             return ServiceResult.Ok();
+            }, "Tài khoản đang được cập nhật, vui lòng thử lại.", ct: ct);
         }
 
         int inMemoryMaTk;

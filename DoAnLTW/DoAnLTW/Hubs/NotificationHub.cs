@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using DoAnLTW.Data;
 using DoAnLTW.Models;
+using DoAnLTW.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ namespace DoAnLTW.Hubs;
 // hub thông báo thời gian thực: chỉ gán nhóm phía server theo claim đăng nhập,
 // không mở phương thức public cho client tự tham gia nhóm hay truyền mã khách.
 [Authorize]
-public class NotificationHub(DbContext_TuiXach db) : Hub
+public class NotificationHub(DbContext_TuiXach db, AccountConnectionTracker connections) : Hub
 {
     internal const string AdminGroup = "admins";
     internal static string CustomerGroup(int maKh) => $"customer-{maKh}";
@@ -41,6 +42,7 @@ public class NotificationHub(DbContext_TuiXach db) : Hub
         if (account.vaiTro is Roles.Admin or Roles.Staff)
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, AdminGroup, Context.ConnectionAborted);
+            connections.Register(maTk, Context.ConnectionId, Context.Abort);
         }
         else
         {
@@ -57,5 +59,11 @@ public class NotificationHub(DbContext_TuiXach db) : Hub
         }
 
         await base.OnConnectedAsync();
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        connections.Unregister(Context.ConnectionId);
+        await base.OnDisconnectedAsync(exception);
     }
 }

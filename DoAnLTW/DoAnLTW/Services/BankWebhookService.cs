@@ -341,8 +341,10 @@ public class BankWebhookService(
                 var order = await db.DonHangs.SingleOrDefaultAsync(d => d.maDH == tx.MaDH.Value, ct);
                 if (order is not null)
                 {
-                    if (tx.TrangThaiXuLy == BankTransactionStatus.CanHoanTien) order.canHoanTien = false;
-                    if (tx.TrangThaiXuLy == BankTransactionStatus.CanXuLyTay) order.canXuLyThanhToan = false;
+                    var unresolved = await db.GiaoDichNganHangs.AnyAsync(x => x.MaDH == tx.MaDH && x.Id != tx.Id
+                        && x.TrangThaiXuLy == tx.TrangThaiXuLy && !x.DaXuLyThuCong, ct);
+                    if (tx.TrangThaiXuLy == BankTransactionStatus.CanHoanTien && !unresolved) order.canHoanTien = false;
+                    if (tx.TrangThaiXuLy == BankTransactionStatus.CanXuLyTay && !unresolved) order.canXuLyThanhToan = false;
                 }
             }
             await db.SaveChangesAsync(ct);

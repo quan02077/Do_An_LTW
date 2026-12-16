@@ -213,7 +213,7 @@ public class PermissionRevocationTests
             Mock.Of<IHubContext<SupportChatHub>>(),
             new ConfigurationBuilder().Build(),
             NullLogger<StaffPresenceTracker>.Instance);
-        var hub = new SupportChatHub(service, new SupportChatRateGate(TimeProvider.System), presence, NullLogger<SupportChatHub>.Instance);
+        var hub = new SupportChatHub(service, new SupportChatRateGate(TimeProvider.System), presence, new AccountConnectionTracker(), NullLogger<SupportChatHub>.Instance);
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
         [

@@ -39,6 +39,18 @@ public sealed class InventoryController(DbContext_TuiXach db) : AdminBaseControl
     private static readonly DateTime MinFilterDate = new(2000, 1, 1);
     private static readonly DateTime MaxFilterDate = new(2100, 12, 31);
 
+    internal static string FormatReference(LichSuTonKho row)
+    {
+        if (row.MaDH.HasValue) return $"DH{row.MaDH.Value:D2}";
+        var reference = row.ThamChieu?.Trim();
+        if (string.IsNullOrEmpty(reference)) return string.Empty;
+        if (reference.StartsWith("Migration ", StringComparison.OrdinalIgnoreCase))
+            return "Tồn đầu kỳ (khởi tạo sổ kho)";
+        return reference.StartsWith("Phiếu ", StringComparison.OrdinalIgnoreCase)
+            ? reference[6..]
+            : reference;
+    }
+
     // TaoLuc lưu UTC; ngày lọc do Admin nhập theo giờ Việt Nam (UTC+7, không có giờ mùa hè) nên quy đổi trước khi so sánh.
     internal static IQueryable<LichSuTonKho> ApplyDateRange(IQueryable<LichSuTonKho> query, DateTime? from, DateTime? to)
     {
@@ -76,7 +88,8 @@ public sealed class InventoryController(DbContext_TuiXach db) : AdminBaseControl
         var csv = new StringBuilder("\uFEFFMã túi,Sản phẩm,Loại,Thay đổi,Tồn sau,Tham chiếu,Lúc\r\n");
         foreach (var row in rows)
             csv.AppendJoin(',', CsvCell.Escape(row.MaTui.ToString()), CsvCell.Escape(row.TuiXach.tenTui), CsvCell.Escape(row.Loai),
-                CsvCell.Escape(row.SoLuongThayDoi.ToString()), CsvCell.Escape(row.TonSau.ToString()), CsvCell.Escape(row.ThamChieu), CsvCell.Escape(row.TaoLuc.ToString("O"))).Append("\r\n");
+                CsvCell.Escape(row.SoLuongThayDoi.ToString()), CsvCell.Escape(row.TonSau.ToString()), CsvCell.Escape(FormatReference(row)),
+                CsvCell.Escape(VietnamTime.FromUtc(row.TaoLuc).ToString("dd/MM/yyyy HH:mm"))).Append("\r\n");
         return File(Encoding.UTF8.GetBytes(csv.ToString()), "text/csv; charset=utf-8", "lich-su-ton-kho.csv");
     }
 

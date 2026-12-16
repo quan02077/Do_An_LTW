@@ -9,5 +9,5 @@ public static class BirthdayOffer
         birthday.HasValue && birthday.Value.Month == now.Month;
 
     public static decimal Discount(decimal amount) =>
-        Math.Round(amount * Percent / 100m, 2, MidpointRounding.AwayFromZero);
+        Math.Round(amount * Percent / 100m, 0, MidpointRounding.AwayFromZero);
 }
