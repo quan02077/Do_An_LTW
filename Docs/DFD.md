@@ -7,8 +7,8 @@ Bắt đầu từ sơ đồ toàn hệ thống để thấy khách, nhân viên 
 ```mermaid
 flowchart LR
     K[Khách hàng] -->|tìm túi, đặt hàng, hỏi đáp| B((BaSau Bags))
-    B -->|danh mục, trạng thái đơn, câu trả lời| K
-    A[Nhân viên và Admin] -->|cập nhật sản phẩm và trạng thái đơn| B
+    B -->|danh mục, trạng thái đơn, hạn bảo hành, câu trả lời| K
+    A[Nhân viên và Admin] -->|cập nhật sản phẩm, khuyến mãi, trạng thái đơn| B
     B -->|danh sách xử lý, thống kê| A
     N[Ngân hàng hoặc công cụ giả lập] -->|webhook giao dịch có chữ ký| B
     B -->|kết quả tiếp nhận| N
@@ -25,7 +25,7 @@ flowchart LR
     C -->|đọc giá, khuyến mãi, tồn| P[(TuiXach, KhuyenMai)]
     C -->|đọc giới hạn lượt và ghi lượt dùng trong giao dịch| U[(KhuyenMaiSuDung)]
     C -->|đọc phí gói quà| S[(StoreSettings trong appsettings.json)]
-    C -->|ghi đơn, chi tiết, trừ tồn nguyên tử| O[(DonHang, ChiTietDonHang)]
+    C -->|ghi đơn, chi tiết, phí vận chuyển 0, trừ tồn nguyên tử| O[(DonHang, ChiTietDonHang)]
     C -->|ghi thay đổi trạng thái| L[(DonHangLichSu)]
     O --> Q((VietQR))
     Q -->|mã thanh toán| K
@@ -63,7 +63,9 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  A[Order code and phone] --> B[Match order]
-  B --> C[Order lines and order date]
-  C --> D[Warranty expiry and eligibility]
+  A[Khách: mã đơn DHxx và SĐT] --> B[Khớp đơn theo mã và SĐT]
+  L[Khách đã đăng nhập: Warranty MyOrder] --> M[Đơn của chính khách]
+  B --> C[Đơn Hoàn tất: tên túi, số lượng, ngày đặt]
+  M --> C
+  C --> D[Hạn bảo hành và thời gian còn lại]
 ```

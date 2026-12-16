@@ -16,7 +16,7 @@ flowchart LR
   C --> V[Views và ViewComponents]
   B <--> H[SignalR SupportChatHub NotificationHub]
   H --> S
-  BG[StartupWarmup NgayLeSyncService BannerImageSyncService OrderEmailQueue] --> S
+  BG[Dịch vụ nền: StartupWarmup, NgayLeSyncService, BannerImageSyncService, PendingPaymentExpiryService, OrderEmailQueue] --> S
 ```
 
 Ứng dụng dùng MVC để dựng trang, API để trả JSON và SignalR để gửi chat hoặc thông báo. Các service làm việc với SQL Server qua EF Core. Tác vụ nền gửi email, cập nhật ảnh banner và lịch ngày lễ.
@@ -32,63 +32,216 @@ Nhãn sản phẩm F3: `ProductBadgeService` tổng hợp số lượng bán c�
 Sáu thông số nằm trực tiếp trong `TuiXach`, nullable để giữ sản phẩm chưa có thông số; kích thước/trọng lượng phải dương khi có. Catalog đọc sản phẩm liên quan cùng loại hoặc dịp. Danh sách so sánh (tối đa 3 ID) và đã xem gần đây (tối đa 8 ID) lưu cookie HttpOnly, SameSite Lax, 30 ngày; mọi ID được tra lại từ CSDL trước khi hiển thị.
 
 
-Tên dưới đây chủ yếu là tên entity trong `DbContext_TuiXach`; `BannerAnh` ánh xạ sang bảng `BannerAnhCache`. Ngày lễ nằm trong bộ nhớ hoặc snapshot JSON ngoài `wwwroot`. Khóa ghép của hai bảng chi tiết và của `YeuThich` được cấu hình trong DbContext. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` (mỗi khách một đánh giá cho mỗi sản phẩm) và CHECK `soSao` từ 1 đến 5.
+Tên dưới đây là tên entity trong `DbContext_TuiXach` (26 `DbSet`) cộng bảng nối `TuiXachDipTang` (không có `DbSet`, cấu hình bằng `UsingEntity`), tổng 27 bảng vật lý. Hai chỗ tên khác nhau: entity `BannerAnh` ánh xạ bảng `BannerAnhCache` (khóa chuỗi `Hash`, vẽ dưới tên bảng) và entity `MaXacThuc` ánh xạ bảng `MaXacThucs`. Ngày lễ nằm trong bộ nhớ hoặc snapshot JSON ngoài `wwwroot`. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` và CHECK `soSao` từ 1 đến 5. Mô hình chia thành bốn sơ đồ nhỏ theo nhóm; thực thể xuất hiện ở nhiều nhóm chỉ để nối quan hệ.
+
+### Tài khoản, xác thực và chat hỗ trợ
 
 ```mermaid
 erDiagram
-  TaiKhoan ||--o| KhachHang : maTK
-  KhachHang ||--o| GioHang : maKH
-  GioHang ||--o{ ChiTietGioHang : maGioHang
-  TuiXach ||--o{ ChiTietGioHang : maTui
-  KhachHang ||--o{ DonHang : maKH
-  DonHang ||--o{ ChiTietDonHang : maDH
-  TuiXach ||--o{ ChiTietDonHang : maTui
-  TuiXach ||--o{ TuiXachDipTang : MaTui
-  DipTang ||--o{ TuiXachDipTang : DipTangId
-  DonHang ||--o{ GiaoDichNganHang : MaDH
-  ThuongHieu ||--o{ TuiXach : maThuongHieu
-  LoaiTui ||--o{ TuiXach : maLoai
-  KhuyenMai |o--o{ TuiXach : maKM
-  TuiXach ||--o{ HinhAnhTui : maTui
-  KhachHang ||--o| CuocTroChuyen : maKH
-  CuocTroChuyen ||--o{ TinNhan : maCTC
-  TaiKhoan |o--o{ TinNhan : maTKNhanVien
-  KhachHang ||--o{ DanhGia : maKH
-  TuiXach ||--o{ DanhGia : maTui
-  KhachHang ||--o{ YeuThich : maKH
-  TuiXach ||--o{ YeuThich : maTui
-  KhachHang ||--o{ KhuyenMaiSuDung : MaKH
-  KhuyenMai ||--o{ KhuyenMaiSuDung : MaKM
-  DonHang ||--o{ KhuyenMaiSuDung : MaDH
-  DonHang ||--o{ DonHangLichSu : MaDH
-  TaiKhoan { int maTK PK int PhienQuyen }
-  KhachHang { int maKH PK int maTK FK }
-  GioHang { int maGioHang PK int maKH FK }
-  ChiTietGioHang { int maGioHang PK int maTui PK }
-  DonHang { int maDH PK int maKH FK }
-  ChiTietDonHang { int maDH PK int maTui PK }
-  TuiXach { int maTui PK string ChatLieu string MauSac decimal RongCm decimal CaoCm decimal SauCm int TrongLuongGram }
-  DipTang { int Id PK string Slug UK string Ten }
-  TuiXachDipTang { int MaTui PK int DipTangId PK }
-  GiaoDichNganHang { int Id PK int MaDH FK string MaGiaoDich UK }
-  ThuongHieu { int maThuongHieu PK }
-  LoaiTui { int maLoai PK }
-  KhuyenMai { int maKM PK }
-  HinhAnhTui { int maHinhAnh PK int maTui FK }
-  CuocTroChuyen { int maCTC PK int maKH FK }
-  TinNhan { int maTN PK int maCTC FK int maTKNhanVien FK }
-  DanhGia { int maDG PK int maTui FK int maKH FK int soSao string noiDung datetime ngayTao }
-  YeuThich { int maKH PK int maTui PK datetime ngayThem }
-  KhuyenMaiSuDung { long Id PK int MaKH FK int MaKM FK int MaDH FK string MaGiamGia }
-  DonHangLichSu { int Id PK int MaDH FK string TrangThai }
-  GoiTraGop { int Id PK int SoThang UK decimal LaiSuatNamPhanTram decimal PhiPhanTram bool KichHoat }
-  BannerAnhCache { string Hash PK string Khoa }
-  MaXacThucs { int Id PK int MaTK FK string Loai string MaBam string Muoi datetime TaoLuc datetime HetHan int SoLanThu datetime DaDungLuc }
+  TaiKhoan ||--o| KhachHang : "maTK, 1-1"
+  TaiKhoan ||--o{ MaXacThuc : "maTK"
+  KhachHang ||--o| CuocTroChuyen : "maKH, 1-1"
+  CuocTroChuyen ||--o{ TinNhan : "maCTC"
+  TaiKhoan |o--o{ TinNhan : "maTKNhanVien"
+  TaiKhoan {
+    int maTK PK
+    string tenDangNhap UK
+    string vaiTro
+    int PhienQuyen
+  }
+  KhachHang {
+    int maKH PK
+    int maTK FK
+    string email UK
+    bool isVip
+  }
+  MaXacThuc {
+    int Id PK
+    int maTK FK
+    string Loai
+    string MaBam
+    datetime HetHan
+  }
+  CuocTroChuyen {
+    int maCTC PK
+    int maKH FK
+  }
+  TinNhan {
+    long maTN PK
+    int maCTC FK
+    int maTKNhanVien FK
+  }
+  NhatKyEmail {
+    long Id PK
+    string Loai
+    datetime Luc
+  }
 ```
+
+`NhatKyEmail` là bảng độc lập (không khóa ngoại). Token xác minh email và đặt lại mật khẩu nằm ở `MaXacThuc` (bảng `MaXacThucs`).
+
+### Sản phẩm, danh mục, đánh giá
+
+```mermaid
+erDiagram
+  ThuongHieu ||--o{ TuiXach : "maThuongHieu"
+  LoaiTui ||--o{ TuiXach : "maLoai"
+  KhuyenMai |o--o{ TuiXach : "maKM"
+  TuiXach ||--o{ HinhAnhTui : "maTui"
+  TuiXach ||--o{ TuiXachDipTang : "MaTui"
+  DipTang ||--o{ TuiXachDipTang : "DipTangId"
+  KhachHang ||--o{ DanhGia : "maKH"
+  TuiXach ||--o{ DanhGia : "maTui"
+  KhachHang ||--o{ YeuThich : "maKH"
+  TuiXach ||--o{ YeuThich : "maTui"
+  TuiXach {
+    int maTui PK
+    int maLoai FK
+    int maThuongHieu FK
+    int maKM FK
+    int soLuong
+    binary RowVersion
+  }
+  ThuongHieu {
+    int maThuongHieu PK
+    string tenThuongHieu UK
+  }
+  LoaiTui {
+    int maLoai PK
+    string tenLoai UK
+  }
+  KhuyenMai {
+    int maKM PK
+    string maGiamGia UK
+  }
+  DipTang {
+    int Id PK
+    string Slug UK
+  }
+  TuiXachDipTang {
+    int MaTui PK
+    int DipTangId PK
+  }
+  HinhAnhTui {
+    int maHinhAnh PK
+    int maTui FK
+  }
+  DanhGia {
+    int maDG PK
+    int maKH FK
+    int maTui FK
+    int soSao
+  }
+  YeuThich {
+    int maKH PK
+    int maTui PK
+  }
+```
+
+`KhuyenMai` nối `TuiXach` bằng `maKM` có thể rỗng. `TuiXachDipTang` là bảng nối nhiều nhiều giữa `TuiXach` và `DipTang`, khóa ghép `(MaTui, DipTangId)`; `YeuThich` khóa ghép `(maKH, maTui)`.
+
+### Giỏ hàng, đơn hàng, thanh toán
+
+```mermaid
+erDiagram
+  KhachHang ||--o| GioHang : "maKH, 1-1"
+  GioHang ||--o{ ChiTietGioHang : "maGioHang"
+  TuiXach ||--o{ ChiTietGioHang : "maTui"
+  KhachHang ||--o{ DonHang : "maKH"
+  DonHang ||--o{ ChiTietDonHang : "maDH"
+  TuiXach ||--o{ ChiTietDonHang : "maTui"
+  DonHang ||--o{ DonHangLichSu : "MaDH"
+  DonHang |o--o{ GiaoDichNganHang : "MaDH, SetNull"
+  DonHang ||--o{ KhuyenMaiSuDung : "MaDH"
+  KhachHang ||--o{ KhuyenMaiSuDung : "MaKH"
+  KhuyenMai ||--o{ KhuyenMaiSuDung : "MaKM"
+  GioHang {
+    int maGioHang PK
+    int maKH FK
+  }
+  ChiTietGioHang {
+    int maGioHang PK
+    int maTui PK
+    int soLuong
+  }
+  DonHang {
+    int maDH PK
+    int maKH FK
+    string trangThai
+    string trangThaiThanhToan
+    decimal tongTien
+    decimal phiVanChuyen
+  }
+  ChiTietDonHang {
+    int maDH PK
+    int maTui PK
+    int soLuong
+  }
+  DonHangLichSu {
+    long Id PK
+    int MaDH FK
+    string Loai
+    datetime TaoLuc
+  }
+  GiaoDichNganHang {
+    int Id PK
+    int MaDH FK
+    string MaGiaoDich UK
+  }
+  KhuyenMaiSuDung {
+    long Id PK
+    int MaKH FK
+    int MaKM FK
+    int MaDH FK
+  }
+```
+
+`DonHangLichSu.Id` là `long`; cột `Loai` là mốc của dòng thời gian (`OrderTimelineEvent`: Đặt hàng, Chờ thanh toán, Đã thanh toán, Hết hạn giữ hàng...). `GiaoDichNganHang.MaDH` có thể rỗng (giao dịch không khớp đơn). Chi tiết đơn dùng khóa ghép `(maDH, maTui)`.
+
+### Kho và bảng độc lập
+
+```mermaid
+erDiagram
+  TaiKhoan |o--o{ PhieuNhapKho : "NguoiThucHienId"
+  PhieuNhapKho ||--o{ DongPhieuNhapKho : "PhieuNhapKhoId"
+  TuiXach ||--o{ DongPhieuNhapKho : "MaTui"
+  TuiXach ||--o{ LichSuTonKho : "MaTui, Cascade"
+  DonHang |o--o{ LichSuTonKho : "MaDH"
+  TaiKhoan |o--o{ LichSuTonKho : "NguoiThucHienId"
+  PhieuNhapKho {
+    long Id PK
+    string MaYeuCau UK
+    int NguoiThucHienId FK
+  }
+  DongPhieuNhapKho {
+    long Id PK
+    long PhieuNhapKhoId FK
+    int MaTui FK
+    int SoLuong
+  }
+  LichSuTonKho {
+    long Id PK
+    int MaTui FK
+    int MaDH FK
+    int NguoiThucHienId FK
+  }
+  GoiTraGop {
+    int Id PK
+    int SoThang UK
+  }
+  BannerAnhCache {
+    string Hash PK
+    string Khoa UK
+  }
+```
+
+`GoiTraGop` và `BannerAnhCache` (entity `BannerAnh`) không có khóa ngoại. `Khoa` của banner có thể rỗng nên chỉ mục duy nhất có lọc `Khoa IS NOT NULL`.
 
 ## Luồng đặt hàng và thanh toán
 
 Hệ thống kiểm tra giỏ và tồn kho trước khi ghi đơn. Khách chọn COD hoặc chuyển khoản. Khi một đơn đủ điều kiện bị hủy, hệ thống trả lại số hàng đã giữ.
+
+Đặt hàng, báo chuyển khoản và xác nhận tiền của nhân viên:
 
 ```mermaid
 sequenceDiagram
@@ -96,20 +249,116 @@ sequenceDiagram
   participant O as OrdersController
   participant S as OrderService
   participant DB as SQL Server
+  participant N as NotificationService
   participant Q as OrderEmailQueue
-  participant A as AdminOrderController
-  K->>O: Checkout COD hoặc chuyển khoản
+  actor A as Admin
+  K->>O: POST Checkout (COD hoặc chuyển khoản)
   O->>S: CheckoutAsync
-  S->>DB: Lưu đơn và chi tiết
+  S->>DB: Giao dịch Serializable: trừ tồn, ghi đơn, lịch sử, phí vận chuyển 0
+  S->>N: Sau commit: newOrder tới nhóm admins
   S->>Q: Xếp email xác nhận
   alt Chuyển khoản VietQR
-    K->>O: ConfirmTransferred
-    O->>S: ConfirmTransferredAsync
-    A->>S: ConfirmPaymentAsync
+    O-->>K: Trang Payment, QR nội dung BASAU DHxx
+    K->>O: POST ConfirmTransferred
+    O->>S: ConfirmTransferredAsync (ChoXacNhan)
+    S->>N: transferReported tới admins
+    A->>DB: ConfirmPayment (DaThanhToan)
   end
 ```
 
-Việc khách nhấn xác nhận chuyển khoản không tự kiểm chứng giao dịch ngân hàng; admin xác nhận thanh toán qua `AdminOrderController`.
+COD không có bước QR; khi Admin chuyển đơn COD sang Hoàn tất thì `trangThaiThanhToan` thành `DaThanhToan` (thu tiền khi giao). Việc khách bấm báo chuyển khoản không tự kiểm chứng giao dịch ngân hàng. Tiền về được xác nhận bởi webhook ngân hàng hoặc bởi nhân viên qua `AdminOrderController.ConfirmPayment`. Khách chỉ hủy được đơn Chờ duyệt và chưa báo thanh toán (`CancelAsync`).
+
+Webhook ngân hàng và hết hạn giữ chỗ:
+
+```mermaid
+sequenceDiagram
+  participant B as Ngân hàng
+  participant W as PaymentWebhookApiController
+  participant S as BankWebhookService
+  participant DB as SQL Server
+  participant N as NotificationService
+  participant E as PendingPaymentExpiryService
+  B->>W: POST api/payments/webhook (timestamp, chữ ký)
+  W->>S: ProcessSignedAsync
+  S->>S: Kiểm HMAC-SHA256 và timestamp trong ±5 phút
+  S->>DB: Khóa theo MaGiaoDich, kiểm giao dịch đã có chưa
+  S->>DB: Tách mã BASAU DHxx, đối chiếu số tiền, ghi GiaoDichNganHang
+  S->>DB: Khớp thì UPDATE có điều kiện DaThanhToan, ghi lịch sử
+  S->>N: Sau commit: orderStatusChanged tới khách
+  E->>DB: Mỗi phút quét đơn chuyển khoản quá hạn giữ chỗ
+  E->>DB: Hủy đơn, hoàn kho, ghi lịch sử Hết hạn giữ hàng
+  E->>N: Sau commit: orderStatusChanged tới khách
+```
+
+Giao dịch trùng `MaGiaoDich` được ghi nhận một lần (idempotent). Không khớp đơn, sai số tiền, đơn đã hủy hoặc đã thanh toán thì chỉ ghi giao dịch với trạng thái cần xử lý tay hoặc cần hoàn tiền. Thời gian giữ chỗ mặc định 30 phút (`Orders:BankTransferHoldMinutes`).
+
+## Trạng thái đơn hàng
+
+```mermaid
+stateDiagram-v2
+  state "Chờ duyệt" as ChoDuyet
+  state "Đang giao" as DangGiao
+  state "Hoàn tất" as HoanTat
+  state "Đã hủy" as DaHuy
+  [*] --> ChoDuyet : Đặt hàng
+  ChoDuyet --> DangGiao : Admin cập nhật
+  ChoDuyet --> DaHuy : Khách, Admin hoặc quá hạn giữ chỗ
+  DangGiao --> HoanTat : Admin cập nhật
+  DangGiao --> DaHuy : Admin cập nhật
+  HoanTat --> [*]
+  DaHuy --> [*]
+```
+
+Các chuyển trạng thái hợp lệ do `OrderStatus.CanTransition` quy định; Hoàn tất và Đã hủy là trạng thái kết thúc. Thanh toán là trường riêng `trangThaiThanhToan`: `ChuaThanhToan`, rồi `ChoXacNhan` khi khách báo đã chuyển khoản, rồi `DaThanhToan` khi webhook hoặc nhân viên xác nhận (COD thành `DaThanhToan` lúc Hoàn tất). Webhook chỉ tự xác nhận đơn đang Chờ duyệt.
+
+## Lịch sử đơn hàng
+
+```mermaid
+sequenceDiagram
+  actor K as Khách hàng
+  participant O as OrdersController
+  participant S as OrderService
+  participant DB as SQL Server
+  participant A as AdminOrderService
+  actor AD as Admin
+  K->>O: POST Checkout
+  O->>S: CheckoutAsync
+  S->>DB: Ghi đơn và DonHangLichSu: Đặt hàng, Chờ thanh toán
+  K->>O: GET /Orders/History
+  O->>S: GetHistoryAsync
+  S->>DB: Đọc đơn kèm LichSu theo TaoLuc
+  O-->>K: Thẻ đơn với dòng thời gian
+  AD->>A: UpdateStatusAsync (trạng thái mới)
+  A->>DB: Cập nhật trạng thái, thêm DonHangLichSu cùng giao dịch
+  K->>O: GET /Orders/History
+  O-->>K: Dòng thời gian có mốc mới
+```
+
+Mỗi mốc là một dòng `DonHangLichSu` (`Loai`, `GhiChu`, `NguonThucHien`, `TaoLuc`) do `OrderTimeline.Add` ghi cùng giao dịch với thay đổi trạng thái hoặc thanh toán, nên không có mốc của giao dịch đã rollback. Trang `/OrderTracking` công khai đã bỏ và chỉ chuyển hướng tới `/Orders/History`.
+
+## Luồng thông báo SignalR
+
+```mermaid
+sequenceDiagram
+  participant S as Service nghiệp vụ
+  participant DB as SQL Server
+  participant N as NotificationService
+  participant H as NotificationHub
+  actor AD as Nhân viên trong nhóm admins
+  actor K as Khách trong nhóm customer-maKH
+  S->>DB: Commit giao dịch đơn hàng
+  alt Khách đặt, báo chuyển khoản hoặc hủy đơn
+    S->>N: NotifyOrderCreated, TransferReported, CancelledByCustomer
+    N->>H: Group admins
+    H-->>AD: newOrder, transferReported, orderCancelled
+  else Admin đổi trạng thái, webhook khớp hoặc quá hạn
+    S->>N: NotifyOrderStatusChanged
+    N->>H: Group customer-maKH
+    H-->>K: orderStatusChanged
+  end
+```
+
+Thông báo chỉ gửi sau khi giao dịch đã commit; lỗi gửi được `SendSafeAsync` ghi log và không làm hỏng nghiệp vụ. `NotificationHub` yêu cầu đăng nhập và đưa kết nối của nhân viên vào nhóm `admins`, kết nối của khách vào nhóm `customer-{maKH}`.
 
 ## Luồng banner và ngày lễ
 
@@ -123,7 +372,7 @@ flowchart LR
   CH[CommercialHolidays] --> PB[PromotionBannerService]
   VH --> PB
   KM[(KhuyenMai)] --> PB
-  BI[BannerImageSyncService và BannerImageService] --> BA[(BannerAnhCaches)]
+  BI[BannerImageSyncService và BannerImageService] --> BA[(BannerAnhCache)]
   PB --> API[PromotionBannerApiController]
   BA --> IMG[BannerImagesController]
   API --> UI[Trang chủ]
@@ -196,17 +445,16 @@ LLM chỉ nhận tiêu chí sản phẩm do `ChatProductSearch` phân tích và 
 
 ```mermaid
 flowchart LR
-  UI[Trình duyệt<br/>Chỉ gọi cùng origin] --> Static[wwwroot/lib & wwwroot/font<br/>Bootstrap, Icons, SweetAlert2, Leaflet, SignalR, model-viewer, Google/Inter woff2]
-  UI --> QR[/Orders/PaymentQr/maDH<br/>VietQrService + QRCoder/]
-  UI --> Geo[/api/geo/tile & /api/geo/reverse<br/>GeoController + GeoProxyService/]
-  UI --> Chat[/api/chat<br/>ChatbotService/]
-  QR --> Cache[ApiCacheService<br/>Single-flight + Stale-while-error + Quota]
+  UI[Trình duyệt, chỉ gọi cùng origin] --> QR[Orders PaymentQr: VietQrService]
+  UI --> Geo[api geo tile và reverse: GeoProxyService]
+  UI --> Chat[api chat: ChatbotService]
+  QR --> Cache[ApiCacheService]
   Geo --> Cache
   Chat --> Cache
-  Cache --> RAM[(IMemoryCache<br/>128 MB)]
-  Geo -. Miss .-> OSM[OSM Tile / Nominatim<br/>Rate limit + User-Agent]
-  Chat -. Miss .-> LLM[Groq / OpenRouter]
-  BG[NgayLeSyncService / BannerImageSyncService] --> Legacy[(Bộ nhớ ngày lễ / BannerAnhCache)]
+  Cache --> RAM[(Bộ nhớ trong tiến trình, tối đa 128 MB)]
+  Geo -.->|chưa có| OSM[OSM Tile và Nominatim]
+  Chat -.->|chưa có| LLM[Groq hoặc OpenRouter]
+  UI --> Static[wwwroot lib và font cục bộ]
 ```
 
 | Dịch vụ / API bên ngoài | Nơi lưu | Chính sách hết hạn & dung lượng | Hành vi khi mất mạng / lỗi API |
@@ -324,10 +572,10 @@ Tham khảo (chỉ ý tưởng, không sao chép mã): đồ án môn Hệ quả
 
 ```mermaid
 erDiagram
-  TuiXach ||--o{ LichSuTonKho : co
-  TuiXach ||--o{ DongPhieuNhapKho : duoc_nhap
-  PhieuNhapKho ||--|{ DongPhieuNhapKho : gom
-  DonHang o|--o{ LichSuTonKho : tham_chieu
+  TuiXach ||--o{ LichSuTonKho : "MaTui"
+  TuiXach ||--o{ DongPhieuNhapKho : "MaTui"
+  PhieuNhapKho ||--o{ DongPhieuNhapKho : "PhieuNhapKhoId"
+  DonHang |o--o{ LichSuTonKho : "MaDH"
 ```
 
 ## Bảo hành theo mã đơn
@@ -338,3 +586,19 @@ QR mã đơn: `OrderQrController` kiểm tra quyền rồi tạo PNG QRCoder ch�
 ## Theo dõi đơn và vận chuyển
 
 Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang theo dõi đơn công khai (`OrderTrackingController`, view và rate-limit `order-tracking`) đã gỡ; `GET /OrderTracking` chỉ còn chuyển hướng tới `/Orders/History` để khách xem lại đơn sau khi đăng nhập. Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại.
+
+```mermaid
+flowchart LR
+  K[Khách] --> R[OrderTracking chuyển hướng]
+  R --> H[Orders History]
+  H --> T[Thẻ đơn và dòng thời gian DonHangLichSu]
+```
+
+```mermaid
+flowchart LR
+  W1[Mã đơn DHxx và SĐT tại Warranty] --> M[OrderTrackingService khớp đơn]
+  W2[Warranty MyOrder id, khách đã đăng nhập] --> O[Đơn của chính khách]
+  M --> C[Đơn Hoàn tất: tên túi, số lượng, ngày đặt]
+  O --> C
+  C --> E[WarrantyDuration: hạn và thời gian còn lại]
+```
