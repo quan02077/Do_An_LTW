@@ -24,7 +24,7 @@ Không bao giờ ghi giá trị thật (chuỗi kết nối, mật khẩu, khóa
 
 ## 2. Tạo schema trong DB
 
-Repo có 32 migration EF Core (thư mục `DoAnLTW/DoAnLTW/Migrations/`). Chọn một cách.
+Repo có **40 migration** EF Core (thư mục `DoAnLTW/DoAnLTW/Migrations/`, tính tới 16/12/2026). Chọn một cách.
 
 ### Cách A (khuyên dùng): sinh script SQL rồi chạy tay
 
@@ -50,7 +50,7 @@ cd DoAnLTW/DoAnLTW
 dotnet ef database update
 ```
 
-Tài khoản SQL cần quyền tạo bảng, ràng buộc, chỉ mục (ví dụ `db_ddladmin` + `db_datareader`/`db_datawriter`, hoặc `db_owner` cho lần đầu). Mô hình hiện tại có 26 `DbSet` trong `DbContext_TuiXach`; thời gian chạy toàn bộ migration trên DB trống chưa được nhóm đo trên host.
+Tài khoản SQL cần quyền tạo bảng, ràng buộc, chỉ mục (ví dụ `db_ddladmin` + `db_datareader`/`db_datawriter`, hoặc `db_owner` cho lần đầu). Mô hình hiện tại có **26 thực thể (26 `DbSet`) + 1 bảng nối N-N `TuiXachDipTang` = 27 bảng vật lý** trong `DbContext_TuiXach`; thời gian chạy toàn bộ migration trên DB trống chưa được nhóm đo trên host.
 
 > Ghi chú về `MigrateAsync()`: nếu một ngày nhóm muốn app tự migrate khi khởi động ở Production, cần sửa mã (hiện chưa có). [MIGRATIONS_CHANGELOG.md](MIGRATIONS_CHANGELOG.md) mô tả việc tự áp migration khi chạy app, và điều đó chỉ đúng ở Development.
 
@@ -79,8 +79,33 @@ ASP.NET Core đọc khóa dạng `A:B` từ biến môi trường `A__B` (hai d�
 | `Pixabay__ApiKey` | Không | Không có khóa thì banner dùng ảnh nền sẵn có. |
 | `Auth__RequireEmailVerification` | Không | `true` để bắt xác minh email khi đăng ký (cần SMTP chạy được). Mặc định `false`. |
 | `Orders__BankTransferHoldMinutes` | Không | Số phút giữ hàng cho đơn chuyển khoản, mặc định 30, `0` = tắt tự hủy. |
+| `ExternalApis__OfflineMode` | Không | Đặt `true` để chặn các lệnh HTTP ra ngoài (Nominatim, OSM tile, Tallyfy, Pixabay, LLM) khi demo ngoại tuyến. Mặc định `false`. |
+| `ExternalApis__TimeoutSeconds` | Không | Thời gian chờ tối đa (giây) cho HTTP Nominatim, OSM, Tallyfy, Pixabay. Mặc định `3`. |
+| `GeoProxy__UserAgent` | Không | Chuỗi `User-Agent` định danh gửi tới OSM/Nominatim theo chính sách nhà cung cấp. Mặc định `BaSauBags/1.0 (+https://basaubags.local)`. |
+| `Auth__VerificationCleanupHours` | Không | Chu kỳ (giờ) chạy tác vụ nền `MaXacThucCleanupService` dọn OTP/token hết hạn. Mặc định `1.0`. |
+| `Chat__StaffOfflineGraceSeconds` | Không | Số giây giữ trạng thái trực tuyến của nhân viên sau khi mất kết nối chat. Mặc định `10`. |
+| `HomeCacheSeconds` | Không | TTL (giây) cache trang chủ cho khách ẩn danh. Mặc định `45` (`0` = tắt, tối đa `60`). |
+| `ApiCache__MaxEntryBytes`, `ApiCache__MaxTotalBytes`, `ApiCache__BackgroundGracePeriod`, `ApiCache__MaxBytesPerSource__*` | Không | Tinh chỉnh bộ nhớ đệm API (`IMemoryCache`): mặc định 512 KB/mục, tổng 128 MB, giữ bản stale tối đa 7 ngày, hạn mức theo nguồn (OSM 64 MB, Nominatim 16 MB, VietQR 16 MB, LLM 8 MB). |
 | `Swagger__Enabled` | Không | `true` để mở `/swagger` ở Production. Mặc định tắt; không nên bật trên site công khai. |
 | `ASPNETCORE_ENVIRONMENT` | Có | Để `Production`. **Không đặt `Development` trên host công khai** (lộ trang lỗi chi tiết, bật Swagger, và chạy seed demo). |
+
+### Cấu hình cửa hàng (`StoreSettings`)
+
+Giá trị trong `appsettings.json` chỉ là dữ liệu mẫu công khai. Nếu nâng cấp từ bản cũ còn bảng `CauHinhCuaHang`, cần chép lại các giá trị đã chỉnh sang biến môi trường trước khi chạy migration xóa bảng. Mọi thay đổi `StoreSettings` có hiệu lực sau khi khởi động lại ứng dụng.
+
+| Biến môi trường | Ý nghĩa |
+|---|---|
+| `StoreSettings__StoreName` | Tên cửa hàng hiển thị trên giao diện và email |
+| `StoreSettings__Hotline` | Số hotline liên hệ |
+| `StoreSettings__Email` | Email liên hệ của cửa hàng |
+| `StoreSettings__Address` | Địa chỉ cửa hàng |
+| `StoreSettings__OpeningHours` | Giờ mở cửa |
+| `StoreSettings__GiftWrapFee` | Phí gói quà (VNĐ) |
+| `StoreSettings__LowStockThreshold` | Ngưỡng cảnh báo tồn kho thấp trong khu quản trị |
+| `StoreSettings__WarrantyMonths` | Số tháng bảo hành tính từ ngày đặt hàng |
+| `StoreSettings__Announcement__Enabled` | Bật/tắt thanh thông báo đầu trang (`true`/`false`) |
+| `StoreSettings__Announcement__Text` | Nội dung thanh thông báo |
+| `StoreSettings__Announcement__Link` | Đường dẫn đích khi bấm vào thanh thông báo (tùy chọn) |
 
 ### Email
 
@@ -121,7 +146,7 @@ Tài khoản chạy Application Pool (trên IIS thường là `IIS AppPool\<tên
 | `wwwroot/HinhAnh/` | Ảnh sản phẩm do Admin tải lên (`ProductService`) |
 | `wwwroot/images/holiday-cache/` | Ảnh banner ngày lễ cache từ Pixabay |
 
-Ghi chú: repo **không** có thư mục `wwwroot/uploads`; ảnh sản phẩm nằm ở `wwwroot/HinhAnh`. `App_Data` có thể chưa tồn tại sau publish, app tự tạo khi có tải lên đầu tiên nên cần quyền ghi ở thư mục gốc site hoặc tạo sẵn hai thư mục con. Nếu quyền thiếu, tải ảnh sẽ lỗi. Mỗi lần publish đè có thể ghi đè hoặc xóa ảnh đã tải lên: sao lưu `wwwroot/HinhAnh` và `App_Data` trước khi triển khai lại (hoặc dùng publish không xóa file đích).
+Ghi chú: repo **không** có thư mục `wwwroot/uploads` hay `App_Data`; ứng dụng chỉ ghi tệp lên `wwwroot/HinhAnh/` và `wwwroot/images/holiday-cache/`. Nếu thiếu quyền ghi, thao tác tải ảnh sẽ lỗi. Mỗi lần publish đè có thể ghi đè hoặc xóa ảnh đã tải lên: cần sao lưu `wwwroot/HinhAnh/` và `wwwroot/images/holiday-cache/` trước khi triển khai lại (hoặc dùng publish không xóa file đích).
 
 ## 7. Mở ứng dụng lần đầu
 
@@ -131,7 +156,7 @@ Ghi chú: repo **không** có thư mục `wwwroot/uploads`; ảnh sản phẩm n
 ## 8. Checklist sau khi deploy
 
 - [ ] `/` mở được, có sản phẩm (nếu DB trống thì trang rỗng là đúng; chưa seed).
-- [ ] Bảng `__EFMigrationsHistory` có đủ 32 dòng migration.
+- [ ] Bảng `__EFMigrationsHistory` có đủ 40 dòng migration.
 - [ ] Đăng nhập admin được; mật khẩu demo đã đổi hoặc tài khoản demo đã xóa.
 - [ ] `/Admin` với tài khoản khách bị chuyển tới trang không đủ quyền.
 - [ ] Thêm sản phẩm kèm ảnh thành công và ảnh hiển thị (kiểm tra quyền ghi `wwwroot/HinhAnh`).
@@ -173,21 +198,3 @@ Không bật `Demo__QuickLogin__Enabled` trên site công khai có dữ liệu t
 ### Demo ngoại tuyến và cache ngày lễ
 
 Đặt biến môi trường `ExternalApis__OfflineMode=true` trước khi chạy để chặn các lệnh HTTP tới Nominatim, OSM tile, Tallyfy, Pixabay và LLM. Ngày lễ đọc từ `Data/Fallback/ngay-le-2026-2030.json` được copy cạnh bản build; tập tin nằm ngoài `wwwroot`. VietQR vẫn sinh tại server. `ExternalApis__TimeoutSeconds` mặc định 3 giây cho Nominatim, OSM, Tallyfy và Pixabay; timeout riêng của LLM giữ nguyên. Cache API trong bộ nhớ mất sau restart. Migration `DropApiCacheAndNgayLe` xóa dữ liệu hai bảng cũ; sao lưu nếu cần giữ dữ liệu lịch sử.
-
-### StoreSettings
-
-The appsettings.json values are public placeholders. Before applying the migration that drops CauHinhCuaHang, copy any admin-edited values into environment variables. Restart the application after changing settings.
-
-| Environment variable | Purpose |
-|---|---|
-| `StoreSettings__StoreName` | StoreName |
-| `StoreSettings__Hotline` | Hotline |
-| `StoreSettings__Email` | Email |
-| `StoreSettings__Address` | Address |
-| `StoreSettings__OpeningHours` | OpeningHours |
-| `StoreSettings__GiftWrapFee` | GiftWrapFee |
-| `StoreSettings__LowStockThreshold` | LowStockThreshold |
-| `StoreSettings__WarrantyMonths` | WarrantyMonths |
-| `StoreSettings__Announcement__Enabled` | Announcement__Enabled |
-| `StoreSettings__Announcement__Text` | Announcement__Text |
-| `StoreSettings__Announcement__Link` | Announcement__Link |

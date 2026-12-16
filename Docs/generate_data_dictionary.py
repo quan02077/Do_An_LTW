@@ -46,7 +46,13 @@ for entity, body in blocks:
         if found:
             relations.setdefault(entity, []).extend(found)
 
-lines = ["# Từ điển dữ liệu", "", "Sinh từ `DbContext_TuiXachModelSnapshot.cs` bằng `python Docs/generate_data_dictionary.py`. Kiểu và ràng buộc dưới đây phản ánh mô hình EF Core hiện tại; kiểm tra migration khi triển khai CSDL.", ""]
+total_cols = sum(len(x[1]) for x in schema.values())
+lines = [
+    "# Từ điển dữ liệu",
+    "",
+    f"Sinh từ `DbContext_TuiXachModelSnapshot.cs` bằng `python Docs/generate_data_dictionary.py`. Mô hình gồm {len(schema) - 1} thực thể ({len(schema) - 1} `DbSet`) + 1 bảng nối nhiều–nhiều `TuiXachDipTang` = {len(schema)} bảng vật lý ({total_cols} cột). Kiểu và ràng buộc dưới đây phản ánh mô hình EF Core hiện tại; kiểm tra migration khi triển khai CSDL.",
+    "",
+]
 for entity, (table, columns, key, indexes, checks) in sorted(schema.items(), key=lambda x: x[1][0].lower()):
     lines += [f"## `{table}`", "", f"Entity: `{entity.split('.')[-1]}`. Khóa chính: `{key.replace(chr(34), '')}`.", "", "| Cột | Kiểu SQL Server | Bắt buộc |", "| --- | --- | --- |"]
     lines += [f"| `{name}` | `{typ}` | {'Có' if required else 'Không'} |" for name, typ, required in columns]

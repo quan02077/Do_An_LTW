@@ -80,7 +80,7 @@ Các mục dưới đây mô tả quyết định có dấu vết trong mã ho�
 ## 6. Thiết lập HTTP security headers và chưa áp dụng CSP cứng
 
 - **Bối cảnh:** Rà soát bảo mật ghi nhận ứng dụng thiếu các HTTP response header cơ bản (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
-- **Quyết định:** Thêm middleware đầu pipeline trong `Program.cs` dùng `Response.OnStarting` + `TryAdd` để gắn `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(self)`. Chưa đặt `Content-Security-Policy` cứng (và chưa bật Report-Only gây cảnh báo console).
+- **Quyết định:** Thêm middleware đầu pipeline trong `Program.cs` dùng `Response.OnStarting` + `TryAdd` để gắn `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(self)`. Chưa đặt `Content-Security-Policy` cứng (và chưa bật Report-Only gây cảnh báo console). Lưu ý: hiện `ScanOrderController` chưa ghi đè `Permissions-Policy`, nên `camera=()` đang chặn quyền camera của trình duyệt trên `/Admin/ScanOrder` (xem mục QR mã đơn bên dưới).
 - **Lý do:** Trang Checkout và Hồ sơ (`wwwroot/js/map.js`) dùng `navigator.geolocation.getCurrentPosition` kèm bản đồ Leaflet/OSM nên cần `geolocation=(self)`. Giao diện hiện có nhiều inline script/style (Razor views, Swagger UI), tài nguyên CDN (`cdn.jsdelivr.net`), SignalR WebSocket (`/hubs/*`), tile/API OpenStreetMap & Nominatim và ảnh VietQR; áp CSP cứng lúc này sẽ làm hỏng các tính năng trên.
 - **Hệ quả:** Mọi phản hồi (trang HTML, chuyển hướng 302, file tĩnh, API) đều có lớp phòng vệ clickjacking/MIME-sniffing/referrer leak mà không làm hỏng SignalR, Checkout hay Swagger; muốn áp CSP sau này cần loại bỏ inline script hoặc gắn nonce.
 - **Nguồn:** `DoAnLTW/DoAnLTW/Program.cs`, `DoAnLTW/DoAnLTW.Tests/Controllers/HttpPagesTests.cs`.
@@ -104,57 +104,57 @@ Các mục dưới đây mô tả quyết định có dấu vết trong mã ho�
   2. **OSM Tile & Nominatim dùng proxy tải theo nhu cầu (lazy proxy), KHÔNG prefetch hàng loạt:** Chính sách sử dụng tile của OpenStreetMap và Nominatim nghiêm cấm cào dữ liệu/tải trước số lượng lớn, yêu cầu `User-Agent` định danh không chứa dữ liệu cá nhân, Nominatim tối đa 1 request/giây và bắt buộc giữ ghi công `© OpenStreetMap contributors`. Server kiểm chặt tham số (`z` trong `5..18`, `0 <= x,y < 2^z`, tọa độ trong khung Việt Nam, tuyệt đối không nhận URL/host từ client để chống SSRF), áp rate limit riêng (`geo-tile` 120/phút, `geo-reverse` 20/phút + `NominatimRateGate` toàn cục 1,1 giây/lượt) và giới hạn kho tile ≤ 64 MB.
   3. **VietQR tự sinh ở server (EMVCo NAPAS 247 + CRC16-CCITT + `QRCoder`):** Loại bỏ hoàn toàn phụ thuộc `img.vietqr.io`; endpoint `/Orders/PaymentQr/{maDH}` yêu cầu `[Authorize]`, chỉ trả mã QR cho chủ đơn chuyển khoản còn hiệu lực (chống IDOR) kèm `Cache-Control: private` và lưu ảnh PNG trong bộ nhớ.
   4. **LLM cache chỉ cho phần tư vấn an toàn (`ChatbotService`):** Chỉ tạo khóa từ hash tiêu chí cấu trúc do `ChatProductSearch` sinh + danh sách sản phẩm/giá/tồn kho (TTL 20 phút). Không lưu văn bản tự do của khách, mã đơn hay thông tin cá nhân; tự vô hiệu ngay khi giá hoặc tồn kho thay đổi.
-  5. **Thư viện & phông CDN chuyển hoàn toàn sang tệp cục bộ** (`wwwroot/lib/`, `wwwroot/font/`) để 0 request ra ngoài origin khi chạy trang.
+  5. **Thư viện & phông CDN chuyển sang tệp cục bộ** (`wwwroot/lib/`, `wwwroot/font/`) để 0 request ra ngoài origin trên toàn bộ trang khách và quản trị chung (ngoại lệ duy nhất phát sinh sau này là `/Admin/ScanOrder` đang nạp `html5-qrcode@2.3.8` từ `unpkg.com` kèm SRI; nhập tay mã đơn vẫn hoạt động ngoại tuyến).
 - **Hệ quả:** Ứng dụng hoạt động ngoại tuyến với tài nguyên tĩnh, VietQR, snapshot ngày lễ, ảnh banner và dữ liệu tile/địa chỉ còn trong bộ nhớ; giảm độ trễ và tránh vi phạm chính sách OSM/Nominatim. Cache tile, địa chỉ và LLM mất sau khi khởi động lại.
 - **Nguồn:** `Services/ApiCacheService.cs`, `Services/VietQrService.cs`, `Services/GeoProxyService.cs`, `Controllers/GeoController.cs`, `Controllers/OrdersController.cs`, `Services/Chatbot/ChatbotService.cs`.
 
 ## 9. Bỏ bảng cache API và ngày lễ
 
-- **Quyết định:** Migration `DropApiCacheAndNgayLe` bỏ `ApiCache` và `NgayLeCache`, đưa DbContext về 28 DbSet. Ngày lễ ưu tiên bản mới đồng bộ từ Tallyfy trong `IMemoryCache`, kế đến snapshot thật 2026–2030 ngoài `wwwroot`, cuối cùng `CommercialHolidays`. Không thay đổi `BannerAnhCache`.
+- **Quyết định:** Migration `DropApiCacheAndNgayLe` bỏ `ApiCache` và `NgayLeCache`, đưa DbContext về 28 DbSet (sau đó `MergeBagSpecsIntoProduct` và `DropAddressBook` tiếp tục đưa mô hình về **26 thực thể / 26 `DbSet` + 1 bảng nối `TuiXachDipTang` = 27 bảng vật lý**). Ngày lễ ưu tiên bản mới đồng bộ từ Tallyfy trong `IMemoryCache`, kế đến snapshot thật 2026–2030 ngoài `wwwroot`, cuối cùng `CommercialHolidays`. Không thay đổi `BannerAnhCache`.
 - **Vận hành:** `ExternalApis__OfflineMode=true` chặn Nominatim, OSM, Tallyfy, Pixabay và LLM; `ExternalApis__TimeoutSeconds` mặc định 3 giây cho HTTP của bốn dịch vụ đầu. Timeout riêng có chủ đích của LLM giữ nguyên.
 - **Đánh đổi:** Cache API không tồn tại qua restart; khi offline ngay sau restart, tile/địa chỉ chưa có trả fallback, còn ngày lễ vẫn có snapshot và QR vẫn tạo được.
 
 ## Sổ kho
 
 Lịch sử có dòng `Đầu kỳ` khi nâng cấp dữ liệu cũ, nhờ đó tổng biến động có nghĩa rõ ràng. Xóa sản phẩm sẽ xóa lịch sử tương ứng theo quan hệ hiện tại; nếu cần lưu lịch sử sau khi xóa sản phẩm, nên chuyển sang ngừng kinh doanh mềm ở giai đoạn sau.
-## Bảo hành
+## Bảo hành [Lịch sử — đã thay thế bởi `20261216034928_DropSerialTui`]
 
 Trước khi bỏ serial, vòng đời đơn không có trạng thái “Đã giao”; `Hoàn tất` là thời điểm cấp serial. Số tháng bảo hành đọc từ `IOptions<StoreSettings>` (`appsettings.json`, trước PR #108 đọc từ bảng cấu hình đã gỡ) tại thời điểm cấp và lưu hạn cố định trên từng serial.
 
 ## Thu cũ, trả góp, email và mã giảm giá
 
 - **G10 (biến thể sản phẩm) bỏ qua** vì rủi ro cao: chạm vào giỏ hàng, kho, đơn và hai luồng đua; để giai đoạn sau.
-- **G3 Thu cũ (historical; removed by `20261216032256_DropTradeIn`):** mã `TC-` là voucher cố định, dùng một lần, chỉ chủ sở hữu, hạn 90 ngày, không cộng dồn với VIP/khuyến mãi; hủy đơn thì hoàn lại voucher.
-- **G4 Trả góp:** là công cụ tính số tiền tham khảo. Mục trả góp hiện khi sản phẩm có giá từ 3.000.000 đồng và đã có gói được bật.
+- **G3 Thu cũ [Lịch sử — đã gỡ bởi `20261216032256_DropTradeIn`]:** mã `TC-` là voucher cố định, dùng một lần, chỉ chủ sở hữu, hạn 90 ngày, không cộng dồn với VIP/khuyến mãi; hủy đơn thì hoàn lại voucher.
+- **G4 Trả góp:** là công cụ tính số tiền tham khảo. Mục trả góp hiện khi sản phẩm có giá từ 3.000.000 đồng (`InstallmentService.MinPrice`) và đã có gói được bật (dữ liệu seed có 1 sản phẩm giá 3.500.000 đ để hiển thị widget khi demo).
 - **G7 Xác minh email:** cờ `Auth:RequireEmailVerification` mặc định TẮT; tài khoản cũ mặc định đã xác minh. Nhật ký email ghi lúc xếp hàng đợi (trạng thái "Đã xếp hàng"), không lưu mã OTP.
 - **G9 Khuyến mãi:** giới hạn mỗi người (mặc định 1), tổng lượt và đơn tối thiểu; bản ghi sử dụng gỡ khi hủy đơn, migration backfill từ đơn cũ.
-- **Chatbot:** thêm ý định `trade_in`, `installment`, `bag_finder` trả lời từ dữ liệu thật.
+- **Chatbot:** chỉ `installment` và `bag_finder` trả lời từ dữ liệu/tính năng hiện hành; `trade_in` và `custom_design` trả lời từ chối cố định trung thực do hai tính năng đã bị gỡ.
 - **Cấu hình công khai dùng dữ liệu giả.** `EmailSettings:SenderEmail`, `BankTransfer:AccountNo` và `BankTransfer:AccountName` trong `appsettings.json` là giá trị giả; khi triển khai thật phải ghi đè bằng biến môi trường tương ứng trên host, không commit thông tin thật.
 - **Đăng nhập demo:** mặc định tắt và allowlist chỉ có khách `minhquan`; quản trị phải được thêm tường minh trên DB demo, vì đăng nhập không mật khẩu có rủi ro chiếm quyền nếu bật trên site thật.
 
+## Gộp bảng mã xác thực (`MaXacThucs`)
 
-## Verification-code table merge
+Mã OTP xác minh email và token đặt lại mật khẩu dùng chung bảng mã dùng một lần `MaXacThucs`, giảm từ 40 `DbSet` xuống 39 `DbSet`. Cột `Muoi` cho phép `NULL` vì OTP dùng muối HMAC theo từng mã còn token đặt lại mật khẩu lưu mã băm SHA-256. Chỉ mục duy nhất có lọc trên `MaTK` chỉ áp dụng cho `Loai = XacMinhEmail` để mỗi tài khoản chỉ có một OTP đang hiệu lực nhưng có thể có nhiều token đặt lại mật khẩu. `MaXacThucCleanupService` mặc định dọn các mã đã dùng và token đặt lại mật khẩu hết hạn mỗi 1 giờ (`Auth:VerificationCleanupHours`); các dòng OTP hết hạn được giữ thêm 24 giờ.
 
-Email OTP and password-reset tokens share the one-time-code table `MaXacThucs`, reducing 40 DbSets to 39. `Muoi` is nullable because OTP uses a per-code HMAC salt while reset tokens store SHA-256 hashes. A filtered unique index on `MaTK` applies only to `Loai = XacMinhEmail` so an account has one OTP but may have multiple reset tokens. `MaXacThucCleanupService` removes used codes and expired reset tokens hourly by default; expired OTP rows are retained for another 24 hours.
+### Chuyển `StoreSettings` sang Options Pattern và miễn phí vận chuyển (15/12/2026)
 
-### StoreSettings via Options Pattern; free shipping for all orders (2026-12-15)
+Ba bảng `CauHinhCuaHang`, `NhatKyCauHinh` và `PhiVanChuyenKhuVuc` nằm ngoài phạm vi chấm điểm. Gỡ ba bảng này giảm mô hình từ 39 xuống 36 `DbSet`, đánh đổi bằng việc không còn giao diện Admin sửa cấu hình trực tiếp. `IOptions<StoreSettings>` đọc thông tin cửa hàng, phí gói quà, ngưỡng tồn thấp, số tháng bảo hành và thanh thông báo một lần khi khởi động, nên thay đổi cấu hình cần khởi động lại ứng dụng; thông tin tài khoản VietQR vẫn nằm dưới `BankTransfer` (`IConfiguration`, `BankTransfer__BankId`/`BankTransfer__AccountNo`/`BankTransfer__AccountName`). Tệp `appsettings.json` chỉ chứa giá trị mẫu công khai; khi triển khai phải dùng biến môi trường. Cửa hàng **miễn phí vận chuyển cho mọi đơn hàng mới** (không ngưỡng tối thiểu): đơn mới lưu `phiVanChuyen = 0`, `khuVucGiao = null`, `thoiGianGiaoDuKien = null`, và giao diện hiển thị `"Phí vận chuyển: Miễn phí"`; các đơn cũ giữ nguyên giá trị đã lưu.
 
-The three tables CauHinhCuaHang, NhatKyCauHinh and PhiVanChuyenKhuVuc are outside the graded scope. Removing them reduces DbSets from 39 to 36, at the cost of removing admin UI editing. IOptions<StoreSettings> reads store metadata, gift wrap fee, low-stock threshold, warranty months, and announcement once per app run, so changes require a restart; VietQR bank account settings remain under `BankTransfer` (`IConfiguration`, `BankTransfer__BankId`/`BankTransfer__AccountNo`/`BankTransfer__AccountName`) unchanged from `main`. appsettings.json contains only public placeholder values; deployment uses environment variables. Shipping is free for all new orders (no minimum threshold): new orders store `phiVanChuyen = 0` and null `khuVucGiao`/`thoiGianGiaoDuKien` because both text columns are nullable, and UI views display "Phí vận chuyển: Miễn phí". Existing orders retain their captured values.
+## Gỡ tính năng thu cũ đổi mới (16/12/2026)
 
-## Removal of trade-in (2026-12-16)
+Tính năng nằm ngoài yêu cầu chấm điểm, ít phù hợp với cửa hàng túi xách và làm phức tạp luồng checkout. Gỡ tính năng này giảm mô hình từ 36 xuống 33 `DbSet`, đánh đổi bằng việc không còn đổi túi cũ lấy voucher. Áp dụng `20261216032256_DropTradeIn` xóa vĩnh viễn ba bảng thu cũ cùng dữ liệu; các đơn cũ giữ nguyên `maGiamGia` và `soTienGiamGia` đã ghi. Quyết định G3 ở trên mang tính lịch sử.
 
-The feature is outside the graded requirements, poorly fits a handbag shop, and complicates checkout. Removing it reduces the model from 36 to 33 DbSets. The trade-off is loss of old-bag voucher exchange. Applying `20261216032256_DropTradeIn` permanently deletes the three trade-in tables and their data; existing orders retain their recorded `maGiamGia` and `soTienGiamGia`. The historical G3 decision above was superseded by this removal.
+## Bảo hành không dùng số serial (16/12/2026)
 
-## 2026-12-16 - Warranty without serial numbers
+`20261216034928_DropSerialTui` xóa bảng `SerialTuis` (giảm từ 33 xuống 32 `DbSet`). Tra cứu bảo hành dùng mã đơn và số điện thoại; hạn bảo hành bằng ngày đặt hàng cộng `StoreSettings.WarrantyMonths` (không có cột ngày giao thực tế). Đánh đổi: không theo dõi từng chiếc túi riêng lẻ, và nếu giao hàng trễ thì thời gian bảo hành thực tế có thể ngắn hơn vài ngày. Giữ nguyên `LichSuTonKho`, hook ghi sổ trong `DbContext`, lịch sử tồn kho và phiếu nhập kho vì không tái hiện được lỗi thực tế trong khi việc gỡ bỏ có rủi ro chạm vào luồng checkout. Quyết định bảo hành cũ ở trên mang tính lịch sử.
 
-`DropSerialTui` removes the serial table (33 to 32 DbSets). Lookup uses order code and phone; expiry is order date plus `StoreSettings.WarrantyMonths`, without a completion-date column. Trade-off: individual bags cannot be tracked, and late delivery may shorten practical coverage by a few days. Keep `LichSuTonKho`, its context hook, inventory history and receiving records: no real defect was reproduced, while removal risks checkout. The earlier G2 decision is historical and superseded.
+## Gỡ tính năng yêu cầu thiết kế riêng (`20261216041041_DropCustomDesign`)
 
-## Removal of custom design requests (20261216041041_DropCustomDesign)
+Cửa hàng chỉ bán túi có sẵn, không sản xuất theo đơn đặt may riêng. Tính năng không thuộc tiêu chí chấm và CSDL phát triển không có yêu cầu hay ảnh tham khảo thật. Đã gỡ toàn bộ luồng khách/quản trị, hai bảng CSDL và lớp hỗ trợ lưu ảnh không còn dùng. Migration `Down` chỉ tạo lại lược đồ, không khôi phục dữ liệu đã xóa; ảnh đã tải lên trên máy phát triển (nếu có) không bị xóa tự động khỏi đĩa.
 
-The store sells ready-made bags and does not manufacture to order. The feature has no rubric item and the development database had no real requests or reference images. The customer and admin flows, two tables, and now-unused image storage helper were removed. Migration Down recreates the schema but cannot restore deleted data. Existing uploaded images on developer machines are left on disk.
-## QR mã đơn (2026-12-16)
+## QR mã đơn (16/12/2026)
 
-Ý tưởng quét camera, chọn ảnh và nhập tay lấy từ view soát vé trong đồ án PHP công khai của chính người dùng (`quan02077/Do_An_PHP`, `Do_an_php/resources/views/admin/tabs/registrations.blade.php`). Triển khai lại bằng Razor và JS của ứng dụng này. QR chỉ chứa URL `/Warranty?maDon=DH…`, không chứa SĐT hoặc dữ liệu cá nhân; trang bảo hành vẫn yêu cầu SĐT để tra cứu. PNG do QRCoder phía server tạo, được giới hạn theo chủ đơn hoặc BackOffice. Không thay đổi cơ sở dữ liệu.
+Ý tưởng quét camera, chọn ảnh và nhập tay lấy từ view soát vé trong đồ án PHP công khai của chính người dùng (`quan02077/Do_An_PHP`, `Do_an_php/resources/views/admin/tabs/registrations.blade.php`). Triển khai lại bằng Razor và JS của ứng dụng này. QR chỉ chứa URL `/Warranty?maDon=DH…`, không chứa SĐT hoặc dữ liệu cá nhân; trang bảo hành vẫn yêu cầu SĐT để tra cứu. PNG do QRCoder phía server tạo, được giới hạn theo chủ đơn hoặc BackOffice. Không thay đổi cơ sở dữ liệu. Lưu ý: trang `/Admin/ScanOrder` hiện nạp `html5-qrcode@2.3.8` từ `unpkg.com` kèm SRI, header toàn cục `Permissions-Policy: camera=()` trong `Program.cs` hiện đang chặn quyền camera trên trang này, và mới chỉ kiểm thử tự động phần nhập tay mã `DHxx` (chưa kiểm chứng quét camera/tải ảnh trên thiết bị thật).
 
 ## Bỏ trang theo dõi đơn công khai (2026-12-16)
 

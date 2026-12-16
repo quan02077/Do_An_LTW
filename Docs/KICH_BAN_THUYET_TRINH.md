@@ -1,4 +1,4 @@
-> Historical record: references below to regional shipping fees, free-shipping thresholds, admin settings pages, or shipping quote API describe the previous version. Current behavior uses StoreSettings options and offers free shipping for all new orders.
+> Ghi chú lịch sử: nếu có tham chiếu cũ tới phí vận chuyển theo khu vực, ngưỡng miễn phí ship, trang quản trị cấu hình hay API báo giá vận chuyển, các phần đó thuộc phiên bản trước. Phiên bản hiện tại đọc cấu hình từ `StoreSettings` và miễn phí vận chuyển cho mọi đơn hàng mới (`phiVanChuyen = 0`).
 
 # Kịch bản thuyết trình 10–12 phút
 
@@ -58,9 +58,9 @@ Câu có thể bị hỏi thêm: "Đã deploy chưa?" Trả lời thẳng: chưa
 - [ ] Tạo sẵn mã `DEMO10` ở `/Admin/Promotion`; kiểm tra thử mã đó một lần.
 - [ ] Tắt thông báo hệ thống; kiểm tra không còn dữ liệu/ảnh cá nhân trên màn hình; không mở trang đăng nhập khi chiếu (trang hiện mật khẩu mẫu).
 - [ ] Nói thật về: SMTP chưa cấu hình (không gửi được email), khóa LLM chưa có (chatbot chỉ gợi ý dự phòng), chưa deploy, rate limit đăng ký 10 lần/10 phút nếu thử lặp lại.
-- [ ] Phương án dự phòng: ảnh chụp ở `Docs/minh-chung/demo/` nếu mạng/DB lỗi.
+- [ ] Phương án dự phòng: dùng các ảnh còn hiệu lực trong `Docs/minh-chung/demo/` nếu mạng/DB lỗi — **tránh chiếu 10 ảnh lịch sử của 5 tính năng đã gỡ** (`24/25/26-dia-chi*`, `31*-theo-doi-don-cong-khai*`, `51-admin-cau-hinh`, `52-admin-phi-van-chuyen`, `62-thiet-ke-rieng`, `68-thu-cu`, xem ghi chú trong [DEMO_RUN.md](DEMO_RUN.md)).
 - [ ] Đã phân công ai trả lời nhóm câu hỏi nào; thống nhất tín hiệu chuyển lời.
 
-G2 update (2026-12-16): warranty lookup uses order code and phone; expiry starts on order date and follows configured months, showing remaining/expired time for completed orders. Serial storage was removed.
+Cập nhật bảo hành (16/12/2026): tra cứu bảo hành công khai tại `/Warranty` dùng mã đơn và SĐT (có chuẩn hóa `+84`/`84`, khoảng trắng và dấu chấm/gạch); hạn bảo hành tính từ ngày đặt hàng cộng số tháng trong `StoreSettings.WarrantyMonths` và hiển thị thời gian còn lại/đã hết hạn cho đơn Hoàn tất. Bảng lưu số serial đã được gỡ.
 
 Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang theo dõi đơn công khai (`/OrderTracking`) đã gỡ và chuyển hướng GET về `/Orders/History` để khách xem lại đơn sau khi đăng nhập. Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại.

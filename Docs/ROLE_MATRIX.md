@@ -1,13 +1,13 @@
 # Phân quyền tài khoản
 
-Khách xem và xử lý đơn của mình. Nhân viên vận hành cửa hàng. Quản trị viên có thêm quyền cấp vai trò và VIP. Nếu cần kiểm tra một đường dẫn cụ thể, xem bảng bên dưới.
+Khách xem và xử lý đơn của mình. Nhân viên vận hành cửa hàng. Quản trị viên có thêm quyền cấp vai trò/VIP và các thao tác tài chính nhạy cảm. Hệ thống chỉ có **3 vai trò đăng nhập** trong `Models/Roles.cs` (`Quản trị viên`, `Nhân viên bán hàng`, `Khách hàng`) kèm cờ VIP (`KhachHang.isVip`); **không có** vai trò `Quản lý` (`Manager`). Nếu cần kiểm tra một đường dẫn cụ thể, xem bảng bên dưới.
 
 | Nhóm người dùng | Dữ liệu xác định | Quyền chính |
 | --- | --- | --- |
 | Khách hàng thường | `TaiKhoan.vaiTro = Khách hàng`, `KhachHang.isVip = false` | Giỏ hàng, checkout, lịch sử và hủy đơn của mình, chat hỗ trợ |
 | Khách VIP | `TaiKhoan.vaiTro = Khách hàng`, `KhachHang.isVip = true` | Quyền khách hàng và giảm thêm 5% lúc checkout |
-| Nhân viên bán hàng | `TaiKhoan.vaiTro = Nhân viên bán hàng` | Khu quản trị bán hàng: sản phẩm, danh mục, khuyến mãi, đơn hàng, chat hỗ trợ |
-| Quản trị viên | `TaiKhoan.vaiTro = Quản trị viên` | Toàn bộ quyền nhân viên và quản lý quyền nhân viên/VIP tại `/Admin/RoleManagement` |
+| Nhân viên bán hàng | `TaiKhoan.vaiTro = Nhân viên bán hàng` | Khu quản trị bán hàng (`Roles.BackOffice`): sản phẩm, danh mục, khuyến mãi, đơn hàng (trừ xác nhận nhận tiền chuyển khoản `ConfirmPayment`), tồn kho, đánh giá, gói trả góp, nhật ký email, quét mã đơn, chat hỗ trợ |
+| Quản trị viên | `TaiKhoan.vaiTro = Quản trị viên` | Toàn bộ quyền nhân viên và các chức năng chỉ dành cho Admin (`Roles.Admin`): quản lý quyền nhân viên/VIP (`/Admin/RoleManagement`), xác nhận đã nhận tiền chuyển khoản (`POST /Admin/AdminOrder/ConfirmPayment`), đối soát giao dịch ngân hàng (`/Admin/BankTransactions`) và tải/xóa ảnh banner (`POST/DELETE /api/banner-images/{khoa}`) |
 
 ## Quyền theo tính năng
 
@@ -24,10 +24,16 @@ Khách xem và xử lý đơn của mình. Nhân viên vận hành cửa hàng. 
 | `POST /Wishlist/ReviewDelete` | Chuyển tới đăng nhập | Chỉ xóa đánh giá của chính mình | Không | Không |
 | `GET /Admin/Review`, `POST /Admin/Review/Delete` | Chuyển tới đăng nhập | Bị từ chối | Xem và xóa mọi đánh giá | Xem và xóa mọi đánh giá |
 | `GET /Admin/Home` (thống kê 7/30/90 ngày), `GET /Admin/Home/RevenueCsv` (tải CSV doanh thu) | Chuyển tới đăng nhập | Bị từ chối | Có | Có |
+| `GET/POST /Admin/AdminOrder` (xem, đổi trạng thái, xuất CSV) | Chuyển tới đăng nhập | Bị từ chối | Có | Có |
+| `POST /Admin/AdminOrder/ConfirmPayment` (xác nhận đã nhận tiền chuyển khoản) | Chuyển tới đăng nhập | Bị từ chối | **Không** (`403` / AccessDenied) | **Có** (`[Authorize(Roles = Roles.Admin)]`) |
+| `/Admin/BankTransactions` (đối soát giao dịch ngân hàng, giả lập webhook Dev) | Chuyển tới đăng nhập | Bị từ chối | **Không** (`403` / AccessDenied) | **Có** (`[Authorize(Roles = Roles.Admin)]`) |
+| `/Admin/RoleManagement` (cấp/gỡ quyền nhân viên, cấp/gỡ VIP) | Chuyển tới đăng nhập | Bị từ chối | **Không** (`403` / AccessDenied) | **Có** (`[Authorize(Roles = Roles.Admin)]`) |
+| `POST/DELETE /api/banner-images/{khoa}` (tải lên/xóa ảnh banner) | 401 | 403 | **403** | **Có** (`[Authorize(Roles = Roles.Admin)]`) |
+| `/Admin/Product`, `/Admin/Category`, `/Admin/Promotion`, `/Admin/Inventory`, `/Admin/SupportChat`, `/Admin/ScanOrder`, `/Admin/Installment`, `/Admin/EmailLog` | Chuyển tới đăng nhập | Bị từ chối | Có (`Roles.BackOffice`) | Có (`Roles.BackOffice`) |
 | `POST /api/chat`, `POST /api/chat/handoff` | 401 | Có (đăng nhập, anti-forgery, rate limit) | Có (đăng nhập) | Có (đăng nhập) |
 | `GET /demo`, `POST /demo/login` | Chỉ khi cấu hình bật; POST cần antiforgery và tên trong allowlist | `minhquan` mặc định | Chỉ hiện nếu thêm tên tường minh vào allowlist | Chỉ hiện nếu thêm tên tường minh vào allowlist; không cấu hình trên site công khai |
 
-Mọi controller trong Area Admin kế thừa `AdminBaseController` với `[Authorize(Roles = Roles.BackOffice)]`, nên Nhân viên và Quản trị viên có cùng quyền với `/Admin/Review` và `/Admin/Home`; riêng `/Admin/RoleManagement` dành cho Quản trị viên. Cột "Bị từ chối" suy từ thuộc tính `[Authorize]` trong mã; nhóm chưa ghi kết quả kiểm thử thủ công cho từng ô.
+Mọi controller trong Area Admin kế thừa `AdminBaseController` với `[Authorize(Roles = Roles.BackOffice)]`; riêng `/Admin/RoleManagement`, `POST /Admin/AdminOrder/ConfirmPayment`, `/Admin/BankTransactions` và `POST/DELETE /api/banner-images/{khoa}` gắn `[Authorize(Roles = Roles.Admin)]` nên chỉ dành cho **Quản trị viên**. Cột "Bị từ chối" suy từ thuộc tính `[Authorize]` trong mã; nhóm chưa ghi kết quả kiểm thử thủ công cho từng ô.
 
 Tài khoản mới đăng ký luôn là khách thường. Quản trị viên có thể cấp hoặc thu hồi quyền nhân viên cho tài khoản đã đăng ký, cấp hoặc thu hồi VIP cho khách hàng. Khi cấp quyền nhân viên, trạng thái VIP được xóa; khi thu hồi quyền nhân viên, hồ sơ khách và giỏ hàng được giữ hoặc tạo nếu chưa có.
 
@@ -42,7 +48,7 @@ Quản trị viên và nhân viên được xem lịch sử tồn, xuất CSV v�
 
 Khách vãng lai tra cứu bảo hành bằng mã đơn và SĐT; khách đăng nhập xem bảo hành của đơn mình. Số tháng bảo hành đọc từ `StoreSettings:WarrantyMonths` trong `appsettings.json` hoặc biến môi trường (trang quản trị cấu hình đã gỡ ở PR #108).
 
-G2 update (2026-12-16): guests use order code + phone; signed-in customers view only their own orders. Staff do not issue serials. The earlier serial description is historical.
+Cập nhật bảo hành (16/12/2026): khách vãng lai tra cứu bằng mã đơn và SĐT (có chuẩn hóa `+84`/`84`, khoảng trắng và dấu phân tách); khách đăng nhập chỉ xem được đơn của chính mình tại `/Warranty/MyOrder/{id}`. Nhân viên không cấp số serial bảo hành.
 Quét mã đơn tại `/Admin/ScanOrder`: quản trị viên và nhân viên bán hàng được xem và đối chiếu mã; khách hàng không được truy cập. PNG `/Orders/OrderQr/{id}` chỉ chủ đơn hoặc BackOffice được tải; người khác nhận 404.
 
 ## Theo dõi đơn và bảo hành (2026-12-16)

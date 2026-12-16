@@ -14,6 +14,7 @@ dotnet test DoAnLTW/DoAnLTW.sln --nologo
 | --- | --- | --- |
 | `dfda367` (PR #75, ngày 13/12/2026) | 1.154 đạt, 0 lỗi, 59 bỏ qua | 1.213 đạt, 0 lỗi, 0 bỏ qua |
 | `1ac2a4e` (PR #85, ngày 13/12/2026) | 1.213 đạt, 0 lỗi, 59 bỏ qua | 1.272 đạt, 0 lỗi, 0 bỏ qua |
+| `4ceff1f` (`main`, ngày 16/12/2026 — `dotnet test --list-tests`) | 1.422 ca `DoAnLTW.Tests` (73 `[SqlServerFact]` bỏ qua khi thiếu biến môi trường) | 1.422 ca `DoAnLTW.Tests` + 16 `[E2EFact]` trong `DoAnLTW.E2E` |
 
 Ở hai bản trong bảng, khi chạy mặc định, 59 ca cần SQL Server thật được bỏ qua. Ví dụ, một ca kiểm tra hai khách đặt món cuối cùng lúc. Đặt `BASAU_TEST_SQLSERVER_MASTER` trỏ tới database `master` trên SQL Server dùng để test. Bộ test tạo database tạm rồi dọn sau khi chạy. Khi chốt bản nộp, ghi commit và lưu ảnh kết quả mới. [Kết quả chi tiết ở PR #75](https://github.com/quan02077/Do_An_LTW/blob/dfda367/Docs/TESTPLAN.md) · [Kết quả và số đo ở PR #85](https://github.com/quan02077/Do_An_LTW/blob/1ac2a4e/Docs/TESTPLAN.md)
 
@@ -56,7 +57,7 @@ CI chạy restore, build Release và toàn bộ xUnit trên GitHub Actions Windo
 
 F2: `GiftOccasionTests` kiểm tra lọc Catalog bằng slug và nhãn dịp trên dữ liệu Detail. Sau migration `AddGiftOccasions`, kiểm tra thủ công trang chủ → lọc theo dịp → Detail và form Admin sửa sản phẩm ở 390px; đặc biệt kiểm tra khi hai nhân viên sửa cùng sản phẩm thì `RowVersion` từ chối lượt lưu trễ.
 
-F3: `ProductBadgeTests` kiểm tra số bán 30 ngày loại đơn đã hủy/cũ và biên bốn khoảng giá. Kiểm tra thủ công nhãn đa loại trên card và thanh thông báo khi Admin bật/tắt, sửa nội dung.
+F3: `ProductBadgeTests` kiểm tra số bán 30 ngày loại đơn đã hủy/cũ và biên bốn khoảng giá. Kiểm tra thủ công nhãn đa loại trên card và thanh thông báo khi cấu hình `StoreSettings:Announcement` trong `appsettings.json` hoặc biến môi trường (khởi động lại ứng dụng sau khi sửa).
 
 F8: `CatalogCompareTests` kiểm tra cookie so sánh giới hạn ba ID và tải thông số từ CSDL. Kiểm tra thủ công màn Detail tab Thông số/Mô tả, so sánh ngang ở 390px, sản phẩm đã xem qua nhiều trang và dữ liệu seed mẫu.
 
@@ -65,7 +66,7 @@ F9: chạy `python Docs/generate_data_dictionary.py`, đối chiếu số bảng
 
 ## Kết quả thực thi
 
-Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Lần chạy cuối (13/12/2026): **1119 passed, 0 failed, 50 skipped, tổng 1169** (nhánh `feat-mo-rong`, F1–F9 + G1, sau khi đồng bộ main PR #73); có `BASAU_TEST_SQLSERVER_MASTER` thì **1169 passed, 0 failed, 0 skipped** (đã chạy 2 lượt liên tiếp đều đạt). Đã thử thật trên app cổng 5495: đặt quà tặng → thanh toán QR → webhook giả lập (hợp lệ tự chuyển Đã thanh toán; sai chữ ký 401, timestamp cũ 401, trùng mã giao dịch `duplicate`, sai số tiền `manual_review`, tiền đến lần hai `refund_required`), IDOR `PaymentStatus` 404, yêu cầu thiết kế Mới → Đã báo giá → Chấp nhận → Hoàn tất (ảnh giả bị từ chối), migration Up/Down trên bản sao DB dev. Các ca skipped là test SQL Server thật (xem mục Kịch bản đua và test SQL Server thật). Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc gián tiếp và một cảnh báo xUnit2031. Các số 938/943 ở các mục probe bên dưới là số tại thời điểm ghi probe, không phải kết quả hiện tại.
+Chạy từ gốc repo: `dotnet test DoAnLTW/DoAnLTW.sln --nologo`. Ứng dụng đích `net8.0`, test đích `net10.0` (cần SDK .NET 10). Mốc lịch sử ngày 13/12/2026: **1119 passed, 0 failed, 50 skipped, tổng 1169** (nhánh `feat-mo-rong`, F1–F9 + G1, sau khi đồng bộ main PR #73); có `BASAU_TEST_SQLSERVER_MASTER` thì **1169 passed, 0 failed, 0 skipped** (đã chạy 2 lượt liên tiếp đều đạt). Xem bảng tổng hợp hiện tại ở đầu tài liệu (16/12/2026: 1.422 ca `DoAnLTW.Tests` gồm 73 `[SqlServerFact]` + 16 ca `DoAnLTW.E2E`). Restore có cảnh báo NU1902/NU1903 cho một số gói phụ thuộc gián tiếp và một cảnh báo xUnit2031. Các số 938/943/1120/1213/1240/1271/1272/1292 ở các mục bên dưới là số tại thời điểm ghi từng đợt, không phải tổng số hiện tại.
 
 ## Chiến lược
 
@@ -308,7 +309,7 @@ Kết quả tại thời điểm hoàn thành `race-fix` (13/12/2026): 1029 pass
   - `ChatbotLlmCacheTests`: trúng cache theo tiêu chí + trạng thái sản phẩm, tự đổi khóa khi giá/tồn kho đổi, không lưu dữ liệu cá nhân/văn bản khách.
   - `NgayLeCacheTests`: snapshot Tallyfy 2026–2030 hợp lệ, lỗi mạng giữ dữ liệu cũ, JSON lỗi bỏ mục, khử trùng với `CommercialHolidays`, năm ngoài phạm vi không gọi HTTP, offline không gọi Tallyfy.
   - `DropApiCacheAndNgayLeMigrationTests`: `Up` drop bảng có dữ liệu mẫu; `Down` tạo lại hai bảng và 5 index, không khôi phục dòng.
-  - `StaticAssetsNoCdnTests`: quét toàn bộ Views/Areas/CSS/JS/font xác nhận 0 URL CDN/API ngoài và mọi tệp cục bộ tồn tại trên đĩa.
+  - `StaticAssetsNoCdnTests`: quét toàn bộ Views/Areas/CSS/JS/font xác nhận mọi tệp cục bộ tồn tại trên đĩa và không còn URL CDN/API ngoài, **trừ ngoại lệ duy nhất** đã khai báo tường minh cho `Areas/Admin/Views/ScanOrder/Index.cshtml` nạp `html5-qrcode@2.3.8` từ `unpkg.com` kèm SRI.
 - **Kiểm chứng ứng dụng thật cổng 5470 (`QL_TuiXach` LocalDB):**
   - Đặt đơn chuyển khoản `DH1006` → `/Orders/Payment/1006` hiển thị ảnh PNG từ `/Orders/PaymentQr/1006` (626 byte, `Cache-Control: private, max-age=300`, 73 ms → 12 ms), đã hủy đơn thử `DH1006` để hoàn kho.
   - Số đo proxy tile & reverse trên upstream giả lập cục bộ (13/12/2026) thuộc phiên bản SQL cũ. Test hiện tại kiểm `X-Cache: MISS/HIT/STALE`, ETag/304, và `ExternalApis__OfflineMode=true` không gọi HTTP: tile 204, reverse 503 với thông báo nhập tay.
@@ -324,9 +325,9 @@ Kết quả tại thời điểm hoàn thành `race-fix` (13/12/2026): 1029 pass
 # G1 — Sổ tồn kho
 
 `StockLedgerSqlServerTests.ConcurrentStockChanges_PreserveLedgerSum` chạy SQL Server thật, kiểm tra tổng biến động bằng tồn hiện tại sau các thay đổi đồng thời. Bộ kiểm thử SQL đầy đủ phải tiếp tục xanh để xác nhận các luồng đặt và hủy đơn không bị ảnh hưởng.
-# G2 — Bảo hành
+# G2 — Bảo hành [Lịch sử — đã thay thế bởi `20261216034928_DropSerialTui`]
 
-`WarrantySerialSqlServerTests` chạy hai cập nhật Hoàn tất đồng thời và kiểm mỗi túi chỉ nhận một serial. Cần kiểm tra thủ công tra cứu mã không hợp lệ, hết hạn và truy cập đơn của khách khác.
+*(Ghi chú lịch sử: lớp `WarrantySerialSqlServerTests` đã bị gỡ cùng bảng `SerialTuis` vào ngày 16/12/2026.)* Hiện tại các ca `WarrantyTests`, `WarrantyPageTests`, `OrderTrackingTests` và `PhoneNumberTests` kiểm tra tra cứu bảo hành theo mã đơn + SĐT (chuẩn hóa `+84`/`84`, khoảng trắng và ký tự phân tách), quyền sở hữu `/Warranty/MyOrder/{id}`, điều kiện đơn Hoàn tất và thời gian bảo hành còn lại. Cần kiểm tra thủ công tra cứu mã không hợp lệ, hết hạn và truy cập đơn của khách khác.
 
 ## Kết quả giai đoạn 2 (nhánh `feat-phan-2`, G2–G9, bỏ G10)
 
@@ -338,9 +339,9 @@ Trên ứng dụng thật `http://127.0.0.1:5480` dùng LocalDB `QL_TuiXach`: đ
 
 Dọn thử nghiệm: hủy `DH3012` để hoàn tồn kho, xóa TX15 khỏi giỏ, rồi trong một giao dịch SQL xóa hai dòng sổ kho gắn với đơn đã hủy, đơn `DH3012` và khuyến mãi `KM06`. Kiểm tra sau dọn: 0 dòng `DonHangs.maDH=3012`, 0 dòng `KhuyenMais.maKM=6`, 0 dòng `LichSuTonKhos.MaDH=3012`, 0 dòng giỏ TX15 của `minhquan`.
 
-## Kiểm tra widget trả góp (13/12/2026)
+## Kiểm tra widget trả góp (mốc lịch sử 13/12/2026)
 
-DB phát triển có giá sản phẩm cao nhất **1.999.000 đ**, thấp hơn ngưỡng hiển thị **3.000.000 đ**; có 3 gói đang kích hoạt. Vì vậy widget không xuất hiện ở sản phẩm thật hiện tại, đúng điều kiện `InstallmentService.MinPrice`. `InstallmentTests.Quote_OnlyForPricesFromThreshold_AndOnlyActivePlans` xác nhận 2.999.999 đ không có báo giá, 3.000.000 đ có báo giá khi gói hoạt động; hai test tính toán xác nhận phí, lãi và làm tròn tiền góp tháng. Kiểm tra dùng DB test tạm; không đổi giá hay thêm sản phẩm vào `QL_TuiXach`.
+Tại ngày 13/12/2026, DB phát triển có giá sản phẩm cao nhất **1.999.000 đ**, thấp hơn ngưỡng hiển thị **3.000.000 đ** (sau này `DbInitializer.cs` đã đặt 1 sản phẩm seed giá 3.500.000 đ để hiển thị widget ngay khi seed); có 3 gói đang kích hoạt. `InstallmentTests.Quote_OnlyForPricesFromThreshold_AndOnlyActivePlans` xác nhận 2.999.999 đ không có báo giá, 3.000.000 đ có báo giá khi gói hoạt động; hai test tính toán xác nhận phí, lãi và làm tròn tiền góp tháng. Kiểm tra dùng DB test tạm; không đổi giá hay thêm sản phẩm vào `QL_TuiXach`.
 
 ## Kiểm tra bàn phím trên ứng dụng thật (13/12/2026)
 
@@ -379,9 +380,9 @@ Trên app thật, khách `minhquan` thêm tạm sản phẩm `maTui=1` vào gi�
 
 Khách `minhquan` tạo yêu cầu thiết kế tạm không kèm ảnh (Id 3, MaKH 1). Chủ xem `/CustomDesign/Detail/3` được 200; khách `ngocanh` xem cùng URL và POST `/CustomDesign/Decide` với antiforgery hợp lệ đều nhận 404. Đã xóa chính xác bản ghi `Id=3`, `MaKH=1`, nhãn `AUDIT_TEMP_20261213`, trạng thái `Mới` trong giao dịch SQL; kiểm tra còn 0 dòng, và khôi phục `appsettings.json`.
 
-### Historical trade-in IDOR check (removed in `20261216032256_DropTradeIn`)
+### Kiểm tra IDOR thu cũ [Lịch sử — đã gỡ bởi `20261216032256_DropTradeIn`]
 
-This historical test concerns a feature that has since been removed.
+Mục kiểm thử lịch sử này thuộc tính năng thu cũ đổi mới đã bị gỡ khỏi hệ thống.
 
 ## Rà soát đợt 2: Auth, IDOR, Admin, API công khai (13/12/2026, nhánh validate-audit)
 
@@ -472,18 +473,19 @@ CI đặt `BASAU_E2E_REQUIRED=1` để thiếu cờ chạy, SQL Server hoặc Ch
 Project `DoAnLTW/DoAnLTW.E2E` chạy Chromium headless trên Kestrel và LocalDB tạm `BaSau_E2E_<guid>`. Mặc định các ca được skip để `dotnet test DoAnLTW/DoAnLTW.sln` không cần trình duyệt. Trên Windows: build project, chạy `powershell -ExecutionPolicy Bypass -File DoAnLTW/DoAnLTW.E2E/bin/Debug/net10.0/playwright.ps1 install chromium`, đặt `BASAU_TEST_SQLSERVER_MASTER='Server=(localdb)\MSSQLLocalDB;Database=master;Integrated Security=true;TrustServerCertificate=true'` và `BASAU_E2E=1`, sau đó `dotnet test DoAnLTW/DoAnLTW.E2E`. Trên môi trường có Playwright CLI: `playwright install chromium` trước `BASAU_E2E=1 dotnet test DoAnLTW/DoAnLTW.E2E`. Ảnh lỗi nằm ở `TestResults/e2e` và được CI upload khi job lỗi.
 
 
-G2 update (2026-12-16): `WarrantyTests` covers owner isolation, matching lookup, common mismatch message, ineligible statuses and 12-month calculation. The serial test above is historical and removed.
+Cập nhật bảo hành (16/12/2026): `WarrantyTests`, `WarrantyPageTests`, `OrderTrackingTests` và `PhoneNumberTests` phủ cô lập chủ sở hữu, khớp mã đơn + SĐT (có chuẩn hóa `+84`/`84`), thông báo lỗi thống nhất, trạng thái chưa đủ điều kiện và tính hạn bảo hành theo số tháng cấu hình. Bài test serial ở phần lịch sử phía trên đã được gỡ.
 
-Custom design checks in the historical test notes above were completed before the feature was removed by 20261216041041_DropCustomDesign; they are not current test coverage.
+Các ghi chép kiểm thử thiết kế riêng ở phần lịch sử phía trên được thực hiện trước khi tính năng bị gỡ bởi `20261216041041_DropCustomDesign`, không thuộc phạm vi hiện hành.
 
-## DropCustomDesign validation (2026-12-16)
+## Mốc kiểm chứng `DropCustomDesign` (16/12/2026)
 
-With BASAU_TEST_SQLSERVER_MASTER set to a separate LocalDB master, `dotnet test DoAnLTW/DoAnLTW.Tests/DoAnLTW.Tests.csproj --no-build --nologo -v quiet` passed 1292/1292, including a migration test with populated request and image tables. `BASAU_E2E=1 BASAU_E2E_REQUIRED=1 dotnet test DoAnLTW/DoAnLTW.E2E/DoAnLTW.E2E.csproj --no-restore --nologo -v quiet` passed 15/15. The browser suite uses its own temporary database and covers the removed routes, menus, home, cart, checkout, order, and admin flows. A chatbot unit test confirms the custom design question receives a truthful refusal.
+Khi đặt `BASAU_TEST_SQLSERVER_MASTER` trỏ tới LocalDB riêng tại thời điểm merge `DropCustomDesign`: `dotnet test DoAnLTW/DoAnLTW.Tests/DoAnLTW.Tests.csproj --no-build --nologo -v quiet` đạt 1.292/1.292 (gồm ca migration trên bảng có dữ liệu), và `BASAU_E2E=1 BASAU_E2E_REQUIRED=1 dotnet test DoAnLTW/DoAnLTW.E2E/DoAnLTW.E2E.csproj --no-restore --nologo -v quiet` đạt 15/15 (xem tổng số hiện tại ở đầu tài liệu). Bộ E2E dùng CSDL tạm riêng và phủ các route đã gỡ, menu, trang chủ, giỏ hàng, thanh toán, đơn hàng và luồng quản trị; unit test chatbot xác nhận câu hỏi thiết kế riêng nhận câu từ chối trung thực.
+
 ## QR mã đơn
 
 - Kiểm tra PNG `/Orders/OrderQr/{id}` với chủ đơn, khách khác, BackOffice và người chưa đăng nhập; giải mã nội dung chỉ có URL bảo hành với `maDon`, không có SĐT.
-- Kiểm tra phân tích URL bảo hành, `DH04`, mã số trần, chuỗi rác và ký tự đặc biệt; POST `/Admin/ScanOrder/Resolve` cần antiforgery và quyền BackOffice.
-- E2E: tạo đơn, đăng nhập admin, nhập mã tại `/Admin/ScanOrder`, xác nhận tới `/Admin/AdminOrder/Detail/{id}`. Kiểm tra camera và ảnh QR trên thiết bị có camera.
+- Kiểm tra phân tích URL bảo hành, `DH04`, mã số trần, chuỗi rác và ký tự đặc biệt; `POST /Admin/ScanOrder/Resolve` cần antiforgery và quyền BackOffice.
+- E2E (`BrowserFlows.cs`): mới chỉ kiểm tra **nhập tay** mã `DHxx` tại `/Admin/ScanOrder` để chuyển tới `/Admin/AdminOrder/Detail/{id}`. **Chưa kiểm chứng** quét QR bằng camera và tải ảnh QR trên thiết bị thật (lưu ý `Permissions-Policy: camera=()` trong `Program.cs` hiện đang chặn quyền camera trên trang này).
 
 ## Bỏ trang theo dõi đơn công khai và thời gian bảo hành còn lại (2026-12-16)
 

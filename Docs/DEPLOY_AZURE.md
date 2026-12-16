@@ -50,7 +50,7 @@ Chạy `schema.sql` trên Azure SQL bằng công cụ SQL đã kết nối và k
 
 ## Hạn chế lưu trữ
 
-Ảnh sản phẩm ở `wwwroot/HinhAnh`, ảnh yêu cầu ở `App_Data`; cache banner còn ở `wwwroot/images/holiday-cache`. Chúng nằm trên ổ của App Service. Cần sao lưu trước khi deploy/đổi gói, kiểm tra cơ chế lưu trữ của gói và hệ điều hành đang dùng. Khi scale ngang, các instance có thể không nhìn thấy cùng tệp hoặc tệp không bền qua thay đổi môi trường. Trước khi scale, chuyển upload sang kho chung như Azure Blob Storage (cần sửa ứng dụng).
+Ảnh sản phẩm ở `wwwroot/HinhAnh/` và cache banner ngày lễ ở `wwwroot/images/holiday-cache/` (ứng dụng không dùng `App_Data`). Các tệp này nằm trên ổ lưu trữ của App Service. Cần sao lưu trước khi deploy/đổi gói, kiểm tra cơ chế lưu trữ của gói và hệ điều hành đang dùng. Khi scale ngang, các instance có thể không nhìn thấy cùng tệp hoặc tệp không bền qua thay đổi môi trường. Trước khi scale, chuyển upload sang kho chung như Azure Blob Storage (cần sửa ứng dụng).
 
 ## Xử lý sự cố
 
@@ -70,20 +70,20 @@ Tài liệu và workflow này **chưa được chạy thử trên tài khoản A
 - **NHÓM ĐIỀN:** Kết quả migration, deploy, WebSocket, upload và checklist: `<điền-vào>`
 - **NHÓM ĐIỀN:** Lỗi phát sinh, cách xử lý và link run Actions: `<điền-vào>`
 
-### StoreSettings
+### Cấu hình cửa hàng (`StoreSettings`)
 
-The appsettings.json values are public placeholders. Before applying the migration that drops CauHinhCuaHang, copy any admin-edited values into environment variables. Restart the application after changing settings.
+Giá trị trong `appsettings.json` chỉ là dữ liệu mẫu công khai. Nếu nâng cấp từ bản cũ còn bảng `CauHinhCuaHang`, cần chép các giá trị đã chỉnh sang App settings trước khi chạy migration xóa bảng, và khởi động lại App Service sau khi thay đổi cấu hình.
 
-| Environment variable | Purpose |
+| Khóa App settings | Ý nghĩa |
 |---|---|
-| `StoreSettings__StoreName` | StoreName |
-| `StoreSettings__Hotline` | Hotline |
-| `StoreSettings__Email` | Email |
-| `StoreSettings__Address` | Address |
-| `StoreSettings__OpeningHours` | OpeningHours |
-| `StoreSettings__GiftWrapFee` | GiftWrapFee |
-| `StoreSettings__LowStockThreshold` | LowStockThreshold |
-| `StoreSettings__WarrantyMonths` | WarrantyMonths |
-| `StoreSettings__Announcement__Enabled` | Announcement__Enabled |
-| `StoreSettings__Announcement__Text` | Announcement__Text |
-| `StoreSettings__Announcement__Link` | Announcement__Link |
+| `StoreSettings__StoreName` | Tên cửa hàng |
+| `StoreSettings__Hotline` | Số hotline liên hệ |
+| `StoreSettings__Email` | Email liên hệ của cửa hàng |
+| `StoreSettings__Address` | Địa chỉ cửa hàng |
+| `StoreSettings__OpeningHours` | Giờ mở cửa |
+| `StoreSettings__GiftWrapFee` | Phí gói quà (VNĐ) |
+| `StoreSettings__LowStockThreshold` | Ngưỡng cảnh báo tồn kho thấp |
+| `StoreSettings__WarrantyMonths` | Số tháng bảo hành tính từ ngày đặt hàng |
+| `StoreSettings__Announcement__Enabled` | Bật/tắt thanh thông báo đầu trang (`true`/`false`) |
+| `StoreSettings__Announcement__Text` | Nội dung thanh thông báo |
+| `StoreSettings__Announcement__Link` | Đường dẫn đích khi bấm thanh thông báo |
