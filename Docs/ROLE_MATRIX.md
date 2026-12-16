@@ -42,4 +42,6 @@ Khách vãng lai tra cứu bảo hành bằng mã đơn và SĐT; khách đăng 
 G2 update (2026-12-16): guests use order code + phone; signed-in customers view only their own orders. Staff do not issue serials. The earlier serial description is historical.
 Quét mã đơn tại `/Admin/ScanOrder`: quản trị viên và nhân viên bán hàng được xem và đối chiếu mã; khách hàng không được truy cập. PNG `/Orders/OrderQr/{id}` chỉ chủ đơn hoặc BackOffice được tải; người khác nhận 404.
 
-\n
+## Theo dõi đơn và bảo hành (2026-12-16)
+
+Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang theo dõi đơn công khai đã gỡ: `GET /OrderTracking` chuyển hướng tới `/Orders/History` (khách vãng lai bị chuyển sang `/Account/Login` rồi quay lại lịch sử đơn; chỉ khách hàng đã đăng nhập mới xem được đơn của mình). Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại. Chatbot (`ChatApiController`) yêu cầu `[Authorize]` ở cấp controller và chỉ đọc đơn của đúng chủ đơn đang đăng nhập.

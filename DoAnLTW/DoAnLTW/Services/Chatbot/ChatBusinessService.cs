@@ -22,9 +22,8 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
     private static ChatLink Link(string label, string url) => new(label, url);
     private static string Money(decimal amount) => amount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) + "đ";
     private static string Safe(string? value, int max = 80) => VietnameseText.CleanForPrompt(value, max);
-    private static readonly ChatLink History = Link("Xem đơn hàng của tôi", "/Orders/History");
-    private static readonly ChatLink Tracking = Link("Tra cứu đơn hàng", "/OrderTracking");
-    private const string Missing = "Mình không tìm thấy đơn này trong tài khoản của bạn. Nếu đơn đặt hộ, hãy dùng trang Tra cứu đơn hàng.";
+    private static readonly ChatLink History = Link("Đơn hàng của tôi", "/Orders/History");
+    private const string Missing = "Mình không tìm thấy đơn này trong tài khoản của bạn. Để xem lại đơn hàng, bạn cần đăng nhập đúng tài khoản đã đặt tại mục Đơn hàng của tôi.";
 
     public async Task<ChatResponse> AnswerAsync(BusinessRoute route, CancellationToken ct = default)
     {
@@ -38,7 +37,7 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
                 "cancel_order" => route.OrderId.HasValue ? await Detail(maKh.Value, route.OrderId.Value, true, ct) :
                     Answer("cancel_order", "Bạn chỉ có thể hủy đơn Chờ duyệt và chưa báo chuyển khoản hoặc chưa thanh toán tại Lịch sử đơn hàng. Nếu đã báo chuyển khoản, vui lòng liên hệ shop.", false, [History]),
                 "my_orders" => await MyOrders(maKh.Value, ct),
-                "ask_order_code" => Answer("ask_order_code", "Bạn cho mình mã đơn, ví dụ DH05, để kiểm tra nhé. Bạn cũng có thể xem tất cả đơn hàng của mình.", false, [History], ["Đơn hàng của tôi"]),
+                "ask_order_code" => Answer("ask_order_code", "Bạn cho mình mã đơn, ví dụ DH05, để kiểm tra nhé. Bạn cần đăng nhập để xem tất cả đơn tại mục Đơn hàng của tôi.", false, [History], ["Đơn hàng của tôi"]),
                 "staff" => Answer("staff", "Mình sẽ chuyển bạn sang chat với nhân viên. Bạn bấm nút 'Chat với nhân viên' nhé.", true),
                 "cart" => Answer("cart", "Bạn có thể xem sản phẩm trong giỏ hàng tại trang Giỏ hàng. Mình chỉ hỗ trợ xem và hướng dẫn, không thay đổi giỏ hàng giúp bạn.", false, [Link("Xem giỏ hàng", "/Cart")]),
                 "catalog_types" => await CatalogTypes(ct),
@@ -68,7 +67,7 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
     {
         var order = await db.DonHangs.AsNoTracking().Where(x => x.maKH == maKh && x.maDH == id)
             .Include(x => x.ChiTietDonHangs).ThenInclude(x => x.TuiXach).SingleOrDefaultAsync(ct);
-        if (order == null) return Answer(cancel ? "cancel_order" : "order_detail", Missing, false, [Tracking]);
+        if (order == null) return Answer(cancel ? "cancel_order" : "order_detail", Missing, false, [History]);
         var canCancel = order.trangThai == OrderStatus.ChoDuyet && order.trangThaiThanhToan == PaymentStatus.ChuaThanhToan;
         if (cancel) return Answer("cancel_order", canCancel
             ? $"Đơn {order.MaHienThi} đang Chờ duyệt và chưa thanh toán, bạn có thể hủy tại Lịch sử đơn hàng."
@@ -81,7 +80,7 @@ public class ChatBusinessService(DbContext_TuiXach db, ICurrentCustomerService c
             OrderStatus.ChoDuyet when order.trangThaiThanhToan == PaymentStatus.ChoXacNhan => "Nhân viên đang xác nhận chuyển khoản.",
             OrderStatus.ChoDuyet when order.phuongThucThanhToan == PaymentMethod.ChuyenKhoan && canCancel => "Bạn có thể thanh toán hoặc hủy đơn trong Lịch sử đơn hàng.",
             OrderStatus.ChoDuyet when canCancel => "Bạn có thể hủy đơn trong Lịch sử đơn hàng.",
-            _ => "Bạn có thể theo dõi đơn tại Lịch sử đơn hàng."
+            _ => "Bạn có thể xem trạng thái đơn sau khi đăng nhập tại mục Đơn hàng của tôi."
         };
         var links = order.trangThai == OrderStatus.ChoDuyet && order.phuongThucThanhToan == PaymentMethod.ChuyenKhoan && canCancel
             ? new[] { History, Link("Thanh toán", $"/Orders/Payment/{id}") } : [History];

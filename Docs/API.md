@@ -53,7 +53,7 @@ Các API quản trị dạng MVC trong `Areas/Admin/Controllers/` và các actio
 Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId`, `type`, `from`, `to`, `page`), `GET /Admin/Inventory/Export` (CSV tối đa 10.000 dòng), `GET /Admin/AdminOrder/Export` (CSV đơn hàng tối đa 10.000 dòng, lọc `keyword` và `trangThai`), `GET /Admin/Inventory/Receive`, `POST /Admin/Inventory/Receive` (CSRF, `RequestKey` chống lặp, `Lines[i].ProductId` và `Lines[i].Quantity`).
 # G2 — Tra cứu bảo hành
 
-`GET /Warranty` nhận `maDon` để điền sẵn; `POST /Warranty` nhận mã đơn và SĐT, có CSRF và giới hạn tốc độ theo IP. Kết quả chỉ gồm sản phẩm, số lượng và hạn bảo hành. `GET /Warranty/MyOrder/{id}` chỉ khách sở hữu đơn được xem.
+`GET /Warranty` nhận `maDon` để điền sẵn; `POST /Warranty` nhận mã đơn và SĐT, có CSRF và giới hạn tốc độ theo IP. Kết quả chỉ gồm sản phẩm, số lượng, ngày đặt, hạn bảo hành và thời gian còn lại (đơn Hoàn tất). `GET /Warranty/MyOrder/{id}` chỉ khách sở hữu đơn được xem.
 
 ## Giai đoạn 2 (G2–G9)
 
@@ -89,4 +89,6 @@ G2 update (2026-12-16): `POST /Warranty` accepts order code and phone, with CSRF
 - `GET /Admin/ScanOrder`: trang quét dành cho BackOffice.
 - `POST /Admin/ScanOrder/Resolve`: cần BackOffice và antiforgery; nhận `raw` là mã hoặc URL bảo hành, trả JSON `{found,url}` hoặc `{found:false,message:"Không tìm thấy đơn"}`.
 
-\n
+## Theo dõi đơn và vận chuyển
+
+Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang theo dõi đơn công khai và `POST /OrderTracking` đã gỡ; `GET /OrderTracking` (và `/OrderTracking/Index`) chuyển hướng tới `/Orders/History` để khách xem lại đơn sau khi đăng nhập. Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại.

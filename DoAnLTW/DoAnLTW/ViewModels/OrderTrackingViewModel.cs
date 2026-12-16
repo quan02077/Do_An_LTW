@@ -93,14 +93,3 @@ public class OrderTrackingResultViewModel
     public bool ConHanBaoHanh => CoBaoHanh && CurrentTime <= NgayHetHanBaoHanh;
     public int SoNgayConLai => NgayHetHanBaoHanh.HasValue ? Math.Max(0, (NgayHetHanBaoHanh.Value - CurrentTime).Days) : 0;
 }
-
-/// <summary>
-/// ViewModel tổng hợp cho trang Tra cứu đơn hàng
-/// </summary>
-public class OrderTrackingIndexViewModel
-{
-    public OrderTrackingSearchViewModel Form { get; set; } = new();
-    public OrderTrackingResultViewModel? Result { get; set; }
-    public bool HasSearched { get; set; }
-    public string? ErrorMessage { get; set; }
-}

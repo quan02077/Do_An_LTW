@@ -156,4 +156,6 @@ The store sells ready-made bags and does not manufacture to order. The feature h
 
 Ý tưởng quét camera, chọn ảnh và nhập tay lấy từ view soát vé trong đồ án PHP công khai của chính người dùng (`quan02077/Do_An_PHP`, `Do_an_php/resources/views/admin/tabs/registrations.blade.php`). Triển khai lại bằng Razor và JS của ứng dụng này. QR chỉ chứa URL `/Warranty?maDon=DH…`, không chứa SĐT hoặc dữ liệu cá nhân; trang bảo hành vẫn yêu cầu SĐT để tra cứu. PNG do QRCoder phía server tạo, được giới hạn theo chủ đơn hoặc BackOffice. Không thay đổi cơ sở dữ liệu.
 
-\n
+## Bỏ trang theo dõi đơn công khai (2026-12-16)
+
+Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang theo dõi đơn công khai (`/OrderTracking`) đã bị gỡ vì trả địa chỉ, SĐT, khung giờ giao và thông tin quà tặng cho bất kỳ ai biết mã đơn + SĐT; `GET /OrderTracking` nay chỉ chuyển hướng tới `/Orders/History` để khách xem lại đơn sau khi đăng nhập. Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, ngày đặt, hạn bảo hành và thời gian còn lại (với đơn Hoàn tất). Mục 5 ở trên mang tính lịch sử.

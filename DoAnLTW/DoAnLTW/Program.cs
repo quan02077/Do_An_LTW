@@ -226,8 +226,6 @@ builder.Services.AddRateLimiter(limiter =>
         {
             PermitLimit = 10, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5, QueueLimit = 0
         }));
-    // GET trang trống không tính lượt; chỉ POST hoặc GET có maDon/sdt.
-    limiter.AddPolicy("order-tracking", DoAnLTW.Infrastructure.OrderTrackingRateLimit.Partition);
     limiter.AddPolicy("geo-reverse", httpContext => RateLimitPartition.GetSlidingWindowLimiter(
         partitionKey: httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? httpContext.User.Identity?.Name ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
         factory: _ => new SlidingWindowRateLimiterOptions
@@ -434,6 +432,9 @@ app.UseRateLimiter();
 app.MapHub<NotificationHub>("/hubs/notifications");
 // khung chat khách hàng - nhân viên (đăng nhập bắt buộc, xem [Authorize] trong SupportChatHub)
 app.MapHub<SupportChatHub>("/hubs/support-chat");
+
+app.MapGet("/OrderTracking", () => Results.Redirect("/Orders/History")).ExcludeFromDescription();
+app.MapGet("/OrderTracking/Index", () => Results.Redirect("/Orders/History")).ExcludeFromDescription();
 
 // 1. route cho area admin: /admin => Areas/Admin/Controllers/HomeController.cs
 app.MapControllerRoute(

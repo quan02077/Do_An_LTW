@@ -49,7 +49,14 @@ public class ChatBusinessServiceTests
             var missing = await service.AnswerAsync(new("order_detail", 999));
             Assert.Equal(missing.Reply, foreign.Reply);
             Assert.Equal(missing.Links, foreign.Links);
+            Assert.Equal("/Orders/History", foreign.Links.Single().Url);
+            Assert.Equal("Đơn hàng của tôi", foreign.Links.Single().Label);
+            Assert.Contains("đăng nhập", foreign.Reply);
+            Assert.DoesNotContain("/OrderTracking", foreign.Reply);
+            Assert.DoesNotContain("Tra cứu đơn hàng", foreign.Reply);
             Assert.DoesNotContain("Bí mật", foreign.Reply);
+            Assert.DoesNotContain("0900000000", foreign.Reply);
+            Assert.DoesNotContain("Địa chỉ bí mật", foreign.Reply);
             Assert.DoesNotContain("Lệnh độc hại", foreign.Reply);
         }
     }
