@@ -1,7 +1,7 @@
-@model DoAnLTW.Areas.Admin.Controllers.InventoryController.ReceiptInput
+@model DoAnLTW.Areas.Admin.ViewModels.ReceiptInput
 @{
     ViewData["Title"] = "Nhập kho";
-    var rowCount = Math.Min(DoAnLTW.Areas.Admin.Controllers.InventoryController.MaxReceiptLines, Math.Max(5, Model.Lines?.Count ?? 0));
+    var rowCount = Math.Min(DoAnLTW.Areas.Admin.ViewModels.ReceiptInput.MaxReceiptLines, Math.Max(5, Model.Lines?.Count ?? 0));
 }
 <main class="container py-4">
     <h1>Lập phiếu nhập kho</h1>

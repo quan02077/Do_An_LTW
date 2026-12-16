@@ -25,7 +25,7 @@
             <tbody>
             @foreach (var row in Model)
             {
-                var refFull = DoAnLTW.Areas.Admin.Controllers.InventoryController.FormatReference(row);
+                var refFull = DoAnLTW.Areas.Admin.ViewModels.InventoryReference.Format(row);
                 var refDisplay = refFull;
                 <tr>
                     <td>@row.TuiXach.tenTui (#@row.MaTui)</td>

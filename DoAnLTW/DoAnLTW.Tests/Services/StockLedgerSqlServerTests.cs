@@ -1,5 +1,7 @@
 using DoAnLTW.Tests.TestHelpers;
 using DoAnLTW.Areas.Admin.Controllers;
+using DoAnLTW.Areas.Admin.Services;
+using DoAnLTW.Areas.Admin.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -40,9 +42,9 @@ public class StockLedgerSqlServerTests
         async Task Send()
         {
             await using var db = fixture.NewContext();
-            var controller = new InventoryController(db) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
-            await controller.Receive(new InventoryController.ReceiptInput { RequestKey = key,
-                Lines = [new InventoryController.ReceiptLineInput { ProductId = id, Quantity = 3 }] }, default);
+            var controller = new InventoryController(new InventoryService(db)) { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+            await controller.Receive(new ReceiptInput { RequestKey = key,
+                Lines = [new ReceiptLineInput { ProductId = id, Quantity = 3 }] }, default);
         }
         await Send();
         await Send();

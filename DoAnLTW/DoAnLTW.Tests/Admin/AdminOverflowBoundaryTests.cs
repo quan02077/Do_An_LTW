@@ -43,19 +43,19 @@ public class AdminOverflowBoundaryTests
             new LichSuTonKho { Id = 1, TaoLuc = new DateTime(1999, 12, 31, 18, 0, 0, DateTimeKind.Utc) }, // 2000-01-01 01:00 giờ VN
             new LichSuTonKho { Id = 2, TaoLuc = new DateTime(2026, 12, 13, 1, 0, 0, DateTimeKind.Utc) },
         }.AsQueryable();
-        Assert.Empty(InventoryController.ApplyDateRange(rows, null, new DateTime(1990, 5, 5)).ToArray());
-        Assert.Empty(InventoryController.ApplyDateRange(rows, new DateTime(1980, 1, 1), new DateTime(1999, 12, 31)).ToArray());
-        Assert.Empty(InventoryController.ApplyDateRange(rows, new DateTime(2200, 1, 1), null).ToArray());
-        Assert.Equal(new long[] { 1 }, InventoryController.ApplyDateRange(rows, null, new DateTime(2000, 1, 1)).Select(x => x.Id).ToArray());
+        Assert.Empty(InventoryService.ApplyDateRange(rows, null, new DateTime(1990, 5, 5)).ToArray());
+        Assert.Empty(InventoryService.ApplyDateRange(rows, new DateTime(1980, 1, 1), new DateTime(1999, 12, 31)).ToArray());
+        Assert.Empty(InventoryService.ApplyDateRange(rows, new DateTime(2200, 1, 1), null).ToArray());
+        Assert.Equal(new long[] { 1 }, InventoryService.ApplyDateRange(rows, null, new DateTime(2000, 1, 1)).Select(x => x.Id).ToArray());
     }
 
     [Fact]
     public void InventoryDateFilter_ExtremeDatesDoNotOverflow()
     {
         var rows = new[] { new LichSuTonKho { Id = 1, TaoLuc = new DateTime(2026, 12, 13, 1, 0, 0, DateTimeKind.Utc) } }.AsQueryable();
-        Assert.Single(InventoryController.ApplyDateRange(rows, DateTime.MinValue, DateTime.MaxValue).ToArray());
-        Assert.Empty(InventoryController.ApplyDateRange(rows, DateTime.MaxValue, null).ToArray());
-        Assert.Empty(InventoryController.ApplyDateRange(rows, null, DateTime.MinValue).ToArray());
+        Assert.Single(InventoryService.ApplyDateRange(rows, DateTime.MinValue, DateTime.MaxValue).ToArray());
+        Assert.Empty(InventoryService.ApplyDateRange(rows, DateTime.MaxValue, null).ToArray());
+        Assert.Empty(InventoryService.ApplyDateRange(rows, null, DateTime.MinValue).ToArray());
     }
 
     [Theory]
