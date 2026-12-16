@@ -435,4 +435,12 @@ With BASAU_TEST_SQLSERVER_MASTER set to a separate LocalDB master, `dotnet test 
 - Kiểm tra phân tích URL bảo hành, `DH04`, mã số trần, chuỗi rác và ký tự đặc biệt; POST `/Admin/ScanOrder/Resolve` cần antiforgery và quyền BackOffice.
 - E2E: tạo đơn, đăng nhập admin, nhập mã tại `/Admin/ScanOrder`, xác nhận tới `/Admin/AdminOrder/Detail/{id}`. Kiểm tra camera và ảnh QR trên thiết bị có camera.
 
-\n
+## Bỏ trang theo dõi đơn công khai và thời gian bảo hành còn lại (2026-12-16)
+
+Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang tra cứu đơn công khai (`/OrderTracking`) và policy `order-tracking` đã gỡ (các ghi chép kiểm thử `/OrderTracking` ở trên mang tính lịch sử); `GET /OrderTracking` chuyển hướng về `/Orders/History` để khách xem lại đơn sau khi đăng nhập. Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại.
+
+Phạm vi kiểm thử tự động:
+- Chuyển hướng `GET /OrderTracking` và `/OrderTracking/Index` sang `/Orders/History`, không còn `POST /OrderTracking`, `/Orders/History` yêu cầu đăng nhập, footer trỏ `/Orders/History` thay vì form công khai.
+- `OrderTrackingTests` tiếp tục phủ `OrderTrackingService.TrackOrderAsync` phục vụ `/Warranty`.
+- `WarrantyTests` phủ `WarrantyDuration` (đúng ngày hết hạn, cuối tháng 29/30/31, năm nhuận, đơn chưa Hoàn tất không tính, đã hết hạn) và kết quả trên cả `/Warranty` lẫn `/Warranty/MyOrder/{id}`.
+- Chatbot: `ChatBusinessServiceTests` kiểm tra liên kết chuyển về `/Orders/History` và không lộ dữ liệu đơn của khách khác.

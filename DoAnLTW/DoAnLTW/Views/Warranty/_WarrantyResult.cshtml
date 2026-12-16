@@ -1,5 +1,5 @@
 @model DoAnLTW.Controllers.WarrantyController.WarrantyResult
 @if (!Model.Eligible) { <p class="alert alert-info mt-4">Đơn chưa đủ điều kiện bảo hành.</p> }
-else { <div class="table-responsive mt-4"><table class="table"><thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Ngày đặt</th><th>Hạn bảo hành</th><th>Trạng thái</th></tr></thead><tbody>
-@foreach (var item in Model.Items) { <tr><td>@item.Product</td><td>@item.Quantity</td><td>@item.Ordered.ToString("dd/MM/yyyy")</td><td>@item.Expires.ToString("dd/MM/yyyy")</td><td>@(item.Active ? "Còn hạn" : "Hết hạn")</td></tr> }
+else { <div class="table-responsive mt-4"><table class="table"><thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Ngày đặt</th><th>Hạn bảo hành</th><th>Thời gian còn lại</th><th>Trạng thái</th></tr></thead><tbody>
+@foreach (var item in Model.Items) { <tr><td>@item.Product</td><td>@item.Quantity</td><td>@item.Ordered.ToString("dd/MM/yyyy")</td><td>@item.Expires.ToString("dd/MM/yyyy")</td><td>@item.RemainingText</td><td>@(item.Active ? "Còn hạn" : "Hết hạn")</td></tr> }
 </tbody></table></div> }

@@ -13,7 +13,7 @@ using Microsoft.Extensions.Options;
 namespace DoAnLTW.Controllers;
 
 public sealed class WarrantyController(DbContext_TuiXach db, ICurrentCustomerService currentCustomer,
-    IOrderTrackingService tracking, IOptions<StoreSettings> settings) : Controller
+    IOrderTrackingService tracking, IOptions<StoreSettings> settings, TimeProvider? timeProvider = null) : Controller
 {
     private const string LookupFailure = "Không tìm thấy đơn hàng phù hợp. Vui lòng kiểm tra lại mã đơn và số điện thoại nhận hàng.";
     public IActionResult Index() => View();
@@ -29,8 +29,7 @@ public sealed class WarrantyController(DbContext_TuiXach db, ICurrentCustomerSer
             return View();
         }
         return View(BuildResult(match.MaDH, match.NgayDat, match.TrangThai,
-            match.ChiTietDonHangs.Select(x => new WarrantyItem(x.TenTui, x.SoLuong, match.NgayDat,
-                match.NgayDat.AddMonths(settings.Value.WarrantyMonths), match.NgayDat.AddMonths(settings.Value.WarrantyMonths) >= VietnamTime.Now)).ToList()));
+            match.ChiTietDonHangs.Select(x => (x.TenTui, x.SoLuong))));
     }
 
     [Authorize(Roles = Roles.Customer)]
@@ -40,15 +39,18 @@ public sealed class WarrantyController(DbContext_TuiXach db, ICurrentCustomerSer
         var order = await db.DonHangs.AsNoTracking().Where(x => x.maDH == id && x.maKH == customerId)
             .Include(x => x.ChiTietDonHangs).ThenInclude(x => x.TuiXach).SingleOrDefaultAsync(ct);
         if (order is null) return NotFound();
-        var expiry = order.ngayDat.AddMonths(settings.Value.WarrantyMonths);
         return View(BuildResult(order.maDH, order.ngayDat, order.trangThai,
-            order.ChiTietDonHangs.Select(x => new WarrantyItem(x.TuiXach?.tenTui ?? "Sản phẩm", x.soLuong,
-                order.ngayDat, expiry, expiry >= VietnamTime.Now)).ToList()));
+            order.ChiTietDonHangs.Select(x => (x.TuiXach?.tenTui ?? "Sản phẩm", x.soLuong))));
     }
 
-    private static WarrantyResult BuildResult(int id, DateTime ordered, string status, IReadOnlyList<WarrantyItem> items) =>
-        new(id, status == OrderStatus.HoanTat, items);
+    private WarrantyResult BuildResult(int id, DateTime ordered, string status, IEnumerable<(string Product, int Quantity)> lines)
+    {
+        var coverage = WarrantyDuration.Calculate(ordered, settings.Value.WarrantyMonths, status, timeProvider);
+        if (coverage is null) return new(id, false, []);
+        var items = lines.Select(x => new WarrantyItem(x.Product, x.Quantity, ordered, coverage.Expires, coverage.Active, coverage.RemainingText)).ToList();
+        return new(id, true, items);
+    }
 
-    public sealed record WarrantyItem(string Product, int Quantity, DateTime Ordered, DateTime Expires, bool Active);
+    public sealed record WarrantyItem(string Product, int Quantity, DateTime Ordered, DateTime Expires, bool Active, string RemainingText);
     public sealed record WarrantyResult(int OrderId, bool Eligible, IReadOnlyList<WarrantyItem> Items);
 }

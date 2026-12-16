@@ -35,8 +35,8 @@
                         </a>
                     </li>
                     <li class="mb-2">
-                        <a asp-controller="OrderTracking" asp-action="Index" class="footer-link">
-                            Tra cứu đơn hàng
+                        <a asp-controller="Orders" asp-action="History" class="footer-link">
+                            Đơn hàng của tôi
                         </a>
                     </li>
                     @if (DoAnLTW.Infrastructure.DemoQuickLogin.Enabled(Configuration, Environment))
@@ -79,7 +79,7 @@
             <div class="d-flex flex-wrap justify-content-center gap-3 text-center">
                 <span class="text-white-50">HUIT - Khoa CNTT</span>
                 <span>•</span>
-                <a asp-controller="OrderTracking" asp-action="Index" class="text-white-50 text-decoration-none hover-white">Tra cứu đơn hàng</a>
+                <a asp-controller="Orders" asp-action="History" class="text-white-50 text-decoration-none hover-white">Đơn hàng của tôi</a>
             </div>
         </div>
     </div>

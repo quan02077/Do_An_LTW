@@ -220,7 +220,7 @@ flowchart LR
 
 > Hướng dẫn triển khai đầy đủ (DB, biến môi trường, quyền thư mục, checklist): [DEPLOY.md](DEPLOY.md).
 
-Rate limit các đường công khai (đăng nhập, đăng ký, quên mật khẩu, tra cứu đơn...) phân vùng theo `RemoteIpAddress`. Sau Nginx/IIS/Cloudflare, mọi người dùng sẽ chung một IP của proxy nếu không bật chuyển tiếp header. Mặc định **tắt** để client không giả `X-Forwarded-For` đổi IP né giới hạn. Bật bằng cấu hình (biến môi trường dạng `ForwardedHeaders__Enabled=true`):
+Rate limit các đường công khai (đăng nhập, đăng ký, quên mật khẩu, tra cứu bảo hành...) phân vùng theo `RemoteIpAddress`. Sau Nginx/IIS/Cloudflare, mọi người dùng sẽ chung một IP của proxy nếu không bật chuyển tiếp header. Mặc định **tắt** để client không giả `X-Forwarded-For` đổi IP né giới hạn. Bật bằng cấu hình (biến môi trường dạng `ForwardedHeaders__Enabled=true`):
 
 ```json
 "ForwardedHeaders": { "Enabled": true, "KnownProxies": ["10.0.0.5"] }
@@ -325,7 +325,9 @@ erDiagram
 ```
 # G2 - Warranty by order
 
-Order code and phone matching reuses `OrderTrackingService`. Completed orders qualify; expiry is order date plus configured months. No serial is stored.
+Order code and phone matching reuses `OrderTrackingService`. Completed orders qualify; expiry is order date plus configured months, with remaining/expired duration computed by `WarrantyDuration` via `TimeProvider`/`VietnamTime`. No serial is stored.
 QR mã đơn: `OrderQrController` kiểm tra quyền rồi tạo PNG QRCoder chứa URL bảo hành tuyệt đối. `ScanOrderController` trong area Admin phân tích mã ở server, xác nhận đơn tồn tại và trả đường dẫn chi tiết; trang quét dùng `html5-qrcode@2.3.8` với SRI, nhập tay vẫn hoạt động khi không có camera.
 
-\n
+## Theo dõi đơn và vận chuyển
+
+Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang theo dõi đơn công khai (`OrderTrackingController`, view và rate-limit `order-tracking`) đã gỡ; `GET /OrderTracking` chỉ còn chuyển hướng tới `/Orders/History` để khách xem lại đơn sau khi đăng nhập. Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại.

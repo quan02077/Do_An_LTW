@@ -61,4 +61,6 @@ Câu có thể bị hỏi thêm: "Đã deploy chưa?" Trả lời thẳng: chưa
 - [ ] Phương án dự phòng: ảnh chụp ở `Docs/minh-chung/demo/` nếu mạng/DB lỗi.
 - [ ] Đã phân công ai trả lời nhóm câu hỏi nào; thống nhất tín hiệu chuyển lời.
 
-G2 update (2026-12-16): warranty lookup uses order code and phone; expiry starts on order date and follows configured months. Serial storage was removed.
+G2 update (2026-12-16): warranty lookup uses order code and phone; expiry starts on order date and follows configured months, showing remaining/expired time for completed orders. Serial storage was removed.
+
+Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang theo dõi đơn công khai (`/OrderTracking`) đã gỡ và chuyển hướng GET về `/Orders/History` để khách xem lại đơn sau khi đăng nhập. Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại.

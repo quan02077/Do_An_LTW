@@ -38,7 +38,7 @@ Dùng cửa sổ **khách** (đã đăng nhập, ví dụ `minhquan`) cho bướ
 | 4 | Thêm vào giỏ, đổi số lượng | `/Cart` | Giỏ cập nhật số lượng và tổng; xóa một dòng được | [DEMO #10] |
 | 5 | Thanh toán: chọn/thêm địa chỉ (thử nhập sai để thấy validate), nhập mã `DEMO10` | `/Orders/Checkout` | Địa chỉ sai bị báo lỗi tại ô; mã sai báo lỗi; mã đúng làm tổng giảm. Chỉ trang checkout cho thấy tổng sau giảm, hãy chỉ rõ dòng này | [DEMO #11, #12, #13] |
 | 6 | Chọn **COD** (phí vận chuyển hiển thị Miễn phí), xác nhận hộp thoại | `/Orders/Checkout` | Tạo đơn trạng thái "Chờ duyệt" (DEMO_RUN ghi DH05 trên màn hình 390 px) | [DEMO #14, #34] |
-| 7 | Xem đơn của mình | `/Orders/History`, tra cứu công khai `/OrderTracking` | Đơn hiện trong lịch sử; tra cứu bằng mã + SĐT đúng thì thấy, sai SĐT thì báo lỗi | [DEMO #15] |
+| 7 | Xem đơn của mình | `/Orders/History` (`GET /OrderTracking` chuyển hướng về `/Orders/History`) | Đơn hiện trong lịch sử sau khi đăng nhập; tra cứu công khai chỉ còn cho bảo hành tại `/Warranty` (tên túi, số lượng, hạn, thời gian còn lại) | [DEMO #15] (phần tra cứu đơn công khai trong ảnh cũ mang tính lịch sử) |
 | 8 | **Admin** mở đơn vừa tạo | `/Admin/AdminOrder` | Thấy đơn "Chờ duyệt" cùng người nhận và tổng tiền | [DEMO #14, #21] |
 | 9 | Admin chuyển `Chờ duyệt → Đang giao → Hoàn tất` | `/Admin/AdminOrder` | Mỗi lần UI báo thành công khi DEMO_RUN chạy; khi Hoàn tất, COD thành "Đã thanh toán"; đơn bị khóa sau Hoàn tất | [DEMO #21] |
 | 10 | Quay lại cửa sổ khách, tải lại lịch sử | `/Orders/History` | Timeline 3 bước xanh, "Hoàn tất", "Đã thanh toán" | [DEMO #22] (đã kiểm với một đơn khác của tài khoản khác) |
@@ -49,6 +49,7 @@ Ghi chú trung thực cho luồng này:
 - DEMO_RUN có ví dụ đặt hàng dạng **quà tặng** (người nhận riêng, lời nhắn, gói quà); luồng ở trên là đơn thường để ngắn gọn. Quà tặng chỉ nên nói khi thật sự trình diễn.
 - Chuyển khoản dùng VietQR sinh ở server, xác nhận thủ công hoặc webhook; **không có cổng thanh toán thật**. Chỉ trình diễn COD.
 - Email xác nhận đơn **không gửi thật** vì SMTP chưa cấu hình (xem README, mục hạn chế).
+- **Vận chuyển:** cửa hàng bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, **KHÔNG tích hợp API của hãng vận chuyển**. Khách xem lại đơn sau khi đăng nhập tại `/Orders/History`; tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại.
 
 ## 3. Điểm "ăn điểm" theo tiêu chí
 
