@@ -4,7 +4,7 @@
     <h1>Tra cứu bảo hành</h1>
     <form method="post" asp-action="Index" class="row g-3">
         @Html.AntiForgeryToken()
-        <div class="col-sm-5"><label for="maDon" class="form-label">Mã đơn hàng</label><input id="maDon" name="maDon" class="form-control" required /></div>
+        <div class="col-sm-5"><label for="maDon" class="form-label">Mã đơn hàng</label><input id="maDon" name="maDon" class="form-control" value="@Context.Request.Query["maDon"]" required /></div>
         <div class="col-sm-5"><label for="sdt" class="form-label">Số điện thoại người nhận</label><input id="sdt" name="sdt" class="form-control" required /></div>
         <div class="col-sm-2 align-self-end"><button class="btn btn-dark w-100">Tra cứu</button></div>
     </form>

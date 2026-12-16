@@ -181,6 +181,22 @@ public sealed class BrowserFlows(AppFixture app)
         var orderLink = page.Locator("a[href*='/Orders/PrintSlip/']").First;
         var href = await orderLink.GetAttributeAsync("href");
         var id = int.Parse(href!.Split('/').Last());
+        var slip = await page.GotoAsync(app.BaseUrl + "/Orders/PrintSlip/" + id);
+        Assert.Equal(200, slip!.Status);
+        var qr = await page.GotoAsync(app.BaseUrl + "/Orders/OrderQr/" + id);
+        Assert.Equal(200, qr!.Status);
+        Assert.Equal("image/png", qr.Headers["content-type"]);
+        var qrBytes = await qr.BodyAsync();
+        Assert.Equal(new byte[] { 137, 80, 78, 71 }, qrBytes[..4]);
+        await File.WriteAllBytesAsync(Path.Combine(Path.GetTempPath(), "basau-order-qr-e2e.png"), qrBytes);
+        await page.GotoAsync(app.BaseUrl + "/Admin/ScanOrder");
+        Assert.Contains("AccessDenied", page.Url);
+        await using (var guest = await app.Browser.NewContextAsync())
+        {
+            var guestPage = await guest.NewPageAsync();
+            await guestPage.GotoAsync(app.BaseUrl + "/Orders/OrderQr/" + id);
+            Assert.Contains("/Account/Login", guestPage.Url);
+        }
         await using var admin = await app.Browser.NewContextAsync();
         var adminPage = await admin.NewPageAsync();
         await Login(adminPage, "admin");
@@ -189,6 +205,11 @@ public sealed class BrowserFlows(AppFixture app)
         Assert.Equal(0, await adminPage.Locator("a[href*='CustomDesign']").CountAsync());
         await adminPage.GotoAsync(app.BaseUrl + "/Admin/AdminOrder");
         Assert.Contains($"DH{id:D2}", await adminPage.Locator("body").InnerTextAsync());
+        await adminPage.GotoAsync(app.BaseUrl + "/Admin/ScanOrder");
+        Assert.True(await adminPage.EvaluateAsync<bool>("typeof Html5QrcodeScanner === 'function'"));
+        await adminPage.Locator("#scan-order-code").FillAsync($"DH{id:D2}");
+        await adminPage.Locator("#scan-order-form button").ClickAsync();
+        await adminPage.WaitForURLAsync($"**/Admin/AdminOrder/Detail/{id}");
         await adminPage.GotoAsync(app.BaseUrl + "/Admin/AdminOrder/Detail/" + id);
         var adminDetailBody = await adminPage.Locator("body").InnerTextAsync();
         Assert.Contains("Phí vận chuyển", adminDetailBody, StringComparison.OrdinalIgnoreCase);

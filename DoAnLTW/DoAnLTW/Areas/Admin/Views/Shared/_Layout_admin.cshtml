@@ -110,6 +110,9 @@
                                     </a>
                                 </li>
                                 <!-- Mục Hỗ trợ khách hàng (chat thời gian thực, huy hiệu số tin chưa đọc) -->
+                                <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/ScanOrder") ? "active" : "")">
+                                    <a asp-area="Admin" asp-controller="ScanOrder" asp-action="Index"><div class="icon"><i class="icon-camera"></i></div><div class="text">Quét mã đơn</div></a>
+                                </li>
                                 @if (User.IsInRole(DoAnLTW.Models.Roles.Admin))
                                 {
                                     <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/RoleManagement") ? "active" : "")">

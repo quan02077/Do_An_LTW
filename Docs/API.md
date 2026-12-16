@@ -53,13 +53,13 @@ Các API quản trị dạng MVC trong `Areas/Admin/Controllers/` và các actio
 Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId`, `type`, `from`, `to`, `page`), `GET /Admin/Inventory/Export` (CSV tối đa 10.000 dòng), `GET /Admin/AdminOrder/Export` (CSV đơn hàng tối đa 10.000 dòng, lọc `keyword` và `trangThai`), `GET /Admin/Inventory/Receive`, `POST /Admin/Inventory/Receive` (CSRF, `RequestKey` chống lặp, `Lines[i].ProductId` và `Lines[i].Quantity`).
 # G2 — Tra cứu bảo hành
 
-`GET/POST /Warranty` nhận serial 32 ký tự hex, POST có CSRF và giới hạn 10 lần/10 phút theo IP; chỉ trả tên sản phẩm và ngày hết hạn. `GET /Warranty/MyOrder/{id}` chỉ khách sở hữu đơn được xem serial thuộc đơn đó.
+`GET /Warranty` nhận `maDon` để điền sẵn; `POST /Warranty` nhận mã đơn và SĐT, có CSRF và giới hạn tốc độ theo IP. Kết quả chỉ gồm sản phẩm, số lượng và hạn bảo hành. `GET /Warranty/MyOrder/{id}` chỉ khách sở hữu đơn được xem.
 
 ## Giai đoạn 2 (G2–G9)
 
 | Đường dẫn | Mô tả |
 |---|---|
-| `GET /Warranty` | Tra cứu bảo hành theo serial (giới hạn tốc độ), `GET /Warranty/MyOrder` của chủ đơn |
+| `GET /Warranty` | Điền sẵn mã đơn; `POST /Warranty` tra cứu bằng mã đơn và SĐT; `GET /Warranty/MyOrder` của chủ đơn |
 | `GET /api/search/suggest?q=` | Gợi ý tìm kiếm (≥2 ký tự, 60 lượt/phút) |
 | `/Catalog/Quiz` | Tìm túi hợp bạn (chấm điểm bằng quy tắc) |
 | `/Account/VerifyEmail`, `POST /Account/ResendVerification` | Xác minh email OTP (khi bật cờ) |
@@ -83,3 +83,10 @@ Ví dụ: `GET /api/v1/products?page=1&pageSize=2&categoryId=1&sort=price-asc` t
 `GET /api/shipping/quote` and `GET /api/shipping/zones` have been removed. Shipping is free for all new orders (`phiVanChuyen = 0`).
 
 G2 update (2026-12-16): `POST /Warranty` accepts order code and phone, with CSRF and the existing 10-per-10-minute IP limiter. Invalid pairs share one message. Response shows only product, quantity, order date and expiry. `MyOrder/{id}` requires ownership. The serial API above is historical.
+## QR mã đơn
+
+- `GET /Orders/OrderQr/{id}`: cần đăng nhập; chủ đơn hoặc BackOffice nhận PNG QR chứa URL tuyệt đối `/Warranty?maDon=DH…`. Đơn khác trả 404; cache `private, no-store`.
+- `GET /Admin/ScanOrder`: trang quét dành cho BackOffice.
+- `POST /Admin/ScanOrder/Resolve`: cần BackOffice và antiforgery; nhận `raw` là mã hoặc URL bảo hành, trả JSON `{found,url}` hoặc `{found:false,message:"Không tìm thấy đơn"}`.
+
+\n

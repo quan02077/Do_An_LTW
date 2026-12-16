@@ -37,6 +37,9 @@ Migration `20261130120000_SplitBackOfficeRoles` đổi tài khoản `admin` cũ 
 Quản trị viên và nhân viên được xem lịch sử tồn, xuất CSV và lập phiếu nhập tại `/Admin/Inventory`. Ngưỡng cảnh báo tồn thấp đọc từ `StoreSettings:LowStockThreshold` trong `appsettings.json` hoặc biến môi trường (trang quản trị cấu hình đã gỡ ở PR #108).
 # G2 — Bảo hành
 
-Khách vãng lai tra cứu tình trạng bằng serial; khách đăng nhập xem toàn bộ serial của đơn mình; nhân viên và quản trị viên cấp serial gián tiếp khi hoàn tất đơn. Số tháng bảo hành đọc từ `StoreSettings:WarrantyMonths` trong `appsettings.json` hoặc biến môi trường (trang quản trị cấu hình đã gỡ ở PR #108).
+Khách vãng lai tra cứu bảo hành bằng mã đơn và SĐT; khách đăng nhập xem bảo hành của đơn mình. Số tháng bảo hành đọc từ `StoreSettings:WarrantyMonths` trong `appsettings.json` hoặc biến môi trường (trang quản trị cấu hình đã gỡ ở PR #108).
 
 G2 update (2026-12-16): guests use order code + phone; signed-in customers view only their own orders. Staff do not issue serials. The earlier serial description is historical.
+Quét mã đơn tại `/Admin/ScanOrder`: quản trị viên và nhân viên bán hàng được xem và đối chiếu mã; khách hàng không được truy cập. PNG `/Orders/OrderQr/{id}` chỉ chủ đơn hoặc BackOffice được tải; người khác nhận 404.
+
+\n
