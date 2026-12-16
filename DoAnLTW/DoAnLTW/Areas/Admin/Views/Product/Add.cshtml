@@ -73,14 +73,15 @@
             </fieldset>
             <partial name="_Specs" model="Model" />
 
-            <fieldset class="mb-24">
-                <div class="body-title mb-10">Nhãn nổi bật (Badge)</div>
-                <div class="select">
-                    <select asp-for="Badge" class="w-100 p-3 border rounded-3 bg-white">
-                        <option value="">-- Không có nhãn --</option>
-                        <option value="VIP">VIP</option>
-                        <option value="Cao cấp">Cao cấp</option>
-                    </select>
+            <fieldset class="mb-24 adm-radio-group">
+                <legend class="body-title mb-10">Nhãn nổi bật (Badge)</legend>
+                <div class="adm-radio-list" role="radiogroup">
+                    @foreach (var opt in new[] { ("", "Không có nhãn"), ("VIP", "VIP"), ("Cao cấp", "Cao cấp") })
+                    {
+                        <label class="adm-radio">
+                            <input type="radio" asp-for="Badge" value="@opt.Item1" checked="@((Model.Badge ?? "") == opt.Item1)" /> <span>@opt.Item2</span>
+                        </label>
+                    }
                 </div>
                 <span asp-validation-for="Badge" class="text-danger small mt-1 d-block"></span>
             </fieldset>

@@ -69,6 +69,7 @@ Khối "CHUẨN KÍCH THƯỚC KHU QUẢN TRỊ" cuối `wwwroot/css/admin.css` 
 | Select | 44px, riêng select lọc đơn hàng chỉ 25px do cỡ chữ 10px | 44px, chữ 14px |
 | Thanh lọc (ô tìm + nút Tìm/Lọc) | Ô nhập 50px cạnh nút 44px, lệch hàng | Cùng 44px |
 | Nhãn trạng thái (badge) | 18 đến 22px tùy trang | Tối thiểu 26px, nhãn dài tự xuống dòng |
+| Nhóm radio (Nhãn nổi bật ở form sản phẩm) | Select | Ô radio cao 44px (`.adm-radio`), xếp dọc dưới 576px |
 | Ảnh nhỏ sản phẩm | 56px (bảng) và 70px (danh sách) | Khung vuông 56px |
 | Bảng | `custom.css` ép `.table-striped` rộng 1200px, `.table-all-user` 1260px, cột 2 rộng 250px: cắt cột cuối ở 1280px; `.table-bordered` line-height 32px làm dòng đơn hàng cao 112px | Sàn 640px (cuộn ngang trong `.table-responsive` khi màn hẹp), line-height 1.5 |
 | Thẻ thống kê trang tổng quan | Cao bằng nhau nhờ `h-100` | Giữ, thêm `display: flex` ở cột để chắc chắn cao đều trong mọi hàng |
