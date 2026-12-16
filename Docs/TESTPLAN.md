@@ -309,7 +309,7 @@ Kết quả tại thời điểm hoàn thành `race-fix` (13/12/2026): 1029 pass
   - `ChatbotLlmCacheTests`: trúng cache theo tiêu chí + trạng thái sản phẩm, tự đổi khóa khi giá/tồn kho đổi, không lưu dữ liệu cá nhân/văn bản khách.
   - `NgayLeCacheTests`: snapshot Tallyfy 2026–2030 hợp lệ, lỗi mạng giữ dữ liệu cũ, JSON lỗi bỏ mục, khử trùng với `CommercialHolidays`, năm ngoài phạm vi không gọi HTTP, offline không gọi Tallyfy.
   - `DropApiCacheAndNgayLeMigrationTests`: `Up` drop bảng có dữ liệu mẫu; `Down` tạo lại hai bảng và 5 index, không khôi phục dòng.
-  - `StaticAssetsNoCdnTests`: quét toàn bộ Views/Areas/CSS/JS/font xác nhận mọi tệp cục bộ tồn tại trên đĩa và không còn URL CDN/API ngoài, **trừ ngoại lệ duy nhất** đã khai báo tường minh cho `Areas/Admin/Views/ScanOrder/Index.cshtml` nạp `html5-qrcode@2.3.8` từ `unpkg.com` kèm SRI.
+  - `StaticAssetsNoCdnTests`: quét toàn bộ Views/Areas/CSS/JS/font xác nhận mọi tệp cục bộ tồn tại trên đĩa và không còn URL CDN/API ngoài, bao gồm `Areas/Admin/Views/ScanOrder/Index.cshtml` nạp `html5-qrcode@2.3.8` từ tệp cục bộ.
 - **Kiểm chứng ứng dụng thật cổng 5470 (`QL_TuiXach` LocalDB):**
   - Đặt đơn chuyển khoản `DH1006` → `/Orders/Payment/1006` hiển thị ảnh PNG từ `/Orders/PaymentQr/1006` (626 byte, `Cache-Control: private, max-age=300`, 73 ms → 12 ms), đã hủy đơn thử `DH1006` để hoàn kho.
   - Số đo proxy tile & reverse trên upstream giả lập cục bộ (13/12/2026) thuộc phiên bản SQL cũ. Test hiện tại kiểm `X-Cache: MISS/HIT/STALE`, ETag/304, và `ExternalApis__OfflineMode=true` không gọi HTTP: tile 204, reverse 503 với thông báo nhập tay.

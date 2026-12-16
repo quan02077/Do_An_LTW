@@ -39,7 +39,7 @@ Web dùng ASP.NET Core MVC .NET 8, EF Core và SQL Server. Controller nhận yê
 
 Trang chủ giữ dữ liệu dùng chung trong `IMemoryCache`, mặc định 45 giây. SQL Server có index `(maCTC, guiLuc)` để tra lịch sử chat và `(maKH, maGiamGia, ngayDat)` để tra mã ưu đãi theo khách. Lịch ngày lễ dùng bộ nhớ đệm và bản lưu dự phòng. [Kết quả đo và log SQL](Docs/PERFORMANCE.md)
 
-Khi mất Internet, giao diện chính vẫn dùng thư viện và font cục bộ (ngoại lệ duy nhất là `/Admin/ScanOrder` nạp `html5-qrcode@2.3.8` từ `unpkg.com` kèm SRI; nhập tay mã đơn vẫn hoạt động khi mất mạng). Server tự sinh VietQR. Bản đồ dùng dữ liệu đã lưu trong bộ nhớ khi có. Khách vẫn có thể nhập địa chỉ tay. Chatbot có thể gợi ý túi từ CSDL. Thư gửi qua SMTP cần kết nối tới máy chủ mail.
+Khi mất Internet, giao diện chính vẫn dùng thư viện và font cục bộ (`/Admin/ScanOrder` cũng nạp `html5-qrcode@2.3.8` từ tệp cục bộ; nhập tay mã đơn vẫn hoạt động khi mất mạng). Server tự sinh VietQR. Bản đồ dùng dữ liệu đã lưu trong bộ nhớ khi có. Khách vẫn có thể nhập địa chỉ tay. Chatbot có thể gợi ý túi từ CSDL. Thư gửi qua SMTP cần kết nối tới máy chủ mail.
 
 ## Phạm vi và giới hạn
 

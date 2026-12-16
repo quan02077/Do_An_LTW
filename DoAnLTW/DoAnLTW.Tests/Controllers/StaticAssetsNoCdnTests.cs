@@ -60,10 +60,6 @@ public class StaticAssetsNoCdnTests
                     if (content.Contains(host, StringComparison.OrdinalIgnoreCase))
                     {
                         var rel = Path.GetRelativePath(appRoot, file);
-                        if (host == "unpkg.com" && rel.Replace('\\', '/') == "Areas/Admin/Views/ScanOrder/Index.cshtml" &&
-                            content.Contains("https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js") &&
-                            content.Contains("integrity=\"sha384-c9d8RFSL+u3exBOJ4Yp3HUJXS4znl9f+z66d1y54ig+ea249SpqR+w1wyvXz/lk+\"") &&
-                            content.Contains("crossorigin=\"anonymous\"")) continue;
                         violations.Add($"{rel} vẫn chứa {host}");
                     }
                 }
@@ -88,6 +84,8 @@ public class StaticAssetsNoCdnTests
             "lib/leaflet/leaflet.css",
             "lib/leaflet/leaflet.js",
             "lib/signalr/signalr.min.js",
+            "lib/html5-qrcode/html5-qrcode.min.js",
+            "lib/html5-qrcode/LICENSE",
             "font/google-fonts.css",
             "font/fonts.css",
             "font/inter/inter-vietnamese.woff2",
@@ -100,6 +98,20 @@ public class StaticAssetsNoCdnTests
             Assert.True(File.Exists(full), $"Thiếu tệp cục bộ: {rel}");
             Assert.True(new FileInfo(full).Length > 0, $"Tệp cục bộ rỗng: {rel}");
         }
+    }
+
+    [Fact]
+    public void ScanOrder_LoadsVerifiedLocalQrLibrary()
+    {
+        var appRoot = FindAppRoot();
+        var view = File.ReadAllText(Path.Combine(appRoot, "Areas", "Admin", "Views", "ScanOrder", "Index.cshtml"));
+        Assert.Contains("~/lib/html5-qrcode/html5-qrcode.min.js\" asp-append-version=\"true\"", view);
+        Assert.DoesNotContain("unpkg.com", view, StringComparison.OrdinalIgnoreCase);
+
+        var library = File.ReadAllBytes(Path.Combine(appRoot, "wwwroot", "lib", "html5-qrcode", "html5-qrcode.min.js"));
+        using var sha384 = System.Security.Cryptography.SHA384.Create();
+        Assert.Equal("c9d8RFSL+u3exBOJ4Yp3HUJXS4znl9f+z66d1y54ig+ea249SpqR+w1wyvXz/lk+",
+            Convert.ToBase64String(sha384.ComputeHash(library)));
     }
 
     [Fact]
