@@ -16,7 +16,7 @@ namespace DoAnLTW.Controllers;
 
 // controller chỉ điều phối: kiểm tra ModelState, gọi service, đặt TempData và redirect.
 // toàn bộ truy cập CSDL và quy tắc nghiệp vụ tài khoản nằm trong AccountService.
-public class AccountController(IAccountService accountService, ILogger<AccountController> logger, IEmailVerificationService? emailVerification = null) : Controller
+public class AccountController(IAccountService accountService, ILogger<AccountController> logger, IEmailVerificationService? emailVerification = null, IExternalLoginService? externalLogin = null) : Controller
 {
     [HttpGet("/demo")]
     public async Task<IActionResult> Demo(CancellationToken ct)
@@ -56,7 +56,72 @@ public class AccountController(IAccountService accountService, ILogger<AccountCo
     }
 
     [HttpGet]
-    public IActionResult Login(string? returnUrl) => View(new LoginViewModel { ReturnUrl = returnUrl });
+    public IActionResult Login(string? returnUrl, string? googleError = null)
+    {
+        ViewBag.GoogleEnabled = GoogleEnabled();
+        if (googleError == "1") TempData["AuthError"] = "Không thể đăng nhập bằng Google. Vui lòng thử lại.";
+        ModelState.Remove(nameof(LoginViewModel.ReturnUrl));
+        ModelState.Remove("returnUrl");
+        return View(new LoginViewModel { ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, EnableRateLimiting("auth-login")]
+    public IActionResult GoogleLogin(string? returnUrl)
+    {
+        if (!GoogleEnabled()) return NotFound();
+        var safeReturn = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+        var callback = Url.Action(nameof(GoogleCallback), "Account", new { returnUrl = safeReturn });
+        return Challenge(new AuthenticationProperties { RedirectUri = callback }, "Google");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GoogleCallback(string? returnUrl, CancellationToken ct)
+    {
+        if (!GoogleEnabled()) return NotFound();
+        try
+        {
+            var auth = await HttpContext.AuthenticateAsync("GoogleExternal");
+            if (!auth.Succeeded || auth.Principal is null)
+                return GoogleFailure();
+            var email = auth.Principal.FindFirstValue(ClaimTypes.Email) ?? auth.Principal.FindFirstValue("email");
+            var verified = auth.Principal.FindFirstValue("email_verified") ?? auth.Principal.FindFirstValue("urn:google:email_verified");
+            var name = auth.Principal.FindFirstValue(ClaimTypes.Name) ?? auth.Principal.FindFirstValue("name");
+            var service = externalLogin ?? HttpContext.RequestServices.GetRequiredService<IExternalLoginService>();
+            var result = await service.ResolveAsync(email, string.Equals(verified, "true", StringComparison.OrdinalIgnoreCase), name, ct);
+            if (!result.Success)
+            {
+                TempData["AuthError"] = result.Error;
+                return RedirectToAction(nameof(Login));
+            }
+            var account = result.Value!;
+            await SignInAsync(account);
+            if (account.vaiTro is Roles.Admin or Roles.Staff)
+                return IsAdminAreaUrl(returnUrl) ? LocalRedirect(returnUrl!) : RedirectToAction("Index", "Home", new { area = "Admin" });
+            return RedirectToLocal(returnUrl);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning("Google login callback failed ({ExceptionType})", ex.GetType().Name);
+            return GoogleFailure();
+        }
+        finally
+        {
+            await HttpContext.SignOutAsync("GoogleExternal");
+        }
+    }
+
+    private IActionResult GoogleFailure()
+    {
+        TempData["AuthError"] = "Không thể đăng nhập bằng Google. Vui lòng thử lại.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    private bool GoogleEnabled()
+    {
+        var config = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+        return !string.IsNullOrWhiteSpace(config["Authentication:Google:ClientId"])
+            && !string.IsNullOrWhiteSpace(config["Authentication:Google:ClientSecret"]);
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
