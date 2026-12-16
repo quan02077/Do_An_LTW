@@ -37,12 +37,11 @@ Nhóm tự điền; để trống nếu chưa làm, không điền thay.
 
 | Hạng mục | Người chịu trách nhiệm | Đã tự đọc lại và hiểu? | Ghi chú |
 |---|---|---|---|
-| Thiết kế CSDL / ERD | **NHÓM ĐIỀN** | **NHÓM ĐIỀN** | |
+| Thiết kế CSDL / ERD | **Nguyễn Nhật Minh Quân** | **Trịnh Hữu Kiến Quốc** | |
 | Xử lý đồng thời (`ConcurrencyGuard`) | **NHÓM ĐIỀN** | **NHÓM ĐIỀN** | |
 | Phân quyền và validate | **NHÓM ĐIỀN** | **NHÓM ĐIỀN** | |
 | Giao diện và responsive | **NHÓM ĐIỀN** | **NHÓM ĐIỀN** | |
 | Test | **NHÓM ĐIỀN** | **NHÓM ĐIỀN** | |
 | Tài liệu và số đo | **NHÓM ĐIỀN** | **NHÓM ĐIỀN** | |
-| Giải thích được mã khi giảng viên hỏi | **NHÓM ĐIỀN** | **NHÓM ĐIỀN** | |
 
 **NHÓM ĐIỀN:** tuyên bố cuối của nhóm (ví dụ: "chúng em chịu trách nhiệm về toàn bộ nội dung nộp") và ngày xác nhận.
