@@ -120,6 +120,8 @@ builder.Services.AddHttpClient(GeoProxyService.OsmTileClientName, client =>
 builder.Services.AddScoped<IGeoProxyService, GeoProxyService>();
 builder.Services.AddScoped<IPromotionService, PromotionService>();
 builder.Services.AddScoped<IOrderTrackingService, OrderTrackingService>();
+builder.Services.AddScoped<IOrderLookupService, OrderLookupService>();
+builder.Services.AddScoped<IBannerImageStore, BannerImageStore>();
 // email xác nhận đơn: EmailService gửi SMTP; OrderEmailQueue chạy nền để bước đặt hàng không phải chờ SMTP
 builder.Services.AddSingleton<IEmailService, EmailService>();
 builder.Services.AddSingleton<OrderEmailQueue>();

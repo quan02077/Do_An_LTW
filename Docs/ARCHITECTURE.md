@@ -1,6 +1,6 @@
 # Kiến trúc hệ thống
 
-Khi khách đặt hàng, web nhận form, kiểm tra giá và tồn kho, rồi lưu đơn trong SQL Server. Phần dưới có [sơ đồ phân lớp](#phân-lớp-và-tiến-trình-yêu-cầu), [sơ đồ bảng dữ liệu](#mô-hình-dữ-liệu) và [luồng đặt hàng](#luồng-đặt-hàng-và-thanh-toán). Có thể xem các sơ đồ Mermaid ngay trên GitHub.
+Khi khách đặt hàng, web nhận form, kiểm tra giá và tồn kho, rồi lưu đơn trong SQL Server. Phần dưới có [sơ đồ phân lớp](#phân-lớp-và-tiến-trình-yêu-cầu), [sơ đồ bảng dữ liệu](#mô-hình-dữ-liệu) và [luồng đặt hàng](#luồng-đặt-hàng-và-thanh-toán). Có thể xem các sơ đồ Mermaid ngay trên GitHub. Quy ước: controller MVC không inject hay dùng `DbContext_TuiXach`, mọi truy cập CSDL nằm trong `Services/` (ngoại lệ tạm thời: `InventoryController`, sẽ chuyển sau).
 
 Tài liệu liên quan khi chấm và thuyết trình: [lối chấm thử](GRADING_DEMO.md), [kịch bản thuyết trình](KICH_BAN_THUYET_TRINH.md), [minh bạch dùng AI](AI_USAGE.md).
 

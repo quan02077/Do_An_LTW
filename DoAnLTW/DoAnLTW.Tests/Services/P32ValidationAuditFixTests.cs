@@ -471,7 +471,7 @@ public class P32ValidationAuditFixTests
     {
         var trackingMock = new Mock<IOrderTrackingService>(MockBehavior.Strict);
         using var db = TestDbContextFactory.Create();
-        var controller = new WarrantyController(db, Mock.Of<ICurrentCustomerService>(), trackingMock.Object,
+        var controller = new WarrantyController(new OrderLookupService(db), Mock.Of<ICurrentCustomerService>(), trackingMock.Object,
             Options.Create(new StoreSettings()));
 
         var res = await controller.Index(new string('1', 21), "0901234567", default);

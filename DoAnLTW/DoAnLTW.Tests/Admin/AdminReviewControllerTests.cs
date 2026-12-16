@@ -14,7 +14,7 @@ public class AdminReviewControllerTests
 {
     private static ReviewController CreateController(DoAnLTW.Data.DbContext_TuiXach db)
     {
-        var controller = new ReviewController(db, new ReviewService(db))
+        var controller = new ReviewController(new ReviewService(db))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
             TempData = new TempDataDictionary(new DefaultHttpContext(), Mock.Of<ITempDataProvider>())

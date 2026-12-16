@@ -1,21 +1,18 @@
-using DoAnLTW.Data;
 using DoAnLTW.Models;
 using DoAnLTW.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace DoAnLTW.Controllers;
 
 [ApiController]
 [Route("api/banner-images")]
-public class BannerImagesController(DbContext_TuiXach db) : ControllerBase
+public class BannerImagesController(IBannerImageStore images) : ControllerBase
 {
     /// <summary>Liệt kê ảnh banner đang lưu.</summary>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> List(CancellationToken ct) => Ok(await db.BannerAnhCaches.AsNoTracking()
-        .Where(x => x.Khoa != null).Select(x => new { x.Khoa, x.NguonAnh, x.CapNhatLuc }).ToListAsync(ct));
+    public async Task<IActionResult> List(CancellationToken ct) => Ok(await images.ListAsync(ct));
 
     /// <summary>Lấy ảnh banner theo khóa; hỗ trợ ETag.</summary>
     [HttpGet("{khoa}")]
@@ -24,7 +21,7 @@ public class BannerImagesController(DbContext_TuiXach db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Get(string khoa, CancellationToken ct)
     {
-        var row = await db.BannerAnhCaches.AsNoTracking().FirstOrDefaultAsync(x => x.Khoa == khoa, ct);
+        var row = await images.GetAsync(khoa, ct);
         if (row == null) return NotFound();
         var etag = $"\"{row.CapNhatLuc.Ticks:x}-{row.Hash}\"";
         Response.Headers.ETag = etag;
@@ -50,32 +47,7 @@ public class BannerImagesController(DbContext_TuiXach db) : ControllerBase
         await file.CopyToAsync(stream, ct);
         var bytes = stream.ToArray();
         if (bytes.Length is < 3 or > 6_000_000 || bytes[0] != 0xff || bytes[1] != 0xd8) return BadRequest();
-        var row = await db.BannerAnhCaches.FirstOrDefaultAsync(x => x.Khoa == khoa, ct);
-        if (row == null)
-        {
-            row = new BannerAnh { Hash = BannerImageService.HashFor("upload:" + khoa), Khoa = khoa, TuKhoa = khoa };
-            db.BannerAnhCaches.Add(row);
-        }
-        row.DuLieu = bytes;
-        row.CreditUrl = "";
-        row.NguonAnh = "upload";
-        row.ContentType = "image/jpeg";
-        row.CapNhatLuc = DateTime.UtcNow;
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex) when (ConcurrencyGuard.IsDuplicateKey(ex))
-        {
-            db.ChangeTracker.Clear();
-            row = await db.BannerAnhCaches.SingleAsync(x => x.Khoa == khoa, ct);
-            row.DuLieu = bytes;
-            row.CreditUrl = "";
-            row.NguonAnh = "upload";
-            row.ContentType = "image/jpeg";
-            row.CapNhatLuc = DateTime.UtcNow;
-            await db.SaveChangesAsync(ct);
-        }
+        await images.SaveUploadAsync(khoa, bytes, ct);
         return NoContent();
     }
 
@@ -88,12 +60,10 @@ public class BannerImagesController(DbContext_TuiXach db) : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Delete(string khoa, CancellationToken ct)
     {
-        var row = await db.BannerAnhCaches.FirstOrDefaultAsync(x => x.Khoa == khoa, ct);
-        if (row == null) return NotFound();
-        db.BannerAnhCaches.Remove(row);
-        await db.SaveChangesAsync(ct);
+        var source = await images.DeleteAsync(khoa, ct);
+        if (source == null) return NotFound();
         // Ảnh nguồn seed còn trên đĩa sẽ được nạp lại vào DB ở lần khởi động sau.
-        return Ok(new { message = row.NguonAnh == "seed"
+        return Ok(new { message = source == "seed"
             ? "Đã xoá; ảnh seed sẽ được nạp lại khi khởi động."
             : "Đã xoá ảnh." });
     }
