@@ -31,6 +31,15 @@ Có tham khảo ý tưởng từ một số repo công khai khác (ghi ở [CRED
 
 Giới hạn trung thực: test và review bot (khi có) là dấu vết kiểm tra được, **không đủ để kết luận mọi dòng mã đã được một người đọc kỹ**.
 
+## Giới hạn và phạm vi của chatbot
+
+- **Mô hình bên ngoài:** chatbot gọi dịch vụ AI bên ngoài: Groq (`openai/gpt-oss-20b`) trước, nếu lỗi/hết hạn mức thì chuyển sang Gemma qua OpenRouter làm dự phòng (xem `Services/Chatbot/ChatModelChain.cs`). Hết mô hình thì trả gợi ý lấy từ CSDL.
+- **Khóa API:** chỉ đặt qua biến môi trường (`Chatbot__Groq__ApiKey`, `Chatbot__OpenRouter__ApiKey`) hoặc user-secrets, không nằm trong `appsettings.json` hay mã nguồn.
+- **Bộ lọc phạm vi (`ChatScopeGuard`):** lọc bằng từ khóa trước khi gọi mô hình: câu ngoài phạm vi cửa hàng (viết mã, dịch, làm văn...), prompt injection, và khiếu nại/chính sách thì chuyển cho nhân viên.
+- **Dữ liệu thật từ CSDL:** giá, tồn kho và đơn hàng lấy từ CSDL rồi đưa vào ngữ cảnh, không để mô hình tự bịa.
+- **Giới hạn đầu vào và hạn mức** (mặc định trong `Services/Chatbot/ChatbotOptions.cs`): tối đa 500 ký tự mỗi tin; server chỉ nhận 6 tin lịch sử; tối đa 5 sản phẩm và 2000 ký tự ngữ cảnh; câu trả lời tối đa 1200 ký tự; 6 lượt/phút mỗi người dùng hoặc IP; 4 lượt gọi mô hình/phút toàn hệ thống; ngân sách 800 lượt/ngày (dưới mức 1.000 yêu cầu/ngày của gói miễn phí); mỗi lần gọi chờ tối đa 20 giây, thử lại 2 lần (Groq) hoặc 1 lần (OpenRouter).
+- **Nhược điểm:** lọc từ khóa có thể sót hoặc chặn nhầm; phụ thuộc hạn mức gói miễn phí và dịch vụ bên thứ ba; chưa đo chất lượng câu trả lời bằng bộ câu hỏi chuẩn.
+
 ## Phần người thật chịu trách nhiệm (NHÓM ĐIỀN)
 
 Nhóm tự điền; để trống nếu chưa làm, không điền thay.
