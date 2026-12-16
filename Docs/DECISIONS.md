@@ -163,3 +163,11 @@ Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel 
 ## Xác nhận thông tin nhận hàng
 
 **Quyết định:** khách phải xác nhận thông tin nhận hàng thì cửa hàng mới được duyệt đơn. **Lý do:** tránh giao nhầm địa chỉ hoặc số điện thoại sau khi đã duyệt. **Cách làm:** một cột `XacNhanThongTinLuc` trên `DonHang`, không thêm bảng, không thêm trạng thái đơn, không mã tra cứu hay OTP. Khóa đóng thì địa chỉ chỉ xem; hủy đơn không bị chặn; mọi vai trò back office chịu cùng quy tắc. **Đã bỏ có chủ đích:** hẹn giờ, tác vụ nền hay tự xác nhận theo thời gian. Hạn chế đã biết: nếu khách không xác nhận thì đơn đứng yên ở Chờ duyệt; nhân viên liên hệ khách hoặc hủy đơn và hoàn tiền thủ công. Hệ thống không có hẹn giờ hay tự xác nhận, đây là lựa chọn có chủ đích.
+
+## SignalR: giới hạn kết nối/kích thước (2026-12-16)
+
+Hai hub `/hubs/notifications` và `/hubs/support-chat` dùng chung giới hạn tường minh, đặt trong `Hubs/HubLimits.cs` và áp qua `AddSignalR`/`AddHubOptions` (có thể ghi đè bằng mục cấu hình `SignalR`): `MaximumReceiveMessageSize` 8 KB (mặc định ASP.NET là 32 KB; tin vượt giới hạn làm server ngắt kết nối), `MaximumParallelInvocationsPerClient` 1, `KeepAliveInterval` 15 giây, `ClientTimeoutInterval` 30 giây, `HandshakeTimeout` 15 giây, `EnableDetailedErrors` chỉ bật ở Development. Tin chat còn bị giới hạn 1000 ký tự và giới hạn tốc độ gửi theo tài khoản.
+
+- **Ưu:** thông báo và chat đến tức thời, không phải tải lại trang; kết nối chết được dọn nhờ keep-alive/timeout; tin quá lớn không làm tràn bộ nhớ.
+- **Nhược:** mỗi kết nối chiếm bộ nhớ trên server; chỉ có một server và không có backplane Redis nên không mở rộng ngang được; chưa kiểm thử tải; chưa giới hạn số kết nối đồng thời mỗi tài khoản/IP ở mức hub (việc còn lại, đợi PR #133 sửa hub).
+- **Kiểm thử:** test xUnit kiểm `HubOptions` của cả hai hub; chưa có test ngắt kết nối do tin quá lớn vì project test chưa có thư viện SignalR client.

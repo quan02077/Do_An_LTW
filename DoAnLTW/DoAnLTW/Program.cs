@@ -129,7 +129,10 @@ builder.Services.AddSingleton<OrderEmailQueue>();
 builder.Services.AddSingleton<IOrderEmailQueue>(sp => sp.GetRequiredService<OrderEmailQueue>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<OrderEmailQueue>());
 // thông báo đơn hàng thời gian thực (SignalR): NotificationService bọc IHubContext, lỗi gửi không làm hỏng nghiệp vụ.
-builder.Services.AddSignalR();
+// giới hạn tường minh (kích thước tin, song song, keep-alive, timeout): xem Hubs/HubLimits.cs; cả hai hub dùng chung giá trị.
+builder.Services.AddSignalR(o => HubLimits.Apply(o, builder.Configuration, builder.Environment.IsDevelopment()))
+    .AddHubOptions<NotificationHub>(o => HubLimits.Apply(o, builder.Configuration, builder.Environment.IsDevelopment()))
+    .AddHubOptions<SupportChatHub>(o => HubLimits.Apply(o, builder.Configuration, builder.Environment.IsDevelopment()));
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
 // chat thời gian thực giữa khách hàng và nhân viên (SupportChatHub): lưu lịch sử trong CSDL, giới hạn tốc độ gửi tin theo tài khoản.
