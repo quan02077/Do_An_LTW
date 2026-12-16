@@ -282,6 +282,19 @@ public sealed class BrowserFlows(AppFixture app)
         Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= window.innerWidth"));
     }, new() { Width = 390, Height = 844 });
 
+    [E2EFact] public Task DesktopMenuLinksStayOnOneRow() => Run(nameof(DesktopMenuLinksStayOnOneRow), async page =>
+    {
+        await page.GotoAsync(app.BaseUrl);
+        foreach (var width in new[] { 992, 1100, 1280 })
+        {
+            await page.SetViewportSizeAsync(width, 800);
+            var tops = await page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('#nav-menu .menu-link')].map(a => Math.round(a.getBoundingClientRect().top))");
+            Assert.True(tops.Length >= 3, $"Expected menu links at {width}px, got {tops.Length}.");
+            Assert.True(tops.All(top => Math.Abs(top - tops[0]) < 1), $"Menu links wrap onto several rows at {width}px: {string.Join(",", tops)}.");
+            Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= window.innerWidth"), $"Horizontal page scroll at {width}px.");
+        }
+    }, new() { Width = 1280, Height = 800 });
+
     [E2EFact] public Task Friendly404() => Run(nameof(Friendly404), async page =>
     {
         var response = await page.GotoAsync(app.BaseUrl + "/missing-e2e-page");
