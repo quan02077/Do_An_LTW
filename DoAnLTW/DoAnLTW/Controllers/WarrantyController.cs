@@ -46,11 +46,11 @@ public sealed class WarrantyController(DbContext_TuiXach db, ICurrentCustomerSer
     private WarrantyResult BuildResult(int id, DateTime ordered, string status, IEnumerable<(string Product, int Quantity)> lines)
     {
         var coverage = WarrantyDuration.Calculate(ordered, settings.Value.WarrantyMonths, status, timeProvider);
-        if (coverage is null) return new(id, false, []);
+        if (coverage is null) return new(id, false, [], status);
         var items = lines.Select(x => new WarrantyItem(x.Product, x.Quantity, ordered, coverage.Expires, coverage.Active, coverage.RemainingText)).ToList();
-        return new(id, true, items);
+        return new(id, true, items, status);
     }
 
     public sealed record WarrantyItem(string Product, int Quantity, DateTime Ordered, DateTime Expires, bool Active, string RemainingText);
-    public sealed record WarrantyResult(int OrderId, bool Eligible, IReadOnlyList<WarrantyItem> Items);
+    public sealed record WarrantyResult(int OrderId, bool Eligible, IReadOnlyList<WarrantyItem> Items, string OrderStatus = "");
 }

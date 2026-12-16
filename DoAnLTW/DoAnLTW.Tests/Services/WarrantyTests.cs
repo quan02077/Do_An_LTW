@@ -89,11 +89,42 @@ public class WarrantyTests
         var myWarranty = Assert.IsType<WarrantyController.WarrantyResult>(myOrderResult.Model);
         Assert.False(myWarranty.Eligible);
         Assert.Empty(myWarranty.Items);
+        Assert.Equal(status, myWarranty.OrderStatus);
 
-        var publicResult = Assert.IsType<ViewResult>(await Controller(db).Index("DH01", "0900000001", default));
+        var publicResult = Assert.IsType<ViewResult>(await Controller(db).Index("DH01", "0900 000 001", default));
         var publicWarranty = Assert.IsType<WarrantyController.WarrantyResult>(publicResult.Model);
         Assert.False(publicWarranty.Eligible);
         Assert.Empty(publicWarranty.Items);
+        Assert.Equal(status, publicWarranty.OrderStatus);
+    }
+
+    [Theory]
+    [InlineData("0900 000 001")]
+    [InlineData("0900.000.001")]
+    [InlineData("0900-000-001")]
+    [InlineData("+84900000001")]
+    [InlineData("84900000001")]
+    public async Task PublicLookup_AcceptsFormattedPhoneAndDoesNotLeakPii(string phone)
+    {
+        using var db = await SeedAsync();
+        var clock = new MutableClock(new DateTimeOffset(2026, 10, 3, 3, 0, 0, TimeSpan.Zero));
+        var order = await db.DonHangs.SingleAsync();
+        order.ngayDat = new DateTime(2026, 6, 15, 10, 0, 0);
+        order.trangThai = OrderStatus.HoanTat;
+        order.tenNguoiNhan = "Nguyễn Bảo Mật";
+        order.diaChiNhan = "99 Đường Riêng Tư, TP.HCM";
+        await db.SaveChangesAsync();
+
+        var controller = Controller(db, 1, clock);
+        var result = Assert.IsType<ViewResult>(await controller.Index("DH01", phone, default));
+        var warranty = Assert.IsType<WarrantyController.WarrantyResult>(result.Model);
+
+        Assert.True(warranty.Eligible);
+        Assert.Equal(OrderStatus.HoanTat, warranty.OrderStatus);
+        Assert.Equal("Còn 8 tháng 12 ngày", warranty.Items.Single().RemainingText);
+        Assert.DoesNotContain("Nguyễn Bảo Mật", warranty.ToString());
+        Assert.DoesNotContain("99 Đường Riêng Tư", warranty.ToString());
+        Assert.DoesNotContain("0900000001", warranty.ToString());
     }
 
     [Theory]
