@@ -88,9 +88,6 @@
                                     </a>
                                 </li>
 
-                                <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/Installment") ? "active" : "")">
-                                    <a asp-area="Admin" asp-controller="Installment" asp-action="Index"><div class="icon"><i class="icon-file-plus"></i></div><div class="text">Gói trả góp</div></a>
-                                </li>
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/EmailLog") ? "active" : "")">
                                     <a asp-area="Admin" asp-controller="EmailLog" asp-action="Index"><div class="icon"><i class="icon-file-plus"></i></div><div class="text">Nhật ký email</div></a>
                                 </li>
@@ -122,6 +119,12 @@
                                 </li>
                                 @if (User.IsInRole(DoAnLTW.Models.Roles.Admin))
                                 {
+                                    <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/Installment") ? "active" : "")">
+                                        <a asp-area="Admin" asp-controller="Installment" asp-action="Index">
+                                            <div class="icon"><i class="icon-file-plus"></i></div>
+                                            <div class="text">Gói trả góp</div>
+                                        </a>
+                                    </li>
                                     <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/RoleManagement") ? "active" : "")">
                                         <a asp-area="Admin" asp-controller="RoleManagement" asp-action="Index">
                                             <div class="icon"><i class="icon-user"></i></div>
