@@ -1,6 +1,6 @@
 # Từ điển dữ liệu
 
-Sinh từ `DbContext_TuiXachModelSnapshot.cs` bằng `python Docs/generate_data_dictionary.py`. Mô hình gồm 26 thực thể (26 `DbSet`) + 1 bảng nối nhiều–nhiều `TuiXachDipTang` = 27 bảng vật lý (181 cột). Kiểu và ràng buộc dưới đây phản ánh mô hình EF Core hiện tại; kiểm tra migration khi triển khai CSDL.
+Đối chiếu từ `DbContext_TuiXachModelSnapshot.cs`. Mô hình gồm 26 thực thể (26 `DbSet`) + 1 bảng nối nhiều–nhiều `TuiXachDipTang` = 27 bảng vật lý (182 cột). Kiểu và ràng buộc dưới đây phản ánh mô hình EF Core hiện tại; kiểm tra migration khi triển khai CSDL.
 
 ## `BannerAnhCache`
 
@@ -138,6 +138,7 @@ Entity: `DonHang`. Khóa chính: `maDH`.
 | Cột | Kiểu SQL Server | Bắt buộc |
 | --- | --- | --- |
 | `maDH` | `int` | Có |
+| `XacNhanThongTinLuc` | `datetime2` | Không |
 | `anGiaTrenPhieu` | `bit` | Có |
 | `canHoanTien` | `bit` | Có |
 | `canXuLyThanhToan` | `bit` | Có |

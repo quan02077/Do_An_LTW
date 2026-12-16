@@ -116,7 +116,7 @@ Ngoài ra `ASPNETCORE_ENVIRONMENT` (Somee/IIS thường mặc định `Productio
 ## Chưa kiểm chứng trên Somee thật
 
 - **WebSocket** có được bật trên gói Somee hay không. Nếu không, SignalR tự rơi về Server-Sent Events/long polling nên chat và thông báo vẫn nên chạy, nhưng chậm hơn (chưa thử).
-- **Trần dung lượng DB / số kết nối / RAM** của gói: bản seed mẫu nhỏ nhưng chưa biết gói free có đủ cho 40 migration và dữ liệu mẫu hay không.
+- **Trần dung lượng DB / số kết nối / RAM** của gói: bản seed mẫu nhỏ nhưng chưa biết gói free có đủ cho 41 migration và dữ liệu mẫu hay không.
 - **HTTPS** cho `*.somee.com` và chuyển hướng HTTP→HTTPS (camera quét QR phụ thuộc điều này); nếu log báo `Failed to determine the https port`, xem [DEPLOY.md](DEPLOY.md#sau-reverse-proxy-iis-arr-nginx-cloudflare).
 - **SMTP ra ngoài** (cổng 587) và **gọi HTTP ra ngoài** (Groq, OSM, Tallyfy) có bị chặn hay không.
 - Quyền ghi `wwwroot/HinhAnh/`, thời gian khởi động lạnh, và `MigrateAsync()` chạy bằng tài khoản DB của Somee (cần quyền tạo bảng).

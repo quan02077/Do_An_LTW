@@ -24,7 +24,7 @@ tên bảng/cột PascalCase/camelCase, VARCHAR→nvarchar, DATE/DATETIME→date
 
 ## Thay đổi theo từng migration
 
-Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi động app ở Development). Lưu ý: 2 migration viết tay `20261130120000_SplitBackOfficeRoles` và `20261130150000_AddBirthdayDiscount` không có tệp `.Designer.cs` kèm theo nhưng vẫn có đủ thuộc tính `[DbContext]` và `[Migration]` để chạy `database update` tiến lên bình thường. Tổng số hiện tại trên `main`: **40 migration** (không tính `.Designer.cs` và `ModelSnapshot`).
+Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi động app ở Development). Lưu ý: 2 migration viết tay `20261130120000_SplitBackOfficeRoles` và `20261130150000_AddBirthdayDiscount` không có tệp `.Designer.cs` kèm theo nhưng vẫn có đủ thuộc tính `[DbContext]` và `[Migration]` để chạy `database update` tiến lên bình thường. Tổng số hiện tại trên `main`: **41 migration** (không tính `.Designer.cs` và `ModelSnapshot`).
 
 | Migration | PR / commit | Bảng/cột thêm hoặc đổi | Lý do / tính năng | Cần làm |
 |---|---|---|---|---|
@@ -68,3 +68,4 @@ Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi đ�
 | 20261216044011_DropApiCacheAndNgayLe | Gỡ bảng cache API và ngày lễ | Bỏ `ApiCache` và `NgayLeCache`; `Down` tạo lại cột và 5 index, không phục hồi dòng dữ liệu | Còn 28 `DbSet`; cache API dùng bộ nhớ, ngày lễ dùng snapshot Tallyfy 2026–2030 | `Up` xóa vĩnh viễn dữ liệu hai bảng |
 | 20261216051508_MergeBagSpecsIntoProduct | Gộp thông số vào `TuiXachs` | Chép 6 cột thông số vào `TuiXachs`, thêm CHECK dương, bỏ `ThongSoTuis`; `Down` chép ngược | Còn 27 `DbSet` | Giữ thông số đã có; `Down` chỉ tái tạo dòng có ít nhất một giá trị |
 | 20261216052027_DropAddressBook | Gỡ sổ địa chỉ | Bỏ `DiaChiGiaoHangs`; `Down` tạo lại bảng, FK và chỉ mục lọc duy nhất | Còn **26 `DbSet`** (+ 1 bảng nối `TuiXachDipTang` = 27 bảng vật lý) | `Up` xóa dữ liệu sổ địa chỉ; `Down` không khôi phục dòng |
+| 20261216130805_AddReceiverInfoConfirmation | Xác nhận thông tin nhận hàng | `DonHangs`: +`XacNhanThongTinLuc` (`datetime2`, nullable) | Lưu mốc khách xác nhận tên/SĐT/địa chỉ nhận hàng trước khi giao | `Up` backfill `XacNhanThongTinLuc = ngayDat` cho các đơn cũ |

@@ -79,12 +79,12 @@ Nhóm có dùng AI để hỗ trợ viết mã, viết unit test và soạn tài
 
 | Chủ đề | File |
 | --- | --- |
-| Cấu trúc hệ thống và dữ liệu | [Kiến trúc](Docs/ARCHITECTURE.md) · [Luồng dữ liệu](Docs/DFD.md) · [Từ điển dữ liệu](Docs/DATA_DICTIONARY.md) |
+| Cấu trúc hệ thống và dữ liệu | [Kiến trúc](Docs/ARCHITECTURE.md) · [Luồng dữ liệu](Docs/DFD.md) · [Từ điển dữ liệu](Docs/DATA_DICTIONARY.md) · [Đặc tả CSDL](Docs/Dac_Ta_Co_So_Du_Lieu_QL_TuiXach.md) |
 | Giao diện, quyền và kết quả đo | [Giao diện](Docs/DESIGN_SYSTEM.md) · [Phân quyền](Docs/ROLE_MATRIX.md) · [Hiệu năng](Docs/PERFORMANCE.md) |
 | Phân công và cách phối hợp | [Phân công](Docs/TASKS.md) · [Trao đổi nhóm](Docs/MEETING_NOTES.md) · [Đánh giá đồng đội](Docs/PEER_REVIEW.md) · [Quy trình Git](CONTRIBUTING.md) |
 | Quyết định và nguồn | [Bài học kinh nghiệm](Docs/DECISIONS.md#bài-học-có-chứng-cứ) · [Nguồn mã và tài nguyên](Docs/CREDITS.md) |
 
-Hướng dẫn khác của nhóm gồm [chạy E2E](Docs/TESTPLAN.md#e2e-trình-duyệt), [kiểm chứng dịch vụ ngoài](Docs/KIEM_CHUNG_DICH_VU.md), [triển khai Azure](Docs/DEPLOY_AZURE.md), [triển khai Somee](Docs/DEPLOY_SOMEE.md) và [checklist nộp bài](Docs/CHECKLIST_NOP_BAI.md). [Kịch bản thuyết trình](Docs/KICH_BAN_THUYET_TRINH.md) · [Biên bản chạy thử](Docs/DEMO_RUN.md) · [Lịch sử migration](Docs/MIGRATIONS_CHANGELOG.md)
+Hướng dẫn khác của nhóm gồm [chạy E2E](Docs/TESTPLAN.md#e2e-trình-duyệt), [kiểm chứng dịch vụ ngoài](Docs/KIEM_CHUNG_DICH_VU.md), [triển khai Somee](Docs/DEPLOY_SOMEE.md) và [checklist nộp bài](Docs/CHECKLIST_NOP_BAI.md). [Kịch bản thuyết trình](Docs/KICH_BAN_THUYET_TRINH.md) · [Biên bản chạy thử](Docs/DEMO_RUN.md) · [Lịch sử migration](Docs/MIGRATIONS_CHANGELOG.md)
 
 ## Cấu trúc thư mục
 
@@ -188,4 +188,4 @@ flowchart LR
 
 ## Xác nhận thông tin nhận hàng
 
-Sau khi đặt hàng (cả COD lẫn chuyển khoản), khách được chuyển tới `/Orders/ConfirmInfo/{id}` để kiểm tra tên, số điện thoại và địa chỉ giao hàng, sửa nếu cần rồi bấm Xác nhận thông tin nhận hàng. Mốc xác nhận lưu ở cột `DonHang.XacNhanThongTinLuc` (NULL là chưa xác nhận). Nhân viên, quản lý và admin chỉ chuyển đơn sang Đang giao hoặc Hoàn tất khi khách đã xác nhận; hủy đơn không bị chặn. Đơn chuyển khoản chưa thanh toán vẫn có liên kết Tiếp tục thanh toán trên trang xác nhận. Hạn chế đã biết: nếu khách không xác nhận thì đơn đứng yên ở Chờ duyệt; nhân viên liên hệ khách hoặc hủy đơn và hoàn tiền thủ công. Hệ thống không có hẹn giờ hay tự xác nhận, đây là lựa chọn có chủ đích.
+Sau khi đặt hàng (cả COD lẫn chuyển khoản), khách được chuyển tới `/Orders/ConfirmInfo/{id}` để kiểm tra tên, số điện thoại và địa chỉ giao hàng, sửa nếu cần rồi bấm Xác nhận thông tin nhận hàng. Mốc xác nhận lưu ở cột `DonHang.XacNhanThongTinLuc` (NULL là chưa xác nhận). Nhân viên bán hàng và Quản trị viên chỉ chuyển đơn sang Đang giao hoặc Hoàn tất khi khách đã xác nhận; hủy đơn không bị chặn. Đơn chuyển khoản chưa thanh toán vẫn có liên kết Tiếp tục thanh toán trên trang xác nhận. Hạn chế đã biết: nếu khách không xác nhận thì đơn đứng yên ở Chờ duyệt; nhân viên liên hệ khách hoặc hủy đơn và hoàn tiền thủ công. Hệ thống không có hẹn giờ hay tự xác nhận, đây là lựa chọn có chủ đích.

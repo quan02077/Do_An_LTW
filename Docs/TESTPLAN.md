@@ -62,7 +62,7 @@ F3: `ProductBadgeTests` kiểm tra số bán 30 ngày loại đơn đã hủy/c�
 F8: `CatalogCompareTests` kiểm tra cookie so sánh giới hạn ba ID và tải thông số từ CSDL. Kiểm tra thủ công màn Detail tab Thông số/Mô tả, so sánh ngang ở 390px, sản phẩm đã xem qua nhiều trang và dữ liệu seed mẫu.
 
 
-F9: chạy `python Docs/generate_data_dictionary.py`, đối chiếu số bảng/cột với snapshot hiện tại; render Mermaid trong `Docs/DFD.md` và phần ER của `Docs/ARCHITECTURE.md`. Từ điển phải được tạo lại sau mỗi migration mới.
+F9: đối chiếu `DbContext_TuiXachModelSnapshot.cs` với `Docs/DATA_DICTIONARY.md` và `Docs/Dac_Ta_Co_So_Du_Lieu_QL_TuiXach.md` (số bảng/cột, khóa ngoại, ràng buộc); render Mermaid trong `Docs/DFD.md`, `Docs/Dac_Ta_Co_So_Du_Lieu_QL_TuiXach.md` và phần ER của `Docs/ARCHITECTURE.md`. Từ điển và đặc tả phải được cập nhật sau mỗi migration mới.
 
 ## Kết quả thực thi
 

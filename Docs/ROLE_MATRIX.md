@@ -59,4 +59,4 @@ Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel 
 
 ## Xác nhận thông tin nhận hàng
 
-Khách chỉ xem và xác nhận thông tin nhận hàng của đơn mình (đơn của người khác trả 404). Nhân viên, quản lý và admin chịu cùng một quy tắc: không chuyển đơn sang Đang giao hoặc Hoàn tất khi khách chưa xác nhận thông tin nhận hàng, không có ngoại lệ theo vai trò; riêng hủy đơn luôn được phép. Hạn chế đã biết: nếu khách không xác nhận thì đơn đứng yên ở Chờ duyệt; nhân viên liên hệ khách hoặc hủy đơn và hoàn tiền thủ công. Hệ thống không có hẹn giờ hay tự xác nhận, đây là lựa chọn có chủ đích.
+Khách chỉ xem và xác nhận thông tin nhận hàng của đơn mình (đơn của người khác trả 404). Nhân viên bán hàng và Quản trị viên chịu cùng một quy tắc: không chuyển đơn sang Đang giao hoặc Hoàn tất khi khách chưa xác nhận thông tin nhận hàng, không có ngoại lệ theo vai trò; riêng hủy đơn luôn được phép. Hạn chế đã biết: nếu khách không xác nhận thì đơn đứng yên ở Chờ duyệt; nhân viên liên hệ khách hoặc hủy đơn và hoàn tiền thủ công. Hệ thống không có hẹn giờ hay tự xác nhận, đây là lựa chọn có chủ đích.

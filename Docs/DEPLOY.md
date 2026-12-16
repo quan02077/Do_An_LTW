@@ -3,7 +3,6 @@
 ## Chọn nền tảng
 
 - **Somee/IIS (demo, cấu hình bằng `appsettings.Production.json`):** làm theo [DEPLOY_SOMEE.md](DEPLOY_SOMEE.md); tài liệu này giữ phần tổng quát.
-- **Azure App Service + Azure SQL:** xem [DEPLOY_AZURE.md](DEPLOY_AZURE.md). Quy trình Azure chưa được kiểm chứng trên tài khoản thật.
 
 Tài liệu cho người mới. **Trạng thái kiểm chứng:** các bước dưới đây được viết từ mã nguồn và cấu hình trong repo. **Chưa có lần triển khai thật nào lên Somee hay IIS được nhóm chạy và ghi lại**, nên mọi bước đều là "đúng theo mã, chưa thử trên host". Gặp khác biệt thì ghi lại vào mục [Lỗi thường gặp](#lỗi-thường-gặp).
 
@@ -24,7 +23,7 @@ Không bao giờ ghi giá trị thật (chuỗi kết nối, mật khẩu, khóa
 
 ## 2. Tạo schema trong DB
 
-Repo có **40 migration** EF Core (thư mục `DoAnLTW/DoAnLTW/Migrations/`, không tính `.Designer.cs` và `ModelSnapshot`, tính tới 16/12/2026). Chọn một cách.
+Repo có **41 migration** EF Core (thư mục `DoAnLTW/DoAnLTW/Migrations/`, không tính `.Designer.cs` và `ModelSnapshot`, tính tới 16/12/2026). Chọn một cách.
 
 ### Cách A (khuyên dùng): sinh script SQL rồi chạy tay
 

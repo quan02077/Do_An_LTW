@@ -29,7 +29,7 @@
 | Khuyến mãi | [Docs/minh-chung/demo/41-admin-khuyen-mai.png](../Docs/minh-chung/demo/41-admin-khuyen-mai.png) | Đã có |  |
 | Thống kê doanh thu | [Docs/minh-chung/demo/45-admin-dashboard.jpg](../Docs/minh-chung/demo/45-admin-dashboard.jpg) | Đã có |  |
 | Bảng loại | [Docs/minh-chung/demo/50-admin-danh-muc.jpg](../Docs/minh-chung/demo/50-admin-danh-muc.jpg) | Đã có |  |
-| Quyển báo cáo | [Docs/Dac_Ta_Co_So_Du_Lieu_QL_TuiXach.docx](../Docs/Dac_Ta_Co_So_Du_Lieu_QL_TuiXach.docx) | Cần nhóm điền |  |
+| Quyển báo cáo / Đặc tả CSDL | [Docs/Dac_Ta_Co_So_Du_Lieu_QL_TuiXach.md](../Docs/Dac_Ta_Co_So_Du_Lieu_QL_TuiXach.md) | Đã có |  |
 
 ## Cách chụp DevTools Network
 
