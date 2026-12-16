@@ -23,11 +23,15 @@ public interface IBagFinderService
 {
     Task<IReadOnlyList<BagMatch>> FindAsync(BagFinderInput input, CancellationToken ct = default);
     Task<IReadOnlyList<SearchSuggestion>> SuggestAsync(string? query, CancellationToken ct = default);
+    Task<List<DipTang>> GetOccasionsAsync(CancellationToken ct = default);
 }
 
 /// <summary>Gợi ý tìm kiếm và chấm điểm túi hợp bạn bằng quy tắc xác định (không dùng LLM), kèm lý do từng điểm cộng.</summary>
 public sealed class BagFinderService(DbContext_TuiXach db, IMemoryCache cache) : IBagFinderService
 {
+    public Task<List<DipTang>> GetOccasionsAsync(CancellationToken ct = default) =>
+        db.DipTangs.AsNoTracking().OrderBy(x => x.Ten).ToListAsync(ct);
+
     public const int MinQueryLength = 2;
     public const int MaxSuggestions = 8;
 

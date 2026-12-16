@@ -1,18 +1,16 @@
 using DoAnLTW.Constants;
 using DoAnLTW.Models;
-using DoAnLTW.Data;
 using DoAnLTW.Infrastructure;
 using DoAnLTW.Services;
 using DoAnLTW.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace DoAnLTW.Controllers;
 
-public sealed class WarrantyController(DbContext_TuiXach db, ICurrentCustomerService currentCustomer,
+public sealed class WarrantyController(IOrderLookupService orders, ICurrentCustomerService currentCustomer,
     IOrderTrackingService tracking, IOptions<StoreSettings> settings, TimeProvider? timeProvider = null) : Controller
 {
     private const string LookupFailure = "Không tìm thấy đơn hàng phù hợp. Vui lòng kiểm tra lại mã đơn và số điện thoại nhận hàng.";
@@ -49,8 +47,7 @@ public sealed class WarrantyController(DbContext_TuiXach db, ICurrentCustomerSer
     public async Task<IActionResult> MyOrder(int id, CancellationToken ct)
     {
         var customerId = await currentCustomer.GetRequiredCustomerIdAsync(ct);
-        var order = await db.DonHangs.AsNoTracking().Where(x => x.maDH == id && x.maKH == customerId)
-            .Include(x => x.ChiTietDonHangs).ThenInclude(x => x.TuiXach).SingleOrDefaultAsync(ct);
+        var order = await orders.GetCustomerOrderWithItemsAsync(id, customerId, ct);
         if (order is null) return NotFound();
         return View(BuildResult(order.maDH, order.ngayDat, order.trangThai,
             order.ChiTietDonHangs.Select(x => (x.TuiXach?.tenTui ?? "Sản phẩm", x.soLuong))));

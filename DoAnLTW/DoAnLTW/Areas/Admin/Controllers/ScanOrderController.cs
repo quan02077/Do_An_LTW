@@ -1,11 +1,10 @@
 using System.Globalization;
-using DoAnLTW.Data;
+using DoAnLTW.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace DoAnLTW.Areas.Admin.Controllers;
 
-public sealed class ScanOrderController(DbContext_TuiXach db) : AdminBaseController
+public sealed class ScanOrderController(IOrderLookupService orders) : AdminBaseController
 {
     [HttpGet]
     public IActionResult Index() => View();
@@ -14,7 +13,7 @@ public sealed class ScanOrderController(DbContext_TuiXach db) : AdminBaseControl
     public async Task<IActionResult> Resolve([FromForm] string? raw, CancellationToken ct)
     {
         var id = ParseOrderId(raw);
-        if (id is null || !await db.DonHangs.AnyAsync(x => x.maDH == id.Value, ct))
+        if (id is null || !await orders.ExistsAsync(id.Value, ct))
             return Json(new { found = false, message = "Không tìm thấy đơn" });
         return Json(new { found = true, url = Url.Action("Detail", "AdminOrder", new { area = "Admin", id }) });
     }

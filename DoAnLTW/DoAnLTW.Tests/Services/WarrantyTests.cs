@@ -30,7 +30,7 @@ public class WarrantyTests
     {
         var current = new Mock<ICurrentCustomerService>();
         current.Setup(x => x.GetRequiredCustomerIdAsync(It.IsAny<CancellationToken>())).ReturnsAsync(customerId);
-        return new WarrantyController(db, current.Object, new OrderTrackingService(db, clock),
+        return new WarrantyController(new OrderLookupService(db), current.Object, new OrderTrackingService(db, clock),
             Microsoft.Extensions.Options.Options.Create(new DoAnLTW.Infrastructure.StoreSettings()), clock);
     }
 

@@ -1,18 +1,16 @@
 using System.Text.Json;
 using DoAnLTW.Constants;
-using DoAnLTW.Data;
 using DoAnLTW.Models;
 using DoAnLTW.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace DoAnLTW.Areas.Admin.Controllers;
 
 [Authorize(Roles = Roles.Admin)]
 public class BankTransactionsController(
     IBankWebhookService webhookService,
-    DbContext_TuiXach db,
+    IOrderLookupService orders,
     IWebHostEnvironment env,
     IConfiguration configuration,
     TimeProvider? timeProvider = null) : AdminBaseController
@@ -27,14 +25,7 @@ public class BankTransactionsController(
 
         if (env.IsDevelopment())
         {
-            ViewBag.PendingOrders = await db.DonHangs.AsNoTracking()
-                .Where(d => d.phuongThucThanhToan == PaymentMethod.ChuyenKhoan &&
-                            d.trangThai == OrderStatus.ChoDuyet &&
-                            d.trangThaiThanhToan != PaymentStatus.DaThanhToan)
-                .OrderByDescending(d => d.maDH)
-                .Take(20)
-                .Select(d => new { d.maDH, d.tongTien, d.tenNguoiNhan })
-                .ToListAsync(ct);
+            ViewBag.PendingOrders = await orders.GetPendingBankTransferOrdersAsync(20, ct);
         }
 
         return View(list);

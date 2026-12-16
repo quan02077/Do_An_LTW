@@ -200,7 +200,7 @@ public class BannerImageApiTests
     public async Task Api_Returns404EtagAnd304()
     {
         using var db = Db();
-        var controller = new BannerImagesController(db) { ControllerContext = new ControllerContext
+        var controller = new BannerImagesController(new BannerImageStore(db)) { ControllerContext = new ControllerContext
             { HttpContext = new DefaultHttpContext() } };
         Assert.IsType<NotFoundResult>(await controller.Get("tet", default));
         db.BannerAnhCaches.Add(new BannerAnh { Hash = BannerImageService.HashFor("seed:tet"), Khoa = "tet",
@@ -220,7 +220,7 @@ public class BannerImageApiTests
     public async Task Upload_RejectsNonJpegAndRequiresAdminAndCsrf()
     {
         using var db = Db();
-        var controller = new BannerImagesController(db) { ControllerContext = new ControllerContext
+        var controller = new BannerImagesController(new BannerImageStore(db)) { ControllerContext = new ControllerContext
             { HttpContext = new DefaultHttpContext() } };
         var file = new FormFile(new MemoryStream([0xff, 0xd8, 0xff]), 0, 3, "file", "test.png")
             { Headers = new HeaderDictionary(), ContentType = "image/png" };
@@ -246,7 +246,7 @@ public class BannerImageApiTests
         db.BannerAnhCaches.Add(new BannerAnh { Hash = BannerImageService.HashFor("seed:tet"), Khoa = "tet",
             TuKhoa = "tet", NguonAnh = "seed", DuLieu = [0xff, 0xd8, 0xff] });
         await db.SaveChangesAsync();
-        var controller = new BannerImagesController(db) { ControllerContext = new ControllerContext
+        var controller = new BannerImagesController(new BannerImageStore(db)) { ControllerContext = new ControllerContext
             { HttpContext = new DefaultHttpContext() } };
         var result = Assert.IsType<OkObjectResult>(await controller.Delete("tet", default));
         Assert.Contains("nạp lại", result.Value!.ToString());

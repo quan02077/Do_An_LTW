@@ -11,8 +11,11 @@ public record ReviewSummary(double Average, int Count, int[] Distribution);
 public record ReviewItem(int Id, int CustomerId, string Name, int Stars, string? Content, DateTime Created);
 public record ReviewPage(IReadOnlyList<ReviewItem> Items, int Page, int TotalPages);
 
+public record AdminReviewPage(IReadOnlyList<DanhGia> Items, int Page, int TotalPages);
+
 public interface IReviewService
 {
+    Task<AdminReviewPage> GetAdminPageAsync(int page, CancellationToken ct = default);
     Task<ReviewSummary> GetSummaryAsync(int maTui, CancellationToken ct = default);
     Task<ReviewPage> GetPageAsync(int maTui, int page, int pageSize = 5, CancellationToken ct = default);
     Task<bool> CanReviewAsync(int maKH, int maTui, CancellationToken ct = default);
@@ -196,6 +199,15 @@ public class ReviewService(DbContext_TuiXach db, TimeProvider? timeProvider = nu
             return ServiceResult.Fail("Đánh giá đã được xóa trước đó.");
         }
         return ServiceResult.Ok();
+    }
+
+    public async Task<AdminReviewPage> GetAdminPageAsync(int page, CancellationToken ct = default)
+    {
+        var totalPages = Math.Max(1, (await db.DanhGias.CountAsync(ct) + 19) / 20);
+        page = Math.Clamp(page, 1, totalPages);
+        var items = await db.DanhGias.AsNoTracking().Include(x => x.KhachHang).Include(x => x.TuiXach)
+            .OrderByDescending(x => x.ngayTao).ThenByDescending(x => x.maDG).Skip((page - 1) * 20).Take(20).ToListAsync(ct);
+        return new AdminReviewPage(items, page, totalPages);
     }
 
     public async Task<ServiceResult> DeleteByStaffAsync(int maDG, CancellationToken ct = default)

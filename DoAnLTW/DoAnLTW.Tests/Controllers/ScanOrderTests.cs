@@ -33,7 +33,7 @@ public sealed class ScanOrderTests
         await db.SaveChangesAsync();
         var customer = new Mock<ICurrentCustomerService>();
         customer.Setup(x => x.GetRequiredCustomerIdAsync(It.IsAny<CancellationToken>())).ReturnsAsync(2);
-        var controller = new OrderQrController(db, customer.Object);
+        var controller = new OrderQrController(new OrderLookupService(db), customer.Object);
         Setup(controller, Roles.Customer);
         var png = Assert.IsType<FileContentResult>(await controller.Index(4, default));
         Assert.Equal("image/png", png.ContentType);
