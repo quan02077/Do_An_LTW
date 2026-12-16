@@ -58,7 +58,7 @@ flowchart TD
 Số liệu dưới đây được đếm trực tiếp từ mã nguồn trên nhánh `main` (commit `4ceff1f`) vào ngày **16/12/2026** bằng lệnh `dotnet build DoAnLTW/DoAnLTW.sln --nologo -v quiet` và `dotnet test ... --no-build --list-tests --nologo` kết hợp quét mã nguồn (không chạy test SQL lên CSDL phát triển `QL_TuiXach`):
 
 - **Tổng số ca kiểm thử phát hiện trong toàn solution (`DoAnLTW/DoAnLTW.sln`):** **1.438 ca** (gồm **1.422 ca** trong `DoAnLTW.Tests` và **16 ca** trong `DoAnLTW.E2E`).
-- **Thuộc tính xUnit trong `DoAnLTW.Tests` (105 tệp `.cs`, gồm 4 tệp tiện ích `TestHelpers/`):** 330 `[Fact]`, 107 `[Theory]` (mở rộng bởi 516 `[InlineData]` và 9 `[MemberData]`/`[ClassData]`), 73 `[SqlServerFact]`.
+- **Thuộc tính xUnit trong `DoAnLTW.Tests` (105 tệp `.cs`, gồm 4 tệp tiện ích `TestHelpers/`):** 330 `[Fact]`, 107 `[Theory]` (mở rộng bởi **516 thuộc tính `[InlineData]`** trên **504 dòng mã** — do 4 dòng đặt nhiều `[InlineData]` cùng dòng tại `Services/BagFinderTests.cs:47` và `Services/CartOrderServiceTests.cs:86, 97, 140` — cùng 9 `[MemberData]`, 0 `[ClassData]`), 73 `[SqlServerFact]`.
 
 ### Phân bổ theo tầng kiểm thử
 
@@ -105,10 +105,17 @@ $env:BASAU_E2E = '1'
 $env:BASAU_E2E_REQUIRED = '1'
 dotnet test DoAnLTW/DoAnLTW.E2E/DoAnLTW.E2E.csproj --configuration Release --no-build --nologo
 
-# 4. Đếm lại danh sách ca kiểm thử phát hiện được mà không chạy SQL Server thật
+# 4. Đếm lại danh sách ca kiểm thử và thuộc tính xUnit mà không chạy SQL Server thật
 dotnet build DoAnLTW/DoAnLTW.sln --nologo -v quiet
 dotnet test DoAnLTW/DoAnLTW.Tests/DoAnLTW.Tests.csproj --no-build --list-tests --nologo
 dotnet test DoAnLTW/DoAnLTW.E2E/DoAnLTW.E2E.csproj --no-build --list-tests --nologo
+
+# Đếm thuộc tính xUnit (dùng -AllMatches để không sót dòng có nhiều [InlineData])
+$f = Get-ChildItem -Recurse DoAnLTW\DoAnLTW.Tests -Filter *.cs | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' }
+'Fact','Theory','SqlServerFact','InlineData','MemberData','ClassData' | ForEach-Object {
+  $m = Select-String -Path $f -Pattern "\[$_\b" -AllMatches
+  "{0}: {1} thuộc tính ({2} dòng)" -f $_, (($m | ForEach-Object { $_.Matches.Count } | Measure-Object -Sum).Sum), $m.Count
+}
 ```
 
 ---
