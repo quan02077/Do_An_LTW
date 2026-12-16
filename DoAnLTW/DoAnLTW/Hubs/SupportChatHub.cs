@@ -15,8 +15,6 @@ namespace DoAnLTW.Hubs;
 [Authorize]
 public class SupportChatHub(ISupportChatService service, SupportChatRateGate gate, StaffPresenceTracker presence, AccountConnectionTracker connections, ILogger<SupportChatHub> logger) : Hub
 {
-    public SupportChatHub(ISupportChatService service, SupportChatRateGate gate, StaffPresenceTracker presence, ILogger<SupportChatHub> logger)
-        : this(service, gate, presence, new AccountConnectionTracker(), logger) { }
     internal const string StaffGroup = "support-staff";
     internal static string CustomerGroup(int maKh) => $"support-customer-{maKh}";
     // mọi khách đang kết nối: nhận sự kiện staffPresence (nhân viên trực tuyến hay không)

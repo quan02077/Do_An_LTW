@@ -25,10 +25,8 @@
             <tbody>
             @foreach (var row in Model)
             {
-                var refFull = row.ThamChieu;
-                var refDisplay = row.MaDH.HasValue ? $"DH{row.MaDH.Value:D2}" : refFull is not null && refFull.StartsWith("Phiếu ", StringComparison.Ordinal) && refFull.Length > 14
-                    ? refFull[..14] + "…"
-                    : refFull;
+                var refFull = DoAnLTW.Areas.Admin.Controllers.InventoryController.FormatReference(row);
+                var refDisplay = refFull;
                 <tr>
                     <td>@row.TuiXach.tenTui (#@row.MaTui)</td>
                     <td class="inv-kind">@row.Loai</td>
