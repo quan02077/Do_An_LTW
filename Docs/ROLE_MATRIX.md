@@ -1,7 +1,5 @@
 # Phân quyền tài khoản
 
-Khách xem và xử lý đơn của mình. Nhân viên vận hành cửa hàng. Quản trị viên có thêm quyền cấp vai trò và VIP. Nếu cần kiểm tra một đường dẫn cụ thể, xem bảng bên dưới.
-
 | Nhóm người dùng | Dữ liệu xác định | Quyền chính |
 | --- | --- | --- |
 | Khách hàng thường | `TaiKhoan.vaiTro = Khách hàng`, `KhachHang.isVip = false` | Giỏ hàng, checkout, lịch sử và hủy đơn của mình, chat hỗ trợ |
@@ -31,18 +29,13 @@ Mọi controller trong Area Admin kế thừa `AdminBaseController` với `[Auth
 
 Tài khoản mới đăng ký luôn là khách thường. Quản trị viên có thể cấp hoặc thu hồi quyền nhân viên cho tài khoản đã đăng ký, cấp hoặc thu hồi VIP cho khách hàng. Khi cấp quyền nhân viên, trạng thái VIP được xóa; khi thu hồi quyền nhân viên, hồ sơ khách và giỏ hàng được giữ hoặc tạo nếu chưa có.
 
-**Khi đổi vai trò hoặc mật khẩu:** Hệ thống tăng `PhienQuyen`. Yêu cầu HTTP tiếp theo kiểm tra lại cookie và từ chối phiên cũ. Thao tác gửi chat của nhân viên kiểm tra lại quyền. Việc kết nối SignalR đã mở còn nhận dữ liệu sau khi bị gỡ quyền cần thử riêng. [Kiến trúc](ARCHITECTURE.md)
+**Thu hồi quyền và vô hiệu phiên tức thì (`TaiKhoan.PhienQuyen`):** Mỗi tài khoản có cột `PhienQuyen` (mặc định `1`), tăng lên mỗi khi đổi vai trò (`RoleManagementService.SetStaffAsync`), đổi mật khẩu hoặc đặt lại mật khẩu (`AccountService`). Cookie đăng nhập gắn claim `phien_quyen`; `OnValidatePrincipal` đối chiếu cả `vaiTro` và `PhienQuyen` với CSDL ở mỗi request và lập tức từ chối + đăng xuất cookie lỗi thời (HTML chuyển về `/Account/Login`, `/api/*` và `/hubs/*` trả `401`). Các kết nối SignalR đã mở (`SupportChatHub`, `NotificationHub`) và `SupportChatService.StaffSendAsync` cũng kiểm lại `vaiTro` và `PhienQuyen` trong CSDL, ngắt kết nối và từ chối ngay khi nhân viên bị gỡ quyền.
 
 Migration `20261130120000_SplitBackOfficeRoles` đổi tài khoản `admin` cũ thành quản trị viên và các tài khoản `Người bán` khác thành nhân viên. Môi trường Development tự chạy migration khi khởi động; môi trường khác cần chạy `dotnet ef database update` khi triển khai.
-## Kho
+# G1 — Kho
 
-<<<<<<< HEAD
-Quản trị viên và nhân viên được xem lịch sử tồn, xuất CSV và lập phiếu nhập tại `/Admin/Inventory`. Chỉ quản trị viên sửa ngưỡng cảnh báo tồn thấp trong cấu hình cửa hàng.
-## Bảo hành
-=======
 Quản trị viên và nhân viên được xem lịch sử tồn, xuất CSV và lập phiếu nhập tại `/Admin/Inventory`. Ngưỡng cảnh báo tồn thấp đọc từ `StoreSettings:LowStockThreshold` trong `appsettings.json` hoặc biến môi trường (trang quản trị cấu hình đã gỡ ở PR #108).
 # G2 — Bảo hành
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
 Khách vãng lai tra cứu bảo hành bằng mã đơn và SĐT; khách đăng nhập xem bảo hành của đơn mình. Số tháng bảo hành đọc từ `StoreSettings:WarrantyMonths` trong `appsettings.json` hoặc biến môi trường (trang quản trị cấu hình đã gỡ ở PR #108).
 
