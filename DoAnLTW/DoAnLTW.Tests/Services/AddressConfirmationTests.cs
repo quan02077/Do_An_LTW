@@ -29,8 +29,6 @@ namespace DoAnLTW.Tests.Services;
 /// <summary>Khóa xác nhận địa chỉ: khách xác nhận thì nhân viên mới được duyệt, hủy không bị chặn.</summary>
 public class AddressConfirmationTests
 {
-    private const string AdminDisabledOption = "option value=\"Đang giao\" disabled";
-
     private static OrderService Orders(DbContext_TuiXach db) =>
         new(db, new ProductPricingService(), new Mock<INotificationService>().Object, Mock.Of<IOrderEmailQueue>(), NullLogger<OrderService>.Instance);
 
@@ -455,11 +453,13 @@ public class AddressConfirmationTests
         var pending = await BodyAsync(client, "/Admin/AdminOrder/Detail/1", account: 99, role: Roles.Admin);
         Assert.Contains("Chờ khách xác nhận địa chỉ", pending);
         Assert.Contains("Khách hàng chưa xác nhận địa chỉ", pending);
+        Assert.Contains("-- Chọn trạng thái --", pending);
         Assert.Matches("<option value=\"Đang giao\"[^>]*disabled", pending);
         Assert.DoesNotMatch("<option value=\"Đã hủy\"[^>]*disabled", pending);
 
         var confirmed = await BodyAsync(client, "/Admin/AdminOrder/Detail/2", account: 99, role: Roles.Admin);
         Assert.Contains("Đã xác nhận địa chỉ", confirmed);
+        Assert.DoesNotContain("-- Chọn trạng thái --", confirmed);
         Assert.Contains("09:30", confirmed);
         Assert.DoesNotMatch("<option value=\"Đang giao\"[^>]*disabled", confirmed);
 

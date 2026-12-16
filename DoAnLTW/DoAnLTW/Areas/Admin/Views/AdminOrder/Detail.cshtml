@@ -149,7 +149,11 @@
                         @Html.AntiForgeryToken()
                         <div class="mb-20">
                             <label class="body-title mb-10">Trạng thái hiện tại: <strong>@Model.TrangThai</strong>. Chuyển sang:</label>
-                            <select name="trangThai" class="form-select form-select-lg">
+                            <select name="trangThai" class="form-select form-select-lg" @(Model.DaXacNhanDiaChi ? "" : "required")>
+                                @if (!Model.DaXacNhanDiaChi)
+                                {
+                                    <option value="" selected disabled>-- Chọn trạng thái --</option>
+                                }
                                 @foreach (var opt in Model.TrangThaiOptions)
                                 {
                                     <!option value="@opt.Value" @(!Model.DaXacNhanDiaChi && (opt.Value == OrderStatus.DangGiao || opt.Value == OrderStatus.HoanTat) ? "disabled" : "")>@opt.Text</!option>
