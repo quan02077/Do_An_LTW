@@ -547,18 +547,6 @@
             handleCustomerOrderHistory(order);
         });
 
-        connection.on('designStatusChanged', function (raw) {
-            const id = Number(raw && raw.id);
-            if (!Number.isInteger(id) || id <= 0) return;
-            const status = String(raw.status || 'Đã cập nhật');
-            const staff = window.location.pathname.toLowerCase().startsWith('/admin');
-            const title = 'Yêu cầu thiết kế #' + id;
-            const message = 'Trạng thái: ' + status;
-            showToast('info', title, message);
-            pushNotification({ title, message, timeText: formatDateTime(new Date()),
-                url: (staff ? '/Admin/CustomDesign/Detail/' : '/CustomDesign/Detail/') + id });
-        });
-
         let retryAttempt = 0;
         const maxInitialRetries = 5;
 

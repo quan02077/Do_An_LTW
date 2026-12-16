@@ -57,7 +57,6 @@ builder.Services.AddScoped<IHomeRender, CachedHomeRender>();
 builder.Services.AddHostedService<StartupWarmup>();
 builder.Services.AddSingleton<IProductPricingService, ProductPricingService>();
 builder.Services.AddScoped<IProductBadgeService, ProductBadgeService>();
-builder.Services.AddScoped<ICustomDesignService, CustomDesignService>();
 builder.Services.AddScoped<IAddressBookService, AddressBookService>();
 builder.Services.AddScoped<IBagFinderService, BagFinderService>();
 builder.Services.AddScoped<IInstallmentService, InstallmentService>();

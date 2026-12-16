@@ -81,11 +81,6 @@
                                     </a>
                                 </li>
 
-                                <!-- Mục Order (Đơn hàng - bấm trực tiếp ra danh sách) -->
-                                <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/CustomDesign") ? "active" : "")">
-                                    <a asp-area="Admin" asp-controller="CustomDesign" asp-action="Index"><div class="icon"><i class="icon-file-plus"></i></div><div class="text">Yêu cầu thiết kế</div></a>
-                                </li>
-                                </li>
                                 <li class="menu-item @(Context.Request.Path.StartsWithSegments("/Admin/Installment") ? "active" : "")">
                                     <a asp-area="Admin" asp-controller="Installment" asp-action="Index"><div class="icon"><i class="icon-file-plus"></i></div><div class="text">Gói trả góp</div></a>
                                 </li>

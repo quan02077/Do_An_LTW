@@ -2,21 +2,6 @@
 
 Sinh từ `DbContext_TuiXachModelSnapshot.cs` bằng `python Docs/generate_data_dictionary.py`. Kiểu và ràng buộc dưới đây phản ánh mô hình EF Core hiện tại; kiểm tra migration khi triển khai CSDL.
 
-## `AnhThamKhaoThietKes`
-
-Entity: `AnhThamKhaoThietKe`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `LoaiTep` | `nvarchar(20)` | Có |
-| `TenLuu` | `nvarchar(80)` | Có |
-| `YeuCauThietKeId` | `int` | Có |
-
-Chỉ mục: `YeuCauThietKeId` (thường).
-
-Quan hệ: `YeuCauThietKeId` → `YeuCauThietKe` (xóa: Cascade).
-
 ## `ApiCache`
 
 Entity: `ApiCacheEntry`. Khóa chính: `Id`.
@@ -564,31 +549,6 @@ Chỉ mục: `maKM` (thường); `maLoai` (thường); `maThuongHieu` (thường
 CHECK: `CK_TuiXach_donGia`: `[donGia] >= 0`; `CK_TuiXach_soLuong`: `[soLuong] >= 0`.
 
 Quan hệ: `maKM` → `KhuyenMai` (xóa: mặc định); `maLoai` → `LoaiTui` (xóa: Restrict); `maThuongHieu` → `ThuongHieu` (xóa: Restrict).
-
-## `YeuCauThietKes`
-
-Entity: `YeuCauThietKe`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `CapNhatLuc` | `datetime2` | Có |
-| `ChatLieu` | `nvarchar(100)` | Có |
-| `GhiChu` | `nvarchar(1000)` | Không |
-| `GiaBao` | `decimal(15,2)` | Không |
-| `LoaiTui` | `nvarchar(80)` | Có |
-| `MaKH` | `int` | Có |
-| `MauSac` | `nvarchar(80)` | Có |
-| `NganSach` | `decimal(15,2)` | Có |
-| `PhanHoi` | `nvarchar(1000)` | Không |
-| `TaoLuc` | `datetime2` | Có |
-| `TrangThai` | `nvarchar(30)` | Có |
-
-Chỉ mục: `MaKH, TaoLuc` (thường).
-
-CHECK: `CK_YeuCauThietKe_NganSach`: `[NganSach] > 0`.
-
-Quan hệ: `MaKH` → `KhachHang` (xóa: Restrict).
 
 ## `YeuThichs`
 

@@ -120,7 +120,6 @@ Tài khoản chạy Application Pool (trên IIS thường là `IIS AppPool\<tên
 |---|---|
 | `wwwroot/HinhAnh/` | Ảnh sản phẩm do Admin tải lên (`ProductService`) |
 | `wwwroot/images/holiday-cache/` | Ảnh banner ngày lễ cache từ Pixabay |
-| `App_Data/DesignRequests/` | Ảnh tham khảo của yêu cầu thiết kế riêng |
 
 Ghi chú: repo **không** có thư mục `wwwroot/uploads`; ảnh sản phẩm nằm ở `wwwroot/HinhAnh`. `App_Data` có thể chưa tồn tại sau publish, app tự tạo khi có tải lên đầu tiên nên cần quyền ghi ở thư mục gốc site hoặc tạo sẵn hai thư mục con. Nếu quyền thiếu, tải ảnh sẽ lỗi. Mỗi lần publish đè có thể ghi đè hoặc xóa ảnh đã tải lên: sao lưu `wwwroot/HinhAnh` và `App_Data` trước khi triển khai lại (hoặc dùng publish không xóa file đích).
 

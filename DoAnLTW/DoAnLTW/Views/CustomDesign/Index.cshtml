@@ -1,8 +1,0 @@
-@model List<DoAnLTW.Models.YeuCauThietKe>
-@{ ViewData["Title"] = "Yêu cầu của tôi"; }
-<div class="container my-5">
-    <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-4"><h1 class="h3 fw-bold mb-0">Yêu cầu của tôi</h1><a asp-action="Create" class="btn btn-dark">Gửi yêu cầu mới</a></div>
-    @if (TempData["DesignSuccess"] is string success) { <p class="alert alert-success" role="status">@success</p> }
-    @if (Model.Count == 0) { <p>Chưa có yêu cầu thiết kế.</p> }
-    <div class="row g-3">@foreach (var item in Model) { <div class="col-12 col-md-6"><a asp-action="Detail" asp-route-id="@item.Id" class="d-block border p-3 text-decoration-none text-dark h-100"><strong>#@item.Id — @item.LoaiTui</strong><span class="badge bg-secondary ms-2">@item.TrangThai</span><p class="mb-0 mt-2">Cập nhật: @item.CapNhatLuc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p></a></div> }</div>
-</div>

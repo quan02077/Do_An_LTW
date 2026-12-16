@@ -80,6 +80,13 @@ public sealed class BrowserFlows(AppFixture app)
         Assert.Contains("AccessDenied", customerPage.Url);
     });
 
+    [E2EFact] public Task RemovedCustomDesignCustomerRouteAndHeader() => Run(nameof(RemovedCustomDesignCustomerRouteAndHeader), async page =>
+    {
+        Assert.Equal(404, (await page.GotoAsync(app.BaseUrl + "/CustomDesign"))!.Status);
+        await page.GotoAsync(app.BaseUrl);
+        Assert.Equal(0, await page.Locator("a[href*='CustomDesign']").CountAsync());
+    });
+
     [E2EFact] public Task HomeAndCatalog() => Run(nameof(HomeAndCatalog), async page =>
     {
         var home = await page.GotoAsync(app.BaseUrl);
@@ -177,6 +184,9 @@ public sealed class BrowserFlows(AppFixture app)
         await using var admin = await app.Browser.NewContextAsync();
         var adminPage = await admin.NewPageAsync();
         await Login(adminPage, "admin");
+        Assert.Equal(404, (await adminPage.GotoAsync(app.BaseUrl + "/Admin/CustomDesign"))!.Status);
+        await adminPage.GotoAsync(app.BaseUrl + "/Admin");
+        Assert.Equal(0, await adminPage.Locator("a[href*='CustomDesign']").CountAsync());
         await adminPage.GotoAsync(app.BaseUrl + "/Admin/AdminOrder");
         Assert.Contains($"DH{id:D2}", await adminPage.Locator("body").InnerTextAsync());
         await adminPage.GotoAsync(app.BaseUrl + "/Admin/AdminOrder/Detail/" + id);
