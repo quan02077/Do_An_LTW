@@ -86,26 +86,6 @@ CHECK: `CK_DanhGia_soSao`: `[soSao] BETWEEN 1 AND 5`.
 
 Quan hệ: `maKH` → `KhachHang` (xóa: Cascade); `maTui` → `TuiXach` (xóa: Cascade).
 
-## `DiaChiGiaoHangs`
-
-Entity: `DiaChiGiaoHang`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `DiaChi` | `nvarchar(255)` | Có |
-| `MaKH` | `int` | Có |
-| `MacDinh` | `bit` | Có |
-| `Nhan` | `nvarchar(20)` | Có |
-| `Sdt` | `nvarchar(15)` | Có |
-| `TaoLuc` | `datetime2` | Có |
-| `TenNguoiNhan` | `nvarchar(100)` | Có |
-| `TinhThanh` | `nvarchar(100)` | Không |
-
-Chỉ mục: `MaKH` (duy nhất, lọc `[MacDinh] = 1`).
-
-Quan hệ: `MaKH` → `KhachHang` (xóa: Cascade).
-
 ## `DipTangs`
 
 Entity: `DipTang`. Khóa chính: `Id`.
@@ -410,24 +390,6 @@ Entity: `TaiKhoan`. Khóa chính: `maTK`.
 
 Chỉ mục: `tenDangNhap` (duy nhất).
 
-## `ThongSoTuis`
-
-Entity: `ThongSoTui`. Khóa chính: `MaTui`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `MaTui` | `int` | Có |
-| `CaoCm` | `decimal(8,1)` | Không |
-| `ChatLieu` | `nvarchar(100)` | Không |
-| `MauSac` | `nvarchar(80)` | Không |
-| `RongCm` | `decimal(8,1)` | Không |
-| `SauCm` | `decimal(8,1)` | Không |
-| `TrongLuongGram` | `int` | Không |
-
-CHECK: `CK_ThongSoTui_Cao`: `[CaoCm] IS NULL OR [CaoCm] > 0`; `CK_ThongSoTui_Rong`: `[RongCm] IS NULL OR [RongCm] > 0`; `CK_ThongSoTui_Sau`: `[SauCm] IS NULL OR [SauCm] > 0`; `CK_ThongSoTui_TrongLuong`: `[TrongLuongGram] IS NULL OR [TrongLuongGram] > 0`.
-
-Quan hệ: `MaTui` → `TuiXach` (xóa: Cascade).
-
 ## `ThuongHieus`
 
 Entity: `ThuongHieu`. Khóa chính: `maThuongHieu`.
@@ -479,6 +441,12 @@ Entity: `TuiXach`. Khóa chính: `maTui`.
 | Cột | Kiểu SQL Server | Bắt buộc |
 | --- | --- | --- |
 | `maTui` | `int` | Có |
+| `ChatLieu` | `nvarchar(100)` | Không |
+| `MauSac` | `nvarchar(80)` | Không |
+| `RongCm` | `decimal(8,1)` | Không |
+| `CaoCm` | `decimal(8,1)` | Không |
+| `SauCm` | `decimal(8,1)` | Không |
+| `TrongLuongGram` | `int` | Không |
 | `NgayTao` | `datetime2` | Có |
 | `RowVersion` | `rowversion` | Không |
 | `badge` | `nvarchar(50)` | Không |
@@ -492,7 +460,7 @@ Entity: `TuiXach`. Khóa chính: `maTui`.
 
 Chỉ mục: `maKM` (thường); `maLoai` (thường); `maThuongHieu` (thường).
 
-CHECK: `CK_TuiXach_donGia`: `[donGia] >= 0`; `CK_TuiXach_soLuong`: `[soLuong] >= 0`.
+CHECK: `CK_TuiXach_donGia`: `[donGia] >= 0`; `CK_TuiXach_soLuong`: `[soLuong] >= 0`. Kích thước và trọng lượng nullable; nếu có phải dương (`CK_TuiXach_Rong/Cao/Sau/TrongLuong`).
 
 Quan hệ: `maKM` → `KhuyenMai` (xóa: mặc định); `maLoai` → `LoaiTui` (xóa: Restrict); `maThuongHieu` → `ThuongHieu` (xóa: Restrict).
 

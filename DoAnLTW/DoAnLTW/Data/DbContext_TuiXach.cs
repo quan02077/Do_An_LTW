@@ -75,14 +75,12 @@ namespace DoAnLTW.Data
         public DbSet<KhuyenMai> KhuyenMais { get; set; }
         public DbSet<TuiXach> TuiXachs { get; set; }
         public DbSet<DipTang> DipTangs { get; set; }
-        public DbSet<ThongSoTui> ThongSoTuis { get; set; }
         public DbSet<LichSuTonKho> LichSuTonKhos { get; set; }
         public DbSet<PhieuNhapKho> PhieuNhapKhos { get; set; }
         public DbSet<MaXacThuc> MaXacThucs { get; set; }
         public DbSet<NhatKyEmail> NhatKyEmails { get; set; }
         public DbSet<GoiTraGop> GoiTraGops { get; set; }
         public DbSet<DonHangLichSu> DonHangLichSus { get; set; }
-        public DbSet<DiaChiGiaoHang> DiaChiGiaoHangs { get; set; }
         public DbSet<KhuyenMaiSuDung> KhuyenMaiSuDungs { get; set; }
         public DbSet<DongPhieuNhapKho> DongPhieuNhapKhos { get; set; }
         public DbSet<HinhAnhTui> HinhAnhTuis { get; set; }
@@ -111,8 +109,6 @@ namespace DoAnLTW.Data
             modelBuilder.Entity<KhuyenMaiSuDung>().HasOne<DonHang>().WithMany().HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<KhuyenMaiSuDung>().HasOne<KhuyenMai>().WithMany().HasForeignKey(x => x.MaKM).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<KhuyenMaiSuDung>().HasOne<KhachHang>().WithMany().HasForeignKey(x => x.MaKH).OnDelete(DeleteBehavior.Restrict);
-            modelBuilder.Entity<DiaChiGiaoHang>().HasIndex(x => x.MaKH).IsUnique().HasFilter("[MacDinh] = 1").HasDatabaseName("UX_DiaChiGiaoHang_MacDinh");
-            modelBuilder.Entity<DiaChiGiaoHang>().HasOne<KhachHang>().WithMany().HasForeignKey(x => x.MaKH).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<DonHangLichSu>().HasIndex(x => new { x.MaDH, x.TaoLuc });
             modelBuilder.Entity<DonHangLichSu>().HasOne<DonHang>().WithMany(x => x.LichSu).HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<GoiTraGop>().HasIndex(x => x.SoThang).IsUnique();
@@ -126,14 +122,12 @@ namespace DoAnLTW.Data
             modelBuilder.Entity<DongPhieuNhapKho>().HasIndex(x => new { x.PhieuNhapKhoId, x.MaTui }).IsUnique();
             modelBuilder.Entity<DongPhieuNhapKho>().HasOne(x => x.PhieuNhapKho).WithMany(x => x.DongPhieu).HasForeignKey(x => x.PhieuNhapKhoId).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<DongPhieuNhapKho>().HasOne(x => x.TuiXach).WithMany().HasForeignKey(x => x.MaTui).OnDelete(DeleteBehavior.Restrict);
-            modelBuilder.Entity<ThongSoTui>().HasOne(x => x.TuiXach).WithOne(x => x.ThongSo)
-                .HasForeignKey<ThongSoTui>(x => x.MaTui).OnDelete(DeleteBehavior.Cascade);
-            modelBuilder.Entity<ThongSoTui>().ToTable(t =>
+            modelBuilder.Entity<TuiXach>().ToTable(t =>
             {
-                t.HasCheckConstraint("CK_ThongSoTui_Rong", "[RongCm] IS NULL OR [RongCm] > 0");
-                t.HasCheckConstraint("CK_ThongSoTui_Cao", "[CaoCm] IS NULL OR [CaoCm] > 0");
-                t.HasCheckConstraint("CK_ThongSoTui_Sau", "[SauCm] IS NULL OR [SauCm] > 0");
-                t.HasCheckConstraint("CK_ThongSoTui_TrongLuong", "[TrongLuongGram] IS NULL OR [TrongLuongGram] > 0");
+                t.HasCheckConstraint("CK_TuiXach_Rong", "[RongCm] IS NULL OR [RongCm] > 0");
+                t.HasCheckConstraint("CK_TuiXach_Cao", "[CaoCm] IS NULL OR [CaoCm] > 0");
+                t.HasCheckConstraint("CK_TuiXach_Sau", "[SauCm] IS NULL OR [SauCm] > 0");
+                t.HasCheckConstraint("CK_TuiXach_TrongLuong", "[TrongLuongGram] IS NULL OR [TrongLuongGram] > 0");
             });
             modelBuilder.Entity<TuiXach>().HasMany(x => x.DipTangs).WithMany(x => x.TuiXachs)
                 .UsingEntity<Dictionary<string, object>>("TuiXachDipTang", r => r.HasOne<DipTang>().WithMany().HasForeignKey("DipTangId").OnDelete(DeleteBehavior.Cascade),

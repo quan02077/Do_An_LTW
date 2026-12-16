@@ -225,7 +225,7 @@ Mục này chỉ ghi điều có bằng chứng trong repo; điều chưa ai ch�
 | Mục | Số |
 |---|---|
 | Migration EF Core (không tính `Designer`/`Snapshot`) | 34 |
-| `DbSet` trong `DbContext_TuiXach` (bảng) | 28 |
+| `DbSet` trong `DbContext_TuiXach` (bảng) | 26 |
 | Controller khách / JSON API (`Controllers/`) | 21 |
 | Controller khu quản trị (`Areas/Admin/Controllers`, gồm `AdminBaseController`) | 15 |
 | Test xUnit (`dotnet test DoAnLTW/DoAnLTW.sln`, có `BASAU_TEST_SQLSERVER_MASTER` trỏ LocalDB) | **1276 đạt** (đếm ngày 14/12/2026 sau PR #89) |
@@ -302,4 +302,4 @@ Browser E2E: see [Docs/TESTPLAN.md](Docs/TESTPLAN.md#e2e-trình-duyệt) for Chr
 
 Store details, gift wrap fee, low-stock threshold, warranty duration, and announcement are read from the `StoreSettings` section in `appsettings.json`. VietQR bank account settings remain in `BankTransfer` (`BankTransfer__BankId`, `BankTransfer__AccountNo`, `BankTransfer__AccountName`). Repository values are public placeholders; override them through environment variables and restart the application after changes. Admin settings and shipping-fee pages have been removed. Shipping is free for all new orders (`phiVanChuyen = 0`, no minimum threshold); existing orders retain their stored fee. Before applying the migration that drops the three old tables, copy any DB-edited settings to configuration or environment variables.
 
-Warranty now uses order code and recipient phone at `/Warranty`; signed-in customers can view their own orders. Expiry is order date plus `StoreSettings.WarrantyMonths`. The model has 28 DbSets after `DropApiCacheAndNgayLe`.
+Warranty now uses order code and recipient phone at `/Warranty`; signed-in customers can view their own orders. Expiry is order date plus `StoreSettings.WarrantyMonths`. The model has 26 DbSets after `MergeBagSpecsIntoProduct` and `DropAddressBook`.

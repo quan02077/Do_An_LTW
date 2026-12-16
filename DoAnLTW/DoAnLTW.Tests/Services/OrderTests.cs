@@ -241,4 +241,48 @@ public class OrderTests
         var expiredNgayHetHan = expiredOrderDate.AddMonths(12);
         Assert.False(now <= expiredNgayHetHan);
     }
+
+    [Fact]
+    public async Task GetCheckoutDefaultsAsync_PrefillsFromCustomerProfile_AndCheckoutDoesNotOverwriteProfile()
+    {
+        using var db = TestDbContextFactory.Create();
+        var customer = new KhachHang
+        {
+            maKH = 301,
+            hoTen = "Nguyễn Văn A",
+            sdt = "0901234567",
+            diaChi = "140 Lê Trọng Tấn, Tân Phú, TP.HCM",
+            email = "a@example.com"
+        };
+        var customerWithoutAddress = new KhachHang { maKH = 302, hoTen = "Trần Thị B", sdt = "0912345678", diaChi = null };
+        var product = new TuiXach { maTui = 30, tenTui = "Túi Đeo Vai", donGia = 500_000, soLuong = 5 };
+        var cart = new GioHang { maKH = 301, maGioHang = 301 };
+        cart.ChiTietGioHangs.Add(new ChiTietGioHang { maGioHang = 301, maTui = 30, soLuong = 1 });
+        db.KhachHangs.AddRange(customer, customerWithoutAddress);
+        db.TuiXachs.Add(product);
+        db.GioHangs.Add(cart);
+        await db.SaveChangesAsync();
+
+        var service = CreateOrderService(db);
+
+        var defaults = await service.GetCheckoutDefaultsAsync(301, [30]);
+        Assert.Equal("Nguyễn Văn A", defaults.TenNguoiNhan);
+        Assert.Equal("0901234567", defaults.SdtNguoiNhan);
+        Assert.Equal("140 Lê Trọng Tấn, Tân Phú, TP.HCM", defaults.DiaChiNhan);
+
+        var emptyAddrDefaults = await service.GetCheckoutDefaultsAsync(302, [30]);
+        Assert.Equal("Trần Thị B", emptyAddrDefaults.TenNguoiNhan);
+        Assert.Equal("0912345678", emptyAddrDefaults.SdtNguoiNhan);
+        Assert.Equal(string.Empty, emptyAddrDefaults.DiaChiNhan);
+
+        defaults.DiaChiNhan = "99 Nguyễn Huệ, Quận 1, TP.HCM";
+        defaults.KhoaDatHang = Guid.NewGuid();
+        defaults.TongTamTinhDaXem = 500_000;
+        var order = await service.CheckoutAsync(301, defaults);
+        Assert.Equal("99 Nguyễn Huệ, Quận 1, TP.HCM", order.DiaChiNhan);
+
+        db.ChangeTracker.Clear();
+        var reloadedCustomer = db.KhachHangs.Single(x => x.maKH == 301);
+        Assert.Equal("140 Lê Trọng Tấn, Tân Phú, TP.HCM", reloadedCustomer.diaChi);
+    }
 }

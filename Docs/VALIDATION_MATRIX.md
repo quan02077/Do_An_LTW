@@ -4,8 +4,6 @@ Trạng thái: rà soát ưu tiên theo rủi ro ngày 13/12/2026 (ba đợt). B
 
 | Form/endpoint | Trường | Luật server | Luật client | Test |
 |---|---|---|---|---|
-| POST /Addresses/Add | Nhan, TenNguoiNhan, Sdt, DiaChi, TinhThanh | Nhãn thuộc danh sách; tên và địa chỉ không rỗng/khoảng trắng, độ dài 100/255; SĐT 10 số bắt đầu 0; tỉnh tối đa 100, không chỉ khoảng trắng; lọc theo khách, tối đa 10 địa chỉ | required, maxlength, type tel, pattern SĐT, thông báo gắn trường | AddressBookTests, gồm WhitespaceFieldsAreRejectedBeforeWriting |
-| POST /Addresses/Update | id và các trường địa chỉ | Cùng luật Add; id phải thuộc khách hiện tại, không có trả 404 | Chưa có form sửa trên trang Index | AddressBookTests.LimitIsTen_AndOtherCustomerCannotTouchAddress |
 | POST /Orders/Checkout | CheckoutViewModel | ModelState và OrderService kiểm tra giỏ, giá, mã giảm, tồn kho, sở hữu khách; antiforgery | Razor checkout có validation | OrderTests, GiftOrderTests, PromotionLimitTests |
 | POST /Account/Login | TenDangNhap, MatKhau, ReturnUrl | Required; tối đa 50/100 ký tự; xác thực service; 10 lượt/phút/IP; chỉ redirect URL nội bộ | required, maxlength, lỗi gắn field | AuthBoundaryTests, HTTP đăng nhập khách/Admin |
 | POST /Account/Register | tên, email, SĐT, mật khẩu | DataAnnotations, trùng tài khoản/email qua service, role luôn Customer; 10 lượt/10 phút/IP (policy `auth-register` riêng, không chung với Quên/Reset mật khẩu) | Form Register và unobtrusive validation | AccountControllerValidationTests, HTTP dữ liệu sai |
@@ -43,3 +41,4 @@ G2 update (2026-12-16): check matched order code + phone, common mismatch messag
 | Reverse và tile | Cache bộ nhớ, stale tối đa 7 ngày; offline 503/204 | `GeoProxyTests`: fake handler đếm 0 lời gọi khi `ExternalApis__OfflineMode=true` |
 | Chatbot | Bộ nhớ cho tư vấn đã kiểm bám dữ liệu; offline dùng fallback sản phẩm | `ChatbotLlmCacheTests` |
 | Migration | Bỏ hai bảng cache, còn 28 DbSet | `DropApiCacheAndNgayLeMigrationTests`: `Up` trên bảng có dữ liệu và `Down` tạo lại schema/index |
+| Migration | Gộp thông số và bỏ sổ địa chỉ, còn 26 DbSet | `MergeBagSpecsMigrationTests` kiểm tra chép dữ liệu Up/Down; `DropAddressBookMigrationTests` kiểm tra bỏ bảng và tạo lại cấu trúc/index |

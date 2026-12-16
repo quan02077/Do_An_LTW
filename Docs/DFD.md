@@ -21,9 +21,9 @@ flowchart LR
 ```mermaid
 flowchart LR
     K[Khách] -->|giỏ, người nhận, quà tặng| C((Checkout))
+    C -->|điền sẵn tên, SĐT, địa chỉ| H[(KhachHang)]
     C -->|đọc giá, khuyến mãi, tồn| P[(TuiXach, KhuyenMai)]
     C -->|đọc giới hạn lượt và ghi lượt dùng trong giao dịch| U[(KhuyenMaiSuDung)]
-    C -->|đọc địa chỉ đã lưu| D[(DiaChiGiaoHang)]
     C -->|đọc phí gói quà| S[(StoreSettings trong appsettings.json)]
     C -->|ghi đơn, chi tiết, trừ tồn nguyên tử| O[(DonHang, ChiTietDonHang)]
     C -->|ghi thay đổi trạng thái| L[(DonHangLichSu)]

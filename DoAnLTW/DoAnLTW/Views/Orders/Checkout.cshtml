@@ -37,19 +37,6 @@
             <input type="hidden" asp-for="Checkout.DaXemUuDaiVip" />
 
             <h2>Thông tin người nhận</h2>
-            @if (ViewBag.SavedAddresses is List<DoAnLTW.Models.DiaChiGiaoHang> saved && saved.Count > 0)
-            {
-                <div class="mb-3">
-                    <label for="savedAddress" class="form-label">Chọn nhanh từ sổ địa chỉ <a asp-controller="Addresses" asp-action="Index" class="small ms-2">Quản lý</a></label>
-                    <select id="savedAddress" class="form-select">
-                        <option value="">-- Nhập địa chỉ khác --</option>
-                        @foreach (var a in saved)
-                        {
-                            <option value="@a.Id" data-name="@a.TenNguoiNhan" data-phone="@a.Sdt" data-address="@a.DiaChi" data-province="@a.TinhThanh">@a.Nhan: @a.DiaChi</option>
-                        }
-                    </select>
-                </div>
-            }
             <div class="row g-3 mb-3">
                 <div class="col-md-7">
                     <label asp-for="Checkout.TenNguoiNhan" class="form-label"></label>
@@ -225,18 +212,6 @@
 </section>
 
 @section Scripts {
-    <script>
-        (function () {
-            var sel = document.getElementById('savedAddress');
-            if (!sel) return;
-            sel.addEventListener('change', function () {
-                var o = sel.options[sel.selectedIndex];
-                if (!o.value) return;
-                function set(id, v) { var e = document.getElementById(id); if (e && v) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } }
-                set('Checkout_TenNguoiNhan', o.dataset.name); set('Checkout_SdtNguoiNhan', o.dataset.phone); set('Checkout_DiaChiNhan', o.dataset.address);
-            });
-        })();
-    </script>
     <partial name="_ValidationScriptsPartial" />
 
     <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" asp-append-version="true" />

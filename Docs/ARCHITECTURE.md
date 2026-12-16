@@ -27,7 +27,7 @@ flowchart LR
 
 Nhãn sản phẩm F3: `ProductBadgeService` tổng hợp số lượng bán của đơn chưa hủy trong 30 ngày, lấy tối đa 5 mã bán chạy và cache 2 phút; `NgayTao` xác định nhãn Mới trong 14 ngày. Giảm giá lấy từ giá áp dụng, sắp hết từ tồn kho 1–3. Nhãn tay chỉ hiện VIP/Cao cấp. Thanh thông báo dùng `IOptions<StoreSettings>` trên layout người dùng.
 
-`ThongSoTui` liên kết 1–1 với `TuiXach`, khóa chính cũng là mã túi; thông số kích thước/trọng lượng phải dương khi có. Catalog đọc sản phẩm liên quan cùng loại hoặc dịp. Danh sách so sánh (tối đa 3 ID) và đã xem gần đây (tối đa 8 ID) lưu cookie HttpOnly, SameSite Lax, 30 ngày; mọi ID được tra lại từ CSDL trước khi hiển thị.
+Sáu thông số nằm trực tiếp trong `TuiXach`, nullable để giữ sản phẩm chưa có thông số; kích thước/trọng lượng phải dương khi có. Catalog đọc sản phẩm liên quan cùng loại hoặc dịp. Danh sách so sánh (tối đa 3 ID) và đã xem gần đây (tối đa 8 ID) lưu cookie HttpOnly, SameSite Lax, 30 ngày; mọi ID được tra lại từ CSDL trước khi hiển thị.
 
 
 Tên dưới đây chủ yếu là tên entity trong `DbContext_TuiXach`; `BannerAnh` ánh xạ sang bảng `BannerAnhCache`. Ngày lễ nằm trong bộ nhớ hoặc snapshot JSON ngoài `wwwroot`. Khóa ghép của hai bảng chi tiết và của `YeuThich` được cấu hình trong DbContext. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` (mỗi khách một đánh giá cho mỗi sản phẩm) và CHECK `soSao` từ 1 đến 5.
@@ -41,7 +41,6 @@ erDiagram
   KhachHang ||--o{ DonHang : maKH
   DonHang ||--o{ ChiTietDonHang : maDH
   TuiXach ||--o{ ChiTietDonHang : maTui
-  TuiXach ||--o| ThongSoTui : MaTui
   TuiXach ||--o{ TuiXachDipTang : MaTui
   DipTang ||--o{ TuiXachDipTang : DipTangId
   DonHang ||--o{ GiaoDichNganHang : MaDH
@@ -59,7 +58,6 @@ erDiagram
   KhachHang ||--o{ KhuyenMaiSuDung : MaKH
   KhuyenMai ||--o{ KhuyenMaiSuDung : MaKM
   DonHang ||--o{ KhuyenMaiSuDung : MaDH
-  KhachHang ||--o{ DiaChiGiaoHang : MaKH
   DonHang ||--o{ DonHangLichSu : MaDH
   TaiKhoan { int maTK PK int PhienQuyen }
   KhachHang { int maKH PK int maTK FK }
@@ -67,8 +65,7 @@ erDiagram
   ChiTietGioHang { int maGioHang PK int maTui PK }
   DonHang { int maDH PK int maKH FK }
   ChiTietDonHang { int maDH PK int maTui PK }
-  TuiXach { int maTui PK }
-  ThongSoTui { int MaTui PK string ChatLieu string MauSac decimal RongCm decimal CaoCm decimal SauCm int TrongLuongGram }
+  TuiXach { int maTui PK string ChatLieu string MauSac decimal RongCm decimal CaoCm decimal SauCm int TrongLuongGram }
   DipTang { int Id PK string Slug UK string Ten }
   TuiXachDipTang { int MaTui PK int DipTangId PK }
   GiaoDichNganHang { int Id PK int MaDH FK string MaGiaoDich UK }
@@ -81,7 +78,6 @@ erDiagram
   DanhGia { int maDG PK int maTui FK int maKH FK int soSao string noiDung datetime ngayTao }
   YeuThich { int maKH PK int maTui PK datetime ngayThem }
   KhuyenMaiSuDung { long Id PK int MaKH FK int MaKM FK int MaDH FK string MaGiamGia }
-  DiaChiGiaoHang { int Id PK int MaKH FK bool MacDinh }
   DonHangLichSu { int Id PK int MaDH FK string TrangThai }
   GoiTraGop { int Id PK int SoThang UK decimal LaiSuatNamPhanTram decimal PhiPhanTram bool KichHoat }
   BannerAnhCache { string Hash PK string Khoa }
