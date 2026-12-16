@@ -71,7 +71,7 @@ Mọi khóa dưới đây đã có trong `appsettings.json` (giá trị an toàn
 | Biến môi trường | Bắt buộc? | Ý nghĩa |
 |---|---|---|
 | `ConnectionStrings__DefaultConnection` | Có | Chuỗi kết nối SQL Server của host. Không dùng giá trị `localhost` trong repo. |
-| `Payments__WebhookSecret` (hoặc `Payments:WebhookSecret` trong `appsettings.Production.json`) | Chỉ khi dùng webhook | Khóa HMAC-SHA256 cho `POST /api/payments/webhook`. Ưu tiên đặt `Payments:WebhookSecret` trong `appsettings.Production.json` (file không commit, không ghi khóa thật vào `appsettings.json` của repo); biến môi trường là cách thay thế. Để trống thì webhook trả 503 `unconfigured` và trang Admin/BankTransactions báo chưa cấu hình. Dùng chuỗi ngẫu nhiên dài, không dùng lại mật khẩu khác. |
+| `Payments__WebhookSecret` (hoặc `Payments:WebhookSecret` trong `appsettings.Production.json`) | Chỉ khi dùng webhook | Khóa HMAC-SHA256 cho `POST /api/payments/webhook`. Ưu tiên đặt `Payments:WebhookSecret` trong `appsettings.Production.json` trên máy chủ (file không commit, không ghi khóa thật vào `appsettings.json` của repo); biến môi trường là cách thay thế. Máy phát triển đặt trong `appsettings.Local.json` (đã có trong `.gitignore`). Để trống thì webhook trả 503 `unconfigured` và trang Admin/BankTransactions báo chưa cấu hình. Dùng chuỗi ngẫu nhiên dài, không dùng lại mật khẩu khác. |
 | `EmailSettings__SenderEmail` | Nếu gửi mail | Địa chỉ gửi. Giá trị trong `appsettings.json` là giả; ghi đè bằng địa chỉ gửi thật trên host. |
 | `EmailSettings__AppPassword` | Nếu gửi mail | "Mật khẩu ứng dụng" Gmail 16 ký tự (bật xác minh 2 bước trước). **Để trống thì không gửi mail**; đặt hàng vẫn thành công. |
 | `EmailSettings__SmtpServer`, `__Port`, `__SecureSocket` | Không | Mặc định `smtp.gmail.com`, `587`, `StartTls`. Chỉ đổi nếu dùng SMTP khác. |
@@ -115,7 +115,7 @@ Giá trị trong `appsettings.json` chỉ là dữ liệu mẫu công khai. Nế
 
 ### Webhook thanh toán
 
-Endpoint `POST /api/payments/webhook` yêu cầu hai header `X-Webhook-Timestamp` (giây Unix, lệch quá ±5 phút bị từ chối) và `X-Webhook-Signature` (HMAC-SHA256 theo `Payments:WebhookSecret`; công thức ở `BankWebhookService.ComputeSignature`). Khóa đặt ưu tiên trong `appsettings.Production.json` (hoặc `appsettings.Development.json` khi chạy local). Chưa có tích hợp với cổng/ngân hàng thật nào trong repo; để thử, dùng `scripts/simulate-webhook.ps1`, script đọc khóa từ biến môi trường `Payments__WebhookSecret` hoặc, nếu không có, từ `Payments:WebhookSecret` trong `DoAnLTW/DoAnLTW/appsettings.Development.json`.
+Endpoint `POST /api/payments/webhook` yêu cầu hai header `X-Webhook-Timestamp` (giây Unix, lệch quá ±5 phút bị từ chối) và `X-Webhook-Signature` (HMAC-SHA256 theo `Payments:WebhookSecret`; công thức ở `BankWebhookService.ComputeSignature`). Khóa đặt ưu tiên trong `appsettings.Production.json` trên máy chủ (hoặc `appsettings.Local.json` khi chạy local). Chưa có tích hợp với cổng/ngân hàng thật nào trong repo; để thử, dùng `scripts/simulate-webhook.ps1`, script đọc khóa từ biến môi trường `Payments__WebhookSecret` hoặc, nếu không có, từ `Payments:WebhookSecret` trong `DoAnLTW/DoAnLTW/appsettings.Local.json`.
 
 ### Sau reverse proxy (IIS ARR, Nginx, Cloudflare)
 

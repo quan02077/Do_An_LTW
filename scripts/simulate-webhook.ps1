@@ -7,8 +7,8 @@ param(
 )
 
 if ([string]::IsNullOrWhiteSpace($Secret)) {
-    # Thu doc Payments:WebhookSecret tu appsettings.Development.json (bo qua gia tri placeholder dang <...>).
-    $devSettings = Join-Path $PSScriptRoot "..\DoAnLTW\DoAnLTW\appsettings.Development.json"
+    # Thu doc Payments:WebhookSecret tu appsettings.Local.json (bo qua gia tri placeholder dang <...>).
+    $devSettings = Join-Path $PSScriptRoot "..\DoAnLTW\DoAnLTW\appsettings.Local.json"
     if (Test-Path $devSettings) {
         try {
             $cfg = Get-Content -Raw -Encoding utf8 $devSettings | ConvertFrom-Json
@@ -17,13 +17,13 @@ if ([string]::IsNullOrWhiteSpace($Secret)) {
                 $Secret = $candidate
             }
         } catch {
-            Write-Warning "Khong doc duoc appsettings.Development.json: $($_.Exception.Message)"
+            Write-Warning "Khong doc duoc appsettings.Local.json: $($_.Exception.Message)"
         }
     }
 }
 
 if ([string]::IsNullOrWhiteSpace($Secret)) {
-    Write-Error "Thieu khoa webhook. Dat Payments:WebhookSecret trong DoAnLTW/DoAnLTW/appsettings.Development.json (file khong commit), hoac dat bien moi truong Payments__WebhookSecret, roi chay lai."
+    Write-Error "Thieu khoa webhook. Dat Payments:WebhookSecret trong DoAnLTW/DoAnLTW/appsettings.Local.json (file khong commit), hoac dat bien moi truong Payments__WebhookSecret, roi chay lai."
     exit 1
 }
 
