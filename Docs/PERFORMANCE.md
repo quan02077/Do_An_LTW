@@ -46,11 +46,7 @@ Log EF Core ở Development cho thấy Catalog phân trang bằng OFFSET và FET
 
 Index khai báo tường minh bằng `HasIndex`: `BannerAnh.Khoa` (unique, lọc null), `DonHang(maKH, maGiamGia, ngayDat)`, `KhuyenMai.maGiamGia` (unique, lọc null), `TinNhan(maCTC, guiLuc)`, `DanhGia(maKH, maTui)` (unique, mỗi khách một đánh giá cho mỗi sản phẩm), `DanhGia.maTui` (tra đánh giá theo sản phẩm). `YeuThich` dùng khóa chính ghép `(maKH, maTui)` nên không cần index riêng cho tra cứu theo khách. Cache API và ngày lễ không tạo index SQL. Thống kê Admin (`AdminStatsService`) và phân trang Catalog/Admin tổng hợp và `Skip/Take` ngay trong SQL; xem số đo phân trang ở cuối tài liệu.
 
-<<<<<<< HEAD
-## Kết quả khi lưu lại dữ liệu từ API ngoài (13/12/2026)
-=======
 ## Số đo lịch sử khi cache còn ở SQL Server (13/12/2026)
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
 Kiểm chứng trên ứng dụng chạy cổng `5470` với LocalDB `QL_TuiXach` và trình duyệt Orca (1280px & 390px):
 - Kiểm tra `performance.getEntriesByType('resource')` sau khi đưa Bootstrap 5.3.3, Bootstrap Icons 1.11.3, SweetAlert2 11.14.5, `@google/model-viewer` 3.5.0, Google Fonts (Josefin Sans, Oswald) và Inter về tệp cục bộ:
@@ -82,7 +78,7 @@ Kiểm chứng trên ứng dụng chạy cổng `5470` với LocalDB `QL_TuiXach
 | `127.0.0.12` | `/Catalog` | 1 | 40 | 41 |
 | `127.0.0.12` | `/FlashSale` | 1 | 42 | 43 |
 
-Số đo cache lạnh bằng trình duyệt thật từ phiên trước, **không có PR làm nguồn**: Home 330–480 ms, Catalog 280–310 ms, Detail khoảng 280 ms, FlashSale 190–280 ms (tổng thời gian tải). Đây đều là số đo ít lần trên máy local, không phải Somee và không thay thế ảnh chụp DevTools mà nhóm cần tự chụp. Tiêu chí dưới 500 ms đạt trong các lần đo local này; **chưa xác minh trên host triển khai**.
+Số đo cache lạnh bằng trình duyệt thật từ phiên trước, **không có PR làm nguồn**: Home 330–480 ms, Catalog 280–310 ms, Detail khoảng 280 ms, FlashSale 190–280 ms (tổng thời gian tải). Các lượt đo local này đều dưới 500 ms. Ảnh Chrome ở đầu trang ghi một lượt khác, trong đó trang chủ tải trong 720 ms. Nhóm chưa đo trên host triển khai.
 
 ## Cách đo lại bằng Chrome
 
@@ -92,10 +88,6 @@ Số đo cache lạnh bằng trình duyệt thật từ phiên trước, **khôn
 
 Log SQL minh chứng lấy từ Development với dữ liệu demo. Khi cần bật `EnableSensitiveDataLogging` để kiểm tra thêm, chỉ dùng trên máy phát triển với dữ liệu demo.
 
-<<<<<<< HEAD
-=======
-**NHÓM ĐIỀN:** ảnh chụp trang từ trình duyệt Orca nằm ở `Docs/img/perf/` (xem phần đo lại bên dưới). Nhóm vẫn cần chụp màn hình DevTools Network cho các URL đã đo, lưu vào `Docs/img/perf/` và thêm liên kết ảnh thật tại đây.
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 ## Đo phân trang tại máy phát triển (12/12/2026)
 
 Catalog trả tối đa 12 sản phẩm mỗi trang, Admin trả 15 dòng mỗi trang. Đo trên cùng LocalDB có 15 sản phẩm, hai bản `Release` chạy song song trên localhost: nhánh `main` tại `fd6d0a1` ở port 5413 và bản phân trang tại `2412ad4` ở port 5412. Mỗi URL gọi `Invoke-WebRequest` 11 lần, bỏ lần đầu, lấy trung vị 10 lần tiếp theo; `RawContentLength` là kích thước HTML không nén, không gồm ảnh/CSS/JS.

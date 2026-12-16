@@ -7,8 +7,8 @@ Bắt đầu từ sơ đồ toàn hệ thống để thấy khách, nhân viên 
 ```mermaid
 flowchart LR
     K[Khách hàng] -->|tìm túi, đặt hàng, hỏi đáp| B((BaSau Bags))
-    B -->|danh mục, trạng thái đơn, báo giá, câu trả lời| K
-    A[Nhân viên và Admin] -->|cập nhật sản phẩm, phí, đơn, báo giá| B
+    B -->|danh mục, trạng thái đơn, câu trả lời| K
+    A[Nhân viên và Admin] -->|cập nhật sản phẩm và trạng thái đơn| B
     B -->|danh sách xử lý, thống kê| A
     N[Ngân hàng hoặc công cụ giả lập] -->|webhook giao dịch có chữ ký| B
     B -->|kết quả tiếp nhận| N
@@ -59,11 +59,7 @@ flowchart LR
   D[Đặt hoặc hủy đơn] --> K
   D --> L
 ```
-<<<<<<< HEAD
 ## Tra cứu bảo hành
-=======
-# G2 - Warranty lookup
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
 ```mermaid
 flowchart LR

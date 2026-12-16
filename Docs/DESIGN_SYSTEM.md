@@ -20,9 +20,6 @@ Breakpoint có thật: `site.css` tại min-width 768px và max-width 767.98px; 
 
 `Views/Shared/Error.cshtml` là view lỗi chung. `Views/Shared/_ValidationScriptsPartial.cshtml` hỗ trợ validation phía client; các view biểu mẫu dùng validation của MVC. `Views/Shared/_OrderCard.cshtml` và `_ProductTags.cshtml` là partial tái sử dụng; `CartSummary`, `VipBadge`, `Menu`, `FlashSaleBanner` là ViewComponent. Các màn hình giỏ hàng, danh mục, đơn hàng và chat có CSS riêng trong `wwwroot/css/`; cần kiểm tra trực quan các trạng thái loading/empty/success trên từng màn hình trước khi gọi đây là quy chuẩn chung.
 
-<<<<<<< HEAD
-## Trang lỗi và ảnh trên từng màn hình
-=======
 ## Form quản trị (`.bs-form`)
 
 Form Admin mới dùng `.bs-form` thay cho `form-style-1` (lớp cũ ép ô đầu tiên của mỗi hàng thành cột 300px nên nhãn bị bóp xuống dòng từng chữ). Quy ước trong `wwwroot/css/admin.css`:
@@ -36,19 +33,15 @@ Form Admin mới dùng `.bs-form` thay cho `form-style-1` (lớp cũ ép ô đ�
 
 `wwwroot/js/validation-vi.js` ghi đè `$.validator.messages` (required, min, max, range, minlength, maxlength, email, number, digits, date, url, equalTo, remote, pattern...). File được nạp ngay sau `jquery.validate` trong `Views/Shared/_ValidationScriptsPartial.cshtml` nên áp dụng cho cả khách và Admin. Thông báo server gắn qua `data-val-*` vẫn được ưu tiên.
 
-## Khoảng trống đã biết
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
+## Trang lỗi và ảnh trên từng màn hình
 
 Trang 404 tại `Views/Home/NotFound.cshtml` dùng layout khách, nút về trang chủ và danh mục, hiển thị khi điều hướng HTML tới URL không tồn tại. `Error.cshtml` vẫn là view lỗi 500. Các ảnh dưới đây chụp trên Chrome, bản local 64aae8d, với dữ liệu demo.
 
-<<<<<<< HEAD
 | Màn hình | Minh chứng |
 | --- | --- |
 | Danh mục khách | [390 px](minh-chung/catalog-390.png) · [768 px](minh-chung/catalog-768.png) · [1280 px](minh-chung/catalog-1280.png) |
 | Form thêm loại túi trong Admin | [768 px](minh-chung/admin-form-768.png) |
 | Thông báo lỗi khi bỏ trống form đăng nhập | [Kiểm tra trên trình duyệt](minh-chung/login-client.png) · [Phản hồi máy chủ](minh-chung/login-server.png) |
-=======
-<!-- TODO: nhóm bổ sung ảnh chụp thật vào Docs/img/design-*.png và ghi chú thiết bị, kích thước màn hình. -->
 
 ## Nút bấm toàn site
 
@@ -65,4 +58,3 @@ Trang 404 tại `Views/Home/NotFound.cshtml` dùng layout khách, nút về tran
 | Huy hiệu xoay 360° / Trang chủ | Cao khoảng 31,8px | SM 32px |
 
 Giữ nguyên `id`, `name`, `asp-*` và selector JS khi thay class. Thanh tiện ích trên điện thoại cuộn ngang, không ngắt chữ từng ký tự.
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7

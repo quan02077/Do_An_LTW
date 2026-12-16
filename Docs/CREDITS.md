@@ -65,10 +65,10 @@ Bảng dưới ghi giấy phép mà dự án gốc công bố công khai theo hi
 | Tallyfy | Lịch ngày lễ qua `NgayLeSyncService` và `VietnamHolidayService` |
 | VietQR | Tự sinh payload EMVCo NAPAS 247 + ảnh PNG ở server (`Services/VietQrService.cs`, `/Orders/PaymentQr/{maDH}`), không còn gọi `img.vietqr.io` |
 | OpenStreetMap / Nominatim | Proxy phía server có lưu đệm bộ nhớ, rate limit và `User-Agent` định danh (`Controllers/GeoController.cs`, `Services/GeoProxyService.cs`) |
-
-Snapshot `Data/Fallback/ngay-le-2026-2030.json` lấy từ API ngày lễ quốc gia Việt Nam của Tallyfy ngày 16/12/2026; mỗi năm 2026–2030 có 11 mục.
 | SMTP | Email xác nhận đơn và đặt lại mật khẩu qua `Services/EmailService.cs` |
 | Groq, OpenRouter | Chatbot qua `Services/Chatbot/`; chỉ dùng khi cấu hình khóa riêng |
+
+Snapshot `Data/Fallback/ngay-le-2026-2030.json` lấy từ API ngày lễ quốc gia Việt Nam của Tallyfy ngày 16/12/2026; mỗi năm 2026–2030 có 11 mục.
 
 ## Ảnh và mô hình
 
@@ -90,9 +90,4 @@ AI cũng hỗ trợ viết một phần unit test. Nhóm ghi đây là điểm c
 
 ### Ý tưởng sổ tồn kho và phiếu nhập
 
-<<<<<<< HEAD
 Nhóm tham khảo luồng quản lý kho từ đồ án bán điện thoại huynhquochuy915/phone-store-web, sau đó thiết kế lại mã, giao diện và dữ liệu cho BaSau Bags. [Repo tham khảo](https://github.com/huynhquochuy915/phone-store-web)
-=======
-Tham khảo ý tưởng sổ tồn kho và phiếu nhập từ đồ án bán điện thoại `huynhquochuy915/phone-store-web` (bản đọc tại `<repo tham khảo cục bộ>`). Mã, giao diện và tài liệu BaSau được thiết kế và viết lại độc lập.
-
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7

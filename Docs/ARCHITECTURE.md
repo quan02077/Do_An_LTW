@@ -329,11 +329,8 @@ erDiagram
   PhieuNhapKho ||--|{ DongPhieuNhapKho : gom
   DonHang o|--o{ LichSuTonKho : tham_chieu
 ```
-<<<<<<< HEAD
-## Bảo hành theo serial
-=======
-# G2 - Warranty by order
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
+
+## Bảo hành theo mã đơn
 
 Order code and phone matching reuses `OrderTrackingService`. Completed orders qualify; expiry is order date plus configured months, with remaining/expired duration computed by `WarrantyDuration` via `TimeProvider`/`VietnamTime`. No serial is stored.
 QR mã đơn: `OrderQrController` kiểm tra quyền rồi tạo PNG QRCoder chứa URL bảo hành tuyệt đối. `ScanOrderController` trong area Admin phân tích mã ở server, xác nhận đơn tồn tại và trả đường dẫn chi tiết; trang quét dùng `html5-qrcode@2.3.8` với SRI, nhập tay vẫn hoạt động khi không có camera.

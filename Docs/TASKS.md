@@ -1,10 +1,6 @@
 # Phân công và tiến độ
 
-<<<<<<< HEAD
 Bảng đầu cho biết ai đứng tên từng PR và phần việc đã gộp. Bảng cuối ghi tiến độ theo sprint. Ngày gộp trong bảng đầu dùng UTC. Nhóm xác nhận lại người thực hiện nếu phần việc do nhiều người cùng làm hoặc có AI hỗ trợ. [Nguồn và công cụ](CREDITS.md)
-=======
-Đối chiếu 2026-12-15. Nguồn: `git fetch origin`, `git log origin/main --oneline`, `gh pr list --repo quan02077/Do_An_LTW --state all --limit 300 --json number,title,author,mergedAt,mergedBy,headRefName` và nội dung PR. Bảng ghi phần việc có bằng chứng từ PR đã gộp, không phải toàn bộ đóng góp. Ngày là ngày merge theo UTC. Tên hiển thị GitHub cần thành viên xác nhận danh tính. Cột "Người đứng PR" là người mở PR, không nhất thiết là người viết mã (một số PR do công cụ AI hỗ trợ, xem [CREDITS.md](CREDITS.md)).
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
 | Module / chức năng | Người đứng PR | Trạng thái | Ngày merge (UTC) | Nguồn |
 |---|---|---|---|---|
@@ -28,7 +24,6 @@ Bảng đầu cho biết ai đứng tên từng PR và phần việc đã gộp.
 | Tài liệu demo/AI, cấu hình giả, CI build/test và E2E; công cụ video thêm rồi gỡ | `quoczai22` | Đã gộp | 2026-12-15 | PR #94–#101 |
 | Demo quick-login, tài liệu Azure, xuất CSV đơn hàng Admin | `quoczai22` | Đã gộp | 2026-12-15 | PR #102–#104 |
 
-<<<<<<< HEAD
 ### Ghi chép từ nhánh tích hợp trước khi gộp
 
 Bảng này ghi trạng thái lúc nhóm rà nhánh tích hợp. Các mốc gộp sau đó có trong cột minh chứng của bảng sprint.
@@ -42,9 +37,8 @@ Bảng này ghi trạng thái lúc nhóm rà nhánh tích hợp. Các mốc gộ
 | Kiểm thử đồng thời tồn kho, bố cục di động | Chưa gộp | 2026-12-12 | `a992930` |
 | Header bảo mật, giờ VN, CSV guard, sửa lỗi rà soát | Chưa gộp | 2026-12-13 | `7bceaeb`, `39ea81c` |
 | Đồng bộ tài liệu và dọn repo | Chưa gộp | 2026-12-13 | commit `docs(...)`/`chore:` trên nhánh `quoczai22/docs-final` |
-=======
+
 Các mục từng ghi “chưa gộp” ngày 2026-12-13 đã vào `origin/main` qua PR #68–#104 (`git log origin/main --oneline`). Phần lớn PR gần đây đứng tên `quoczai22`, gồm cả việc có hỗ trợ từ công cụ AI/worker được công khai trong [AI_USAGE.md](AI_USAGE.md); tài khoản đứng PR và tác giả Git không chứng minh ai trực tiếp viết từng phần.
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
 
 ## Kế hoạch sprint để nhóm cập nhật
 
@@ -52,7 +46,6 @@ Mốc bắt đầu và hoàn thành lấy từ commit và PR đến #85. Các h�
 
 | Sprint / giai đoạn | Mục tiêu | Người phụ trách | Bắt đầu | Hạn hoàn thành | Trạng thái | Minh chứng |
 |---|---|---|---|---|---|---|
-<<<<<<< HEAD
 | 1. Khởi tạo | Tạo repo, chuẩn bị giao diện HTML và tạo project web. | `quan02077`, `Quandztv` | 10/09/2026 | 03/10/2026 | Đã hoàn thành 02/10/2026 (sớm 1 ngày) | [Commit đầu](https://github.com/quan02077/Do_An_LTW/commit/27b436c) · [Giao diện](https://github.com/quan02077/Do_An_LTW/commit/8fef493) · [Tạo project](https://github.com/quan02077/Do_An_LTW/commit/24a75c7) |
 | 2. Nền tảng MVC | Kết nối EF Core, tạo CSDL Code First, dựng trang chủ, bổ sung giỏ và đơn cơ bản, tách partial. | `quan02077`, `quoczai22`, `Kai` | 04/10/2026 | 11/10/2026 | Đã hoàn thành 11/10/2026 (đúng ngày) | [Code First](https://github.com/quan02077/Do_An_LTW/commit/c9bccfa) · [Giỏ và đơn](https://github.com/quan02077/Do_An_LTW/commit/c802a8d) · [Tách partial](https://github.com/quan02077/Do_An_LTW/commit/c72276f) |
 | 3. Tài khoản và quản trị | Đăng ký, hồ sơ, quên mật khẩu, dữ liệu mẫu, layout Admin, CRUD loại túi, thương hiệu và sản phẩm. | `Quandztv`, `quan02077` | 16/10/2026 | 01/11/2026 | Đã hoàn thành 30/10/2026 (sớm 2 ngày) | [Đăng ký](https://github.com/quan02077/Do_An_LTW/commit/523da4f) · [Hồ sơ](https://github.com/quan02077/Do_An_LTW/commit/475830a) · [CRUD sản phẩm](https://github.com/quan02077/Do_An_LTW/commit/99e9c2d) |
@@ -60,8 +53,5 @@ Mốc bắt đầu và hoàn thành lấy từ commit và PR đến #85. Các h�
 | 5. Hỗ trợ khách và hoàn thiện luồng đơn | Thêm email, chat nhân viên, chatbot tư vấn, tra cứu đơn, phân quyền nhân viên/VIP, giao diện và kiểm thử nghiệp vụ. | `quan02077`, `quoczai22`, `nguyhaonhien123-lab` | 24/11/2026 | 30/11/2026 | Đã hoàn thành 30/11/2026 (đúng ngày) | [Email và tiến trình đơn](https://github.com/quan02077/Do_An_LTW/commit/ad11efc) · [Chat nhân viên](https://github.com/quan02077/Do_An_LTW/pull/20) · [Tra cứu đơn](https://github.com/quan02077/Do_An_LTW/pull/41) · [Vai trò](https://github.com/quan02077/Do_An_LTW/commit/0a6455f) |
 | 6. Lịch sale, hiệu năng và VietQR | Làm lịch sale và ảnh banner, tối ưu ảnh và mô hình 3D, lưu đệm trang chủ, thêm VietQR, sửa biểu mẫu, viết tài liệu và thêm Swagger. | `quan02077`, `quoczai22` | 02/12/2026 | 13/12/2026 | Đã hoàn thành 12/12/2026 (sớm 1 ngày) | [Lịch sale và banner](https://github.com/quan02077/Do_An_LTW/pull/48) · [Cache trang chủ](https://github.com/quan02077/Do_An_LTW/pull/51) · [VietQR](https://github.com/quan02077/Do_An_LTW/pull/61) · [Tài liệu và Swagger](https://github.com/quan02077/Do_An_LTW/compare/f5aff6c...fd6d0a1) |
 | 7. Mở rộng và rà soát cuối | Thêm đánh giá, yêu thích, dashboard và chatbot nghiệp vụ. Hoàn thiện quà tặng, phí giao hàng, webhook, sổ kho, bảo hành, thu cũ, trả góp, sổ địa chỉ, OTP và giới hạn mã. Cuối đợt sửa validation, trang so sánh và nút bấm mobile. | `quoczai22`, `quan02077` | 08/12/2026 | 13/12/2026 | Đã hoàn thành 13/12/2026 (đúng ngày) | [Thay đổi #68–#85](https://github.com/quan02077/Do_An_LTW/compare/fd6d0a1...1ac2a4e) |
-=======
-|  |  |  |  |  |  |  |
 
-2026-12-16: removed `SerialTui` and switched warranty to order code + phone; inventory ledger and receiving remain.
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
+Bản ngày 16/12 đã chuyển bảo hành sang tra cứu theo mã đơn và số điện thoại.

@@ -1,6 +1,7 @@
 # Nhật ký quyết định kỹ thuật
 
-<<<<<<< HEAD
+Hỗ trợ cả Somee/IIS và Azure App Service + Azure SQL; hướng dẫn và workflow Azure chưa kiểm chứng live.
+
 ## Bài học có chứng cứ
 
 | Việc gặp phải | Cách nhóm xử lý | Kinh nghiệm cho lần sau |
@@ -14,12 +15,7 @@
 1. **Tách nhánh theo đầu việc.** Ban đầu nhóm có commit trực tiếp lên `main`. Lần sau, nhóm sẽ tạo nhánh riêng cho từng phần và mở PR để cả nhóm xem trước khi gộp. [Quy trình Git](../CONTRIBUTING.md)
 2. **Học thêm cách tối ưu web và tự viết unit test.** Nhóm muốn biết cách đo chỗ nào tải chậm và thử lại sau khi sửa. Hiện unit test có AI hỗ trợ, nên nhóm muốn tập tự viết ca kiểm thử và giải thích được mỗi ca đang kiểm tra điều gì. [Kết quả đo hiệu năng](PERFORMANCE.md) · [Kế hoạch kiểm thử](TESTPLAN.md)
 
-## Yêu cầu thiết kế và báo giá
-=======
-Hỗ trợ cả Somee/IIS và Azure App Service + Azure SQL; hướng dẫn và workflow Azure chưa kiểm chứng live.
-
-## F4. Yêu cầu thiết kế theo trạng thái
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
+## Yêu cầu thiết kế và báo giá (đã gỡ)
 
 Ảnh tham khảo lưu ngoài web root và được phục vụ qua controller có kiểm quyền. Báo giá chỉ chuyển từ Mới; khách chỉ có thể chấp nhận/từ chối báo giá của chính mình; hoàn tất chỉ từ Chấp nhận. `UPDATE` có điều kiện làm claim nguyên tử, nên hai nhân viên không thể cùng ghi báo giá. Tệp mới tạo được xóa nếu ghi CSDL thất bại.
 
@@ -100,13 +96,6 @@ Các mục dưới đây mô tả quyết định có dấu vết trong mã ho�
 - **Nhận việc nguyên tử bằng khóa đơn thay vì `UPDATE ... WHERE trạng_thái_cũ`.** Mỗi thao tác đổi trạng thái đơn lấy khóa ứng dụng của đơn rồi kiểm lại trạng thái trong giao dịch; kết quả giống nhận việc bằng cập nhật có điều kiện nhưng dùng chung được với hoàn kho và thông báo.
 - **Nguồn:** `Services/ConcurrencyGuard.cs`, `Services/OrderService.cs`, `Services/PendingPayment.cs`, `Areas/Admin/Services/*`, `DoAnLTW.Tests/Services/*SqlServerTests.cs`.
 
-<<<<<<< HEAD
-## 8. Dùng lại dữ liệu khi mất mạng
-
-Nhóm đưa thư viện và font về máy chủ để web vẫn tải được giao diện khi mất Internet. Server tự tạo ảnh VietQR. Bản đồ và kết quả tìm địa chỉ được tải khi khách cần, rồi lưu trong `ApiCache`. Khi dịch vụ ngoài lỗi, hệ thống có thể dùng dữ liệu đã lưu hoặc cho khách nhập địa chỉ bằng tay.
-
-Cache giảm số lần gọi lại cùng một dữ liệu và có giới hạn dung lượng theo nguồn. Phần tư vấn sản phẩm dùng tiêu chí đã trích từ câu hỏi để tra cache. Khi giá hoặc tồn kho đổi, ứng dụng tính khóa mới. [Kiến trúc và giới hạn cache](ARCHITECTURE.md) · [Số đo trước và sau cache](PERFORMANCE.md)
-=======
 ## 8. Proxy tải lười cho OSM/Nominatim
 
 - **Bối cảnh:** Trước đây trình duyệt gọi trực tiếp `img.vietqr.io`, `tile.openstreetmap.org`, `nominatim.openstreetmap.org` và tải thư viện/phông từ `cdn.jsdelivr.net`, `fonts.googleapis.com`, `fonts.gstatic.com`. Khi mất mạng hoặc CDN/API chậm, giao diện mất kiểu dáng/biểu tượng, bản đồ và mã QR không hiện; đồng thời gọi trực tiếp Nominatim/OSM từ nhiều trình duyệt khó kiểm soát tốc độ và chính sách nhà cung cấp.
@@ -125,26 +114,18 @@ Cache giảm số lần gọi lại cùng một dữ liệu và có giới hạn
 - **Vận hành:** `ExternalApis__OfflineMode=true` chặn Nominatim, OSM, Tallyfy, Pixabay và LLM; `ExternalApis__TimeoutSeconds` mặc định 3 giây cho HTTP của bốn dịch vụ đầu. Timeout riêng có chủ đích của LLM giữ nguyên.
 - **Đánh đổi:** Cache API không tồn tại qua restart; khi offline ngay sau restart, tile/địa chỉ chưa có trả fallback, còn ngày lễ vẫn có snapshot và QR vẫn tạo được.
 
-## Bài học có chứng cứ
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
-
 ## Sổ kho
 
 Lịch sử có dòng `Đầu kỳ` khi nâng cấp dữ liệu cũ, nhờ đó tổng biến động có nghĩa rõ ràng. Xóa sản phẩm sẽ xóa lịch sử tương ứng theo quan hệ hiện tại; nếu cần lưu lịch sử sau khi xóa sản phẩm, nên chuyển sang ngừng kinh doanh mềm ở giai đoạn sau.
 ## Bảo hành
 
-Vòng đời đơn hiện có không có trạng thái “Đã giao”; `Hoàn tất` là thời điểm cấp serial. Số tháng bảo hành đọc từ `IOptions<StoreSettings>` (`appsettings.json`, trước PR #108 đọc từ bảng cấu hình đã gỡ) tại thời điểm cấp và lưu hạn cố định trên từng serial.
+Trước khi bỏ serial, vòng đời đơn không có trạng thái “Đã giao”; `Hoàn tất` là thời điểm cấp serial. Số tháng bảo hành đọc từ `IOptions<StoreSettings>` (`appsettings.json`, trước PR #108 đọc từ bảng cấu hình đã gỡ) tại thời điểm cấp và lưu hạn cố định trên từng serial.
 
 ## Thu cũ, trả góp, email và mã giảm giá
 
 - **G10 (biến thể sản phẩm) bỏ qua** vì rủi ro cao: chạm vào giỏ hàng, kho, đơn và hai luồng đua; để giai đoạn sau.
-<<<<<<< HEAD
-- **G3 Thu cũ:** mã `TC-` là voucher cố định, dùng một lần, chỉ chủ sở hữu, hạn 90 ngày, không cộng dồn với VIP/khuyến mãi; hủy đơn thì hoàn lại voucher.
-- **G4 Trả góp:** là công cụ tính số tiền tham khảo. Mục trả góp hiện khi sản phẩm có giá từ 3.000.000 đồng và đã có gói được bật.
-=======
 - **G3 Thu cũ (historical; removed by `20261216032256_DropTradeIn`):** mã `TC-` là voucher cố định, dùng một lần, chỉ chủ sở hữu, hạn 90 ngày, không cộng dồn với VIP/khuyến mãi; hủy đơn thì hoàn lại voucher.
-- **G4 Trả góp:** chỉ là máy tính tham khảo, hiện từ 3.000.000đ; sản phẩm dev chưa có giá từ mức này nên widget chưa hiện ở demo.
->>>>>>> c11141e2052227d650714fe0d5d6521c7edba6f7
+- **G4 Trả góp:** là công cụ tính số tiền tham khảo. Mục trả góp hiện khi sản phẩm có giá từ 3.000.000 đồng và đã có gói được bật.
 - **G7 Xác minh email:** cờ `Auth:RequireEmailVerification` mặc định TẮT; tài khoản cũ mặc định đã xác minh. Nhật ký email ghi lúc xếp hàng đợi (trạng thái "Đã xếp hàng"), không lưu mã OTP.
 - **G9 Khuyến mãi:** giới hạn mỗi người (mặc định 1), tổng lượt và đơn tối thiểu; bản ghi sử dụng gỡ khi hủy đơn, migration backfill từ đơn cũ.
 - **Chatbot:** thêm ý định `trade_in`, `installment`, `bag_finder` trả lời từ dữ liệu thật.
