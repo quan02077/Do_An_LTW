@@ -1,0 +1,5 @@
+.vn-date-wrap { position: relative; display: inline-flex; align-items: center; width: 100%; }
+.vn-date-wrap > input[type=text] { width: 100%; padding-right: 2.5rem; }
+.vn-date-original { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: 0 !important; opacity: 0 !important; clip-path: inset(50%) !important; pointer-events: none !important; }
+.vn-date-picker { position: absolute; right: .4rem; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: inherit; cursor: pointer; padding: .25rem; line-height: 0; }
+.vn-date-picker:disabled { cursor: default; opacity: .5; }
