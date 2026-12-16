@@ -24,7 +24,7 @@ Không bao giờ ghi giá trị thật (chuỗi kết nối, mật khẩu, khóa
 
 ## 2. Tạo schema trong DB
 
-Repo có **40 migration** EF Core (thư mục `DoAnLTW/DoAnLTW/Migrations/`, tính tới 16/12/2026). Chọn một cách.
+Repo có **40 migration** EF Core (thư mục `DoAnLTW/DoAnLTW/Migrations/`, không tính `.Designer.cs` và `ModelSnapshot`, tính tới 16/12/2026). Chọn một cách.
 
 ### Cách A (khuyên dùng): sinh script SQL rồi chạy tay
 

@@ -24,7 +24,7 @@ tên bảng/cột PascalCase/camelCase, VARCHAR→nvarchar, DATE/DATETIME→date
 
 ## Thay đổi theo từng migration
 
-Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi động app ở Development). Lưu ý: 2 migration viết tay `20261130120000_SplitBackOfficeRoles` và `20261130150000_AddBirthdayDiscount` không có tệp `.Designer.cs` kèm theo nhưng vẫn có đủ thuộc tính `[DbContext]` và `[Migration]` để chạy `database update` tiến lên bình thường. Tổng số hiện tại trên `main`: **40 migration**.
+Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi động app ở Development). Lưu ý: 2 migration viết tay `20261130120000_SplitBackOfficeRoles` và `20261130150000_AddBirthdayDiscount` không có tệp `.Designer.cs` kèm theo nhưng vẫn có đủ thuộc tính `[DbContext]` và `[Migration]` để chạy `database update` tiến lên bình thường. Tổng số hiện tại trên `main`: **40 migration** (không tính `.Designer.cs` và `ModelSnapshot`).
 
 | Migration | PR / commit | Bảng/cột thêm hoặc đổi | Lý do / tính năng | Cần làm |
 |---|---|---|---|---|
