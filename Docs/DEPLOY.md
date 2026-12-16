@@ -50,7 +50,7 @@ cd DoAnLTW/DoAnLTW
 dotnet ef database update
 ```
 
-Tài khoản SQL cần quyền tạo bảng, ràng buộc, chỉ mục (ví dụ `db_ddladmin` + `db_datareader`/`db_datawriter`, hoặc `db_owner` cho lần đầu). Mô hình hiện tại có 28 `DbSet` trong `DbContext_TuiXach`; thời gian chạy toàn bộ migration trên DB trống chưa được nhóm đo trên host.
+Tài khoản SQL cần quyền tạo bảng, ràng buộc, chỉ mục (ví dụ `db_ddladmin` + `db_datareader`/`db_datawriter`, hoặc `db_owner` cho lần đầu). Mô hình hiện tại có 26 `DbSet` trong `DbContext_TuiXach`; thời gian chạy toàn bộ migration trên DB trống chưa được nhóm đo trên host.
 
 > Ghi chú về `MigrateAsync()`: nếu một ngày nhóm muốn app tự migrate khi khởi động ở Production, cần sửa mã (hiện chưa có). [MIGRATIONS_CHANGELOG.md](MIGRATIONS_CHANGELOG.md) mô tả việc tự áp migration khi chạy app, và điều đó chỉ đúng ở Development.
 

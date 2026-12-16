@@ -225,7 +225,7 @@ Mục này chỉ ghi điều có bằng chứng trong repo; điều chưa ai ch�
 | Mục | Số |
 |---|---|
 | Migration EF Core (không tính `Designer`/`Snapshot`) | 34 |
-| `DbSet` trong `DbContext_TuiXach` (bảng) | 28 |
+| `DbSet` trong `DbContext_TuiXach` (bảng) | 26 |
 | Controller khách / JSON API (`Controllers/`) | 21 |
 | Controller khu quản trị (`Areas/Admin/Controllers`, gồm `AdminBaseController`) | 15 |
 | Test xUnit (`dotnet test DoAnLTW/DoAnLTW.sln`, có `BASAU_TEST_SQLSERVER_MASTER` trỏ LocalDB) | **1276 đạt** (đếm ngày 14/12/2026 sau PR #89) |
