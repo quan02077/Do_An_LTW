@@ -7,7 +7,7 @@ Các mở rộng gồm cấu hình cửa hàng qua `StoreSettings`, đặt quà 
 ## Chạy đồ án
 
 1. Cài .NET SDK 8 và SQL Server hoặc LocalDB. Nếu chạy test, cài thêm .NET SDK 10.
-2. Đặt chuỗi kết nối qua biến môi trường `ConnectionStrings__DefaultConnection` hoặc user secrets. Khi chạy ở Development, ứng dụng áp dụng migration và nạp dữ liệu mẫu nếu cần.
+2. Đặt chuỗi kết nối qua biến môi trường `ConnectionStrings__DefaultConnection` (xem [các bước cài đặt trên máy mới](Docs/CAI_DAT_NHANH.md)). `appsettings.Local.json` được app đọc nhưng hiện chưa ghi đè được chuỗi kết nối trong `appsettings.json`. Khi chạy ở Development, ứng dụng áp dụng migration và nạp dữ liệu mẫu nếu cần.
 3. Mở [run.bat](run.bat) hoặc chạy lệnh dưới đây từ thư mục gốc. Vào `http://localhost:5226` hoặc địa chỉ được in ở terminal.
 
 ```powershell
@@ -23,7 +23,7 @@ dotnet run --project DoAnLTW/DoAnLTW/DoAnLTW.csproj
 
 Hai tài khoản trên do bộ nạp dữ liệu mẫu tạo trên CSDL mới. Hệ thống chỉ có **3 vai trò đăng nhập** (`Quản trị viên`, `Nhân viên bán hàng`, `Khách hàng`) kèm cờ VIP (`KhachHang.isVip`), **không có vai trò Quản lý**. Nhân viên bán hàng vận hành cửa hàng; riêng quản lý quyền (`/Admin/RoleManagement`), xác nhận đã nhận tiền chuyển khoản (`ConfirmPayment`), đối soát giao dịch ngân hàng (`/Admin/BankTransactions`), cấu hình gói trả góp (`/Admin/Installment`) và tải/xóa ảnh banner (`/api/banner-images/{khoa}`) chỉ dành cho **Quản trị viên**. [Ma trận quyền](Docs/ROLE_MATRIX.md)
 
-Trong Production, mặc định người triển khai chạy migration và tạo tài khoản quản trị; có thể bật `Database:MigrateOnStartup` và `Database:SeedDemoData` trong `appsettings.Production.json` (không commit) cho buổi demo, xem [triển khai demo lên Somee](Docs/DEPLOY_SOMEE.md). Trang đăng nhập nhanh `/demo` chỉ mở khi cấu hình cho phép. [Hướng dẫn triển khai](Docs/DEPLOY.md)
+Trong Production, mặc định ứng dụng không tự migration hoặc seed; người triển khai chuẩn bị CSDL và tài khoản quản trị. Có thể bật `Database:MigrateOnStartup` và `Database:SeedDemoData` trong `appsettings.Production.json` (không commit) cho buổi demo, xem [triển khai demo lên Somee](Docs/DEPLOY_SOMEE.md). Trang đăng nhập nhanh `/demo` chỉ mở khi cấu hình cho phép. [Hướng dẫn triển khai](Docs/DEPLOY.md)
 
 ## Ba việc có thể demo
 
@@ -53,7 +53,7 @@ Khi mất Internet, giao diện chính vẫn dùng thư viện và font cục b�
 
 ## Kiểm thử và Swagger
 
-GitHub Actions chạy build, test và các luồng trình duyệt khi mở PR. Ngày 13/12/2026, bản local `64aae8d` chạy bộ test với SQL Server và có **1.213 đạt, 0 lỗi, 0 bỏ qua**. Đối chiếu trên `main` hiện tại: **41 migration EF Core** (không tính `.Designer.cs` và `ModelSnapshot`); **26 thực thể (26 `DbSet`) + 1 bảng nối N-N `TuiXachDipTang` = 27 bảng vật lý** (182 cột); **21 lớp controller khách/API trong 19 tệp `.cs`** (18 tệp ở `Controllers/` + 1 tệp `Controllers/Api/ReadApiControllers.cs` chứa 3 lớp API); **14 lớp controller quản trị trong 14 tệp `.cs`** ở `Areas/Admin/Controllers/` (gồm `AdminBaseController` + 13 controller con); **74 tệp `.cs` tầng dịch vụ** (67 tệp trong `Services/` gồm `Services/Chatbot/` + 7 tệp trong `Areas/Admin/Services/`); **72 tệp `.cshtml`** (43 trong `Views/` + 29 trong `Areas/Admin/Views/`, tính cả layout, partial, `_ViewImports`/`_ViewStart`); **6 `IHostedService`** đăng ký `AddHostedService` trong `Program.cs`; lệnh `dotnet test --list-tests` liệt kê **1.422+ ca** trong `DoAnLTW.Tests` (gồm nhóm `[SqlServerFact]` cần `BASAU_TEST_SQLSERVER_MASTER`) và **16 `[E2EFact]`** trong `DoAnLTW.E2E`. Xem cách chạy lại, kết quả theo từng phiên bản và các ca kiểm tra trên web. [Kế hoạch kiểm thử](Docs/TESTPLAN.md)
+GitHub Actions chạy build, test và các luồng trình duyệt khi mở PR. Tính đến 16/12/2026, bộ kiểm thử gồm **1.518 ca xUnit** và **19 ca E2E**. Đối chiếu trên `main` hiện tại: **41 migration EF Core** (không tính `.Designer.cs` và `ModelSnapshot`); **26 thực thể (26 `DbSet`) + 1 bảng nối N-N `TuiXachDipTang` = 27 bảng vật lý** (182 cột); **21 lớp controller khách/API trong 19 tệp `.cs`** (18 tệp ở `Controllers/` + 1 tệp `Controllers/Api/ReadApiControllers.cs` chứa 3 lớp API); **14 lớp controller quản trị trong 14 tệp `.cs`** ở `Areas/Admin/Controllers/` (gồm `AdminBaseController` + 13 controller con); **74 tệp `.cs` tầng dịch vụ** (67 tệp trong `Services/` gồm `Services/Chatbot/` + 7 tệp trong `Areas/Admin/Services/`); **72 tệp `.cshtml`** (43 trong `Views/` + 29 trong `Areas/Admin/Views/`, tính cả layout, partial, `_ViewImports`/`_ViewStart`); **6 `IHostedService`** đăng ký `AddHostedService` trong `Program.cs`. Xem cách chạy lại, kết quả theo từng phiên bản và các ca kiểm tra trên web. [Kế hoạch kiểm thử](Docs/TESTPLAN.md) · [Quy trình kiểm thử](Docs/QUY_TRINH_KIEM_THU.md)
 
 Mở `/swagger` khi chạy ở Development để xem API. [Tài liệu API](Docs/API.md)
 
