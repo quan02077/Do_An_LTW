@@ -6,21 +6,182 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
 jobs:
-  build-and-test:
-    runs-on: windows-2022
-    timeout-minutes: 25
+  repo-guards:
+    name: Kiểm tra bảo vệ kho mã
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+      - name: Tải mã nguồn
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Kiểm tra đóng băng 26 bảng CSDL
+        shell: bash
+        run: |
+          set -euo pipefail
+          count=$(grep -c 'DbSet<' DoAnLTW/DoAnLTW/Data/DbContext_TuiXach.cs || true)
+          echo "Số DbSet< trong DbContext_TuiXach.cs: $count"
+          if [ "$count" -ne 26 ]; then
+            echo "::error::DB đã đóng băng 26 bảng (hiện có $count DbSet< trong DbContext_TuiXach.cs)"
+            exit 1
+          fi
+      - name: Kiểm tra tệp và chuỗi bí mật
+        shell: bash
+        run: |
+          set -euo pipefail
+          env_files=$(git ls-files | grep -E '(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$' || true)
+          if [ -n "$env_files" ]; then
+            echo "::error::Phát hiện tệp .env đang được theo dõi trong git:"
+            echo "$env_files"
+            exit 1
+          fi
+          pattern="gsk""_|sk""-or-|-----BEGIN PRIVATE"" KEY-----"
+          leaks=$(git grep -nE "$pattern" -- . ':(exclude)Docs/' ':(exclude)*.md' ':(exclude).github/workflows/ci.yml' || true)
+          if [ -n "$leaks" ]; then
+            echo "::error::Phát hiện chuỗi khóa bí mật trong tệp mã nguồn:"
+            echo "$leaks"
+            exit 1
+          fi
+          echo "Không phát hiện tệp .env hay chuỗi khóa bí mật."
+      - name: Cài đặt .NET SDK
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: |
             8.0.x
             10.0.x
-      - name: Start LocalDB
+      - name: Lưu đệm gói NuGet
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('DoAnLTW/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+      - name: Khôi phục gói NuGet
+        shell: bash
+        run: dotnet restore DoAnLTW/DoAnLTW.sln --nologo
+      - name: Biên dịch dự án web
+        shell: bash
+        run: dotnet build DoAnLTW/DoAnLTW/DoAnLTW.csproj --configuration Release --no-restore --nologo
+      - name: Kiểm tra lệch model và migration
+        shell: bash
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+        run: |
+          set -euo pipefail
+          dotnet tool install --global dotnet-ef --version 8.0.1
+          "$HOME/.dotnet/tools/dotnet-ef" migrations has-pending-model-changes --project DoAnLTW/DoAnLTW --configuration Release --no-build
+      - name: Quét lỗ hổng gói NuGet
+        shell: bash
+        run: |
+          # Ngưỡng fail hiện đặt ở Critical vì main còn 4 gói transitive mức High từ EF Core 8.0.1; khi đã nâng các gói High ở PR riêng thì đổi ngưỡng fail lên High.
+          set -euo pipefail
+          out_file="${RUNNER_TEMP:-/tmp}/vuln.json"
+          dotnet list DoAnLTW/DoAnLTW.sln package --vulnerable --include-transitive --format json > "$out_file"
+          VULN_FILE="$out_file" python3 - <<'PY'
+          import collections, json, os, pathlib, sys
+
+          data = json.loads(pathlib.Path(os.environ["VULN_FILE"]).read_text(encoding="utf-8-sig"))
+
+          def find_chain(assets_path, target_pkg):
+              if not assets_path.exists():
+                  return "—"
+              assets = json.loads(assets_path.read_text(encoding="utf-8"))
+              targets = assets.get("targets", {})
+              if not targets:
+                  return "—"
+              tfm_graph = next(iter(targets.values()))
+              deps_map = {}
+              project_nodes = []
+              for k, v in tfm_graph.items():
+                  name = k.split("/")[0]
+                  deps_map[name.lower()] = list((v.get("dependencies") or {}).keys())
+                  if v.get("type") == "project":
+                      project_nodes.append(name)
+              roots = list(project_nodes)
+              for fw_info in (assets.get("project", {}).get("frameworks") or {}).values():
+                  roots.extend((fw_info.get("dependencies") or {}).keys())
+              q = collections.deque([[r] for r in roots])
+              seen = {r.lower() for r in roots}
+              while q:
+                  path = q.popleft()
+                  cur = path[-1]
+                  if cur.lower() == target_pkg.lower():
+                      return " -> ".join(path)
+                  for nxt in deps_map.get(cur.lower(), []):
+                      if nxt.lower() not in seen:
+                          seen.add(nxt.lower())
+                          q.append(path + [nxt])
+              return "—"
+
+          rows = []
+          has_critical = False
+          for proj in data.get("projects", []):
+              p = pathlib.Path(proj["path"])
+              assets = p.parent / "obj" / "project.assets.json"
+              for fw in proj.get("frameworks", []):
+                  for key in ("topLevelPackages", "transitivePackages"):
+                      for pkg in fw.get(key, []):
+                          sevs = sorted({v["severity"] for v in pkg.get("vulnerabilities", [])})
+                          chain = find_chain(assets, pkg["id"])
+                          sev_text = ", ".join(sevs)
+                          rows.append((p.stem, pkg["id"], pkg["resolvedVersion"], sev_text, chain))
+                          if "Critical" in sevs:
+                              has_critical = True
+                              print(f"::error::Lỗ hổng Critical: {p.stem} -> {pkg['id']} {pkg['resolvedVersion']} ({chain})")
+                          else:
+                              print(f"::warning::Lỗ hổng {sev_text}: {p.stem} -> {pkg['id']} {pkg['resolvedVersion']} ({chain})")
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              lines = ["### Quét lỗ hổng gói NuGet", ""]
+              if rows:
+                  lines.append("> Ngưỡng fail hiện đặt ở **Critical** (High/Moderate/Low chỉ cảnh báo; khi đã nâng các gói High ở PR riêng thì đổi ngưỡng fail lên High).")
+                  lines.append("")
+                  lines.append("| Dự án | Gói | Phiên bản | Mức độ | Chuỗi phụ thuộc |")
+                  lines.append("| --- | --- | --- | --- | --- |")
+                  for r in rows:
+                      lines.append(f"| {r[0]} | `{r[1]}` | `{r[2]}` | {r[3]} | `{r[4]}` |")
+              else:
+                  lines.append("Không phát hiện gói NuGet nào có lỗ hổng.")
+              lines.append("")
+              with open(summary_path, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+
+          if has_critical:
+              sys.exit(1)
+          PY
+
+  build-and-test:
+    name: Biên dịch và kiểm thử
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Tải mã nguồn
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Cài đặt .NET SDK
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Lưu đệm gói NuGet
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('DoAnLTW/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+      - name: Khôi phục gói NuGet
+        run: dotnet restore DoAnLTW/DoAnLTW.sln --nologo
+      - name: Biên dịch Release
+        run: dotnet build DoAnLTW/DoAnLTW.sln --configuration Release --no-restore --nologo
+      - name: Khởi động LocalDB
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -35,20 +196,60 @@ jobs:
           }
           sqllocaldb info $instance
           "BASAU_TEST_SQLSERVER_MASTER=Server=(localdb)\$instance;Database=master;Integrated Security=true;TrustServerCertificate=true" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: Restore
-        run: dotnet restore DoAnLTW/DoAnLTW.sln --nologo
-      - name: Build
-        run: dotnet build DoAnLTW/DoAnLTW.sln --configuration Release --no-restore --nologo
-      - name: Test
-        run: dotnet test DoAnLTW/DoAnLTW.sln --configuration Release --no-build --nologo --logger "trx;LogFileName=ci.trx" --results-directory TestResults
-      - name: Upload test results
+      - name: Unit tests
+        shell: pwsh
+        run: |
+          $filter = 'FullyQualifiedName!~SqlServer&FullyQualifiedName!~MigrationTests&FullyQualifiedName!~DemoQuickLoginTests&FullyQualifiedName!~HttpPagesTests&FullyQualifiedName!~OrderTrackingRedirectTests&FullyQualifiedName!~PermissionRevocationTests&FullyQualifiedName!~WarrantyPageTests&FullyQualifiedName!~GeoProxyTests&FullyQualifiedName!~PendingPaymentExpiryTests&FullyQualifiedName!~PromotionLimitTests&FullyQualifiedName!~EmailVerificationTests&FullyQualifiedName!~OrderTimelineTests&FullyQualifiedName!~ResetTokenRaceTests&FullyQualifiedName!~P32ValidationAuditFixTests'
+          dotnet test DoAnLTW/DoAnLTW.Tests --configuration Release --no-build --nologo --filter $filter --logger "trx;LogFileName=unit.trx" --results-directory TestResults
+      - name: Integration tests (WebApplicationFactory + SQL Server LocalDB)
+        shell: pwsh
+        run: |
+          $filter = 'FullyQualifiedName~SqlServer|FullyQualifiedName~MigrationTests|FullyQualifiedName~DemoQuickLoginTests|FullyQualifiedName~HttpPagesTests|FullyQualifiedName~OrderTrackingRedirectTests|FullyQualifiedName~PermissionRevocationTests|FullyQualifiedName~WarrantyPageTests|FullyQualifiedName~GeoProxyTests|FullyQualifiedName~PendingPaymentExpiryTests|FullyQualifiedName~PromotionLimitTests|FullyQualifiedName~EmailVerificationTests|FullyQualifiedName~OrderTimelineTests|FullyQualifiedName~ResetTokenRaceTests|FullyQualifiedName~P32ValidationAuditFixTests'
+          dotnet test DoAnLTW/DoAnLTW.Tests --configuration Release --no-build --nologo --filter $filter --logger "trx;LogFileName=integration.trx" --results-directory TestResults -- xUnit.ParallelizeTestCollections=false
+      - name: Tóm tắt kết quả kiểm thử
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $groups = @(
+            @{ Name = 'Unit tests'; Path = 'TestResults/unit.trx' },
+            @{ Name = 'Integration tests (WebApplicationFactory + LocalDB)'; Path = 'TestResults/integration.trx' }
+          )
+          $lines = @(
+            '### Kết quả kiểm thử (Unit & Integration)',
+            '',
+            '| Nhóm kiểm thử | Tổng | Đạt | Lỗi | Bỏ qua |',
+            '| --- | ---: | ---: | ---: | ---: |'
+          )
+          $sumTotal = 0; $sumPassed = 0; $sumFailed = 0; $sumSkipped = 0
+          foreach ($g in $groups) {
+            if (Test-Path $g.Path) {
+              [xml]$trx = Get-Content -Path $g.Path -Raw
+              $c = $trx.TestRun.ResultSummary.Counters
+              $total = [int]$c.total
+              $passed = [int]$c.passed
+              $failed = [int]$c.failed + [int]$c.error + [int]$c.timeout + [int]$c.aborted
+              $skipped = [int]$c.notExecuted
+              $sumTotal += $total; $sumPassed += $passed; $sumFailed += $failed; $sumSkipped += $skipped
+              $lines += "| $($g.Name) | $total | $passed | $failed | $skipped |"
+            } else {
+              $lines += "| $($g.Name) | — | — | — | — |"
+            }
+          }
+          $lines += "| **Tổng cộng** | **$sumTotal** | **$sumPassed** | **$sumFailed** | **$sumSkipped** |"
+          $lines += ''
+          if ($env:GITHUB_STEP_SUMMARY) {
+            $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8NoBOM
+          }
+          $lines | ForEach-Object { Write-Host $_ }
+      - name: Tải lên kết quả kiểm thử
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: test-results
           path: TestResults/*.trx
           if-no-files-found: warn
-      - name: Stop LocalDB
+      - name: Dừng và xóa LocalDB
         if: always()
         shell: pwsh
         run: |
@@ -56,34 +257,46 @@ jobs:
             sqllocaldb stop $env:BASAU_LOCALDB_INSTANCE -k
             sqllocaldb delete $env:BASAU_LOCALDB_INSTANCE
           }
+
   e2e:
+    name: Kiểm thử trình duyệt E2E
     runs-on: windows-2022
     timeout-minutes: 30
     env:
       BASAU_E2E: '1'
       BASAU_E2E_REQUIRED: '1'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+      - name: Tải mã nguồn
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Cài đặt .NET SDK
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: |
             8.0.x
             10.0.x
-      - name: Start LocalDB
+      - name: Lưu đệm gói NuGet
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('DoAnLTW/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+      - name: Khởi động LocalDB
         shell: pwsh
         run: |
           $instance = "BaSauE2E$env:GITHUB_RUN_ID"
-          "BASAU_LOCALDB_INSTANCE=$instance" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          "BASAU_LOCALDB_INSTANCE=$instance" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           sqllocaldb create $instance -s
           if ($LASTEXITCODE -ne 0) { throw 'LocalDB failed to start' }
-          "BASAU_TEST_SQLSERVER_MASTER=Server=(localdb)\$instance;Database=master;Integrated Security=true;TrustServerCertificate=true" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
-      - run: dotnet build DoAnLTW/DoAnLTW.sln --configuration Release --nologo
-      - name: Install Chromium
+          "BASAU_TEST_SQLSERVER_MASTER=Server=(localdb)\$instance;Database=master;Integrated Security=true;TrustServerCertificate=true" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Biên dịch Release
+        run: dotnet build DoAnLTW/DoAnLTW.sln --configuration Release --nologo
+      - name: Cài trình duyệt Chromium
         shell: pwsh
         run: ./DoAnLTW/DoAnLTW.E2E/bin/Release/net10.0/playwright.ps1 install chromium
-      - name: Browser tests
+      - name: Chạy kiểm thử E2E
         run: dotnet test DoAnLTW/DoAnLTW.E2E --configuration Release --no-build --nologo --logger "trx;LogFileName=e2e.trx" --results-directory TestResults
-      - name: Verify E2E execution
+      - name: Xác minh số bài kiểm thử E2E
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -95,7 +308,35 @@ jobs:
           $skipped = [int]$counters.notExecuted
           Write-Host "E2E executed=$executed skipped=$skipped"
           if ($executed -lt 10 -or $skipped -gt 0) { throw "E2E requires at least 10 executed tests and zero skipped tests." }
-      - name: Upload E2E evidence
+      - name: Tóm tắt kết quả E2E
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $path = 'TestResults/e2e.trx'
+          $lines = @(
+            '### Kết quả kiểm thử E2E (Playwright)',
+            '',
+            '| Nhóm kiểm thử | Tổng | Đạt | Lỗi | Bỏ qua |',
+            '| --- | ---: | ---: | ---: | ---: |'
+          )
+          if (Test-Path $path) {
+            [xml]$trx = Get-Content -Path $path -Raw
+            $c = $trx.TestRun.ResultSummary.Counters
+            $total = [int]$c.total
+            $passed = [int]$c.passed
+            $failed = [int]$c.failed + [int]$c.error + [int]$c.timeout + [int]$c.aborted
+            $skipped = [int]$c.notExecuted
+            $lines += "| E2E (Playwright) | $total | $passed | $failed | $skipped |"
+          } else {
+            $lines += '| E2E (Playwright) | — | — | — | — |'
+          }
+          $lines += ''
+          if ($env:GITHUB_STEP_SUMMARY) {
+            $lines | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8NoBOM
+          }
+          $lines | ForEach-Object { Write-Host $_ }
+      - name: Tải lên minh chứng lỗi E2E
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -104,7 +345,7 @@ jobs:
             TestResults/*.trx
             **/TestResults/e2e/*.png
           if-no-files-found: warn
-      - name: Stop LocalDB
+      - name: Dừng và xóa LocalDB
         if: always()
         shell: pwsh
         run: |
