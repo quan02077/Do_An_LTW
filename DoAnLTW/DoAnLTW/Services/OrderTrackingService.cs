@@ -26,9 +26,12 @@ public class OrderTrackingService(DbContext_TuiXach db, TimeProvider? timeProvid
             return null;
         }
 
-        var sdt = request.SoDienThoai.Trim();
+        var normalizedPhone = PhoneNumber.Normalize(request.SoDienThoai);
+        if (normalizedPhone is null)
+        {
+            return null;
+        }
 
-        // 2. Tìm đơn hàng khớp cả mã đơn VÀ số điện thoại đặt hàng (đảm bảo bảo mật)
         var order = await db.DonHangs
             .AsNoTracking()
             .Include(d => d.KhachHang)
@@ -36,11 +39,17 @@ public class OrderTrackingService(DbContext_TuiXach db, TimeProvider? timeProvid
                 .ThenInclude(ctdh => ctdh.TuiXach)
                     .ThenInclude(tx => tx!.HinhAnhTuis)
             .Include(d => d.LichSu)
-            .Where(d => d.maDH == maDhTim.Value && 
-                        (d.sdtNguoiNhan == sdt || (d.KhachHang != null && d.KhachHang.sdt == sdt)))
-            .FirstOrDefaultAsync(ct);
+            .FirstOrDefaultAsync(d => d.maDH == maDhTim.Value, ct);
 
-        if (order == null)
+        if (order is null)
+        {
+            return null;
+        }
+
+        var recipientPhone = PhoneNumber.Normalize(order.sdtNguoiNhan);
+        var customerPhone = PhoneNumber.Normalize(order.KhachHang?.sdt);
+        if (!string.Equals(recipientPhone, normalizedPhone, StringComparison.Ordinal) &&
+            !string.Equals(customerPhone, normalizedPhone, StringComparison.Ordinal))
         {
             return null;
         }

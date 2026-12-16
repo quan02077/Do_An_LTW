@@ -171,4 +171,125 @@ public class OrderTrackingTests
         Assert.True(result.SoNgayConLai > 300);
         Assert.Equal(3, result.StepIndex);
     }
+
+    [Theory]
+    [InlineData("0912 345 678")]
+    [InlineData("0912.345.678")]
+    [InlineData("0912-345-678")]
+    [InlineData("(091) 234-5678")]
+    [InlineData("+84912345678")]
+    [InlineData("+84 912 345 678")]
+    [InlineData("+84 0912 345 678")]
+    [InlineData("+840912345678")]
+    [InlineData("84912345678")]
+    [InlineData("84 0912345678")]
+    [InlineData("840912345678")]
+    public async Task TrackOrderAsync_FormattedPhoneVariants_MatchesOrder(string inputPhone)
+    {
+        using var db = TestDbContextFactory.Create();
+        db.KhachHangs.Add(new KhachHang { maKH = 1, maTK = 1, hoTen = "Khách thử", sdt = "0900000000" });
+        db.DonHangs.Add(new DonHang
+        {
+            maDH = 10,
+            maKH = 1,
+            ngayDat = new DateTime(2026, 6, 15, 10, 0, 0),
+            trangThai = OrderStatus.HoanTat,
+            tenNguoiNhan = "Nguyễn Văn A",
+            sdtNguoiNhan = "0912345678",
+            diaChiNhan = "TP.HCM",
+            phuongThucThanhToan = PaymentMethod.COD,
+            tongTien = 500000
+        });
+        await db.SaveChangesAsync();
+
+        var service = new OrderTrackingService(db);
+        var result = await service.TrackOrderAsync(new OrderTrackingSearchViewModel
+        {
+            MaDonHang = "DH10",
+            SoDienThoai = inputPhone
+        });
+
+        Assert.NotNull(result);
+        Assert.Equal(10, result.MaDH);
+    }
+
+    [Fact]
+    public async Task TrackOrderAsync_MixedFormatStoredPhoneAndCustomerPhone_MatchesBoth()
+    {
+        using var db = TestDbContextFactory.Create();
+        db.KhachHangs.Add(new KhachHang { maKH = 1, maTK = 1, hoTen = "Người mua", sdt = "0901-234-567" });
+        db.DonHangs.Add(new DonHang
+        {
+            maDH = 11,
+            maKH = 1,
+            ngayDat = new DateTime(2026, 6, 15, 10, 0, 0),
+            trangThai = OrderStatus.DangGiao,
+            tenNguoiNhan = "Người nhận quà",
+            sdtNguoiNhan = "+84 988.777.666",
+            diaChiNhan = "Quận 3, TP.HCM",
+            phuongThucThanhToan = PaymentMethod.COD,
+            tongTien = 750000
+        });
+        await db.SaveChangesAsync();
+
+        var service = new OrderTrackingService(db);
+
+        var byRecipient = await service.TrackOrderAsync(new OrderTrackingSearchViewModel
+        {
+            MaDonHang = "DH11",
+            SoDienThoai = "0988 777 666"
+        });
+        Assert.NotNull(byRecipient);
+        Assert.Equal(11, byRecipient.MaDH);
+
+        var byCustomer = await service.TrackOrderAsync(new OrderTrackingSearchViewModel
+        {
+            MaDonHang = "11",
+            SoDienThoai = "+84901234567"
+        });
+        Assert.NotNull(byCustomer);
+        Assert.Equal(11, byCustomer.MaDH);
+    }
+
+    [Fact]
+    public async Task TrackOrderAsync_OtherCustomerPhoneOrInvalidPhone_ReturnsNull()
+    {
+        using var db = TestDbContextFactory.Create();
+        db.KhachHangs.AddRange(
+            new KhachHang { maKH = 1, maTK = 1, hoTen = "Khách 1", sdt = "0901111111" },
+            new KhachHang { maKH = 2, maTK = 2, hoTen = "Khách 2", sdt = "0902222222" });
+        db.DonHangs.AddRange(
+            new DonHang
+            {
+                maDH = 21,
+                maKH = 1,
+                ngayDat = new DateTime(2026, 6, 15, 10, 0, 0),
+                trangThai = OrderStatus.HoanTat,
+                tenNguoiNhan = "Người nhận 1",
+                sdtNguoiNhan = "0911111111",
+                diaChiNhan = "Đà Nẵng",
+                phuongThucThanhToan = PaymentMethod.COD,
+                tongTien = 500000
+            },
+            new DonHang
+            {
+                maDH = 22,
+                maKH = 2,
+                ngayDat = new DateTime(2026, 6, 15, 10, 0, 0),
+                trangThai = OrderStatus.HoanTat,
+                tenNguoiNhan = "Người nhận 2",
+                sdtNguoiNhan = "0922222222",
+                diaChiNhan = "Hà Nội",
+                phuongThucThanhToan = PaymentMethod.COD,
+                tongTien = 600000
+            });
+        await db.SaveChangesAsync();
+
+        var service = new OrderTrackingService(db);
+
+        Assert.Null(await service.TrackOrderAsync(new OrderTrackingSearchViewModel { MaDonHang = "DH21", SoDienThoai = "0902222222" }));
+        Assert.Null(await service.TrackOrderAsync(new OrderTrackingSearchViewModel { MaDonHang = "DH21", SoDienThoai = "+84 922 222 222" }));
+        Assert.Null(await service.TrackOrderAsync(new OrderTrackingSearchViewModel { MaDonHang = "DH21", SoDienThoai = "091111111" }));
+        Assert.Null(await service.TrackOrderAsync(new OrderTrackingSearchViewModel { MaDonHang = "DH21", SoDienThoai = "091111111a" }));
+    }
 }
