@@ -50,7 +50,7 @@ Quản trị viên và nhân viên được xem lịch sử tồn, xuất CSV v�
 Khách vãng lai tra cứu bảo hành bằng mã đơn và SĐT; khách đăng nhập xem bảo hành của đơn mình. Số tháng bảo hành đọc từ `StoreSettings:WarrantyMonths` trong `appsettings.json` hoặc biến môi trường (trang quản trị cấu hình đã gỡ ở PR #108).
 
 Cập nhật bảo hành (16/12/2026): khách vãng lai tra cứu bằng mã đơn và SĐT (có chuẩn hóa `+84`/`84`, khoảng trắng và dấu phân tách); khách đăng nhập chỉ xem được đơn của chính mình tại `/Warranty/MyOrder/{id}`. Nhân viên không cấp số serial bảo hành.
-Quét mã đơn tại `/Admin/ScanOrder`: quản trị viên và nhân viên bán hàng được xem và đối chiếu mã; khách hàng không được truy cập. PNG `/Orders/OrderQr/{id}` chỉ chủ đơn hoặc BackOffice được tải; người khác nhận 404.
+Quét mã đơn tại `/Admin/ScanOrder`: quản trị viên và nhân viên bán hàng được xem và đối chiếu mã; khách hàng không được truy cập. Header `Permissions-Policy` cho phép `camera=(self)` trên route này và chặn camera trên các route khác (`camera=()`). PNG `/Orders/OrderQr/{id}` chỉ chủ đơn hoặc BackOffice được tải; người khác nhận 404.
 
 ## Theo dõi đơn và bảo hành (2026-12-16)
 

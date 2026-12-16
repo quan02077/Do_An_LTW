@@ -485,7 +485,7 @@ Khi đặt `BASAU_TEST_SQLSERVER_MASTER` trỏ tới LocalDB riêng tại thời
 
 - Kiểm tra PNG `/Orders/OrderQr/{id}` với chủ đơn, khách khác, BackOffice và người chưa đăng nhập; giải mã nội dung chỉ có URL bảo hành với `maDon`, không có SĐT.
 - Kiểm tra phân tích URL bảo hành, `DH04`, mã số trần, chuỗi rác và ký tự đặc biệt; `POST /Admin/ScanOrder/Resolve` cần antiforgery và quyền BackOffice.
-- E2E (`BrowserFlows.cs`): mới chỉ kiểm tra **nhập tay** mã `DHxx` tại `/Admin/ScanOrder` để chuyển tới `/Admin/AdminOrder/Detail/{id}`. **Chưa kiểm chứng** quét QR bằng camera và tải ảnh QR trên thiết bị thật (lưu ý `Permissions-Policy: camera=()` trong `Program.cs` hiện đang chặn quyền camera trên trang này).
+- E2E (`BrowserFlows.cs`): mới chỉ kiểm tra **nhập tay** mã `DHxx` tại `/Admin/ScanOrder` để chuyển tới `/Admin/AdminOrder/Detail/{id}`. **Chưa kiểm chứng** quét QR bằng camera và tải ảnh QR trên thiết bị thật (header `Permissions-Policy` cho phép `camera=(self)` tại `/Admin/ScanOrder`, còn các trang khác đặt `camera=()`).
 
 ## Bỏ trang theo dõi đơn công khai và thời gian bảo hành còn lại (2026-12-16)
 

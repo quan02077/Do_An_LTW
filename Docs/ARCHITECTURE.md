@@ -21,7 +21,7 @@ flowchart LR
 
 Ứng dụng dùng MVC để dựng trang, API để trả JSON và SignalR để gửi chat hoặc thông báo. Các service làm việc với SQL Server qua EF Core. Hệ thống đăng ký **6 tác vụ nền (`IHostedService`)**: `PendingPaymentExpiryService`, `StartupWarmup`, `BannerImageSyncService`, `NgayLeSyncService`, `MaXacThucCleanupService` và `OrderEmailQueue`.
 
-Khi chạy ở Development, ứng dụng áp dụng migration, nạp dữ liệu mẫu và mở Swagger. Các môi trường khác dùng trang lỗi chung và HSTS. Static files hỗ trợ cache, nén và WebP. Middleware bảo mật đầu pipeline gắn `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(self)` (chưa có CSP; lưu ý `ScanOrderController` hiện không ghi đè `Permissions-Policy` nên `camera=()` đang chặn quyền camera trên `/Admin/ScanOrder`). Mã cấu hình và thứ tự các middleware nằm trong [Program.cs](../DoAnLTW/DoAnLTW/Program.cs).
+Khi chạy ở Development, ứng dụng áp dụng migration, nạp dữ liệu mẫu và mở Swagger. Các môi trường khác dùng trang lỗi chung và HSTS. Static files hỗ trợ cache, nén và WebP. Middleware bảo mật đầu pipeline gắn `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=(self)` cho `/Admin/ScanOrder` và `camera=(), microphone=(), geolocation=(self)` cho các route khác (chưa có CSP). Mã cấu hình và thứ tự các middleware nằm trong [Program.cs](../DoAnLTW/DoAnLTW/Program.cs).
 
 ## Mô hình dữ liệu
 
@@ -588,7 +588,7 @@ erDiagram
 
 Tra cứu bảo hành bằng mã đơn và số điện thoại dùng lại `OrderTrackingService` (có chuẩn hóa SĐT qua `PhoneNumber.Normalize` cho tiền tố `+84`/`84`, khoảng trắng và ký tự phân tách). Chỉ đơn hàng `Hoàn tất` đủ điều kiện bảo hành; hạn bảo hành bằng ngày đặt hàng cộng số tháng trong `StoreSettings.WarrantyMonths`, thời gian còn lại hoặc đã hết hạn do `WarrantyDuration` tính qua `TimeProvider`/`VietnamTime`. Hệ thống không còn lưu bảng serial.
 
-QR mã đơn: `OrderQrController` kiểm tra quyền rồi tạo PNG bằng QRCoder chứa URL bảo hành tuyệt đối (`/Warranty?maDon=DH…`, không chứa SĐT). `ScanOrderController` trong area Admin phân tích mã ở server, xác nhận đơn tồn tại và trả đường dẫn chi tiết; trang `/Admin/ScanOrder` đang nạp `html5-qrcode@2.3.8` từ `unpkg.com` kèm SRI. Lưu ý: header toàn cục `Permissions-Policy: camera=()` trong `Program.cs` hiện đang chặn quyền camera trên trang này và chức năng quét camera/tải ảnh QR chưa được kiểm chứng trên thiết bị thật; nhập tay mã đơn vẫn hoạt động bình thường kể cả khi không có camera hay mất mạng.
+QR mã đơn: `OrderQrController` kiểm tra quyền rồi tạo PNG bằng QRCoder chứa URL bảo hành tuyệt đối (`/Warranty?maDon=DH…`, không chứa SĐT). `ScanOrderController` trong area Admin phân tích mã ở server, xác nhận đơn tồn tại và trả đường dẫn chi tiết; trang `/Admin/ScanOrder` đang nạp `html5-qrcode@2.3.8` từ `unpkg.com` kèm SRI. Header `Permissions-Policy` cho phép `camera=(self)` tại `/Admin/ScanOrder` và chặn camera trên các trang khác (`camera=()`); chức năng quét camera/tải ảnh QR chưa được kiểm chứng trên thiết bị thật; nhập tay mã đơn vẫn hoạt động bình thường kể cả khi không có camera hay mất mạng.
 
 ## Theo dõi đơn và vận chuyển
 
