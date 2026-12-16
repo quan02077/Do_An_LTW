@@ -1,5 +1,7 @@
 # Quy trình kiểm thử phần mềm — BaSau Bags
 
+**Mốc hiện hành:** kết quả kiểm thử gần nhất trên commit `3a7e6aa` (17/12/2026) là 1.523 ca xUnit và 21 ca E2E. Các thống kê 16/12/2026 dưới đây là ảnh chụp lịch sử của commit `4ceff1f`.
+
 Tài liệu mô tả quy trình kiểm thử áp dụng cho đồ án **BaSau Bags** (ASP.NET Core 8 MVC, EF Core 8, SQL Server), đối chiếu giữa lý thuyết kiểm thử phần mềm và thực tế mã nguồn trên nhánh `main` (commit `4ceff1f`, đếm số liệu ngày **16/12/2026**).
 
 **Nguồn lý thuyết tham khảo:**
@@ -255,7 +257,7 @@ Tổng hợp ngắn gọn các điểm chưa kiểm chứng trên hệ thống s
 
 - **Chưa triển khai và đo trên host thật:** chưa deploy lên Somee/IIS; mọi số đo tốc độ trong `Docs/PERFORMANCE.md` đều đo ở localhost.
 - **Thanh toán và vận chuyển là mô phỏng:** không tích hợp cổng thanh toán hay API ngân hàng thật (VietQR sinh ở server, đối soát thủ công hoặc bằng webhook mô phỏng); không tích hợp API đơn vị vận chuyển bên thứ ba.
-- **Dịch vụ bên ngoài chưa kiểm chứng đủ khi có mạng/khóa thật:** chưa gửi được email SMTP Gmail thật (`EmailSettings:AppPassword` trống); chatbot chưa thử khóa API thật của Groq/OpenRouter (chỉ mới thấy nhánh dự phòng CSDL); ảnh Pixabay có khóa chưa thử; Nominatim/OSM bị chặn DNS trên máy thử trong biên bản `Docs/KIEM_CHUNG_DICH_VU.md`.
+- **Dịch vụ bên ngoài chưa kiểm chứng đủ khi có mạng/khóa thật:** Gmail SMTP đã gửi thư thử thành công ngày 17/12/2026 nhưng chưa thử trên host; chatbot chưa thử khóa API thật của Groq/OpenRouter (chỉ mới thấy nhánh dự phòng CSDL); ảnh Pixabay có khóa chưa thử; Nominatim/OSM bị chặn DNS trên máy thử trong biên bản `Docs/KIEM_CHUNG_DICH_VU.md`.
 - **Thời gian thực & chịu tải:** SignalR mới kiểm qua WebSocket cục bộ và test, chưa thử nhiều người dùng thật qua domain/HTTPS; chưa có kiểm thử tải.
 - **Pháp lý & tài nguyên:** nguồn gốc và giấy phép của mô hình 3D `wwwroot/models/model.glb`, một số ảnh trong `wwwroot` và script cũ trong `wwwroot/js` còn cần nhóm xác minh (`Docs/CREDITS.md`).
 - **Hạn chế kỹ thuật/giao diện nhỏ còn lại:** chưa cấu hình Content-Security-Policy; chưa tự gắn `aria-invalid`/`aria-describedby` khi form lỗi; `form-guard.js` tự mở khóa nút gửi sau 8 giây; trang `/Admin/ScanOrder` nạp `html5-qrcode` từ tệp cục bộ; camera vẫn cần HTTPS hoặc localhost.

@@ -110,7 +110,7 @@ Giá trị trong `appsettings.json` chỉ là dữ liệu mẫu công khai. Nế
 
 ### Email
 
-`EmailService` gửi SMTP qua hàng đợi nền, lỗi gửi không chặn đặt hàng. Chưa có lần gửi mail thật nào được nhóm xác minh (`AppPassword` mặc định để trống). Nếu host chặn cổng 587 ra ngoài, mail sẽ không đi; xem log và bảng nhật ký email trong Admin (`/Admin/EmailLog`).
+`EmailService` gửi SMTP qua hàng đợi nền, lỗi gửi không chặn đặt hàng. Gmail SMTP đã gửi thư thử thành công ngày 17/12/2026 (`AppPassword` trong repo mặc định để trống); luồng trên host thật chưa kiểm chứng. Nếu host chặn cổng 587 ra ngoài, mail sẽ không đi; xem log và bảng nhật ký email trong Admin (`/Admin/EmailLog`).
 
 ### Webhook thanh toán
 

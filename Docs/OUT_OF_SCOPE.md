@@ -42,7 +42,7 @@ Trong quá trình tinh gọn mô hình dữ liệu về đúng trọng tâm cử
 
 | Hạng mục | Tình trạng hiện tại |
 | --- | --- |
-| **Gửi email SMTP Gmail thật** | `EmailSettings:AppPassword` mặc định để trống trong repo; mới kiểm chứng bằng SMTP giả lập cục bộ, chưa thử với máy chủ Gmail thật. |
+| **Gửi email SMTP Gmail thật** | `EmailSettings:AppPassword` mặc định để trống trong repo; đã kiểm chứng gửi thư thử qua Gmail thật ngày 17/12/2026; chưa kiểm chứng SMTP trên Somee/IIS. |
 | **Chatbot AI (Groq / OpenRouter) với khóa thật** | Khi không đặt khóa API hoặc ở chế độ offline, chatbot tự chuyển sang nhánh `fallback` gợi ý trực tiếp từ CSDL; chưa kiểm chứng chất lượng sinh câu trả lời với khóa AI thật. |
 | **Ảnh Pixabay & bản đồ Nominatim/OSM** | Chưa kiểm chứng gọi Pixabay với khóa thật; proxy Nominatim/OSM phụ thuộc kết nối DNS/HTTPS ra Internet (khi không có mạng trả 503/204 an toàn, khách vẫn nhập địa chỉ tay được). |
 | **Quét QR bằng camera thật (`/Admin/ScanOrder`)** | Chưa thử trên điện thoại/webcam thật (mới kiểm tra nhập tay mã `DHxx` qua E2E). Trang nạp thư viện `html5-qrcode@2.3.8` từ tệp cục bộ; vẫn cần HTTPS hoặc localhost để trình duyệt cấp quyền camera. |

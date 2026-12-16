@@ -1,5 +1,7 @@
 # Kế hoạch kiểm thử BaSau Bags
 
+**Mốc hiện hành:** commit `3a7e6aa` (17/12/2026) có 1.523 ca xUnit và 21 ca E2E theo kết quả kiểm thử gần nhất của nhóm. Các số trong bảng và biên bản phía dưới là số liệu lịch sử tại từng commit, không phải tổng hiện hành.
+
 Bản local `64aae8d` chạy với SQL Server có **1.213 ca đạt, 0 lỗi, 0 bỏ qua**. Trên Chrome đã thử đăng nhập, chặn khách vào Admin, đặt COD và thêm loại túi. Bảng bên dưới cho biết phần nào đã thử và phần nào cần chạy lại trên bản nộp. [Ảnh kết quả test](minh-chung/dotnet-test-1213.png)
 
 ## Chạy test tự động
