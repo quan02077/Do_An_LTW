@@ -36,6 +36,26 @@ public class HttpPagesTests
         Assert.Equal("camera=(), microphone=(), geolocation=(self)", response.Headers.GetValues("Permissions-Policy").Single());
     }
 
+    [Theory]
+    [InlineData("/Admin/ScanOrder", Roles.Admin, "camera=(self), microphone=(), geolocation=(self)")]
+    [InlineData("/admin/scanorder/index", Roles.Staff, "camera=(self), microphone=(), geolocation=(self)")]
+    [InlineData("/Admin/Review", Roles.Admin, "camera=(), microphone=(), geolocation=(self)")]
+    [InlineData("/", Roles.Admin, "camera=(), microphone=(), geolocation=(self)")]
+    public async Task Permissions_policy_allows_camera_only_on_admin_scan_order(string path, string role, string expectedPolicy)
+    {
+        using var factory = AuthenticatedFactory(Guid.NewGuid().ToString());
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost") });
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("X-Test-Role", role);
+        request.Headers.Add("X-Test-Name", "tester");
+
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var policy = response.Headers.GetValues("Permissions-Policy").Single();
+        Assert.Equal(expectedPolicy, policy);
+        Assert.Contains("microphone=()", policy);
+    }
+
     private sealed class HeaderTestAuthHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
         ILoggerFactory logger,
