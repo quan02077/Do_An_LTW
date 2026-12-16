@@ -1,14 +1,13 @@
-# Hướng dẫn đóng góp
+# Làm việc chung trên GitHub
 
-Tài liệu này mô tả cách làm phù hợp với dấu vết Git/PR hiện có. Người đóng góp cần xác nhận quy trình review thực tế với nhóm trước khi gộp.
+Mỗi người làm trên nhánh riêng, chạy test rồi mở PR vào `main` để nhóm xem trước khi gộp.
 
-1. Tạo nhánh riêng từ `main`. Lịch sử có nhánh `feature/*`, `fix/*`, `feat/*`, `chore/*` và `<user>/<topic>`; dùng tên ngắn mô tả công việc.
-2. Commit thay đổi theo phần việc. Các tiền tố đã xuất hiện gồm `feat`, `fix`, `perf`, `docs`, `ci`, `test`, `chore`. Viết thông điệp rõ chức năng hoặc lỗi.
-3. Chạy `dotnet test DoAnLTW/DoAnLTW.sln` trước khi mở PR. Nếu cần LocalDB hay cấu hình riêng và chưa chạy được, ghi nguyên nhân trong PR thay vì công bố test đã qua.
-4. Mở PR vào `main`, mô tả thay đổi, cách kiểm tra và phần chưa kiểm tra. PR #41 là ví dụ ghi cách giải xung đột và sửa test; PR #59, #60 ghi kiểm tra liên quan ảnh.
-5. Đề nghị thành viên xem PR. PR #52–#55 ghi việc thử workflow kami review rồi chuyển sang bot trên Orca; cần kiểm tra trạng thái bot hiện tại ngoài repo. Dữ liệu `reviews` của một số PR không có review GitHub, vì vậy không coi review GitHub là điều kiện đã được xác minh cho mọi lần gộp.
-6. Gộp qua PR sau khi giải quyết xung đột và kiểm tra. Lịch sử có cả merge commit lẫn commit dạng squash; chọn cách gộp theo người phụ trách repo thay vì giả định chỉ dùng một kiểu.
+1. Tạo nhánh từ `main` và đặt tên theo việc đang làm, chẳng hạn `feature/thanh-toan-qr` hoặc `fix/sua-loi-form`.
+2. Kiểm tra `git status` và `git diff`. Chia commit theo đầu việc và ghi rõ đã sửa gì.
+3. Chạy `dotnet test DoAnLTW/DoAnLTW.sln`. Ghi phần đã kiểm tra và phần còn cần chạy trong PR.
+4. Nhờ một thành viên xem PR. Nếu có xung đột, ghi quyết định và chạy lại test liên quan rồi mới gộp. [Ví dụ gộp phần tra cứu đơn](https://github.com/quan02077/Do_An_LTW/pull/41)
+5. Đặt mật khẩu, chuỗi kết nối cá nhân và khóa API trong user secrets hoặc biến môi trường riêng của máy.
 
-Không đưa `appsettings.json` chứa chuỗi kết nối cá nhân, mật khẩu, token hoặc khóa API vào commit. Dùng user secrets hoặc biến môi trường cho khóa chatbot theo `Services/Chatbot/ChatbotOptions.cs`; không ghi giá trị bí mật vào PR hay tài liệu. Kiểm tra `git status` và `git diff` trước khi commit.
+## Minh chứng nhánh và pull request
 
-Nguồn đối chiếu: `git log --all`, `git branch -r`, danh sách PR từ `gh pr list --state all`, PR #41, #52–#55, #59–#60 và mã cấu hình chatbot.
+Danh sách nhánh chụp từ lệnh Git, gồm main, feature, feat và nhánh sửa biểu mẫu. PR #64 ghi nhận thay đổi kiểm tra biểu mẫu và tách banner. Khi chọn PR làm minh chứng review, mở mục Reviews hoặc Conversation và lưu phản hồi review có người thực hiện. [Ảnh danh sách nhánh](Docs/minh-chung/git-branches.png) · [PR #64](https://github.com/quan02077/Do_An_LTW/pull/64)

@@ -1,5 +1,7 @@
 # API và kênh thời gian thực
 
+Mở `/swagger` khi chạy ở Development để xem danh sách API. Dưới đây là các đường dẫn cho chatbot, hỗ trợ khách, banner, bản đồ và thanh toán. Các mục Catalog và giỏ hàng dùng để đối chiếu khi demo luồng trên web.
+
 Catalog MVC hỗ trợ `GET /Catalog?occasion={slug}`; `slug` phải khớp `DipTang.Slug`, giá trị không tồn tại trả danh sách rỗng. `GET /Catalog/Detail/{id}` hiện các dịp gắn với sản phẩm. Đây là endpoint HTML công khai, không thuộc Swagger API.
 
 `GET /Catalog?priceRange=under500k|500k-1m|1m-2m|over2m` lọc theo đơn giá niêm yết, có thể kết hợp `category`, `brand`, `occasion`; các giá trị cũ vẫn được hỗ trợ cho liên kết đã lưu.
@@ -49,14 +51,14 @@ Các API quản trị dạng MVC trong `Areas/Admin/Controllers/` và các actio
 - `GET /Admin/Review?page=`, `POST /Admin/Review/Delete` (`id`, anti-forgery): Admin/Staff xem (20 dòng/trang) và xóa đánh giá.
 - `GET /Admin/Home?days=` (thống kê) và `GET /Admin/Home/RevenueCsv?from=&to=` (tải `doanh-thu.csv`, khoảng tối đa 366 ngày, sai khoảng: 400): Admin/Staff.
 - `GET /Orders/PaymentQr/{maDH}`: khách đăng nhập (`[Authorize]`, `[KhachHangOnly]`), chỉ chủ đơn chuyển khoản đang `Chờ duyệt` và `Chưa thanh toán` mới nhận được ảnh PNG mã VietQR chuẩn EMVCo NAPAS 247 do server tự sinh và lưu `ApiCache`, kèm `Cache-Control: private, max-age=300`. Đơn của khách khác (IDOR), đơn COD hoặc đơn đã hủy/đã xác nhận đều trả `404`.
-# G1 — Quản lý kho
+## Quản lý kho
 
 Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId`, `type`, `from`, `to`, `page`), `GET /Admin/Inventory/Export` (CSV tối đa 10.000 dòng), `GET /Admin/Inventory/Receive`, `POST /Admin/Inventory/Receive` (CSRF, `RequestKey` chống lặp, `Lines[i].ProductId` và `Lines[i].Quantity`).
-# G2 — Tra cứu bảo hành
+## Tra cứu bảo hành
 
 `GET/POST /Warranty` nhận serial 32 ký tự hex, POST có CSRF và giới hạn 10 lần/10 phút theo IP; chỉ trả tên sản phẩm và ngày hết hạn. `GET /Warranty/MyOrder/{id}` chỉ khách sở hữu đơn được xem serial thuộc đơn đó.
 
-## Giai đoạn 2 (G2–G9)
+## Địa chỉ, thu cũ và các tính năng khách hàng
 
 | Đường dẫn | Mô tả |
 |---|---|

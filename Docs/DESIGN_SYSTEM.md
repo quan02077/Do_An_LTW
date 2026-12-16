@@ -1,6 +1,6 @@
 # Hệ thống giao diện hiện có
 
-Đây là bảng rút từ CSS và layout đang dùng, không phải bộ token thiết kế hoàn chỉnh.
+Giao diện BaSau dùng nền sáng, chữ đậm, màu đỏ cho điểm nhấn và nút góc vuông. Trang khách và khu quản trị dùng layout riêng. Bảng dưới ghi màu, kiểu chữ và ảnh thật ở các cỡ màn hình.
 
 | Phạm vi | Màu / biến trong mã |
 | --- | --- |
@@ -20,8 +20,12 @@ Breakpoint có thật: `site.css` tại min-width 768px và max-width 767.98px; 
 
 `Views/Shared/Error.cshtml` là view lỗi chung. `Views/Shared/_ValidationScriptsPartial.cshtml` hỗ trợ validation phía client; các view biểu mẫu dùng validation của MVC. `Views/Shared/_OrderCard.cshtml` và `_ProductTags.cshtml` là partial tái sử dụng; `CartSummary`, `VipBadge`, `Menu`, `FlashSaleBanner` là ViewComponent. Các màn hình giỏ hàng, danh mục, đơn hàng và chat có CSS riêng trong `wwwroot/css/`; cần kiểm tra trực quan các trạng thái loading/empty/success trên từng màn hình trước khi gọi đây là quy chuẩn chung.
 
-## Khoảng trống đã biết
+## Trang lỗi và ảnh trên từng màn hình
 
-Trang 404 tại `Views/Home/NotFound.cshtml` dùng layout khách, nút về trang chủ và danh mục, hiển thị khi điều hướng HTML tới URL không tồn tại. `Error.cshtml` vẫn là view lỗi 500. Chưa có tài liệu token thiết kế độc lập hoặc ảnh chụp màn hình đã được nhóm xác minh.
+Trang 404 tại `Views/Home/NotFound.cshtml` dùng layout khách, nút về trang chủ và danh mục, hiển thị khi điều hướng HTML tới URL không tồn tại. `Error.cshtml` vẫn là view lỗi 500. Các ảnh dưới đây chụp trên Chrome, bản local 64aae8d, với dữ liệu demo.
 
-<!-- TODO: nhóm bổ sung ảnh chụp thật vào Docs/img/design-*.png và ghi chú thiết bị, kích thước màn hình. -->
+| Màn hình | Minh chứng |
+| --- | --- |
+| Danh mục khách | [390 px](minh-chung/catalog-390.png) · [768 px](minh-chung/catalog-768.png) · [1280 px](minh-chung/catalog-1280.png) |
+| Form thêm loại túi trong Admin | [768 px](minh-chung/admin-form-768.png) |
+| Thông báo lỗi khi bỏ trống form đăng nhập | [Kiểm tra trên trình duyệt](minh-chung/login-client.png) · [Phản hồi máy chủ](minh-chung/login-server.png) |

@@ -1,8 +1,8 @@
 # Sơ đồ luồng dữ liệu
 
-Các sơ đồ dựa trên controller, service và mô hình dữ liệu hiện tại. Mũi tên chỉ dữ liệu đi giữa tác nhân, tiến trình và kho dữ liệu.
+Bắt đầu từ sơ đồ toàn hệ thống để thấy khách, nhân viên và dịch vụ ngoài gửi dữ liệu gì. Các sơ đồ tiếp theo đi vào từng luồng, từ đặt hàng và thanh toán đến nhập kho và tra bảo hành.
 
-## Cấp 0
+## Toàn hệ thống (cấp 0)
 
 ```mermaid
 flowchart LR
@@ -65,7 +65,7 @@ flowchart LR
     T --> A
     A --> K
 ```
-# G1 — Nhập kho
+## Nhập kho
 
 ```mermaid
 flowchart LR
@@ -75,7 +75,7 @@ flowchart LR
   D[Đặt hoặc hủy đơn] --> K
   D --> L
 ```
-# G2 — Tra cứu bảo hành
+## Tra cứu bảo hành
 
 ```mermaid
 flowchart LR
