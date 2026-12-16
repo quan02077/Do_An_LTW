@@ -1,10 +1,13 @@
+@model DoAnLTW.Controllers.WarrantyController.WarrantyResult
 @{ ViewData["Title"] = "Tra cứu bảo hành"; }
 <main class="shop-page container py-5">
-    <div class="page-heading"><div><p class="eyebrow">HẬU MÃI</p><h1>Tra cứu bảo hành</h1></div></div>
-    <form method="post" asp-action="Index" class="row g-3" aria-label="Tra cứu mã bảo hành">
+    <h1>Tra cứu bảo hành</h1>
+    <form method="post" asp-action="Index" class="row g-3">
         @Html.AntiForgeryToken()
-        <div class="col-sm-8"><label for="serial" class="form-label">Mã serial trên sản phẩm</label><input id="serial" name="serial" class="form-control" maxlength="32" required autocomplete="off" /></div>
-        <div class="col-sm-4 align-self-end"><button class="btn btn-dark w-100">Tra cứu</button></div>
+        <div class="col-sm-5"><label for="maDon" class="form-label">Mã đơn hàng</label><input id="maDon" name="maDon" class="form-control" required /></div>
+        <div class="col-sm-5"><label for="sdt" class="form-label">Số điện thoại người nhận</label><input id="sdt" name="sdt" class="form-control" required /></div>
+        <div class="col-sm-2 align-self-end"><button class="btn btn-dark w-100">Tra cứu</button></div>
     </form>
     @if (ViewBag.Message is string message) { <p class="alert alert-info mt-4" role="status">@message</p> }
+    @if (Model is not null) { <partial name="_WarrantyResult" model="Model" /> }
 </main>

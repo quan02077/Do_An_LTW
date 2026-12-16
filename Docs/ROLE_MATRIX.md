@@ -40,3 +40,5 @@ Quản trị viên và nhân viên được xem lịch sử tồn, xuất CSV v�
 # G2 — Bảo hành
 
 Khách vãng lai tra cứu tình trạng bằng serial; khách đăng nhập xem toàn bộ serial của đơn mình; nhân viên và quản trị viên cấp serial gián tiếp khi hoàn tất đơn. Số tháng bảo hành đọc từ `StoreSettings:WarrantyMonths` trong `appsettings.json` hoặc biến môi trường (trang quản trị cấu hình đã gỡ ở PR #108).
+
+G2 update (2026-12-16): guests use order code + phone; signed-in customers view only their own orders. Staff do not issue serials. The earlier serial description is historical.

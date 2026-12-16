@@ -83,3 +83,5 @@ Các endpoint sau chỉ hỗ trợ `GET`, trả JSON và giới hạn 120 lượ
 Ví dụ: `GET /api/v1/products?page=1&pageSize=2&categoryId=1&sort=price-asc` trả `{"items":[{"id":1,"name":"Túi mẫu","categoryId":1,"brandId":2,"listPrice":350000,"effectivePrice":280000,"stock":3}],"page":1,"pageSize":2,"total":1}`. `GET /api/v1/orders/mine/5` trả `{"id":5,"placedAt":"2026-01-01T10:00:00","total":350000,"status":"Chờ duyệt","paymentStatus":"Chưa thanh toán"}` khi đúng chủ đơn. `listPrice` là giá niêm yết; `effectivePrice` là giá sau khuyến mãi đang hiệu lực, được tính bởi ProductPricingService dùng chung với catalog và giỏ hàng (chưa gồm giảm giá theo mã đơn hàng). DTO không chứa thông tin người nhận, email, giá vốn hoặc RowVersion.
 
 `GET /api/shipping/quote` and `GET /api/shipping/zones` have been removed. Shipping is free for all new orders (`phiVanChuyen = 0`).
+
+G2 update (2026-12-16): `POST /Warranty` accepts order code and phone, with CSRF and the existing 10-per-10-minute IP limiter. Invalid pairs share one message. Response shows only product, quantity, order date and expiry. `MyOrder/{id}` requires ownership. The serial API above is historical.

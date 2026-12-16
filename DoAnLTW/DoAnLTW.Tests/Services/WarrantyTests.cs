@@ -26,47 +26,58 @@ public class WarrantyTests
         return db;
     }
 
-    [Fact]
-    public async Task CompletingOrder_IssuesOneUniqueSerialPerBag_AndNotTwice()
+    private static WarrantyController Controller(DoAnLTW.Data.DbContext_TuiXach db, int customerId = 1)
     {
-        using var db = await SeedAsync();
-        var clock = new MutableClock(new DateTimeOffset(2026, 12, 13, 0, 0, 0, TimeSpan.Zero));
-        var service = new AdminOrderService(db, new Mock<INotificationService>().Object, clock);
-        Assert.True((await service.UpdateStatusAsync(1, OrderStatus.HoanTat)).Success);
-        var serials = await db.SerialTuis.AsNoTracking().ToListAsync();
-        Assert.Equal(2, serials.Count);
-        Assert.Equal(2, serials.Select(x => x.MaSerial).Distinct().Count());
-        Assert.All(serials, x => { Assert.Equal(32, x.MaSerial.Length); Assert.Equal(x.NgayBan.AddMonths(12), x.HanBaoHanh); });
-    }
-
-    [Fact]
-    public async Task PublicLookup_ReportsStatusWithoutPersonalData_AndRejectsBadFormat()
-    {
-        using var db = await SeedAsync();
-        db.SerialTuis.Add(new SerialTui { MaSerial = new string('A', 32), MaDH = 1, MaTui = 1, ThuTu = 1, NgayBan = VietnamTime.Now.AddMonths(-24), HanBaoHanh = VietnamTime.Now.AddMonths(-12) });
-        db.SerialTuis.Add(new SerialTui { MaSerial = new string('B', 32), MaDH = 1, MaTui = 1, ThuTu = 2, NgayBan = VietnamTime.Now, HanBaoHanh = VietnamTime.Now.AddMonths(12) });
-        await db.SaveChangesAsync();
-        var controller = new WarrantyController(db, new Mock<ICurrentCustomerService>().Object);
-        await controller.Index(new string('a', 32), default);
-        Assert.Contains("đã hết bảo hành", (string)controller.ViewBag.Message);
-        await controller.Index(new string('B', 32), default);
-        var ok = (string)controller.ViewBag.Message;
-        Assert.Contains("còn bảo hành", ok);
-        Assert.DoesNotContain("0900000001", ok);
-        await controller.Index("abc", default);
-        Assert.Equal("Mã serial không hợp lệ.", (string)controller.ViewBag.Message);
-        await controller.Index(new string('C', 32), default);
-        Assert.Equal("Không tìm thấy mã bảo hành.", (string)controller.ViewBag.Message);
-    }
-
-    [Fact]
-    public async Task MyOrder_OtherCustomerGetsNotFound()
-    {
-        using var db = await SeedAsync(customerId: 1);
         var current = new Mock<ICurrentCustomerService>();
-        current.Setup(x => x.GetRequiredCustomerIdAsync(It.IsAny<CancellationToken>())).ReturnsAsync(2);
-        Assert.IsType<NotFoundResult>(await new WarrantyController(db, current.Object).MyOrder(1, default));
-        current.Setup(x => x.GetRequiredCustomerIdAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        Assert.IsType<ViewResult>(await new WarrantyController(db, current.Object).MyOrder(1, default));
+        current.Setup(x => x.GetRequiredCustomerIdAsync(It.IsAny<CancellationToken>())).ReturnsAsync(customerId);
+        return new WarrantyController(db, current.Object, new OrderTrackingService(db),
+            Microsoft.Extensions.Options.Options.Create(new DoAnLTW.Infrastructure.StoreSettings()));
+    }
+
+    [Fact]
+    public async Task MyOrder_OnlyOwnerSeesItems_AndExpiryStartsAtOrderDate()
+    {
+        using var db = await SeedAsync();
+        var order = await db.DonHangs.SingleAsync();
+        order.ngayDat = VietnamTime.Now.AddMonths(-1);
+        order.trangThai = OrderStatus.HoanTat;
+        await db.SaveChangesAsync();
+        Assert.IsType<NotFoundResult>(await Controller(db, 2).MyOrder(1, default));
+        var result = Assert.IsType<ViewResult>(await Controller(db).MyOrder(1, default));
+        var warranty = Assert.IsType<WarrantyController.WarrantyResult>(result.Model);
+        Assert.True(warranty.Eligible);
+        Assert.Equal(2, warranty.Items.Single().Quantity);
+        Assert.Equal(order.ngayDat.AddMonths(12), warranty.Items.Single().Expires);
+        Assert.True(warranty.Items.Single().Active);
+    }
+
+    [Fact]
+    public async Task PublicLookup_UsesOrderAndPhone_WithSameFailureMessage()
+    {
+        using var db = await SeedAsync();
+        (await db.DonHangs.SingleAsync()).trangThai = OrderStatus.HoanTat;
+        await db.SaveChangesAsync();
+        var controller = Controller(db);
+        var ok = Assert.IsType<ViewResult>(await controller.Index(" dh01 ", " 0900000001 ", default));
+        var warranty = Assert.IsType<WarrantyController.WarrantyResult>(ok.Model);
+        Assert.True(warranty.Eligible);
+        Assert.Equal("T\u00fai tote", warranty.Items.Single().Product);
+        Assert.DoesNotContain("0900000001", warranty.ToString());
+        await controller.Index("DH999", "0900000001", default);
+        var wrongOrder = (string)controller.ViewBag.Message;
+        await controller.Index("DH1", "0999999999", default);
+        Assert.Equal(wrongOrder, (string)controller.ViewBag.Message);
+    }
+
+    [Theory]
+    [InlineData("?? h?y")]
+    [InlineData("Ch? duy?t")]
+    public async Task IneligibleOrder_HidesItems(string status)
+    {
+        using var db = await SeedAsync();
+        (await db.DonHangs.SingleAsync()).trangThai = status;
+        await db.SaveChangesAsync();
+        var result = Assert.IsType<ViewResult>(await Controller(db).MyOrder(1, default));
+        Assert.False(Assert.IsType<WarrantyController.WarrantyResult>(result.Model).Eligible);
     }
 }

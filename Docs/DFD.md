@@ -75,12 +75,11 @@ flowchart LR
   D[Đặt hoặc hủy đơn] --> K
   D --> L
 ```
-# G2 — Tra cứu bảo hành
+# G2 - Warranty lookup
 
 ```mermaid
 flowchart LR
-  H[Hoàn tất đơn] --> S[(SerialTui)]
-  K[Khách tra cứu] --> T[Kiểm mã và giới hạn tốc độ]
-  T --> S
-  S --> R[Tình trạng và hạn bảo hành]
+  A[Order code and phone] --> B[Match order]
+  B --> C[Order lines and order date]
+  C --> D[Warranty expiry and eligibility]
 ```

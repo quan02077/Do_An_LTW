@@ -60,3 +60,5 @@ Câu có thể bị hỏi thêm: "Đã deploy chưa?" Trả lời thẳng: chưa
 - [ ] Nói thật về: SMTP chưa cấu hình (không gửi được email), khóa LLM chưa có (chatbot chỉ gợi ý dự phòng), chưa deploy, rate limit đăng ký 10 lần/10 phút nếu thử lặp lại.
 - [ ] Phương án dự phòng: ảnh chụp ở `Docs/minh-chung/demo/` nếu mạng/DB lỗi.
 - [ ] Đã phân công ai trả lời nhóm câu hỏi nào; thống nhất tín hiệu chuyển lời.
+
+G2 update (2026-12-16): warranty lookup uses order code and phone; expiry starts on order date and follows configured months. Serial storage was removed.

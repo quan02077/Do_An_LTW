@@ -603,3 +603,5 @@ Entity: `YeuThich`. Khóa chính: `maKH, maTui`.
 Chỉ mục: `maTui` (thường).
 
 Quan hệ: `maKH` → `KhachHang` (xóa: Cascade); `maTui` → `TuiXach` (xóa: Cascade).
+
+`SerialTuis` above is historical and was removed by `20261216034928_DropSerialTui`. Warranty now reads order and line data; expiry is `ngayDat` plus configured months.

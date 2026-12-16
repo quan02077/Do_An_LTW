@@ -134,3 +134,7 @@ The three tables CauHinhCuaHang, NhatKyCauHinh and PhiVanChuyenKhuVuc are outsid
 ## Removal of trade-in (2026-12-16)
 
 The feature is outside the graded requirements, poorly fits a handbag shop, and complicates checkout. Removing it reduces the model from 36 to 33 DbSets. The trade-off is loss of old-bag voucher exchange. Applying `20261216032256_DropTradeIn` permanently deletes the three trade-in tables and their data; existing orders retain their recorded `maGiamGia` and `soTienGiamGia`. The historical G3 decision above was superseded by this removal.
+
+## 2026-12-16 - Warranty without serial numbers
+
+`DropSerialTui` removes the serial table (33 to 32 DbSets). Lookup uses order code and phone; expiry is order date plus `StoreSettings.WarrantyMonths`, without a completion-date column. Trade-off: individual bags cannot be tracked, and late delivery may shorten practical coverage by a few days. Keep `LichSuTonKho`, its context hook, inventory history and receiving records: no real defect was reproduced, while removal risks checkout. The earlier G2 decision is historical and superseded.
