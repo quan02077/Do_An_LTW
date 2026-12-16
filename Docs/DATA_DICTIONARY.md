@@ -17,21 +17,6 @@ Chỉ mục: `YeuCauThietKeId` (thường).
 
 Quan hệ: `YeuCauThietKeId` → `YeuCauThietKe` (xóa: Cascade).
 
-## `AnhThuCus`
-
-Entity: `AnhThuCu`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `LoaiTep` | `nvarchar(20)` | Có |
-| `TenLuu` | `nvarchar(80)` | Có |
-| `YeuCauThuCuId` | `int` | Có |
-
-Chỉ mục: `YeuCauThuCuId` (thường).
-
-Quan hệ: `YeuCauThuCuId` → `YeuCauThuCu` (xóa: Cascade).
-
 ## `ApiCache`
 
 Entity: `ApiCacheEntry`. Khóa chính: `Id`.
@@ -49,20 +34,6 @@ Entity: `ApiCacheEntry`. Khóa chính: `Id`.
 | `TaoLuc` | `datetime2` | Có |
 
 Chỉ mục: `Khoa` (duy nhất); `Nguon, HetHanLuc` (thường); `Nguon, LanTruyCapCuoi` (thường).
-
-## `BangGiaThuCus`
-
-Entity: `BangGiaThuCu`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `CapNhatLuc` | `datetime2` | Có |
-| `GiaThu` | `decimal(15,2)` | Có |
-| `Hang` | `nvarchar(30)` | Có |
-| `TinhTrang` | `nvarchar(1)` | Có |
-
-Chỉ mục: `Hang, TinhTrang` (duy nhất).
 
 ## `BannerAnhCache`
 
@@ -616,34 +587,6 @@ Entity: `YeuCauThietKe`. Khóa chính: `Id`.
 Chỉ mục: `MaKH, TaoLuc` (thường).
 
 CHECK: `CK_YeuCauThietKe_NganSach`: `[NganSach] > 0`.
-
-Quan hệ: `MaKH` → `KhachHang` (xóa: Restrict).
-
-## `YeuCauThuCus`
-
-Entity: `YeuCauThuCu`. Khóa chính: `Id`.
-
-| Cột | Kiểu SQL Server | Bắt buộc |
-| --- | --- | --- |
-| `Id` | `int` | Có |
-| `CapNhatLuc` | `datetime2` | Có |
-| `GhiChu` | `nvarchar(1000)` | Không |
-| `GiaChot` | `decimal(15,2)` | Không |
-| `GiaUocTinh` | `decimal(15,2)` | Có |
-| `HanVoucher` | `datetime2` | Không |
-| `Hang` | `nvarchar(30)` | Có |
-| `LoaiTui` | `nvarchar(80)` | Có |
-| `MaDHSuDung` | `int` | Không |
-| `MaKH` | `int` | Có |
-| `MaTra` | `nvarchar(16)` | Có |
-| `MaVoucher` | `nvarchar(20)` | Không |
-| `PhanHoi` | `nvarchar(1000)` | Không |
-| `TaoLuc` | `datetime2` | Có |
-| `ThuongHieu` | `nvarchar(80)` | Có |
-| `TinhTrang` | `nvarchar(1)` | Có |
-| `TrangThai` | `nvarchar(30)` | Có |
-
-Chỉ mục: `MaTra` (duy nhất); `MaVoucher` (duy nhất, lọc `[MaVoucher] IS NOT NULL`); `MaKH, TaoLuc` (thường).
 
 Quan hệ: `MaKH` → `KhachHang` (xóa: Restrict).
 

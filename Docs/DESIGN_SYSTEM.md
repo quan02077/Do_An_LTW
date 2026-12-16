@@ -27,7 +27,7 @@ Form Admin mới dùng `.bs-form` thay cho `form-style-1` (lớp cũ ép ô đ�
 - Chia khối bằng `<fieldset class="bs-section">` + `<legend class="bs-section-title">` + `.bs-section-desc`; lưới `.bs-grid.cols-2` / `.cols-3` (desktop), 1 cột dưới 768px.
 - Mỗi ô là `.bs-field`: `label.bs-label` (nhãn trên) → ô nhập → `.bs-hint` (gợi ý xám `#52525b`) → `span.bs-error` (lỗi đỏ `#b91c1c`, ẩn khi rỗng). Cả hai tương phản AA trên nền trắng.
 - Ô nhập có `aria-describedby="<Tên>-hint <Tên>-err"`; span validation đặt `id="<Tên>-err"`. Focus dùng viền `outline` 2px đen.
-- Đang áp dụng cho Khuyến mãi (Thêm/Sửa + `_ProductPicker`). Các form Sản phẩm, Danh mục còn `form-style-1` (nhãn trái, chưa bị bóp chữ); form Trả góp, Thu cũ có bố cục riêng, chưa gặp lỗi tương tự (form Phí vận chuyển và Cấu hình đã gỡ ở PR #108).
+- Đang áp dụng cho Khuyến mãi (Thêm/Sửa + `_ProductPicker`). Các form Sản phẩm, Danh mục còn `form-style-1` (nhãn trái, chưa bị bóp chữ); form Trả góp có bố cục riêng, chưa gặp lỗi tương tự (form Phí vận chuyển và Cấu hình đã gỡ ở PR #108).
 
 ## Thông báo validate tiếng Việt
 

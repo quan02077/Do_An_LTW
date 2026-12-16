@@ -41,7 +41,6 @@ public static class DbInitializer
             // chạy cả khi CSDL đã có dữ liệu: chuyển mật khẩu plaintext cũ sang dạng hash.
             await HashLegacyPasswordsAsync(db, passwordService);
             await SeedOccasionsAsync(db);
-            await SeedTradeInPricesAsync(db);
             await SeedInstallmentPlansAsync(db);
             await SeedProductSpecsAsync(db);
             await SeedInstallmentDemoPriceAsync(db);
@@ -134,7 +133,6 @@ public static class DbInitializer
             db.TuiXachs.AddRange(allTuis);
             await db.SaveChangesAsync();
             await SeedOccasionsAsync(db);
-            await SeedTradeInPricesAsync(db);
             await SeedInstallmentPlansAsync(db);
             await SeedProductSpecsAsync(db);
             await SeedInstallmentDemoPriceAsync(db);
@@ -170,21 +168,6 @@ public static class DbInitializer
         var existing = await db.GoiTraGops.Select(x => x.SoThang).ToListAsync();
         foreach (var d in defaults.Where(x => !existing.Contains(x.Thang)))
             db.GoiTraGops.Add(new GoiTraGop { SoThang = d.Thang, LaiSuatNamPhanTram = d.Lai, PhiPhanTram = d.Phi });
-        await db.SaveChangesAsync();
-    }
-
-    // bảng giá thu cũ mặc định (idempotent: chỉ thêm cặp hạng/tình trạng còn thiếu, không ghi đè giá Admin đã sửa)
-    private static async Task SeedTradeInPricesAsync(DbContext_TuiXach db)
-    {
-        var defaults = new (string Hang, string TinhTrang, decimal Gia)[]
-        {
-            ("Phổ thông", "A", 200000), ("Phổ thông", "B", 120000), ("Phổ thông", "C", 50000),
-            ("Trung cấp", "A", 500000), ("Trung cấp", "B", 300000), ("Trung cấp", "C", 150000),
-            ("Cao cấp", "A", 1500000), ("Cao cấp", "B", 900000), ("Cao cấp", "C", 400000)
-        };
-        var existing = (await db.BangGiaThuCus.Select(x => x.Hang + "|" + x.TinhTrang).ToListAsync()).ToHashSet();
-        foreach (var item in defaults.Where(x => !existing.Contains(x.Hang + "|" + x.TinhTrang)))
-            db.BangGiaThuCus.Add(new BangGiaThuCu { Hang = item.Hang, TinhTrang = item.TinhTrang, GiaThu = item.Gia });
         await db.SaveChangesAsync();
     }
 

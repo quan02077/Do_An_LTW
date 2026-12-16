@@ -54,7 +54,7 @@ Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi đ�
 | 20261213003836_AddCustomDesignRequests | PR #74 | Bảng mới YeuCauThietKes, AnhThamKhaoThietKes | Yêu cầu thiết kế riêng | — |
 | 20261213010438_AddStockLedgerAndReceipts | PR #74 | Bảng mới LichSuTonKhos, PhieuNhapKhos, DongPhieuNhapKhos | Sổ kho + phiếu nhập | Migration nạp bút toán "Đầu kỳ" từ TuiXachs.soLuong |
 | 20261213011453_AddBagWarrantySerials | PR #75 | Bảng mới SerialTuis | Serial bảo hành | — |
-| 20261213021239_AddTradeInRequests | PR #75 | Bảng mới BangGiaThuCus, YeuCauThuCus, AnhThuCus | Thu cũ đổi mới | — |
+| 20261213021239_AddTradeInRequests | PR #75 | Bảng mới BangGiaThuCus, YeuCauThuCus, AnhThuCus | Thu cũ đổi mới (historical; removed by `20261216032256_DropTradeIn`) | — |
 | 20261213021423_AddPromotionUsageLimits | PR #75 | KhuyenMais: +GioiHanMoiNguoi (default 0), TongLuotToiDa, DonToiThieu; bảng mới KhuyenMaiSuDungs | Giới hạn lượt dùng mã | Migration backfill KhuyenMaiSuDungs từ đơn đã dùng mã |
 | 20261213021630_AddAddressBook | PR #75 | Bảng mới DiaChiGiaoHangs (unique lọc địa chỉ mặc định) | Sổ địa chỉ | — |
 | 20261213021822_AddOrderTimeline | PR #75 | Bảng mới DonHangLichSus | Timeline đơn hàng | Migration backfill timeline từ DonHangs |
@@ -64,3 +64,5 @@ Mọi migration đều áp bằng `dotnet ef database update` (hoặc khởi đ�
 | 20261215145201_MergeVerificationCodes | Verification-code merge | `MaXacThucs` replaces `MaXacMinhEmails` and `PasswordResetTokens`; copies rows in Up and Down | 39 DbSets | No plaintext codes or tokens |
 
 | 20261215152829_MoveStoreSettingsToConfiguration | StoreSettings Options | Drops CauHinhCuaHang, NhatKyCauHinh and PhiVanChuyenKhuVuc; Down recreates constraints and indexes without data | 36 DbSets; copy DB settings into environment variables before Up | Up permanently deletes rows in the three tables |
+
+| 20261216032256_DropTradeIn | Remove trade-in | Drop AnhThuCus, BangGiaThuCus, YeuCauThuCus; Down recreates tables, foreign keys and indexes | 33 DbSets; ordinary promotions remain | Up permanently deletes data in all three tables; Down does not restore rows |

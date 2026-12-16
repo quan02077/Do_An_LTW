@@ -228,7 +228,6 @@ namespace DoAnLTW.Areas.Admin.Services
         {
             var code = value?.Trim().ToUpperInvariant();
             if (string.IsNullOrEmpty(code)) return null;
-            if (code.StartsWith(YeuCauThuCu.VoucherPrefix, StringComparison.Ordinal)) throw new InvalidOperationException("Tiền tố TC- dành riêng cho mã thu cũ đổi mới.");
             if (code == "SINHNHAT") throw new InvalidOperationException("SINHNHAT là mã dành riêng cho sinh nhật khách hàng.");
             if (await db.KhuyenMais.AnyAsync(x => x.maGiamGia == code && x.maKM != currentId, ct))
                 throw new InvalidOperationException("Mã giảm giá đã tồn tại.");

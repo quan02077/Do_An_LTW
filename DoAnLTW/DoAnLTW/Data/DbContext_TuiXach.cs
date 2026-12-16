@@ -86,9 +86,6 @@ namespace DoAnLTW.Data
         public DbSet<DonHangLichSu> DonHangLichSus { get; set; }
         public DbSet<DiaChiGiaoHang> DiaChiGiaoHangs { get; set; }
         public DbSet<KhuyenMaiSuDung> KhuyenMaiSuDungs { get; set; }
-        public DbSet<BangGiaThuCu> BangGiaThuCus { get; set; }
-        public DbSet<YeuCauThuCu> YeuCauThuCus { get; set; }
-        public DbSet<AnhThuCu> AnhThuCus { get; set; }
         public DbSet<DongPhieuNhapKho> DongPhieuNhapKhos { get; set; }
         public DbSet<AnhThamKhaoThietKe> AnhThamKhaoThietKes { get; set; }
         public DbSet<HinhAnhTui> HinhAnhTuis { get; set; }
@@ -114,12 +111,6 @@ namespace DoAnLTW.Data
             modelBuilder.Entity<LichSuTonKho>().HasOne(x => x.DonHang).WithMany().HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<LichSuTonKho>().HasOne(x => x.NguoiThucHien).WithMany().HasForeignKey(x => x.NguoiThucHienId).OnDelete(DeleteBehavior.SetNull);
             modelBuilder.Entity<PhieuNhapKho>().HasIndex(x => x.MaYeuCau).IsUnique();
-            modelBuilder.Entity<BangGiaThuCu>().HasIndex(x => new { x.Hang, x.TinhTrang }).IsUnique();
-            modelBuilder.Entity<YeuCauThuCu>().HasIndex(x => x.MaTra).IsUnique();
-            modelBuilder.Entity<YeuCauThuCu>().HasIndex(x => x.MaVoucher).IsUnique().HasFilter("[MaVoucher] IS NOT NULL");
-            modelBuilder.Entity<YeuCauThuCu>().HasIndex(x => new { x.MaKH, x.TaoLuc });
-            modelBuilder.Entity<YeuCauThuCu>().HasOne(x => x.KhachHang).WithMany().HasForeignKey(x => x.MaKH).OnDelete(DeleteBehavior.Restrict);
-            modelBuilder.Entity<AnhThuCu>().HasOne(x => x.YeuCauThuCu).WithMany(x => x.Anh).HasForeignKey(x => x.YeuCauThuCuId).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<KhuyenMaiSuDung>().HasIndex(x => new { x.MaKH, x.MaGiamGia, x.MaDH }).IsUnique();
             modelBuilder.Entity<KhuyenMaiSuDung>().HasIndex(x => x.MaKM);
             modelBuilder.Entity<KhuyenMaiSuDung>().HasOne<DonHang>().WithMany().HasForeignKey(x => x.MaDH).OnDelete(DeleteBehavior.Cascade);

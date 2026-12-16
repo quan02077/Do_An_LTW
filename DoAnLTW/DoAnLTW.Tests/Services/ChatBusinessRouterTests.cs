@@ -22,7 +22,6 @@ public class ChatBusinessRouterTests
     [InlineData("thanh toán bằng Momo?", "payment", null)]
     [InlineData("bảo hành thế nào", "warranty", null)]
     [InlineData("có mua trả góp không", "installment", null)]
-    [InlineData("shop có thu cũ đổi mới không", "trade_in", null)]
     [InlineData("gợi ý túi giúp mình", "bag_finder", null)]
     [InlineData("phí ship", "shipping", null)]
     [InlineData("đổi trả", "returns", null)]

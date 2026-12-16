@@ -7,6 +7,33 @@ namespace DoAnLTW.Tests.Services;
 
 public class PromotionLimitTests
 {
+    [SqlServerFact]
+    public async Task FormerTradeInPrefix_UsesOrdinaryPromotionRules()
+    {
+        await using var env = await SqlServerRaceDb.CreateAsync();
+        var product = await env.AddProductAsync(5);
+        var customer = await env.AddCustomerAsync();
+        await using (var db = env.NewContext())
+        {
+            db.KhuyenMais.Add(new KhuyenMai { tenKM = "Prefix", maGiamGia = "TC-SAVE",
+                phanTramGiam = 10, ngayBatDau = DateTime.Today.AddDays(-1),
+                ngayKetThuc = DateTime.Today.AddDays(1), trangThai = true,
+                GioiHanMoiNguoi = 1 });
+            await db.SaveChangesAsync();
+        }
+        await env.AddToCartAsync(customer, product);
+        var valid = await env.CheckoutAsync(customer, SqlServerRaceDb.Request([product], code: "TC-SAVE"));
+        Assert.NotNull(valid.Order);
+        Assert.Equal(50_000m, (await env.OrderAsync(valid.Order!.MaDonHang)).soTienGiamGia);
+        await env.AddToCartAsync(customer, product);
+        var limit = await env.CheckoutAsync(customer, SqlServerRaceDb.Request([product], code: "TC-SAVE"));
+        Assert.Null(limit.Order);
+        Assert.Contains("đã được sử dụng", limit.Error!.Message);
+        var unknown = await env.CheckoutAsync(customer, SqlServerRaceDb.Request([product], code: "TC-UNKNOWN"));
+        Assert.Null(unknown.Order);
+        Assert.Contains("không hợp lệ", unknown.Error!.Message);
+    }
+
     private static async Task<(SqlServerRaceDb Env, int Product, int Km)> SetupAsync(int perCustomer, int? total, decimal? minimum, int stock = 20)
     {
         var env = await SqlServerRaceDb.CreateAsync();

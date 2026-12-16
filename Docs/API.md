@@ -61,8 +61,6 @@ Các route MVC thuộc khu vực Admin: `GET /Admin/Inventory` (lọc `productId
 | Đường dẫn | Mô tả |
 |---|---|
 | `GET /Warranty` | Tra cứu bảo hành theo serial (giới hạn tốc độ), `GET /Warranty/MyOrder` của chủ đơn |
-| `/TradeIn`, `/TradeIn/Create`, `/TradeIn/Lookup` | Yêu cầu thu cũ của khách (chủ sở hữu mới xem) |
-| `/Admin/TradeIn` | Duyệt/từ chối, bảng giá thu |
 | `/Addresses` | Sổ địa chỉ (tối đa 10, một mặc định) |
 | `GET /api/search/suggest?q=` | Gợi ý tìm kiếm (≥2 ký tự, 60 lượt/phút) |
 | `/Catalog/Quiz` | Tìm túi hợp bạn (chấm điểm bằng quy tắc) |
