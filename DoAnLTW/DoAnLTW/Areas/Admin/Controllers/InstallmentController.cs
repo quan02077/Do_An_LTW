@@ -1,9 +1,12 @@
 using DoAnLTW.Areas.Admin.ViewModels;
+using DoAnLTW.Models;
 using DoAnLTW.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DoAnLTW.Areas.Admin.Controllers;
 
+[Authorize(Roles = Roles.Admin)]
 public class InstallmentController(IInstallmentService service) : AdminBaseController
 {
     public async Task<IActionResult> Index(CancellationToken ct) =>
