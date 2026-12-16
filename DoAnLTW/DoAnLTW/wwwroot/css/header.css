@@ -191,6 +191,11 @@
     transition: all 0.2s ease;
 }
 
+/* buttons.css (nạp sau) ghi display:inline-flex !important nên .d-lg-none không thắng; tăng độ đặc hiệu để ẩn từ lg */
+@media (min-width: 992px) {
+    .menu-toggle.d-lg-none { display: none !important; }
+}
+
 /* Responsive menu trên màn hình nhỏ (< lg) */
 @media (max-width: 991.98px) {
     .rowMenu > .container {

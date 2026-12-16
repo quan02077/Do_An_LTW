@@ -295,6 +295,16 @@ public sealed class BrowserFlows(AppFixture app)
         }
     }, new() { Width = 1280, Height = 800 });
 
+    [E2EFact] public Task MenuToggleOnlyBelowLg() => Run(nameof(MenuToggleOnlyBelowLg), async page =>
+    {
+        await page.GotoAsync(app.BaseUrl);
+        var toggle = page.Locator("#mobileMenuToggle");
+        await page.SetViewportSizeAsync(1280, 800);
+        Assert.False(await toggle.IsVisibleAsync(), "Mobile menu toggle is visible at 1280px.");
+        await page.SetViewportSizeAsync(375, 812);
+        Assert.True(await toggle.IsVisibleAsync(), "Mobile menu toggle is hidden at 375px.");
+    }, new() { Width = 375, Height = 812 });
+
     [E2EFact] public Task Friendly404() => Run(nameof(Friendly404), async page =>
     {
         var response = await page.GotoAsync(app.BaseUrl + "/missing-e2e-page");
