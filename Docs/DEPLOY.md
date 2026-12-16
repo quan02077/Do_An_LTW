@@ -50,7 +50,7 @@ cd DoAnLTW/DoAnLTW
 dotnet ef database update
 ```
 
-Tài khoản SQL cần quyền tạo bảng, ràng buộc, chỉ mục (ví dụ `db_ddladmin` + `db_datareader`/`db_datawriter`, hoặc `db_owner` cho lần đầu). Số bảng hiện tại là 40 `DbSet` trong `DbContext_TuiXach`; thời gian chạy toàn bộ migration trên DB trống chưa được nhóm đo trên host.
+Tài khoản SQL cần quyền tạo bảng, ràng buộc, chỉ mục (ví dụ `db_ddladmin` + `db_datareader`/`db_datawriter`, hoặc `db_owner` cho lần đầu). Mô hình hiện tại có 28 `DbSet` trong `DbContext_TuiXach`; thời gian chạy toàn bộ migration trên DB trống chưa được nhóm đo trên host.
 
 > Ghi chú về `MigrateAsync()`: nếu một ngày nhóm muốn app tự migrate khi khởi động ở Production, cần sửa mã (hiện chưa có). [MIGRATIONS_CHANGELOG.md](MIGRATIONS_CHANGELOG.md) mô tả việc tự áp migration khi chạy app, và điều đó chỉ đúng ở Development.
 
@@ -169,6 +169,10 @@ Kết quả thử cục bộ và các bước còn cần xác nhận trên host:
 ## CẢNH BÁO đăng nhập nhanh demo
 
 Không bật `Demo__QuickLogin__Enabled` trên site công khai có dữ liệu thật và **không đưa `admin` vào allowlist trên site công khai**. Mặc định allowlist chỉ có `minhquan`; quyền quản trị chỉ đăng nhập nhanh khi người vận hành thêm tên `admin` tường minh. Nếu cần cho giảng viên chấm, dùng máy và DB demo chỉ chứa dữ liệu mẫu, bật rõ `Demo__QuickLogin__Enabled=true`, đặt `Demo__QuickLogin__Accounts__1=admin` nếu cần vai quản trị, và (ngoài Development) `Demo__QuickLogin__AllowOutsideDevelopment=true`. Đặt lại tính năng về tắt ngay sau khi chấm.
+
+### Demo ngoại tuyến và cache ngày lễ
+
+Đặt biến môi trường `ExternalApis__OfflineMode=true` trước khi chạy để chặn các lệnh HTTP tới Nominatim, OSM tile, Tallyfy, Pixabay và LLM. Ngày lễ đọc từ `Data/Fallback/ngay-le-2026-2030.json` được copy cạnh bản build; tập tin nằm ngoài `wwwroot`. VietQR vẫn sinh tại server. `ExternalApis__TimeoutSeconds` mặc định 3 giây cho Nominatim, OSM, Tallyfy và Pixabay; timeout riêng của LLM giữ nguyên. Cache API trong bộ nhớ mất sau restart. Migration `DropApiCacheAndNgayLe` xóa dữ liệu hai bảng cũ; sao lưu nếu cần giữ dữ liệu lịch sử.
 
 ### StoreSettings
 

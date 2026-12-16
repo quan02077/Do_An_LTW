@@ -82,13 +82,10 @@ public class CommercialHolidaysTests
     [Fact]
     public async Task Reader_DoesNotDuplicateMatchingDateAndImageKey()
     {
-        using var db = TestDbContextFactory.Create();
-        db.NgayLes.Add(new NgayLe { Ngay = new DateOnly(2026, 12, 25), Nam = 2026,
-            Ten = "Noel", NguonDuLieu = "Tallyfy", CapNhatLuc = DateTime.UtcNow });
-        await db.SaveChangesAsync();
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        var holidays = await new VietnamHolidayService(db, cache).GetAsync(2026);
-        Assert.Equal(28, holidays.Count);
+        cache.Set(VietnamHolidayService.ApiKey(2026),
+            new[] { new VietnamHoliday(new DateOnly(2026, 12, 25), "Noel") });
+        var holidays = await new VietnamHolidayService(cache).GetAsync(2026);
         Assert.Single(holidays, x => x.Date == new DateOnly(2026, 12, 25) && BannerImageService.KeyFor(x.Name) == "giang-sinh");
         Assert.True(holidays.SequenceEqual(holidays.OrderBy(x => x.Date).ThenBy(x => x.Name, StringComparer.Ordinal)));
     }
@@ -98,9 +95,8 @@ public class CommercialHolidaysTests
     [InlineData(2026, 11, 20, "NGÀY NHÀ GIÁO VIỆT NAM")]
     public async Task HolidayBanner_SelectsCommercialDate(int year, int month, int day, string expected)
     {
-        using var db = TestDbContextFactory.Create();
         using var cache = new MemoryCache(new MemoryCacheOptions());
-        var holidays = await new VietnamHolidayService(db, cache).GetAsync(year);
+        var holidays = await new VietnamHolidayService(cache).GetAsync(year);
         Assert.Equal(expected, PromotionBannerService.SelectHoliday(holidays, new DateTime(year, month, day))!.Title);
     }
 }

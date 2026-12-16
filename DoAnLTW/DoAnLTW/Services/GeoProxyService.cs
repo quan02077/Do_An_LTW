@@ -70,7 +70,8 @@ public sealed class GeoProxyService(
     IApiCacheService apiCache,
     NominatimRateGate nominatimRateGate,
     IOptions<GeoProxyOptions> options,
-    ILogger<GeoProxyService> logger) : IGeoProxyService
+    ILogger<GeoProxyService> logger,
+    IOptions<ExternalApiOptions>? externalOptions = null) : IGeoProxyService
 {
     public const string NominatimClientName = "NominatimProxy";
     public const string OsmTileClientName = "OsmTileProxy";
@@ -94,6 +95,7 @@ public sealed class GeoProxyService(
             cfg.NominatimTtl,
             async token =>
             {
+                if (externalOptions?.Value.OfflineMode == true) return null;
                 await nominatimRateGate.WaitTurnAsync(token);
 
                 var client = httpClientFactory.CreateClient(NominatimClientName);
@@ -151,6 +153,7 @@ public sealed class GeoProxyService(
             cfg.OsmTileTtl,
             async token =>
             {
+                if (externalOptions?.Value.OfflineMode == true) return null;
                 var client = httpClientFactory.CreateClient(OsmTileClientName);
                 var relative = $"{z}/{x}/{y}.png";
                 using var response = await client.GetAsync(relative, HttpCompletionOption.ResponseHeadersRead, token);

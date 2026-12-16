@@ -75,7 +75,8 @@ public class BannerImageService(HttpClient http, IConfiguration config, IWebHost
         if (cached != null) return cached;
         cached = await ReadDatabaseAsync(hash, folder, imagePath, metadataPath, url, ct);
         if (cached != null) return cached;
-        if (string.IsNullOrWhiteSpace(key) || !allowNetwork) return Fallback;
+        if (string.IsNullOrWhiteSpace(key) || !allowNetwork
+            || config.GetValue<bool>("ExternalApis:OfflineMode")) return Fallback;
         if (cache.TryGetValue("pixabay-miss-" + hash, out _)) return Fallback;
 
         await DownloadLock.WaitAsync(ct);

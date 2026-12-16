@@ -30,7 +30,7 @@ Nhãn sản phẩm F3: `ProductBadgeService` tổng hợp số lượng bán c�
 `ThongSoTui` liên kết 1–1 với `TuiXach`, khóa chính cũng là mã túi; thông số kích thước/trọng lượng phải dương khi có. Catalog đọc sản phẩm liên quan cùng loại hoặc dịp. Danh sách so sánh (tối đa 3 ID) và đã xem gần đây (tối đa 8 ID) lưu cookie HttpOnly, SameSite Lax, 30 ngày; mọi ID được tra lại từ CSDL trước khi hiển thị.
 
 
-Tên dưới đây chủ yếu là tên entity trong `DbContext_TuiXach`; `NgayLe` và `BannerAnh` ánh xạ lần lượt sang bảng `NgayLeCache` và `BannerAnhCache`. Khóa ghép của hai bảng chi tiết và của `YeuThich` được cấu hình trong DbContext. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` (mỗi khách một đánh giá cho mỗi sản phẩm) và CHECK `soSao` từ 1 đến 5.
+Tên dưới đây chủ yếu là tên entity trong `DbContext_TuiXach`; `BannerAnh` ánh xạ sang bảng `BannerAnhCache`. Ngày lễ nằm trong bộ nhớ hoặc snapshot JSON ngoài `wwwroot`. Khóa ghép của hai bảng chi tiết và của `YeuThich` được cấu hình trong DbContext. `DanhGia` có chỉ mục duy nhất `(maKH, maTui)` (mỗi khách một đánh giá cho mỗi sản phẩm) và CHECK `soSao` từ 1 đến 5.
 
 ```mermaid
 erDiagram
@@ -84,9 +84,7 @@ erDiagram
   DiaChiGiaoHang { int Id PK int MaKH FK bool MacDinh }
   DonHangLichSu { int Id PK int MaDH FK string TrangThai }
   GoiTraGop { int Id PK int SoThang UK decimal LaiSuatNamPhanTram decimal PhiPhanTram bool KichHoat }
-  NgayLeCache { int Id PK int Nam }
   BannerAnhCache { string Hash PK string Khoa }
-  ApiCache { int Id PK string Khoa UK string Nguon datetime TaoLuc datetime HetHanLuc int KichThuoc }
   MaXacThucs { int Id PK int MaTK FK string Loai string MaBam string Muoi datetime TaoLuc datetime HetHan int SoLanThu datetime DaDungLuc }
 ```
 
@@ -117,8 +115,9 @@ Việc khách nhấn xác nhận chuyển khoản không tự kiểm chứng gia
 
 ```mermaid
 flowchart LR
-  N[NgayLeSyncService] --> NC[(NgayLeCache)]
-  NC --> VH[VietnamHolidayService]
+  N[NgayLeSyncService] --> NC[(IMemoryCache)]
+  SNAP[Snapshot JSON 2026–2030] --> VH[VietnamHolidayService]
+  NC --> VH
   CH[CommercialHolidays] --> PB[PromotionBannerService]
   VH --> PB
   KM[(KhuyenMai)] --> PB
@@ -191,7 +190,7 @@ Phản hồi `/api/chat` có `source` (`llm`, `fallback`, `guard`, `business`), 
 
 LLM chỉ nhận tiêu chí sản phẩm do `ChatProductSearch` phân tích và dữ liệu sản phẩm giới hạn từ CSDL. Câu hỏi tự do và `history` từ trình duyệt không được đưa vào message gửi nhà cung cấp AI; câu hỗn hợp chỉ phục vụ phần túi và có lời nhắc cố định từ server. Thiết kế này giữ ranh giới ngay cả khi câu khách dùng ngôn ngữ hoặc cách viết chưa có trong bộ từ khóa chặn.
 
-## Lưu đệm API bên ngoài và vận hành ngoại tuyến (`ApiCache`)
+## Lưu đệm API bên ngoài và vận hành ngoại tuyến
 
 ```mermaid
 flowchart LR
@@ -202,21 +201,20 @@ flowchart LR
   QR --> Cache[ApiCacheService<br/>Single-flight + Stale-while-error + Quota]
   Geo --> Cache
   Chat --> Cache
-  Cache --> DB[(Bảng ApiCache<br/>Unique Khoa)]
+  Cache --> RAM[(IMemoryCache<br/>128 MB)]
   Geo -. Miss .-> OSM[OSM Tile / Nominatim<br/>Rate limit + User-Agent]
   Chat -. Miss .-> LLM[Groq / OpenRouter]
-  BG[NgayLeSyncService / BannerImageSyncService] --> Legacy[(NgayLeCache / BannerAnhCache)]
-  BG -. Dọn định kỳ .-> Cache
+  BG[NgayLeSyncService / BannerImageSyncService] --> Legacy[(Bộ nhớ ngày lễ / BannerAnhCache)]
 ```
 
 | Dịch vụ / API bên ngoài | Nơi lưu | Chính sách hết hạn & dung lượng | Hành vi khi mất mạng / lỗi API |
 | --- | --- | --- | --- |
-| **Tallyfy** (Lịch ngày lễ VN) | Bảng `NgayLeCache` + `IMemoryCache` mỏng (`MaXacThucCleanupService`, đồng bộ 2026–2030) | Đồng bộ nền hằng ngày (năm hiện tại + kế tiếp); unique `(Ngay, Ten)` | Giữ nguyên dữ liệu trong `NgayLeCache` + `CommercialHolidays` tính tại chỗ; không gọi mạng khi mở trang |
+| **Tallyfy** (Lịch ngày lễ VN) | `IMemoryCache` sau đồng bộ, rồi snapshot `Data/Fallback/ngay-le-2026-2030.json` | Đồng bộ nền hằng ngày năm hiện tại và kế tiếp, thử lại khi lỗi | Giữ dữ liệu bộ nhớ cũ; nếu chưa có thì dùng snapshot và `CommercialHolidays`; không gọi mạng khi mở trang |
 | **Pixabay** (Ảnh banner lễ) | Bảng `BannerAnhCache` (29 ảnh seed sẵn `Khoa` + cache theo `Hash`) + đĩa cục bộ | Vĩnh viễn trong DB; chỉ gọi Pixabay khi thiếu và có API key; `BannerImagesController` trả kèm ETag | Phục vụ ảnh seed/đã lưu từ DB; nếu thiếu dùng ảnh `mac-dinh` hoặc `/images/holiday-banner-fallback.png` |
-| **VietQR** (QR chuyển khoản) | Tự sinh EMVCo NAPAS 247 (CRC16-CCITT) ở server bằng `QRCoder`, lưu PNG vào bảng `ApiCache` (`Nguon = vietqr`) | TTL 7 ngày, khóa gồm `maDH` + hash(BIN, STK, số tiền, nội dung), quota nguồn 16 MB; `Cache-Control: private` | **Hoàn toàn offline** (không gọi `img.vietqr.io`); lỗi render thì hiện fallback hướng dẫn chuyển khoản thủ công |
-| **OpenStreetMap Tile** (Ảnh nền bản đồ) | Proxy tải theo nhu cầu `/api/geo/tile/{z}/{x}/{y}.png` → bảng `ApiCache` (`Nguon = osm-tile`) | TTL 14 ngày, mỗi mục ≤ 512 KB, tổng nguồn ≤ 64 MB (dọn hết hạn/LRU), rate limit 120 req/phút, `Cache-Control: public, max-age=86400` + ETag | Phục vụ tile đã lưu (kể cả bản stale); tile chưa lưu trả `204 No Content`, giao diện thông báo nhẹ và vẫn cho nhập địa chỉ tay |
-| **Nominatim Reverse** (Tọa độ → địa chỉ) | Proxy `/api/geo/reverse` (`[Authorize]`, làm tròn 4 chữ số thập phân) → bảng `ApiCache` (`Nguon = nominatim`) | TTL 30 ngày, tổng nguồn ≤ 16 MB, cổng toàn cục ≤ 1 req/giây (`NominatimRateGate`), rate limit 20 req/phút/người dùng | Trả bản đã lưu (kể cả stale) nếu có; chưa có trả `503` kèm thông báo thân thiện để nhập địa chỉ tay, không chặn đặt hàng |
-| **LLM (Groq / OpenRouter)** (Tư vấn túi) | Lưu câu tư vấn đã làm sạch & kiểm bám dữ liệu vào `ApiCache` (`Nguon = llm`) theo hash(tiêu chí cấu trúc + `MaTui`/giá/tồn kho) | TTL 20 phút, tổng nguồn ≤ 8 MB; tự vô hiệu khi giá/tồn kho/danh sách sản phẩm thay đổi; **không lưu văn bản tự do hay PII** | Trả bản đã lưu nếu trùng tiêu chí + trạng thái sản phẩm; nếu không tự chuyển `Fallback` gợi ý trực tiếp từ CSDL |
+| **VietQR** (QR chuyển khoản) | Tự sinh EMVCo NAPAS 247 (CRC16-CCITT) ở server bằng `QRCoder`, lưu PNG trong bộ nhớ | TTL 7 ngày, khóa gồm `maDH` + hash(BIN, STK, số tiền, nội dung), quota nguồn 16 MB; `Cache-Control: private` | **Hoàn toàn offline** (không gọi `img.vietqr.io`); lỗi render thì hiện fallback hướng dẫn chuyển khoản thủ công |
+| **OpenStreetMap Tile** (Ảnh nền bản đồ) | Proxy tải theo nhu cầu `/api/geo/tile/{z}/{x}/{y}.png` → bộ nhớ (`osm-tile`) | TTL 14 ngày, mỗi mục ≤ 512 KB, tổng nguồn ≤ 64 MB (LRU), rate limit 120 req/phút, `Cache-Control: public, max-age=86400` + ETag | Phục vụ tile đã lưu (kể cả bản stale trong 7 ngày); tile chưa lưu trả `204 No Content` |
+| **Nominatim Reverse** (Tọa độ → địa chỉ) | Proxy `/api/geo/reverse` (`[Authorize]`, làm tròn 4 chữ số thập phân) → bộ nhớ (`nominatim`) | TTL 30 ngày, tổng nguồn ≤ 16 MB, cổng toàn cục ≤ 1 req/giây (`NominatimRateGate`), rate limit 20 req/phút/người dùng | Trả bản đã lưu (kể cả stale trong 7 ngày) nếu có; chưa có trả `503` kèm thông báo nhập địa chỉ tay |
+| **LLM (Groq / OpenRouter)** (Tư vấn túi) | Lưu câu tư vấn đã làm sạch & kiểm bám dữ liệu trong bộ nhớ (`llm`) theo hash(tiêu chí cấu trúc + `MaTui`/giá/tồn kho) | TTL 20 phút, tổng nguồn ≤ 8 MB; tự vô hiệu khi giá/tồn kho/danh sách sản phẩm thay đổi; **không lưu văn bản tự do hay PII** | Chế độ offline dùng `Fallback` gợi ý trực tiếp từ CSDL |
 | **Thư viện & phông CDN** (Bootstrap 5.3.3, Icons 1.11.3, SweetAlert2 11.14.5, model-viewer 3.5.0, Leaflet, SignalR, Josefin Sans, Oswald, Inter) | Tệp tĩnh cục bộ trong `wwwroot/lib/` và `wwwroot/font/` (có `asp-append-version="true"`) | Cache trình duyệt 1 năm khi có `?v=`, 30 ngày cho `/lib` | **Hoàn toàn offline**, 0 request ra ngoài origin |
 | **SMTP Email** (Xác nhận đơn / đặt lại mật khẩu) | Không lưu cache (là tác vụ gửi đi); xếp hàng bất đồng bộ qua `OrderEmailQueue` (`System.Threading.Channels`) | Gửi nền không chặn thao tác đặt hàng | Lỗi mạng được ghi log trong `OrderEmailQueue`, không làm lỗi luồng đặt hàng |
 

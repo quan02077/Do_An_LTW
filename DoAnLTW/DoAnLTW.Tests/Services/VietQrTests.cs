@@ -83,7 +83,6 @@ public class VietQrTests
         using var provider = services.BuildServiceProvider();
 
         var cache = new ApiCacheService(
-            provider.GetRequiredService<IServiceScopeFactory>(),
             TimeProvider.System,
             Options.Create(new ApiCacheOptions()),
             NullLogger<ApiCacheService>.Instance);
@@ -107,12 +106,7 @@ public class VietQrTests
         Assert.True(GeoProxyService.IsValidPng(png1!));
         Assert.Equal(png1, png2);
 
-        using var scope = provider.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<DbContext_TuiXach>();
-        var row = await db.ApiCaches.SingleAsync();
-        Assert.Equal(ApiCacheSources.VietQr, row.Nguon);
-        Assert.StartsWith("vietqr:12:", row.Khoa);
-        Assert.Equal("image/png", row.ContentType);
+        Assert.Equal(png1, png2);
     }
 
     [Fact]

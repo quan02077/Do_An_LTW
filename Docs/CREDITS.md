@@ -22,7 +22,7 @@ Danh sách dựa trên file đang có trong repo và khai báo dependency. Giấ
 | `@google/model-viewer` 3.5.0 (cục bộ) | `wwwroot/lib/model-viewer/model-viewer.min.js`, `LICENSE` (nạp từ `Views/Shared/Components/FlashSaleBanner/Default.cshtml`) |
 | Google Fonts Josefin Sans, Oswald, Inter (cục bộ) | `wwwroot/font/google-fonts.css`, `wwwroot/font/google/*.woff2`, `wwwroot/font/fonts.css`, `wwwroot/font/inter/*.woff2` (subset `vietnamese`, `latin-ext`, `latin`) |
 
-Bản đồ dùng Leaflet (`wwwroot/lib/leaflet`) với proxy nội bộ `/api/geo/tile/{z}/{x}/{y}.png` (lấy ô nền từ `tile.openstreetmap.org`) và `/api/geo/reverse` (tra địa chỉ ngược qua `nominatim.openstreetmap.org`), lưu đệm trong bảng `ApiCache` (`wwwroot/js/map.js`); dữ liệu © OpenStreetMap contributors.
+Bản đồ dùng Leaflet (`wwwroot/lib/leaflet`) với proxy nội bộ `/api/geo/tile/{z}/{x}/{y}.png` (lấy ô nền từ `tile.openstreetmap.org`) và `/api/geo/reverse` (tra địa chỉ ngược qua `nominatim.openstreetmap.org`), lưu đệm trong bộ nhớ (`wwwroot/js/map.js`); dữ liệu © OpenStreetMap contributors.
 
 Các file có giấy phép nằm cạnh thư viện trong `wwwroot/lib` nếu được nhà cung cấp đóng gói. Phiên bản thư viện JS chưa đối chiếu đầy đủ với header/minified source.
 
@@ -62,7 +62,9 @@ Bảng dưới ghi giấy phép mà dự án gốc công bố công khai theo hi
 |---|---|
 | Tallyfy | Lịch ngày lễ qua `NgayLeSyncService` và `VietnamHolidayService` |
 | VietQR | Tự sinh payload EMVCo NAPAS 247 + ảnh PNG ở server (`Services/VietQrService.cs`, `/Orders/PaymentQr/{maDH}`), không còn gọi `img.vietqr.io` |
-| OpenStreetMap / Nominatim | Proxy phía server có lưu đệm `ApiCache`, rate limit và `User-Agent` định danh (`Controllers/GeoController.cs`, `Services/GeoProxyService.cs`) |
+| OpenStreetMap / Nominatim | Proxy phía server có lưu đệm bộ nhớ, rate limit và `User-Agent` định danh (`Controllers/GeoController.cs`, `Services/GeoProxyService.cs`) |
+
+Snapshot `Data/Fallback/ngay-le-2026-2030.json` lấy từ API ngày lễ quốc gia Việt Nam của Tallyfy ngày 16/12/2026; mỗi năm 2026–2030 có 11 mục.
 | SMTP | Email xác nhận đơn và đặt lại mật khẩu qua `Services/EmailService.cs` |
 | Groq, OpenRouter | Chatbot qua `Services/Chatbot/`; chỉ dùng khi cấu hình khóa riêng |
 
