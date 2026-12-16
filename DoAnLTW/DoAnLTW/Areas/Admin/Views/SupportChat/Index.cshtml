@@ -9,8 +9,18 @@
 
     <!-- Hộp thư chat thời gian thực với khách (SignalR). Nội dung do support-admin.js dựng bằng textContent. -->
     <div class="wg-box sc-admin" id="supportInbox">
-        <aside class="sc-list" id="scList" aria-label="Danh sách khách hàng đã nhắn tin">
-            <div class="sc-list-empty" id="scListEmpty">Chưa có khách nào nhắn tin.</div>
+        <aside class="sc-sidebar" aria-label="Danh sách khách hàng đã nhắn tin">
+            <div class="sc-list-controls">
+                <input type="search" id="scSearch" placeholder="Tìm theo tên, mã khách, SĐT, email" aria-label="Tìm theo tên, mã khách, SĐT, email" autocomplete="off" />
+                <select id="scSort" aria-label="Sắp xếp danh sách khách hàng">
+                    <option value="newest" selected>Mới nhất</option>
+                    <option value="unread">Chưa đọc trước</option>
+                    <option value="name">Tên A–Z</option>
+                </select>
+            </div>
+            <div class="sc-list" id="scList">
+                <div class="sc-list-empty" id="scListEmpty">Chưa có khách nào nhắn tin.</div>
+            </div>
         </aside>
 
         <section class="sc-chat" aria-label="Cuộc trò chuyện">
