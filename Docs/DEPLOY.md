@@ -71,7 +71,7 @@ Mọi khóa dưới đây đã có trong `appsettings.json` (giá trị an toàn
 | Biến môi trường | Bắt buộc? | Ý nghĩa |
 |---|---|---|
 | `ConnectionStrings__DefaultConnection` | Có | Chuỗi kết nối SQL Server của host. Không dùng giá trị `localhost` trong repo. |
-| `Payments__WebhookSecret` | Chỉ khi dùng webhook | Khóa HMAC-SHA256 cho `POST /api/payments/webhook`. Để trống thì webhook trả 503 `unconfigured` và trang Admin/BankTransactions báo chưa cấu hình. Dùng chuỗi ngẫu nhiên dài, không dùng lại mật khẩu khác. |
+| `Payments__WebhookSecret` (hoặc `Payments:WebhookSecret` trong `appsettings.Production.json`) | Chỉ khi dùng webhook | Khóa HMAC-SHA256 cho `POST /api/payments/webhook`. Ưu tiên đặt `Payments:WebhookSecret` trong `appsettings.Production.json` (file không commit, không ghi khóa thật vào `appsettings.json` của repo); biến môi trường là cách thay thế. Để trống thì webhook trả 503 `unconfigured` và trang Admin/BankTransactions báo chưa cấu hình. Dùng chuỗi ngẫu nhiên dài, không dùng lại mật khẩu khác. |
 | `EmailSettings__SenderEmail` | Nếu gửi mail | Địa chỉ gửi. Giá trị trong `appsettings.json` là giả; ghi đè bằng địa chỉ gửi thật trên host. |
 | `EmailSettings__AppPassword` | Nếu gửi mail | "Mật khẩu ứng dụng" Gmail 16 ký tự (bật xác minh 2 bước trước). **Để trống thì không gửi mail**; đặt hàng vẫn thành công. |
 | `EmailSettings__SmtpServer`, `__Port`, `__SecureSocket` | Không | Mặc định `smtp.gmail.com`, `587`, `StartTls`. Chỉ đổi nếu dùng SMTP khác. |
@@ -115,7 +115,7 @@ Giá trị trong `appsettings.json` chỉ là dữ liệu mẫu công khai. Nế
 
 ### Webhook thanh toán
 
-Endpoint `POST /api/payments/webhook` yêu cầu hai header `X-Webhook-Timestamp` (giây Unix, lệch quá ±5 phút bị từ chối) và `X-Webhook-Signature` (HMAC-SHA256 theo `Payments__WebhookSecret`; công thức ở `BankWebhookService.ComputeSignature`). Chưa có tích hợp với cổng/ngân hàng thật nào trong repo; để thử, dùng `scripts/simulate-webhook.ps1` (đọc khóa từ biến môi trường `Payments__WebhookSecret`).
+Endpoint `POST /api/payments/webhook` yêu cầu hai header `X-Webhook-Timestamp` (giây Unix, lệch quá ±5 phút bị từ chối) và `X-Webhook-Signature` (HMAC-SHA256 theo `Payments:WebhookSecret`; công thức ở `BankWebhookService.ComputeSignature`). Khóa đặt ưu tiên trong `appsettings.Production.json` (hoặc `appsettings.Development.json` khi chạy local). Chưa có tích hợp với cổng/ngân hàng thật nào trong repo; để thử, dùng `scripts/simulate-webhook.ps1`, script đọc khóa từ biến môi trường `Payments__WebhookSecret` hoặc, nếu không có, từ `Payments:WebhookSecret` trong `DoAnLTW/DoAnLTW/appsettings.Development.json`.
 
 ### Sau reverse proxy (IIS ARR, Nginx, Cloudflare)
 
@@ -165,7 +165,7 @@ Ghi chú: repo **không** có thư mục `wwwroot/uploads` hay `App_Data`; ứng
 - [ ] Đặt thử một đơn COD; đơn xuất hiện trong Admin.
 - [ ] Đặt thử đơn chuyển khoản: thấy mã VietQR và đúng tài khoản cửa hàng thật.
 - [ ] Gọi thử webhook bằng `scripts/simulate-webhook.ps1` với đơn thử; đơn chuyển sang đã thanh toán, sau đó thử lại cùng mã giao dịch không tạo thêm.
-- [ ] Đặt `Payments__WebhookSecret`; gọi webhook thiếu/sai chữ ký phải trả 401.
+- [ ] Đặt `Payments:WebhookSecret` trong `appsettings.Production.json` (hoặc biến `Payments__WebhookSecret`); gọi webhook thiếu/sai chữ ký phải trả 401.
 - [ ] Gửi thử email (đăng ký có xác minh hoặc đặt hàng): nhận được thư, hoặc ghi nhận rõ là chưa cấu hình.
 - [ ] Chat khách - nhân viên hoạt động (kiểm tra WebSocket) và thông báo đơn thời gian thực.
 - [ ] Nếu bật `ForwardedHeaders`: đăng nhập sai liên tục từ hai mạng khác nhau không khóa chung nhau.
@@ -184,7 +184,7 @@ Kết quả thử cục bộ và các bước còn cần xác nhận trên host:
 | `Cannot open database` / `Login failed for user` | Sai chuỗi kết nối hoặc user thiếu quyền | Kiểm tra `ConnectionStrings__DefaultConnection` theo thông tin host cấp |
 | Lỗi chứng chỉ khi kết nối SQL | Host dùng chứng chỉ tự ký | Thêm `TrustServerCertificate=True` vào chuỗi kết nối (chỉ khi tin host) |
 | Migration `AddRaceSafetyConstraints` dừng với lỗi trùng | DB cũ có dữ liệu trùng tên đăng nhập/email/tên loại/thương hiệu | Xử lý dữ liệu trùng rồi chạy lại (xem [MIGRATIONS_CHANGELOG.md](MIGRATIONS_CHANGELOG.md)) |
-| Webhook trả 503 `unconfigured` | Chưa đặt `Payments__WebhookSecret` | Đặt biến và khởi động lại app |
+| Webhook trả 503 `unconfigured` | Chưa đặt `Payments:WebhookSecret` | Thêm khóa vào `appsettings.Production.json` (hoặc biến `Payments__WebhookSecret`) rồi khởi động lại app |
 | Webhook trả 401 `replay_rejected` | Đồng hồ máy gọi lệch quá 5 phút | Đồng bộ giờ máy gọi |
 | Webhook trả 401 `invalid_signature` | Sai khóa hoặc ký sai chuỗi (timestamp + thân JSON thô) | Dùng đúng công thức trong `BankWebhookService.ComputeSignature` |
 | Không nhận được email | `EmailSettings__AppPassword` trống, sai, hoặc host chặn cổng 587 | Đặt mật khẩu ứng dụng; xem `/Admin/EmailLog` và log |
