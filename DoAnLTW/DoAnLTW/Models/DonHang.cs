@@ -19,7 +19,7 @@ namespace DoAnLTW.Models
         [Required]
         public DateTime ngayDat { get; set; } = VietnamTime.Now;
 
-        public DateTime? XacNhanDiaChiLuc { get; set; }
+        public DateTime? XacNhanThongTinLuc { get; set; }
 
         [Required]
         [Column(TypeName = "decimal(15,2)")]

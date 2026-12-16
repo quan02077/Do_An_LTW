@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace DoAnLTW.Migrations
 {
     [DbContext(typeof(DbContext_TuiXach))]
-    [Migration("20261216130805_AddAddressConfirmation")]
-    partial class AddAddressConfirmation
+    [Migration("20261216130805_AddReceiverInfoConfirmation")]
+    partial class AddReceiverInfoConfirmation
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -214,7 +214,7 @@ namespace DoAnLTW.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("maDH"));
 
-                    b.Property<DateTime?>("XacNhanDiaChiLuc")
+                    b.Property<DateTime?>("XacNhanThongTinLuc")
                         .HasColumnType("datetime2");
 
                     b.Property<bool>("anGiaTrenPhieu")

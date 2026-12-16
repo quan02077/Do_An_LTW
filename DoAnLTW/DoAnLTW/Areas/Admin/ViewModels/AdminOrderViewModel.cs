@@ -20,8 +20,8 @@ namespace DoAnLTW.Areas.Admin.ViewModels
     // 2. Hien thi tung don hang tren bang danh sach
     public class AdminOrderViewModel
     {
-        public bool DaXacNhanDiaChi { get; set; }
-        public DateTime? XacNhanDiaChiLuc { get; set; }
+        public bool DaXacNhanThongTin { get; set; }
+        public DateTime? XacNhanThongTinLuc { get; set; }
         public string TrangThaiThanhToan { get; set; } = PaymentStatus.ChuaThanhToan;
 
         public int MaDH { get; set; }
@@ -63,8 +63,8 @@ namespace DoAnLTW.Areas.Admin.ViewModels
     // 3. Dung cho trang xem chi tiet va cap nhat trang thai
     public class AdminOrderFormViewModel
     {
-        public bool DaXacNhanDiaChi { get; set; }
-        public DateTime? XacNhanDiaChiLuc { get; set; }
+        public bool DaXacNhanThongTin { get; set; }
+        public DateTime? XacNhanThongTinLuc { get; set; }
         public string PhuongThucThanhToan { get; set; } = string.Empty;
         public string TrangThaiThanhToan { get; set; } = PaymentStatus.ChuaThanhToan;
         public DateTime? NgayThanhToan { get; set; }

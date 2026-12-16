@@ -13,7 +13,7 @@ namespace DoAnLTW.Tests.Services;
 public class OrderTests
 {
     [Fact]
-    public async Task ConfirmAddress_OnlyOwnerCanCloseLock_AndKeepsOtherFields()
+    public async Task ConfirmReceiverInfo_OnlyOwnerCanCloseLock_AndKeepsOtherFields()
     {
         using var db = TestDbContextFactory.Create();
         db.DonHangs.Add(new DonHang { maDH = 77, maKH = 8, trangThai = OrderStatus.ChoDuyet,
@@ -21,25 +21,25 @@ public class OrderTests
             tongTien = 123456, khuVucGiao = "Miền Nam", phuongThucThanhToan = PaymentMethod.COD });
         await db.SaveChangesAsync();
         var service = CreateOrderService(db);
-        Assert.Equal("Không tìm thấy đơn hàng.", (await service.ConfirmAddressAsync(9, 77, "A", "0900000002", "B")).Error);
-        Assert.False((await service.ConfirmAddressAsync(8, 77, "A", "bad", "B")).Success);
-        Assert.Null(db.DonHangs.Single().XacNhanDiaChiLuc);
-        Assert.True((await service.ConfirmAddressAsync(8, 77, "Tên mới", "0900000002", "Địa chỉ mới")).Success);
+        Assert.Equal("Không tìm thấy đơn hàng.", (await service.ConfirmReceiverInfoAsync(9, 77, "A", "0900000002", "B")).Error);
+        Assert.False((await service.ConfirmReceiverInfoAsync(8, 77, "A", "bad", "B")).Success);
+        Assert.Null(db.DonHangs.Single().XacNhanThongTinLuc);
+        Assert.True((await service.ConfirmReceiverInfoAsync(8, 77, "Tên mới", "0900000002", "Địa chỉ mới")).Success);
         var saved = db.DonHangs.Single();
-        Assert.NotNull(saved.XacNhanDiaChiLuc);
+        Assert.NotNull(saved.XacNhanThongTinLuc);
         Assert.Equal("Tên mới", saved.tenNguoiNhan);
         Assert.Equal("0900000002", saved.sdtNguoiNhan);
         Assert.Equal("Địa chỉ mới", saved.diaChiNhan);
         Assert.Equal(123456, saved.tongTien);
         Assert.Equal("Miền Nam", saved.khuVucGiao);
-        var timestamp = saved.XacNhanDiaChiLuc;
-        Assert.False((await service.ConfirmAddressAsync(8, 77, "Thử lại", "0900000003", "Khác")).Success);
-        Assert.Equal(timestamp, saved.XacNhanDiaChiLuc);
-        Assert.Single(db.DonHangLichSus, x => x.Loai == OrderTimelineEvent.XacNhanDiaChi);
+        var timestamp = saved.XacNhanThongTinLuc;
+        Assert.False((await service.ConfirmReceiverInfoAsync(8, 77, "Thử lại", "0900000003", "Khác")).Success);
+        Assert.Equal(timestamp, saved.XacNhanThongTinLuc);
+        Assert.Single(db.DonHangLichSus, x => x.Loai == OrderTimelineEvent.XacNhanThongTin);
     }
 
     [Fact]
-    public async Task AdminCannotApproveUntilAddressConfirmed_ButCanCancel()
+    public async Task AdminCannotApproveUntilReceiverInfoConfirmed_ButCanCancel()
     {
         using var db = TestDbContextFactory.Create();
         db.DonHangs.Add(new DonHang { maDH = 78, maKH = 8, trangThai = OrderStatus.ChoDuyet,
@@ -47,9 +47,9 @@ public class OrderTests
             phuongThucThanhToan = PaymentMethod.COD });
         await db.SaveChangesAsync();
         var admin = new DoAnLTW.Areas.Admin.Services.AdminOrderService(db, _mockNoti.Object);
-        Assert.Equal("Khách hàng chưa xác nhận địa chỉ giao hàng nên chưa thể duyệt đơn.",
+        Assert.Equal("Khách hàng chưa xác nhận thông tin nhận hàng nên chưa thể duyệt đơn.",
             (await admin.UpdateStatusAsync(78, OrderStatus.DangGiao)).Error);
-        Assert.Equal("Khách hàng chưa xác nhận địa chỉ giao hàng nên chưa thể duyệt đơn.",
+        Assert.Equal("Khách hàng chưa xác nhận thông tin nhận hàng nên chưa thể duyệt đơn.",
             (await admin.UpdateStatusAsync(78, OrderStatus.HoanTat)).Error);
         Assert.True((await admin.UpdateStatusAsync(78, OrderStatus.DaHuy)).Success);
     }

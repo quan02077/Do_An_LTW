@@ -65,6 +65,6 @@ Cập nhật bảo hành (16/12/2026): tra cứu bảo hành công khai tại `/
 
 Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel Post); hệ thống chỉ ghi nhận trạng thái đơn, KHÔNG tích hợp API của hãng vận chuyển. Trang theo dõi đơn công khai (`/OrderTracking`) đã gỡ và chuyển hướng GET về `/Orders/History` để khách xem lại đơn sau khi đăng nhập. Tra cứu bảo hành công khai tại `/Warranty` giữ nguyên bằng mã đơn + SĐT vì chỉ hiện tên túi, số lượng, hạn và thời gian còn lại.
 
-## Xác nhận địa chỉ giao hàng
+## Xác nhận thông tin nhận hàng
 
-Demo: đặt một đơn COD, hệ thống chuyển tới trang Xác nhận địa chỉ giao hàng; mở admin thấy badge Chờ khách xác nhận địa chỉ và lựa chọn Đang giao bị khóa; quay lại khách, sửa địa chỉ rồi bấm Xác nhận địa chỉ; admin giờ duyệt được. Có thể hủy đơn bất cứ lúc nào. Nếu được hỏi vì sao không tự xác nhận theo thời gian: nếu khách không xác nhận thì đơn đứng yên ở Chờ duyệt; nhân viên liên hệ khách hoặc hủy đơn và hoàn tiền thủ công. Hệ thống không có hẹn giờ hay tự xác nhận, đây là lựa chọn có chủ đích.
+Demo: đặt một đơn COD, hệ thống chuyển tới trang Xác nhận thông tin nhận hàng; mở admin thấy badge Chờ khách xác nhận thông tin nhận hàng và lựa chọn Đang giao bị khóa; quay lại khách, sửa địa chỉ rồi bấm Xác nhận thông tin nhận hàng; admin giờ duyệt được. Có thể hủy đơn bất cứ lúc nào. Nếu được hỏi vì sao không tự xác nhận theo thời gian: nếu khách không xác nhận thì đơn đứng yên ở Chờ duyệt; nhân viên liên hệ khách hoặc hủy đơn và hoàn tiền thủ công. Hệ thống không có hẹn giờ hay tự xác nhận, đây là lựa chọn có chủ đích.

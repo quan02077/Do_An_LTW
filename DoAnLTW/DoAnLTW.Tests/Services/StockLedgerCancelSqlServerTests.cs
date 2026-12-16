@@ -346,7 +346,7 @@ public class StockLedgerCancelSqlServerTests
 
         await using (var confirmationCtx = env.NewContext())
             await confirmationCtx.DonHangs.Where(d => d.maDH == order2.MaDonHang)
-                .ExecuteUpdateAsync(set => set.SetProperty(d => d.XacNhanDiaChiLuc, DateTime.Now));
+                .ExecuteUpdateAsync(set => set.SetProperty(d => d.XacNhanThongTinLuc, DateTime.Now));
 
         await using (var shippingCtx = env.NewContext())
         {

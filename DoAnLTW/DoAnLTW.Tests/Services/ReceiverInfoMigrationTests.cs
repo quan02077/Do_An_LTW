@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace DoAnLTW.Tests.Services;
 
-public class AddressConfirmationMigrationTests
+public class ReceiverInfoMigrationTests
 {
     [SqlServerFact]
     public async Task MigrationBackfillsExistingOrders_AndWorksOnEmptyDatabase()
@@ -14,7 +14,7 @@ public class AddressConfirmationMigrationTests
         var master = Environment.GetEnvironmentVariable("BASAU_TEST_SQLSERVER_MASTER")!;
         foreach (var populated in new[] { false, true })
         {
-            var name = "BaSau_AddrConfirm_" + Guid.NewGuid().ToString("N");
+            var name = "BaSau_ReceiverInfo_" + Guid.NewGuid().ToString("N");
             var cs = new SqlConnectionStringBuilder(master) { InitialCatalog = name, TrustServerCertificate = true };
             try
             {
@@ -36,10 +36,10 @@ public class AddressConfirmationMigrationTests
                     await db.Database.ExecuteSqlRawAsync("INSERT INTO DonHangs (maKH,ngayDat,tongTien,trangThai,diaChiNhan,tenNguoiNhan,sdtNguoiNhan,phuongThucThanhToan,trangThaiThanhToan,phiGoiQua,phiVanChuyen) SELECT TOP 1 maKH,'2026-01-02T03:04:05',1000,N'Chờ duyệt',N'Địa chỉ',N'Tên','0900000001','COD','ChuaThanhToan',0,0 FROM KhachHangs ORDER BY maKH DESC");
                 }
                 await migrator.MigrateAsync();
-                var count = await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM DonHangs WHERE XacNhanDiaChiLuc IS NULL").SingleAsync();
+                var count = await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM DonHangs WHERE XacNhanThongTinLuc IS NULL").SingleAsync();
                 Assert.Equal(0, count);
                 if (populated)
-                    Assert.Equal(1, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM DonHangs WHERE XacNhanDiaChiLuc = ngayDat").SingleAsync());
+                    Assert.Equal(1, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM DonHangs WHERE XacNhanThongTinLuc = ngayDat").SingleAsync());
             }
             finally
             {

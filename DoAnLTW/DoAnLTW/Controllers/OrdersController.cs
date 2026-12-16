@@ -61,7 +61,7 @@ public class OrdersController(
         {
             var order = await orderService.CheckoutAsync(maKh, request, ct);
             TempData["OrderSuccess"] = $"Đã tạo đơn hàng #{order.MaHienThi}.";
-            return RedirectToAction(nameof(ConfirmAddress), new { id = order.MaDonHang });
+            return RedirectToAction(nameof(ConfirmInfo), new { id = order.MaDonHang });
         }
         catch (PriceChangedException ex)
         {
@@ -97,22 +97,22 @@ public class OrdersController(
     public async Task<IActionResult> History(CancellationToken ct) =>
         View(await orderService.GetHistoryAsync(await currentCustomer.GetRequiredCustomerIdAsync(ct), ct));
 
-    [HttpGet("/Orders/ConfirmAddress/{id:int}")]
-    public async Task<IActionResult> ConfirmAddress(int id, CancellationToken ct)
+    [HttpGet("/Orders/ConfirmInfo/{id:int}")]
+    public async Task<IActionResult> ConfirmInfo(int id, CancellationToken ct)
     {
         var order = await orderService.GetByIdAsync(await currentCustomer.GetRequiredCustomerIdAsync(ct), id, ct);
         return order is null ? NotFound() : View(order);
     }
 
-    [HttpPost("/Orders/ConfirmAddress/{id:int}")]
+    [HttpPost("/Orders/ConfirmInfo/{id:int}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ConfirmAddress(int id, [FromForm] string? tenNguoiNhan, [FromForm] string? sdtNguoiNhan, [FromForm] string? diaChiNhan, CancellationToken ct)
+    public async Task<IActionResult> ConfirmInfo(int id, [FromForm] string? tenNguoiNhan, [FromForm] string? sdtNguoiNhan, [FromForm] string? diaChiNhan, CancellationToken ct)
     {
         var maKh = await currentCustomer.GetRequiredCustomerIdAsync(ct);
-        var result = await orderService.ConfirmAddressAsync(maKh, id, tenNguoiNhan, sdtNguoiNhan, diaChiNhan, ct);
+        var result = await orderService.ConfirmReceiverInfoAsync(maKh, id, tenNguoiNhan, sdtNguoiNhan, diaChiNhan, ct);
         if (result.Success)
         {
-            TempData[Constants.AppConstants.TempDataKeys.OrderSuccess] = "Đã xác nhận địa chỉ nhận hàng.";
+            TempData[Constants.AppConstants.TempDataKeys.OrderSuccess] = "Đã xác nhận thông tin nhận hàng.";
             return RedirectToAction(nameof(History));
         }
         var order = await orderService.GetByIdAsync(maKh, id, ct);

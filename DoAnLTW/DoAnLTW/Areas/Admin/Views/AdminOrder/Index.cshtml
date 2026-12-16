@@ -129,7 +129,7 @@
                                         </span>
                                         @if (item.TrangThai == OrderStatus.ChoDuyet)
                                         {
-                                            <div><span class="badge @(item.DaXacNhanDiaChi ? "bg-success" : "bg-warning text-dark")">@(item.DaXacNhanDiaChi ? "Đã xác nhận địa chỉ" : "Chờ khách xác nhận địa chỉ")</span></div>
+                                            <div><span class="badge @(item.DaXacNhanThongTin ? "bg-success" : "bg-warning text-dark")">@(item.DaXacNhanThongTin ? "Đã xác nhận thông tin nhận hàng" : "Chờ khách xác nhận thông tin nhận hàng")</span></div>
                                         }
                                         <div class="small mt-1" data-payment-label>@PaymentStatus.GetLabel(item.TrangThaiThanhToan)</div>
                                     </td>

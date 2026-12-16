@@ -211,7 +211,7 @@ namespace DoAnLTW.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("maDH"));
 
-                    b.Property<DateTime?>("XacNhanDiaChiLuc")
+                    b.Property<DateTime?>("XacNhanThongTinLuc")
                         .HasColumnType("datetime2");
 
                     b.Property<bool>("anGiaTrenPhieu")

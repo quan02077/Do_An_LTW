@@ -53,12 +53,12 @@
                     </span>
                     @if (Model.TrangThai == OrderStatus.ChoDuyet)
                     {
-                        <span class="badge @(Model.DaXacNhanDiaChi ? "bg-success" : "bg-warning text-dark")">@(Model.DaXacNhanDiaChi ? "Đã xác nhận địa chỉ" : "Chờ khách xác nhận địa chỉ")</span>
+                        <span class="badge @(Model.DaXacNhanThongTin ? "bg-success" : "bg-warning text-dark")">@(Model.DaXacNhanThongTin ? "Đã xác nhận thông tin nhận hàng" : "Chờ khách xác nhận thông tin nhận hàng")</span>
                     }
                 </div>
 
                 <div class="row g-3">
-                    @if (Model.XacNhanDiaChiLuc is DateTime confirmed)
+                    @if (Model.XacNhanThongTinLuc is DateTime confirmed)
                     {
                         <div class="col-12 small text-success">Đã xác nhận lúc @confirmed.ToString("dd/MM/yyyy HH:mm")</div>
                     }
@@ -149,19 +149,19 @@
                         @Html.AntiForgeryToken()
                         <div class="mb-20">
                             <label class="body-title mb-10">Trạng thái hiện tại: <strong>@Model.TrangThai</strong>. Chuyển sang:</label>
-                            <select name="trangThai" class="form-select form-select-lg" @(Model.DaXacNhanDiaChi ? "" : "required")>
-                                @if (!Model.DaXacNhanDiaChi)
+                            <select name="trangThai" class="form-select form-select-lg" @(Model.DaXacNhanThongTin ? "" : "required")>
+                                @if (!Model.DaXacNhanThongTin)
                                 {
                                     <option value="" selected disabled>-- Chọn trạng thái --</option>
                                 }
                                 @foreach (var opt in Model.TrangThaiOptions)
                                 {
-                                    <!option value="@opt.Value" @(!Model.DaXacNhanDiaChi && (opt.Value == OrderStatus.DangGiao || opt.Value == OrderStatus.HoanTat) ? "disabled" : "")>@opt.Text</!option>
+                                    <!option value="@opt.Value" @(!Model.DaXacNhanThongTin && (opt.Value == OrderStatus.DangGiao || opt.Value == OrderStatus.HoanTat) ? "disabled" : "")>@opt.Text</!option>
                                 }
                             </select>
-                            @if (!Model.DaXacNhanDiaChi)
+                            @if (!Model.DaXacNhanThongTin)
                             {
-                                <div class="form-text text-warning">Khách hàng chưa xác nhận địa chỉ giao hàng.</div>
+                                <div class="form-text text-warning">Khách hàng chưa xác nhận thông tin nhận hàng.</div>
                             }
                             <div class="form-text small mt-2">
                                 * Lưu ý: Nếu chuyển trạng thái sang <strong>"@OrderStatus.DaHuy"</strong>, hệ thống sẽ tự động hoàn lại số lượng tồn kho cho các sản phẩm trong đơn.

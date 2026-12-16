@@ -19,7 +19,7 @@ public class OrderTimelineTests
         db.ThuongHieus.Add(new ThuongHieu { maThuongHieu = 1, tenThuongHieu = "N" });
         db.TuiXachs.Add(new TuiXach { maTui = 1, tenTui = "T", maLoai = 1, maThuongHieu = 1, donGia = 1000, soLuong = 5 });
         db.KhachHangs.Add(new KhachHang { maKH = 1, hoTen = "A", sdt = "0900000001" });
-        db.DonHangs.Add(new DonHang { maDH = 1, maKH = 1, XacNhanDiaChiLuc = DateTime.Now, trangThai = OrderStatus.ChoDuyet, phuongThucThanhToan = PaymentMethod.COD, tongTien = 1000,
+        db.DonHangs.Add(new DonHang { maDH = 1, maKH = 1, XacNhanThongTinLuc = DateTime.Now, trangThai = OrderStatus.ChoDuyet, phuongThucThanhToan = PaymentMethod.COD, tongTien = 1000,
             tenNguoiNhan = "A", sdtNguoiNhan = "0900000001", diaChiNhan = "x", ChiTietDonHangs = [new ChiTietDonHang { maTui = 1, soLuong = 1, donGia = 1000, thanhTien = 1000 }] });
         await db.SaveChangesAsync();
         var service = new AdminOrderService(db, new Mock<INotificationService>().Object);
