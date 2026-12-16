@@ -16,7 +16,7 @@ permissions:
 jobs:
   repo-guards:
     name: Kiểm tra bảo vệ kho mã
-    runs-on: ubuntu-latest
+    runs-on: windows-2022
     timeout-minutes: 10
     steps:
       - name: Tải mã nguồn
@@ -63,99 +63,126 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
       - name: Khôi phục gói NuGet
-        shell: bash
+        shell: pwsh
         run: dotnet restore DoAnLTW/DoAnLTW.sln --nologo
       - name: Biên dịch dự án web
-        shell: bash
+        shell: pwsh
         run: dotnet build DoAnLTW/DoAnLTW/DoAnLTW.csproj --configuration Release --no-restore --nologo
       - name: Kiểm tra lệch model và migration
-        shell: bash
+        shell: pwsh
         env:
           ASPNETCORE_ENVIRONMENT: Production
         run: |
-          set -euo pipefail
-          dotnet tool install --global dotnet-ef --version 8.0.1
-          "$HOME/.dotnet/tools/dotnet-ef" migrations has-pending-model-changes --project DoAnLTW/DoAnLTW --configuration Release --no-build
+          $ErrorActionPreference = 'Stop'
+          $toolDir = Join-Path $env:RUNNER_TEMP 'dotnet-ef-tool'
+          New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
+          dotnet tool install dotnet-ef --version 8.0.1 --tool-path $toolDir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $toolDir 'dotnet-ef.exe') migrations has-pending-model-changes --project DoAnLTW/DoAnLTW --configuration Release --no-build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Quét lỗ hổng gói NuGet
-        shell: bash
+        shell: pwsh
         run: |
           # Ngưỡng fail hiện đặt ở Critical vì main còn 4 gói transitive mức High từ EF Core 8.0.1; khi đã nâng các gói High ở PR riêng thì đổi ngưỡng fail lên High.
-          set -euo pipefail
-          out_file="${RUNNER_TEMP:-/tmp}/vuln.json"
-          dotnet list DoAnLTW/DoAnLTW.sln package --vulnerable --include-transitive --format json > "$out_file"
-          VULN_FILE="$out_file" python3 - <<'PY'
-          import collections, json, os, pathlib, sys
+          $ErrorActionPreference = 'Stop'
+          $jsonText = (dotnet list DoAnLTW/DoAnLTW.sln package --vulnerable --include-transitive --format json) -join "`n"
+          if ($LASTEXITCODE -ne 0) { throw "dotnet list package thất bại với mã lỗi $LASTEXITCODE" }
+          $data = $jsonText | ConvertFrom-Json
 
-          data = json.loads(pathlib.Path(os.environ["VULN_FILE"]).read_text(encoding="utf-8-sig"))
+          function Find-DepChain {
+            param([string]$AssetsPath, [string]$TargetPkg)
+            if (-not (Test-Path $AssetsPath)) { return '—' }
+            $assets = Get-Content -Path $AssetsPath -Raw | ConvertFrom-Json
+            $targetProps = @($assets.targets.PSObject.Properties)
+            if ($targetProps.Count -eq 0) { return '—' }
+            $tfmGraph = $targetProps[0].Value
+            $depsMap = @{}
+            $roots = [System.Collections.Generic.List[string]]::new()
+            foreach ($prop in $tfmGraph.PSObject.Properties) {
+              $name = ($prop.Name -split '/')[0]
+              $key = $name.ToLowerInvariant()
+              $deps = @()
+              if ($prop.Value.PSObject.Properties['dependencies'] -and $null -ne $prop.Value.dependencies) {
+                $deps = @($prop.Value.dependencies.PSObject.Properties.Name)
+              }
+              $depsMap[$key] = $deps
+              if ($prop.Value.PSObject.Properties['type'] -and $prop.Value.type -eq 'project') {
+                $roots.Add($name)
+              }
+            }
+            if ($assets.project -and $assets.project.frameworks) {
+              foreach ($fwProp in $assets.project.frameworks.PSObject.Properties) {
+                if ($fwProp.Value.PSObject.Properties['dependencies'] -and $null -ne $fwProp.Value.dependencies) {
+                  foreach ($d in $fwProp.Value.dependencies.PSObject.Properties.Name) {
+                    $roots.Add($d)
+                  }
+                }
+              }
+            }
+            $queue = [System.Collections.Generic.Queue[object]]::new()
+            $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($r in $roots) {
+              if ($seen.Add($r)) { $queue.Enqueue(@($r)) }
+            }
+            while ($queue.Count -gt 0) {
+              $path = $queue.Dequeue()
+              $cur = $path[$path.Count - 1]
+              if ($cur -ieq $TargetPkg) { return ($path -join ' -> ') }
+              $k = $cur.ToLowerInvariant()
+              if ($depsMap.ContainsKey($k)) {
+                foreach ($nxt in $depsMap[$k]) {
+                  if ($seen.Add($nxt)) {
+                    $queue.Enqueue(@($path + $nxt))
+                  }
+                }
+              }
+            }
+            return '—'
+          }
 
-          def find_chain(assets_path, target_pkg):
-              if not assets_path.exists():
-                  return "—"
-              assets = json.loads(assets_path.read_text(encoding="utf-8"))
-              targets = assets.get("targets", {})
-              if not targets:
-                  return "—"
-              tfm_graph = next(iter(targets.values()))
-              deps_map = {}
-              project_nodes = []
-              for k, v in tfm_graph.items():
-                  name = k.split("/")[0]
-                  deps_map[name.lower()] = list((v.get("dependencies") or {}).keys())
-                  if v.get("type") == "project":
-                      project_nodes.append(name)
-              roots = list(project_nodes)
-              for fw_info in (assets.get("project", {}).get("frameworks") or {}).values():
-                  roots.extend((fw_info.get("dependencies") or {}).keys())
-              q = collections.deque([[r] for r in roots])
-              seen = {r.lower() for r in roots}
-              while q:
-                  path = q.popleft()
-                  cur = path[-1]
-                  if cur.lower() == target_pkg.lower():
-                      return " -> ".join(path)
-                  for nxt in deps_map.get(cur.lower(), []):
-                      if nxt.lower() not in seen:
-                          seen.add(nxt.lower())
-                          q.append(path + [nxt])
-              return "—"
+          $rows = [System.Collections.Generic.List[object]]::new()
+          $hasCritical = $false
+          foreach ($proj in $data.projects) {
+            $projName = [System.IO.Path]::GetFileNameWithoutExtension($proj.path)
+            $assetsPath = Join-Path ([System.IO.Path]::GetDirectoryName($proj.path)) 'obj\project.assets.json'
+            foreach ($fw in $proj.frameworks) {
+              foreach ($bucket in @('topLevelPackages', 'transitivePackages')) {
+                if (-not $fw.PSObject.Properties[$bucket] -or $null -eq $fw.$bucket) { continue }
+                foreach ($pkg in $fw.$bucket) {
+                  $sevs = @($pkg.vulnerabilities | ForEach-Object { $_.severity } | Sort-Object -Unique)
+                  $sevText = $sevs -join ', '
+                  $chain = Find-DepChain -AssetsPath $assetsPath -TargetPkg $pkg.id
+                  $rows.Add([pscustomobject]@{ Project = $projName; Package = $pkg.id; Version = $pkg.resolvedVersion; Severity = $sevText; Chain = $chain })
+                  if ($sevs -contains 'Critical') {
+                    $hasCritical = $true
+                    Write-Host "::error::Lỗ hổng Critical: $projName -> $($pkg.id) $($pkg.resolvedVersion) ($chain)"
+                  } else {
+                    Write-Host "::warning::Lỗ hổng ${sevText}: $projName -> $($pkg.id) $($pkg.resolvedVersion) ($chain)"
+                  }
+                }
+              }
+            }
+          }
 
-          rows = []
-          has_critical = False
-          for proj in data.get("projects", []):
-              p = pathlib.Path(proj["path"])
-              assets = p.parent / "obj" / "project.assets.json"
-              for fw in proj.get("frameworks", []):
-                  for key in ("topLevelPackages", "transitivePackages"):
-                      for pkg in fw.get(key, []):
-                          sevs = sorted({v["severity"] for v in pkg.get("vulnerabilities", [])})
-                          chain = find_chain(assets, pkg["id"])
-                          sev_text = ", ".join(sevs)
-                          rows.append((p.stem, pkg["id"], pkg["resolvedVersion"], sev_text, chain))
-                          if "Critical" in sevs:
-                              has_critical = True
-                              print(f"::error::Lỗ hổng Critical: {p.stem} -> {pkg['id']} {pkg['resolvedVersion']} ({chain})")
-                          else:
-                              print(f"::warning::Lỗ hổng {sev_text}: {p.stem} -> {pkg['id']} {pkg['resolvedVersion']} ({chain})")
-
-          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
-          if summary_path:
-              lines = ["### Quét lỗ hổng gói NuGet", ""]
-              if rows:
-                  lines.append("> Ngưỡng fail hiện đặt ở **Critical** (High/Moderate/Low chỉ cảnh báo; khi đã nâng các gói High ở PR riêng thì đổi ngưỡng fail lên High).")
-                  lines.append("")
-                  lines.append("| Dự án | Gói | Phiên bản | Mức độ | Chuỗi phụ thuộc |")
-                  lines.append("| --- | --- | --- | --- | --- |")
-                  for r in rows:
-                      lines.append(f"| {r[0]} | `{r[1]}` | `{r[2]}` | {r[3]} | `{r[4]}` |")
-              else:
-                  lines.append("Không phát hiện gói NuGet nào có lỗ hổng.")
-              lines.append("")
-              with open(summary_path, "a", encoding="utf-8") as f:
-                  f.write("\n".join(lines) + "\n")
-
-          if has_critical:
-              sys.exit(1)
-          PY
+          $lines = [System.Collections.Generic.List[string]]::new()
+          $lines.Add('### Quét lỗ hổng gói NuGet')
+          $lines.Add('')
+          if ($rows.Count -gt 0) {
+            $lines.Add('> Ngưỡng fail hiện đặt ở **Critical** (High/Moderate/Low chỉ cảnh báo; khi đã nâng các gói High ở PR riêng thì đổi ngưỡng fail lên High).')
+            $lines.Add('')
+            $lines.Add('| Dự án | Gói | Phiên bản | Mức độ | Chuỗi phụ thuộc |')
+            $lines.Add('| --- | --- | --- | --- | --- |')
+            foreach ($r in $rows) {
+              $lines.Add("| $($r.Project) | ``$($r.Package)`` | ``$($r.Version)`` | $($r.Severity) | ``$($r.Chain)`` |")
+            }
+          } else {
+            $lines.Add('Không phát hiện gói NuGet nào có lỗ hổng.')
+          }
+          $lines.Add('')
+          if ($env:GITHUB_STEP_SUMMARY) {
+            [System.IO.File]::AppendAllLines($env:GITHUB_STEP_SUMMARY, $lines, [System.Text.UTF8Encoding]::new($false))
+          }
+          if ($hasCritical) { exit 1 }
 
   build-and-test:
     name: Biên dịch và kiểm thử
