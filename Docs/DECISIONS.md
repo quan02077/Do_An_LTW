@@ -23,7 +23,7 @@ Hỗ trợ triển khai trên Somee/IIS (cấu hình qua `appsettings.Production
 
 Thông số gộp vào `TuiXach` thành sáu cột nullable vì quan hệ 1–1 không cần bảng riêng. Migration chép dữ liệu cũ và chép ngược khi rollback. Danh sách so sánh và đã xem lưu ID trong cookie HttpOnly; server giới hạn số lượng và tra lại dữ liệu từ CSDL.
 
-## P12. Một địa chỉ hồ sơ cho mỗi khách
+## Một địa chỉ hồ sơ cho mỗi khách
 
 Bỏ sổ địa chỉ nhiều địa chỉ để giảm một bảng cho đồ án học phần. Checkout lấy tên, số điện thoại, địa chỉ từ `KhachHang`; khách sửa tay trong form và cập nhật địa chỉ hồ sơ ở trang cá nhân (giới hạn 255 ký tự). Đặt hàng không ghi đè hồ sơ.
 
