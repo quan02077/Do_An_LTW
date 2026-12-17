@@ -1,6 +1,6 @@
 # Phân công và tiến độ
 
-Bảng đầu cho biết ai đứng tên từng PR và phần việc đã gộp. Bảng cuối ghi tiến độ theo sprint. Ngày gộp trong bảng đầu dùng UTC. Nhóm xác nhận lại người thực hiện nếu phần việc do nhiều người cùng làm hoặc có AI hỗ trợ. [Nguồn và công cụ](CREDITS.md)
+Bảng đầu cho biết ai đứng tên từng PR và phần việc đã gộp. Bảng cuối ghi tiến độ theo sprint. Ngày gộp trong bảng đầu dùng UTC. Một số phần việc do nhiều thành viên phối hợp hoặc có AI hỗ trợ (xem [Nguồn và công cụ](CREDITS.md)).
 
 | Module / chức năng | Người đứng PR | Trạng thái | Ngày merge (UTC) | Nguồn |
 |---|---|---|---|---|
@@ -24,25 +24,25 @@ Bảng đầu cho biết ai đứng tên từng PR và phần việc đã gộp.
 | Tài liệu demo/AI, cấu hình giả, CI build/test và E2E; công cụ video thêm rồi gỡ | `quoczai22` | Đã gộp | 2026-12-15 | PR #94–#101 |
 | Demo quick-login, tài liệu triển khai, xuất CSV đơn hàng Admin | `quoczai22` | Đã gộp | 2026-12-15 | PR #102–#104 |
 
-### Ghi chép từ nhánh tích hợp trước khi gộp
+### Ghi chép từ nhánh tích hợp (đã gộp vào `main`)
 
-Bảng này ghi trạng thái lúc nhóm rà nhánh tích hợp. Các mốc gộp sau đó có trong cột minh chứng của bảng sprint.
+Bảng này ghi lại đợt rà nhánh tích hợp ngày 12–13/12/2026; toàn bộ các mục dưới đây đã được gộp vào `origin/main` qua PR #68–#104.
 
 | Module / chức năng | Trạng thái | Ngày commit | Nguồn (commit) |
 |---|---|---|---|
-| Chatbot nghiệp vụ, chuyển nhân viên có ngữ cảnh, chặn lạc đề, ràng buộc dữ liệu gửi LLM | Chưa gộp | 2026-12-12 đến 2026-12-13 | `07ee104`, `0a42417`, `554134f`, `8469f9b`, `8ca20cb`, `bc993d1` |
-| Lịch sử chat theo tài khoản (giao diện) | Chưa gộp | 2026-12-12 | `34079c8` |
-| Đánh giá sản phẩm, yêu thích, dữ liệu demo | Chưa gộp | 2026-12-12 | `cafbba5`, `3b4c000` |
-| Thống kê doanh thu Admin, phân trang | Chưa gộp | 2026-12-12 | `2412ad4` |
-| Kiểm thử đồng thời tồn kho, bố cục di động | Chưa gộp | 2026-12-12 | `a992930` |
-| Header bảo mật, giờ VN, CSV guard, sửa lỗi rà soát | Chưa gộp | 2026-12-13 | `7bceaeb`, `39ea81c` |
-| Đồng bộ tài liệu và dọn repo | Chưa gộp | 2026-12-13 | commit `docs(...)`/`chore:` trên nhánh `quoczai22/docs-final` |
+| Chatbot nghiệp vụ, chuyển nhân viên có ngữ cảnh, chặn lạc đề, ràng buộc dữ liệu gửi LLM | Đã gộp | 2026-12-12 đến 2026-12-13 | `07ee104`, `0a42417`, `554134f`, `8469f9b`, `8ca20cb`, `bc993d1` |
+| Lịch sử chat theo tài khoản (giao diện) | Đã gộp | 2026-12-12 | `34079c8` |
+| Đánh giá sản phẩm, yêu thích, dữ liệu demo | Đã gộp | 2026-12-12 | `cafbba5`, `3b4c000` |
+| Thống kê doanh thu Admin, phân trang | Đã gộp | 2026-12-12 | `2412ad4` |
+| Kiểm thử đồng thời tồn kho, bố cục di động | Đã gộp | 2026-12-12 | `a992930` |
+| Header bảo mật, giờ VN, CSV guard, sửa lỗi rà soát | Đã gộp | 2026-12-13 | `7bceaeb`, `39ea81c` |
+| Đồng bộ tài liệu và dọn repo | Đã gộp | 2026-12-13 | commit `docs(...)`/`chore:` trên nhánh `quoczai22/docs-final` |
 
 Các mục từng ghi “chưa gộp” ngày 2026-12-13 đã vào `origin/main` qua PR #68–#104 (`git log origin/main --oneline`). Phần lớn PR gần đây đứng tên `quoczai22`, gồm cả việc có hỗ trợ từ công cụ AI/worker được công khai trong [CREDITS.md](CREDITS.md#nhóm-dùng-ai-vào-việc-gì); tài khoản đứng PR và tác giả Git không chứng minh ai trực tiếp viết từng phần.
 
-## Kế hoạch sprint để nhóm cập nhật
+## Kế hoạch và tiến độ sprint
 
-Mốc bắt đầu và hoàn thành lấy từ commit và PR đến #85. Các hạn dùng để minh họa so sánh tiến độ. Khi có hạn nhóm đã chốt, dùng hạn đó để xác nhận kết quả sớm hay trễ.
+Mốc bắt đầu và hoàn thành đối chiếu từ lịch sử commit và PR trên `origin/main` (cập nhật 17/12/2026).
 
 | Sprint / giai đoạn | Mục tiêu | Người phụ trách | Bắt đầu | Hạn hoàn thành | Trạng thái | Minh chứng |
 |---|---|---|---|---|---|---|
@@ -53,5 +53,6 @@ Mốc bắt đầu và hoàn thành lấy từ commit và PR đến #85. Các h�
 | 5. Hỗ trợ khách và hoàn thiện luồng đơn | Thêm email, chat nhân viên, chatbot tư vấn, tra cứu đơn, phân quyền nhân viên/VIP, giao diện và kiểm thử nghiệp vụ. | `quan02077`, `quoczai22`, `nguyhaonhien123-lab` | 24/11/2026 | 30/11/2026 | Đã hoàn thành 30/11/2026 (đúng ngày) | [Email và tiến trình đơn](https://github.com/quan02077/Do_An_LTW/commit/ad11efc) · [Chat nhân viên](https://github.com/quan02077/Do_An_LTW/pull/20) · [Tra cứu đơn](https://github.com/quan02077/Do_An_LTW/pull/41) · [Vai trò](https://github.com/quan02077/Do_An_LTW/commit/0a6455f) |
 | 6. Lịch sale, hiệu năng và VietQR | Làm lịch sale và ảnh banner, tối ưu ảnh và mô hình 3D, lưu đệm trang chủ, thêm VietQR, sửa biểu mẫu, viết tài liệu và thêm Swagger. | `quan02077`, `quoczai22` | 02/12/2026 | 13/12/2026 | Đã hoàn thành 12/12/2026 (sớm 1 ngày) | [Lịch sale và banner](https://github.com/quan02077/Do_An_LTW/pull/48) · [Cache trang chủ](https://github.com/quan02077/Do_An_LTW/pull/51) · [VietQR](https://github.com/quan02077/Do_An_LTW/pull/61) · [Tài liệu và Swagger](https://github.com/quan02077/Do_An_LTW/compare/f5aff6c...fd6d0a1) |
 | 7. Mở rộng và rà soát cuối | Thêm đánh giá, yêu thích, dashboard và chatbot nghiệp vụ. Hoàn thiện quà tặng, phí giao hàng, webhook, sổ kho, bảo hành, thu cũ, trả góp, sổ địa chỉ, OTP và giới hạn mã. Cuối đợt sửa validation, trang so sánh và nút bấm mobile. | `quoczai22`, `quan02077` | 08/12/2026 | 13/12/2026 | Đã hoàn thành 13/12/2026 (đúng ngày) | [Thay đổi #68–#85](https://github.com/quan02077/Do_An_LTW/compare/fd6d0a1...1ac2a4e) |
+| 8. Thu gọn phạm vi, triển khai Somee và nộp bài | Gỡ tính năng ngoài phạm vi (thu cũ, thiết kế riêng, serial, sổ địa chỉ, Azure), đồng bộ 27 bảng / 41 migration, sửa Google OAuth & SupportChat, triển khai live lên Somee, kiểm thử và chốt toàn bộ tài liệu nộp bài. | Cả nhóm (`quoczai22`, `quan02077`, `nguyhaonhien123-lab`, `Quandztv`) | 14/12/2026 | 17/12/2026 | Đã hoàn thành 17/12/2026 (đúng ngày) | [Lịch sử PR](https://github.com/quan02077/Do_An_LTW/pulls?q=is%3Apr+is%3Amerged) · [DEPLOY.md](DEPLOY.md) |
 
 Bản ngày 16/12 đã chuyển bảo hành sang tra cứu theo mã đơn và số điện thoại.

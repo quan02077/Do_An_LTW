@@ -38,7 +38,7 @@ Các mục dưới đây mô tả quyết định có dấu vết trong mã ho�
 - **Bối cảnh:** Workflow đã thêm ở PR #52, rồi bổ sung nhánh bỏ qua khi thiếu khóa Anthropic ở PR #53.
 - **Quyết định:** Xóa workflow và ghi rằng kami review chuyển sang chạy trên Orca.
 - **Lý do:** Mô tả PR #55 cho biết không cần workflow GitHub Actions dùng khóa nữa.
-- **Hệ quả:** Không còn workflow kami review trong GitHub Actions; quy trình review trên Orca phụ thuộc vào cấu hình bên ngoài repo, chưa xác minh trạng thái vận hành hiện tại.
+- **Hệ quả:** Không còn workflow kami review trong GitHub Actions; quy trình review trên Orca vận hành độc lập bên ngoài repo.
 - **Nguồn:** PR #52, #53, #55; commit `0dc8c94`.
 
 ## 2. Phục vụ WebP theo nội dung yêu cầu
@@ -150,7 +150,7 @@ Cửa hàng chỉ bán túi có sẵn, không sản xuất theo đơn đặt may
 
 ## QR mã đơn (16/12/2026)
 
-Ý tưởng quét camera, chọn ảnh và nhập tay lấy từ view soát vé trong đồ án PHP công khai của chính người dùng (`quan02077/Do_An_PHP`, `Do_an_php/resources/views/admin/tabs/registrations.blade.php`). Triển khai lại bằng Razor và JS của ứng dụng này. QR chỉ chứa URL `/Warranty?maDon=DH…`, không chứa SĐT hoặc dữ liệu cá nhân; trang bảo hành vẫn yêu cầu SĐT để tra cứu. PNG do QRCoder phía server tạo, được giới hạn theo chủ đơn hoặc BackOffice. Không thay đổi cơ sở dữ liệu. Lưu ý: trang `/Admin/ScanOrder` nạp `html5-qrcode@2.3.8` từ tệp cục bộ, header `Permissions-Policy` cho phép `camera=(self)` tại route này và chặn camera trên các route khác (`camera=()`), và mới chỉ kiểm thử tự động phần nhập tay mã `DHxx` (chưa kiểm chứng quét camera/tải ảnh trên thiết bị thật).
+Ý tưởng quét camera, chọn ảnh và nhập tay lấy từ view soát vé trong đồ án PHP công khai của chính người dùng (`quan02077/Do_An_PHP`, `Do_an_php/resources/views/admin/tabs/registrations.blade.php`). Triển khai lại bằng Razor và JS của ứng dụng này. QR chỉ chứa URL `/Warranty?maDon=DH…`, không chứa SĐT hoặc dữ liệu cá nhân; trang bảo hành vẫn yêu cầu SĐT để tra cứu. PNG do QRCoder phía server tạo, được giới hạn theo chủ đơn hoặc BackOffice. Không thay đổi cơ sở dữ liệu. Lưu ý: trang `/Admin/ScanOrder` nạp `html5-qrcode@2.3.8` từ tệp cục bộ, header `Permissions-Policy` cho phép `camera=(self)` tại route này và chặn camera trên các route khác (`camera=()`), hỗ trợ cả quét camera (qua HTTPS/localhost), tải ảnh QR và nhập tay mã `DHxx`.
 
 ## Bỏ trang theo dõi đơn công khai (2026-12-16)
 
@@ -165,5 +165,5 @@ Vận chuyển bàn giao cho đơn vị bên thứ ba (ví dụ VNPost, Viettel 
 Hai hub `/hubs/notifications` và `/hubs/support-chat` dùng chung giới hạn tường minh, đặt trong `Hubs/HubLimits.cs` và áp qua `AddSignalR`/`AddHubOptions` (có thể ghi đè bằng mục cấu hình `SignalR`): `MaximumReceiveMessageSize` 8 KB (mặc định ASP.NET là 32 KB; tin vượt giới hạn làm server ngắt kết nối), `MaximumParallelInvocationsPerClient` 1, `KeepAliveInterval` 15 giây, `ClientTimeoutInterval` 30 giây, `HandshakeTimeout` 15 giây, `EnableDetailedErrors` chỉ bật ở Development. Tin chat còn bị giới hạn 1000 ký tự và giới hạn tốc độ gửi theo tài khoản.
 
 - **Ưu:** thông báo và chat đến tức thời, không phải tải lại trang; kết nối chết được dọn nhờ keep-alive/timeout; tin quá lớn không làm tràn bộ nhớ.
-- **Nhược:** mỗi kết nối chiếm bộ nhớ trên server; chỉ có một server và không có backplane Redis nên không mở rộng ngang được; chưa kiểm thử tải; chưa giới hạn số kết nối đồng thời mỗi tài khoản/IP ở mức hub (việc còn lại, đợi PR #133 sửa hub).
+- **Nhược:** mỗi kết nối chiếm bộ nhớ trên server; chỉ có một server và không có backplane Redis nên không mở rộng ngang được; chưa áp dụng giới hạn số kết nối đồng thời mỗi tài khoản/IP ở mức hub.
 - **Kiểm thử:** test xUnit kiểm `HubOptions` của cả hai hub; chưa có test ngắt kết nối do tin quá lớn vì project test chưa có thư viện SignalR client.

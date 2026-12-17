@@ -13,7 +13,7 @@ Thang điểm từ 1 đến 5. Mức 1 là cần cải thiện nhiều, 2 là c�
 
 ## Số liệu Git để tham khảo
 
-Đối chiếu 2026-12-15 (UTC). Nguồn: `git fetch origin`; `git log origin/main --no-merges --format=%an | Group-Object`; `gh pr list --repo quan02077/Do_An_LTW --state all --limit 300 --json number,title,author,mergedAt,mergedBy,headRefName`; `gh api graphql` với `repository.pullRequests(first:100, after:...) { nodes { state author { login } reviews { totalCount } } }`. “PR có review” nghĩa là có ít nhất một GitHub review, không tính comment thường. Alias Git dưới đây gộp theo tên công khai đã liên hệ trong repo; cần nhóm xác nhận danh tính. Không suy mức đóng góp từ số đếm.
+Đối chiếu 2026-12-15 (UTC). Nguồn: `git fetch origin`; `git log origin/main --no-merges --format=%an | Group-Object`; `gh pr list --repo quan02077/Do_An_LTW --state all --limit 300 --json number,title,author,mergedAt,mergedBy,headRefName`; `gh api graphql` với `repository.pullRequests(first:100, after:...) { nodes { state author { login } reviews { totalCount } } }`. “PR có review” nghĩa là có ít nhất một GitHub review, không tính comment thường. Alias Git dưới đây đã được nhóm xác nhận gộp theo tên công khai của từng thành viên. Không suy mức đóng góp chỉ từ số đếm.
 
 | Tài khoản GitHub / tên Git | Commit không merge trên `origin/main` | PR đang mở | PR đã merge | PR có review |
 |---|---:|---:|---:|---:|

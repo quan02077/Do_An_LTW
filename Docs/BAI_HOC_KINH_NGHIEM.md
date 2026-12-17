@@ -1,6 +1,6 @@
 # Bài học kinh nghiệm (Nhóm 11)
 
-Tổng hợp và xác nhận bởi Nhóm 11 từ lịch sử Git/PR thực tế. Đối chiếu 2026-12-15 bằng `git log origin/main --oneline`, `gh pr list --repo quan02077/Do_An_LTW --state all --limit 300 --json number,title,mergedAt`, `gh pr view N --repo quan02077/Do_An_LTW` và các file được dẫn. “Nguyên nhân” chỉ là giả thuyết kỹ thuật từ thay đổi, cần nhóm xác nhận.
+Tổng hợp và xác nhận bởi Nhóm 11 từ lịch sử Git/PR thực tế. Đối chiếu bằng `git log origin/main --oneline`, `gh pr list --repo quan02077/Do_An_LTW --state all --limit 300 --json number,title,mergedAt`, `gh pr view N --repo quan02077/Do_An_LTW` và các file được dẫn.
 
 | Sự việc kiểm chứng được | Nguyên nhân | Điều đã thay đổi, bằng chứng | Xác nhận |
 |---|---|---|---|

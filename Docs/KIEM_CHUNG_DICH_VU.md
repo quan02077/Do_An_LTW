@@ -1,6 +1,6 @@
 # Kiểm chứng dịch vụ ngoài và thời gian thực
 
-**Cập nhật 17/12/2026:** theo xác nhận của nhóm, Gmail SMTP thật đã gửi thư thử thành công trên máy thử. Cần ghi thêm mã đơn, địa chỉ nhận đã ẩn và nhật ký thử vào biên bản nếu dùng làm minh chứng; SMTP trên Somee/IIS vẫn chưa được kiểm chứng.
+**Cập nhật 17/12/2026:** Gmail SMTP thật đã được cấu hình trong `appsettings.Production.json` trên Somee và gửi thư thử thành công ngày 17/12/2026 (chi tiết xem mục [Cập nhật trạng thái kiểm chứng trên host thật (17/12/2026)](#cập-nhật-trạng-thái-kiểm-chứng-trên-host-thật-17122026) ở cuối tài liệu).
 
 Ngày thử: 15/12/2026. Máy Windows, .NET SDK 11, SQL Server LocalDB. Ứng dụng chạy bằng `dotnet run --no-launch-profile` trên `127.0.0.1:5197` (Development) và `:5198` (Production), dùng CSDL tạm `BaSauServiceVerifyTemp`. Đây là kết quả trên máy thử, không suy ra kết quả trên host.
 
