@@ -41,7 +41,7 @@ Profile `http` đặt môi trường **Development** và URL `http://localhost:5
 
 Mật khẩu trên là giá trị **demo** từ `DbInitializer.DemoPassword`, chỉ dùng trong Development. Nếu đặt `Demo:AdminPassword` hoặc `Demo:CustomerPassword` (và `Demo:StaffPassword` cho nhân viên) trong cấu hình, giá trị hợp lệ từ 6 ký tự sẽ thay mật khẩu mặc định tương ứng. Tài khoản `nhanvien` chỉ được seed khi có `Demo:StaffPassword` riêng; cấu hình Development mặc định không tạo tài khoản này.
 
-Nên xem trang chủ `/`, danh mục `/Catalog`, đăng nhập ở `/Account/Login`, giỏ hàng và lịch sử đơn `/Orders/History` bằng `minhquan`; sau đó dùng cửa sổ riêng đăng nhập `admin` để xem `/Admin` và quản lý sản phẩm, đơn hàng. Kịch bản ngắn hơn có trong [hướng dẫn chấm thử](GRADING_DEMO.md).
+Nên xem trang chủ `/`, danh mục `/Catalog`, đăng nhập ở `/Account/Login`, giỏ hàng và lịch sử đơn `/Orders/History` bằng `minhquan`; sau đó dùng cửa sổ riêng đăng nhập `admin` để xem `/Admin` và quản lý sản phẩm, đơn hàng.
 
 ## Khi gặp lỗi
 

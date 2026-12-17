@@ -18,7 +18,7 @@ Bảng dưới đối chiếu 9 mục đích kiểm thử chuẩn với những 
 | :-: | :--- | :--- | :--- |
 | 1 | **Evaluate** (đánh giá yêu cầu, user story, thiết kế, mã nguồn) | Rà soát 14 use case trong `README.md`, kiến trúc/ERD trong `Docs/ARCHITECTURE.md`, ma trận quyền `Docs/ROLE_MATRIX.md`, ma trận validate `Docs/VALIDATION_MATRIX.md` và review PR theo `CONTRIBUTING.md`. | Đã làm một phần (nhiều PR chưa có review người thật trên GitHub) |
 | 2 | **Verify** (xác minh yêu cầu được cài đặt đầy đủ) | Kiểm tra logic dịch vụ, controller, validation, phân quyền qua **1.422 ca** xUnit (`DoAnLTW/DoAnLTW.Tests/`) và **16 ca** E2E (`DoAnLTW/DoAnLTW.E2E/BrowserFlows.cs`). | Đã làm cho luồng chính |
-| 3 | **Validate** (thẩm định sản phẩm hoạt động đúng nhu cầu thực tế) | Chạy thử ứng dụng thật và ghi biên bản ở `Docs/DEMO_RUN.md`, lối chấm thử `Docs/GRADING_DEMO.md`, kiểm chứng dịch vụ ngoài `Docs/KIEM_CHUNG_DICH_VU.md`. | Làm một phần (còn nhiều hạng mục thủ công chưa chạy trên hệ thống sống) |
+| 3 | **Validate** (thẩm định sản phẩm hoạt động đúng nhu cầu thực tế) | Chạy thử ứng dụng thật và ghi biên bản ở `Docs/DEMO_RUN.md`, kiểm chứng dịch vụ ngoài `Docs/KIEM_CHUNG_DICH_VU.md`. | Làm một phần (còn nhiều hạng mục thủ công chưa chạy trên hệ thống sống) |
 | 4 | **Tăng độ tin cậy về chất lượng sản phẩm** | Thiết lập CI tự động `.github/workflows/ci.yml` chạy build, toàn bộ xUnit trên LocalDB thật và E2E Playwright trên mọi push vào `main` và mọi PR. | Đã làm |
 | 5 | **Ngăn ngừa defects (bugs)** | Áp dụng kiểm tra tĩnh và kiểm tra phản chiếu: `PostAntiforgeryAuditTests.cs` (mọi `[HttpPost]` MVC đều có CSRF), `StaticAssetsNoCdnTests.cs`, `ConcurrencyGuard` + `RowVersion`, kiểm tra biên đầu vào ngay từ model/service. | Đã làm |
 | 6 | **Tìm kiếm defects, failures** | Rà soát 3 đợt kiểm tra validate/IDOR/XSS trong `Docs/TESTPLAN.md`, 69 ca kiểm thử đua dữ liệu/toàn vẹn trên SQL Server thật và các ca kiểm thử biên (`AdminOverflowBoundaryTests.cs`, `P32ValidationAuditFixTests.cs`, `ChatAbuseBoundaryTests.cs`). | Đã làm |
@@ -47,7 +47,7 @@ flowchart TD
 
 | Giai đoạn | Mục tiêu & phương pháp | Hiện vật / công cụ thật trong repo |
 | :--- | :--- | :--- |
-| **1. Lập kế hoạch** | Xác định phạm vi theo 14 use case, mức ưu tiên rủi ro (đồng thời, phân quyền, validate, thanh toán, ngoại tuyến) và môi trường chạy. | `Docs/TESTPLAN.md`, `Docs/VALIDATION_MATRIX.md`, `Docs/ROLE_MATRIX.md`, `Docs/GRADING_DEMO.md` |
+| **1. Lập kế hoạch** | Xác định phạm vi theo 14 use case, mức ưu tiên rủi ro (đồng thời, phân quyền, validate, thanh toán, ngoại tuyến) và môi trường chạy. | `Docs/TESTPLAN.md`, `Docs/VALIDATION_MATRIX.md`, `Docs/ROLE_MATRIX.md` |
 | **2. Thiết kế ca kiểm thử** | Kết hợp **hộp trắng** (nhánh logic, điều kiện biên, race condition), **hộp đen** (luồng người dùng, form, status code) và **hộp xám** (HTTP kèm kiểm tra trạng thái SQL). | `DoAnLTW/DoAnLTW.Tests/` (105 tệp `.cs`), `DoAnLTW/DoAnLTW.E2E/BrowserFlows.cs`, bảng ca `WEB-01`..`WEB-13` và `DB-01` trong `Docs/TESTPLAN.md` |
 | **3. Thực hiện kiểm thử** | Chạy tự động trên máy phát triển và GitHub Actions; chạy thử tay trên Chrome/LAN với ứng dụng thật và đối chiếu log/CSDL. | `dotnet test`, `.github/workflows/ci.yml`, `Docs/DEMO_RUN.md`, `Docs/KIEM_CHUNG_DICH_VU.md`, `Docs/PERFORMANCE.md` |
 | **4. Báo cáo lỗi** | Ghi rõ bước tái hiện, môi trường, mã trạng thái/log và ảnh chụp minh chứng; phân mức Nghiêm trọng / Trung bình / Nhẹ. | GitHub Issues / bình luận PR, mục lỗi trong `Docs/TESTPLAN.md`, `Docs/DEMO_RUN.md`, `Docs/KIEM_CHUNG_DICH_VU.md` |
