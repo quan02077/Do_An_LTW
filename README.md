@@ -84,7 +84,7 @@ Nhóm có dùng AI để hỗ trợ viết mã, viết unit test và soạn tài
 | Phân công và cách phối hợp | [Phân công](Docs/TASKS.md) · [Trao đổi nhóm](Docs/MEETING_NOTES.md) · [Đánh giá đồng đội](Docs/PEER_REVIEW.md) · [Quy trình Git](CONTRIBUTING.md) |
 | Quyết định và nguồn | [Phần mở rộng và hạn chế](Docs/EXTENSION.md) · [Bài học kinh nghiệm](Docs/DECISIONS.md#bài-học-có-chứng-cứ) · [Nguồn mã và tài nguyên](Docs/CREDITS.md) |
 
-Hướng dẫn khác của nhóm gồm [chạy E2E](Docs/TESTPLAN.md#e2e-trình-duyệt), [kiểm chứng dịch vụ ngoài](Docs/KIEM_CHUNG_DICH_VU.md), [triển khai Somee](Docs/DEPLOY.md#demo-nhanh-trên-somee) và [checklist nộp bài](Docs/CHECKLIST_NOP_BAI.md). [Kịch bản thuyết trình](Docs/KICH_BAN_THUYET_TRINH.md) · [Biên bản chạy thử](Docs/DEMO_RUN.md) · [Lịch sử migration](Docs/MIGRATIONS_CHANGELOG.md)
+Hướng dẫn khác của nhóm gồm [chạy E2E](Docs/TESTPLAN.md#e2e-trình-duyệt), [kiểm chứng dịch vụ ngoài](Docs/KIEM_CHUNG_DICH_VU.md), [triển khai Somee](Docs/DEPLOY.md#demo-nhanh-trên-somee) và [checklist nộp bài](Docs/CHECKLIST_NOP_BAI.md). [Biên bản chạy thử](Docs/DEMO_RUN.md) · [Lịch sử migration](Docs/MIGRATIONS_CHANGELOG.md)
 
 ## Cấu trúc thư mục
 
