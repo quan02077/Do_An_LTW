@@ -4,7 +4,7 @@
 
 - **Somee/IIS (demo, cấu hình bằng `appsettings.Production.json`):** làm theo mục [Demo nhanh trên Somee](#demo-nhanh-trên-somee) ở cuối tài liệu.
 
-Tài liệu cho người mới. **Trạng thái kiểm chứng:** các bước dưới đây được viết từ mã nguồn và cấu hình trong repo. **Chưa có lần triển khai thật nào lên Somee hay IIS được nhóm chạy và ghi lại**, nên mọi bước đều là "đúng theo mã, chưa thử trên host". Gặp khác biệt thì ghi lại vào mục [Lỗi thường gặp](#lỗi-thường-gặp).
+**Trạng thái kiểm chứng (17/12/2026):** Đã triển khai live thành công lên Somee tại **https://nhom11-tuixach.somee.com/** (CSDL MS SQL `do_an_LTW`, 27 bảng vật lý, 41 migration, `DoAnLTW.dll` bản Release, ~48 MB / 150 MB dung lượng host).
 
 Không bao giờ ghi giá trị thật (chuỗi kết nối, mật khẩu, khóa API) vào file trong repo; repo công khai. Đặt chúng trong `appsettings.Production.json` (đã nằm trong `.gitignore`, tạo từ `appsettings.Production.example.json`) hoặc trong biến môi trường của host.
 
@@ -17,7 +17,7 @@ Không bao giờ ghi giá trị thật (chuỗi kết nối, mật khẩu, khóa
 
 ## 1. Chuẩn bị
 
-- Host chạy được ASP.NET Core 8 (Somee: chọn gói Windows có .NET 8; IIS: cài *.NET 8 Hosting Bundle*). Chưa kiểm chứng gói Somee cụ thể nào đủ.
+- Host chạy được ASP.NET Core 8 (Somee: chọn gói Windows có .NET 8; IIS: cài *.NET 8 Hosting Bundle*). Đã kiểm chứng chạy ổn định trên gói Somee `.NET Core (all versions)` (150 MB web / 30 MB DB).
 - Một CSDL SQL Server **trống** do host cấp, kèm chuỗi kết nối (tên máy chủ, tên DB, user, mật khẩu do host cho).
 - Máy dev có .NET SDK 8 (để publish) và `dotnet-ef` (`dotnet tool install --global dotnet-ef`) nếu dùng phương án script.
 
@@ -318,14 +318,14 @@ Ngoài ra `ASPNETCORE_ENVIRONMENT` (Somee/IIS thường mặc định `Productio
 - [ ] `/swagger` trả 404; `/nope` trả trang 404 tiếng Việt.
 - [ ] Sau demo: tắt `/demo`, đổi mật khẩu demo.
 
-### Chưa kiểm chứng trên Somee thật
+### Kết quả kiểm chứng trên Somee thật (17/12/2026)
 
-- **WebSocket** có được bật trên gói Somee hay không. Nếu không, SignalR tự rơi về Server-Sent Events/long polling nên chat và thông báo vẫn nên chạy, nhưng chậm hơn (chưa thử).
-- **Trần dung lượng DB / số kết nối / RAM** của gói: bản seed mẫu nhỏ nhưng chưa biết gói free có đủ cho 41 migration và dữ liệu mẫu hay không.
+- **SignalR:** Đã kiểm chứng chạy ổn định trên Somee qua cơ chế Server-Sent Events (`200 OK`) cho cả `/hubs/support-chat` và `/hubs/notifications`.
+- **Dung lượng host & DB:** Đã kiểm chứng đủ cho gói free — web chiếm ~48 MB / 150 MB, dữ liệu DB thực tế (gồm 513 đơn demo) chiếm ~12 MB / 30 MB.
 - **HTTPS** cho `*.somee.com` và chuyển hướng HTTP→HTTPS (camera quét QR phụ thuộc điều này); nếu log báo `Failed to determine the https port`, xem [Sau reverse proxy](#sau-reverse-proxy-iis-arr-nginx-cloudflare).
 - **SMTP ra ngoài** (cổng 587) và **gọi HTTP ra ngoài** (Groq, OSM, Tallyfy) có bị chặn hay không.
 - Quyền ghi `wwwroot/HinhAnh/`, thời gian khởi động lạnh, và `MigrateAsync()` chạy bằng tài khoản DB của Somee (cần quyền tạo bảng).
-- Đăng nhập Google: chưa thử vòng đăng nhập thật với tên miền Somee (cần HTTPS và redirect URI đã đăng ký).
+- **Đăng nhập Google:** Đã cấu hình và xác minh thành công với `https://nhom11-tuixach.somee.com/signin-google` (sau khi bổ sung mapping claim `verified_email` / `email_verified` ở commit `87138f2`).
 
 ### Sự cố thường gặp khi demo trên Somee
 

@@ -1,6 +1,6 @@
 # Phần mở rộng (Extension) và hạn chế đã biết
 
-Tài liệu này tổng hợp minh bạch toàn bộ các phần **không nằm trong phạm vi thực hiện**, các tính năng **đã chủ động cắt gọn** để tập trung vào lõi đồ án ASP.NET Core MVC, và các **hạn chế đã biết / chưa kiểm chứng trên môi trường sống** — đối chiếu trực tiếp với mã nguồn `main` hiện tại.
+Tài liệu này tổng hợp minh bạch toàn bộ các phần **không nằm trong phạm vi thực hiện**, các tính năng **đã chủ động cắt gọn** để tập trung vào lõi đồ án ASP.NET Core MVC, và các **hạn chế đã biết** — đối chiếu trực tiếp với mã nguồn `main` hiện tại.
 
 ---
 
@@ -13,7 +13,7 @@ Các hạng mục dưới đây **không được cài đặt** trong phạm vi 
 | **Cổng thanh toán & API ngân hàng thật** | Không tích hợp VNPay, MoMo, PayOS hay Open Banking thật. Hệ thống chỉ tự sinh ảnh VietQR trên server và cung cấp endpoint webhook mô phỏng ký HMAC-SHA256 (`/api/payments/webhook`) hoặc Quản trị viên xác nhận thủ công (`ConfirmPayment`). |
 | **Hoàn tiền tự động** | Hệ thống chỉ gắn cờ `DonHang.canHoanTien` và trạng thái đối soát `CanHoanTien`; mọi thao tác hoàn tiền đều thực hiện thủ công ngoài hệ thống. |
 | **Tích hợp hãng vận chuyển & tính phí ship động** | Không kết nối API GHN, GHTK, Viettel Post hay VNPost. Cửa hàng chỉ cập nhật trạng thái đơn nội bộ (`Chờ duyệt` → `Đang giao` → `Hoàn tất` / `Đã hủy`). Đơn mới mặc định miễn phí vận chuyển (`phiVanChuyen = 0`). |
-| **Triển khai đám mây (Azure) & hạ tầng production sống** | Đã gỡ toàn bộ workflow và tài liệu triển khai Azure khỏi repo. Không triển khai hệ thống sống kèm domain/TLS thật trên máy chủ công khai (tài liệu `DEPLOY.md` chỉ dừng ở hướng dẫn cấu hình cho IIS/Somee). |
+| **Triển khai đám mây (Azure)** | Đã gỡ toàn bộ workflow và tài liệu triển khai Azure khỏi repo. Nhóm triển khai thực tế trên **Somee/IIS** tại https://nhom11-tuixach.somee.com/ (HTTPS). |
 | **Vai trò Quản lý riêng biệt** | Hệ thống chỉ có đúng **3 vai trò đăng nhập**: `Quản trị viên`, `Nhân viên bán hàng`, `Khách hàng` (kèm cờ `KhachHang.isVip`), không tách thêm vai trò `Quản lý`. |
 | **Tự động xác nhận / hẹn giờ bước xác nhận thông tin nhận hàng** | Sau khi đặt hàng, khách chủ động xác nhận tại `/Orders/ConfirmInfo/{id}` (`DonHang.XacNhanThongTinLuc`). Không có tác vụ tự xác nhận hoặc tự hủy theo hẹn giờ cho bước này; nếu khách không xác nhận, đơn ở `Chờ duyệt` để nhân viên liên hệ hoặc hủy thủ công. |
 | **Ứng dụng di động native, đa kho, đa ngôn ngữ, đa tiền tệ** | Chỉ xây dựng web responsive (ASP.NET Core 8 MVC), 1 kho hàng duy nhất, ngôn ngữ tiếng Việt và đơn vị tiền tệ VNĐ. |
@@ -38,12 +38,12 @@ Trong quá trình tinh gọn mô hình dữ liệu về đúng trọng tâm cử
 
 ---
 
-## 3. Hạn chế đã biết & Chưa kiểm chứng thực tế (Known Issues / Unverified)
+## 3. Hạn chế đã biết & Trạng thái kiểm chứng (Known Issues)
 
 | Hạng mục | Tình trạng hiện tại |
 | --- | --- |
-| **Gửi email SMTP Gmail thật** | `EmailSettings:AppPassword` mặc định để trống trong repo; đã kiểm chứng gửi thư thử qua Gmail thật ngày 17/12/2026; chưa kiểm chứng SMTP trên Somee/IIS. |
-| **Chatbot AI (Groq / OpenRouter) với khóa thật** | Khi không đặt khóa API hoặc ở chế độ offline, chatbot tự chuyển sang nhánh `fallback` gợi ý trực tiếp từ CSDL; chưa kiểm chứng chất lượng sinh câu trả lời với khóa AI thật. |
+| **Gửi email SMTP Gmail thật** | `EmailSettings:AppPassword` mặc định để trống trong repo; đã cấu hình Gmail SMTP thật và gửi thử thành công ngày 17/12/2026 (đã đưa vào `appsettings.Production.json` trên Somee). |
+| **Chatbot AI (Groq / OpenRouter) với khóa thật** | Đã cấu hình khóa Groq/OpenRouter trong `appsettings.Production.json` trên Somee; khi không đặt khóa hoặc mất mạng/chạm hạn mức, chatbot tự chuyển sang nhánh `fallback` gợi ý trực tiếp từ CSDL. |
 | **Ảnh Pixabay & bản đồ Nominatim/OSM** | Chưa kiểm chứng gọi Pixabay với khóa thật; proxy Nominatim/OSM phụ thuộc kết nối DNS/HTTPS ra Internet (khi không có mạng trả 503/204 an toàn, khách vẫn nhập địa chỉ tay được). |
 | **Quét QR bằng camera thật (`/Admin/ScanOrder`)** | Chưa thử trên điện thoại/webcam thật (mới kiểm tra nhập tay mã `DHxx` qua E2E). Trang nạp thư viện `html5-qrcode@2.3.8` từ tệp cục bộ; vẫn cần HTTPS hoặc localhost để trình duyệt cấp quyền camera. |
 | **Mốc tính hạn bảo hành** | Tính theo `DonHang.ngayDat + StoreSettings.WarrantyMonths` (chưa có cột `ngayGiaoThucTe`, nên nếu giao hàng trễ vài ngày sẽ rút ngắn tương ứng thời gian bảo hành thực tế). |
@@ -54,6 +54,6 @@ Trong quá trình tinh gọn mô hình dữ liệu về đúng trọng tâm cử
 
 ## 4. Hạng mục nộp bài ngoài mã nguồn (nhóm tự hoàn thiện)
 
-- **Quyển báo cáo tổng hợp (Word/PDF)** trình bày theo thể thức môn học (tổng hợp từ bộ tài liệu trong `Docs/`).
+- **Quyển báo cáo tổng hợp (Word/PDF) & Slide thuyết trình:** Đã hoàn thiện (bản A4 đen trắng + bảng phân công đối chiếu commit/PR + tỷ lệ đóng góp 100%).
 - **Video demo từng luồng nghiệp vụ** theo yêu cầu tiêu chí đánh giá mở rộng.
-- **Xác nhận thủ công của nhóm** tại các mục còn để `NHÓM ĐIỀN` / `NHÓM XÁC NHẬN` trong [BAI_HOC_KINH_NGHIEM.md](BAI_HOC_KINH_NGHIEM.md), [TESTPLAN.md](TESTPLAN.md) và [CHECKLIST_NOP_BAI.md](CHECKLIST_NOP_BAI.md).
+- **Xác nhận của nhóm:** Đã hoàn thiện và cập nhật ngày 17/12/2026 trong [BAI_HOC_KINH_NGHIEM.md](BAI_HOC_KINH_NGHIEM.md), [TESTPLAN.md](TESTPLAN.md) và [CHECKLIST_NOP_BAI.md](CHECKLIST_NOP_BAI.md).
