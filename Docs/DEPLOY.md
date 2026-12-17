@@ -214,7 +214,7 @@ Hệ thống chỉ nhận diện theo email đã xác minh, không lưu Google s
 
 Đường đi ngắn nhất để **demo đủ tính năng trên Somee** mà không cần biến môi trường (gộp từ tài liệu triển khai Somee riêng trước đây); các phần tổng quát ở trên (schema thủ công, reverse proxy, quyền thư mục, đăng nhập Google) dùng chung.
 
-**Trạng thái kiểm chứng.** Đã thử trên máy dev: publish Release, chạy `ASPNETCORE_ENVIRONMENT=Production` trên LocalDB riêng với `appsettings.Production.json` bật migrate + seed, rồi mở trang chủ, danh mục, đăng nhập admin/nhân viên, `/demo` đều chạy được. **Chưa chạy trên Somee thật**; mục [Chưa kiểm chứng](#chưa-kiểm-chứng-trên-somee-thật) liệt kê phần còn phải thử.
+**Trạng thái kiểm chứng.** Đã thử trên máy dev (publish Release, chạy `ASPNETCORE_ENVIRONMENT=Production` trên LocalDB riêng) và đã triển khai trên Somee thật; xem chi tiết tại mục [Kết quả kiểm chứng trên Somee thật (17/12/2026)](#kết-quả-kiểm-chứng-trên-somee-thật-17122026).
 
 ### Nguyên tắc cấu hình (đọc trước)
 
