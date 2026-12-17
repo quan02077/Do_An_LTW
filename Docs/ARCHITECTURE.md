@@ -2,7 +2,7 @@
 
 Khi khách đặt hàng, web nhận form, kiểm tra giá và tồn kho, rồi lưu đơn trong SQL Server. Phần dưới có [sơ đồ phân lớp](#phân-lớp-và-tiến-trình-yêu-cầu), [sơ đồ bảng dữ liệu](#mô-hình-dữ-liệu) và [luồng đặt hàng](#luồng-đặt-hàng-và-thanh-toán). Có thể xem các sơ đồ Mermaid ngay trên GitHub. Controller MVC và API không nhận `DbContext_TuiXach` qua constructor. Trang kho dùng [InventoryService](../DoAnLTW/DoAnLTW/Areas/Admin/Services/InventoryService.cs) để lọc lịch sử, xuất CSV và nhập hàng. Các API đọc sản phẩm, danh mục, thương hiệu và đơn hàng cá nhân dùng [ReadApiService](../DoAnLTW/DoAnLTW/Services/ReadApiService.cs).
 
-Tài liệu liên quan khi chấm và thuyết trình: [lối chấm thử](GRADING_DEMO.md), [kịch bản thuyết trình](KICH_BAN_THUYET_TRINH.md), [minh bạch dùng AI](AI_USAGE.md).
+Tài liệu liên quan khi chấm và thuyết trình: [lối chấm thử](GRADING_DEMO.md), [kịch bản thuyết trình](KICH_BAN_THUYET_TRINH.md), [nguồn mã & minh bạch dùng AI](CREDITS.md#nhóm-dùng-ai-vào-việc-gì).
 
 ## Phân lớp và tiến trình yêu cầu
 

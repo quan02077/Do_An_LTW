@@ -71,7 +71,7 @@ Mỗi mục làm được trong 30–60 giây.
 - Chatbot AI chưa cấu hình khóa nên chỉ thấy đường gợi ý dự phòng từ CSDL [DEMO #17].
 - Gửi form đăng ký quá 10 lần/10 phút từ một IP bị giới hạn tốc độ và trả JSON thô (hạn chế đã ghi trong DEMO_RUN).
 - Trang Lịch sử tồn kho: mã tham chiếu dài đè lên cột "Lúc" ở 1280 px (lỗi giao diện nhẹ, chưa sửa).
-- Dữ liệu và nhật ký chạy thử nằm ở [DEMO_RUN.md](DEMO_RUN.md), kịch bản thuyết trình ở [KICH_BAN_THUYET_TRINH.md](KICH_BAN_THUYET_TRINH.md), minh bạch về trợ lý AI ở [AI_USAGE.md](AI_USAGE.md).
+- Dữ liệu và nhật ký chạy thử nằm ở [DEMO_RUN.md](DEMO_RUN.md), kịch bản thuyết trình ở [KICH_BAN_THUYET_TRINH.md](KICH_BAN_THUYET_TRINH.md), minh bạch về trợ lý AI ở [CREDITS.md](CREDITS.md#nhóm-dùng-ai-vào-việc-gì).
 
 ## Xác nhận thông tin nhận hàng
 

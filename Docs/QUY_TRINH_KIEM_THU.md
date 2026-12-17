@@ -154,7 +154,7 @@ Pipeline CI giúp chặn lỗi hồi quy sớm nhưng **không phải bảo ch�
 - **Thiếu toàn bộ tích hợp ngoài và phần cứng:** không có SMTP thật, không có ngân hàng/VietQR thật, không có khóa AI Groq/OpenRouter thật, không có camera thật và không có thiết bị di động thật (chỉ chạy Chromium headless trên Windows, không có Safari iOS hay Chrome Android).
 - **Không kiểm thử tải (load/stress):** CI chạy đơn máy, không đo khả năng chịu tải nhiều phiên đồng thời qua mạng thật.
 - **CI xanh không đồng nghĩa đúng nghiệp vụ:** nếu thiếu test cho một quy tắc nghiệp vụ hoặc giao diện xấu/khó dùng, CI vẫn báo xanh.
-- **Không thay thế duyệt mã (PR review):** CI không kiểm tra độ dễ đọc, thiết kế hay sai sót logic chưa có test; vẫn cần thành viên review (hoặc kết hợp bot review như kami trên Orca rồi người thật chốt trước khi gộp, xem `CONTRIBUTING.md` và `Docs/AI_USAGE.md`).
+- **Không thay thế duyệt mã (PR review):** CI không kiểm tra độ dễ đọc, thiết kế hay sai sót logic chưa có test; vẫn cần thành viên review (hoặc kết hợp bot review như kami trên Orca rồi người thật chốt trước khi gộp, xem `CONTRIBUTING.md` và `Docs/CREDITS.md`).
 - **Không có chữ ký thời gian chứng minh người thực hiện:** log GitHub Actions là bản ghi tự động của runner (artifact hết hạn theo chu kỳ lưu trữ), không thay thế biên bản xác nhận của thành viên nhóm.
 
 ### Danh sách 16 luồng E2E hiện có (`DoAnLTW/DoAnLTW.E2E/BrowserFlows.cs`)

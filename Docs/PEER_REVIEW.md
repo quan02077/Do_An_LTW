@@ -22,4 +22,4 @@ Thang điểm từ 1 đến 5. Mức 1 là cần cải thiện nhiều, 2 là c�
 | `nguyhaonhien123-lab` / Kai | 4 (3 + 1) | 0 | 1 | 1 |
 | `Quandztv` | 4 | 0 | 0 | 0 |
 
-Tổng 8 PR có review: #1, #2, #3, #4, #5, #7, #11, #16. Trong đó #3–#5 không merge; bảng theo tài khoản đứng PR. Số commit/PR và review không đồng nghĩa mức đóng góp hay chất lượng. Một số PR đứng tên `quoczai22` có hỗ trợ AI/worker; xem [AI_USAGE.md](AI_USAGE.md).
+Tổng 8 PR có review: #1, #2, #3, #4, #5, #7, #11, #16. Trong đó #3–#5 không merge; bảng theo tài khoản đứng PR. Số commit/PR và review không đồng nghĩa mức đóng góp hay chất lượng. Một số PR đứng tên `quoczai22` có hỗ trợ AI/worker; xem [CREDITS.md](CREDITS.md#nhóm-dùng-ai-vào-việc-gì).

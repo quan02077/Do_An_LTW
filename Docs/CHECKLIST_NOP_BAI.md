@@ -14,7 +14,7 @@
 | Đánh giá chéo cụ thể | [Docs/PEER_REVIEW.md](../Docs/PEER_REVIEW.md) | Cần nhóm điền |  |
 | README khớp demo, Extension/Known issues | [README.md](../README.md); [Docs/DEMO_RUN.md](../Docs/DEMO_RUN.md) | Cần rà soát lại *(README đã cập nhật 16/12/2026, nhưng DEMO_RUN chụp ngày 13/12 trước các migration 15–16/12; nhóm cần chạy lại demo bản 26 DbSet)* |  |
 | Test fail được giữ lại, kết quả thủ công | [Docs/TESTPLAN.md](../Docs/TESTPLAN.md) | Cần nhóm điền |  |
-| Nguồn code và AI | [Docs/CREDITS.md](../Docs/CREDITS.md); [Docs/AI_USAGE.md](../Docs/AI_USAGE.md) | Cần nhóm điền |  |
+| Nguồn code và AI | [Docs/CREDITS.md](../Docs/CREDITS.md#nhóm-dùng-ai-vào-việc-gì) | Cần nhóm điền |  |
 | Bài học được nhóm xác nhận và áp dụng | [Docs/BAI_HOC_KINH_NGHIEM.md](../Docs/BAI_HOC_KINH_NGHIEM.md) | Cần nhóm điền |  |
 | Ảnh DevTools Network thật | [Docs/img/perf/](../Docs/img/perf/); [Docs/PERFORMANCE.md](../Docs/PERFORMANCE.md) | Cần nhóm điền |  |
 | Layout | [Docs/minh-chung/demo/01-trang-chu-dau.png](../Docs/minh-chung/demo/01-trang-chu-dau.png) | Đã có |  |
@@ -41,4 +41,4 @@
 
 ## Trung thực cần nêu khi thuyết trình
 
-Phần lớn commit/PR gần đây qua `quoczai22`; có hỗ trợ AI được ghi trong [AI_USAGE.md](AI_USAGE.md). GitHub hiện có **8 PR có review** (#1, #2, #3, #4, #5, #7, #11, #16), theo GraphQL `reviews.totalCount > 0` đối chiếu 2026-12-15; không suy ra mọi PR đều có reviewer. Nêu các giới hạn ở mục Known issues/Extension trong [README.md](../README.md), đặc biệt chưa triển khai host thật.
+Phần lớn commit/PR gần đây qua `quoczai22`; có hỗ trợ AI được ghi trong [CREDITS.md](CREDITS.md#nhóm-dùng-ai-vào-việc-gì). GitHub hiện có **8 PR có review** (#1, #2, #3, #4, #5, #7, #11, #16), theo GraphQL `reviews.totalCount > 0` đối chiếu 2026-12-15; không suy ra mọi PR đều có reviewer. Nêu các giới hạn ở mục Known issues/Extension trong [README.md](../README.md), đặc biệt chưa triển khai host thật.

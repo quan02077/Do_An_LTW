@@ -38,7 +38,7 @@ Bảng này ghi trạng thái lúc nhóm rà nhánh tích hợp. Các mốc gộ
 | Header bảo mật, giờ VN, CSV guard, sửa lỗi rà soát | Chưa gộp | 2026-12-13 | `7bceaeb`, `39ea81c` |
 | Đồng bộ tài liệu và dọn repo | Chưa gộp | 2026-12-13 | commit `docs(...)`/`chore:` trên nhánh `quoczai22/docs-final` |
 
-Các mục từng ghi “chưa gộp” ngày 2026-12-13 đã vào `origin/main` qua PR #68–#104 (`git log origin/main --oneline`). Phần lớn PR gần đây đứng tên `quoczai22`, gồm cả việc có hỗ trợ từ công cụ AI/worker được công khai trong [AI_USAGE.md](AI_USAGE.md); tài khoản đứng PR và tác giả Git không chứng minh ai trực tiếp viết từng phần.
+Các mục từng ghi “chưa gộp” ngày 2026-12-13 đã vào `origin/main` qua PR #68–#104 (`git log origin/main --oneline`). Phần lớn PR gần đây đứng tên `quoczai22`, gồm cả việc có hỗ trợ từ công cụ AI/worker được công khai trong [CREDITS.md](CREDITS.md#nhóm-dùng-ai-vào-việc-gì); tài khoản đứng PR và tác giả Git không chứng minh ai trực tiếp viết từng phần.
 
 ## Kế hoạch sprint để nhóm cập nhật
 

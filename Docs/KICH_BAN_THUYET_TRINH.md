@@ -46,7 +46,7 @@ Tổng 11 phút, chừa 1 phút đệm.
 7. **Upload ảnh sản phẩm được kiểm tra thế nào?** Định dạng JPG/PNG/WEBP, tối đa 2 MB (form ghi rõ), kiểm đuôi/MIME/chữ ký ở service, lưu bằng tên GUID. Đã thử file giả, svg, php, 6 MB trong bảng [VALIDATION_MATRIX.md](VALIDATION_MATRIX.md).
 8. **Vì sao validate cả client lẫn server?** Client để phản hồi nhanh; client có thể bị bỏ qua nên server phải kiểm lại toàn bộ.
 9. **Chatbot có dùng AI không?** Có tích hợp LLM nhưng chưa cấu hình khóa nên khi chạy chỉ có gợi ý dự phòng từ CSDL; chất lượng câu trả lời LLM chưa kiểm chứng. Các câu về đơn, mã giảm giá, phí ship do mã trả mẫu cố định (README mô tả bot chỉ đọc; nhóm tự kiểm lại trước khi khẳng định).
-10. **Nhóm có dùng AI để viết không?** Có, và ghi rõ ở [AI_USAGE.md](AI_USAGE.md): nhóm dùng trợ lý lập trình AI, kiểm chứng bằng test và review PR, và phần người chịu trách nhiệm do nhóm tự khai.
+10. **Nhóm có dùng AI để viết không?** Có, và ghi rõ ở [CREDITS.md](CREDITS.md#nhóm-dùng-ai-vào-việc-gì): nhóm dùng trợ lý lập trình AI, kiểm chứng bằng test và review PR, và phần người chịu trách nhiệm do nhóm tự khai.
 
 Câu có thể bị hỏi thêm: "Đã deploy chưa?" Trả lời thẳng: chưa; có hướng dẫn trong [DEPLOY.md](DEPLOY.md) nhưng viết từ mã, chưa chạy thử trên host.
 
