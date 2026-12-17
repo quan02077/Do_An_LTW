@@ -36,7 +36,7 @@ dotnet ef migrations script --idempotent -o schema.sql
 
 Mở `schema.sql` bằng công cụ SQL của host (SSMS hoặc trang quản trị SQL của Somee) và chạy trên DB trống. `--idempotent` cho phép chạy lại an toàn: migration nào đã có trong bảng `__EFMigrationsHistory` sẽ bị bỏ qua. Không commit `schema.sql`.
 
-Nếu host giới hạn kích thước một lần chạy, tách script theo từng `GO` hoặc chạy từng migration (`dotnet ef migrations script <từ> <đến>`).
+Nếu host giới hạn kích thước một lần chạy, tách script theo từng `GO` hoặc chạy từng migration (`dotnet ef migrations script <từ> <đến>`). **Lưu ý với Somee / `sqlcmd`:** vì CSDL có các filtered unique index (`KhachHangs`, `KhuyenMais`, `DonHangs`, `MaXacThucs`, `BannerAnhCache`), cần đặt `SET ANSI_NULLS ON; SET QUOTED_IDENTIFIER ON;` trước mỗi batch `GO` để tránh lỗi `Msg 1934`.
 
 ### Cách B: chạy migration từ máy dev nhắm thẳng vào DB host
 
@@ -49,7 +49,7 @@ cd DoAnLTW/DoAnLTW
 dotnet ef database update
 ```
 
-Tài khoản SQL cần quyền tạo bảng, ràng buộc, chỉ mục (ví dụ `db_ddladmin` + `db_datareader`/`db_datawriter`, hoặc `db_owner` cho lần đầu). Mô hình hiện tại có **26 thực thể (26 `DbSet`) + 1 bảng nối N-N `TuiXachDipTang` = 27 bảng vật lý** trong `DbContext_TuiXach`; thời gian chạy toàn bộ migration trên DB trống chưa được nhóm đo trên host.
+Tài khoản SQL cần quyền tạo bảng, ràng buộc, chỉ mục (ví dụ `db_ddladmin` + `db_datareader`/`db_datawriter`, hoặc `db_owner` cho lần đầu). Mô hình hiện tại có **26 thực thể (26 `DbSet`) + 1 bảng nối N-N `TuiXachDipTang` = 27 bảng vật lý** trong `DbContext_TuiXach`.
 
 > Ghi chú về `MigrateAsync()`: đặt `Database:MigrateOnStartup=true` trong `appsettings.Production.json` để app tự migrate khi khởi động (lỗi được ghi log, app không dừng). Không đặt cờ thì chỉ Development tự migrate; xem [MIGRATIONS_CHANGELOG.md](MIGRATIONS_CHANGELOG.md).
 
@@ -110,7 +110,7 @@ Giá trị trong `appsettings.json` chỉ là dữ liệu mẫu công khai. Nế
 
 ### Email
 
-`EmailService` gửi SMTP qua hàng đợi nền, lỗi gửi không chặn đặt hàng. Gmail SMTP đã gửi thư thử thành công ngày 17/12/2026 (`AppPassword` trong repo mặc định để trống); luồng trên host thật chưa kiểm chứng. Nếu host chặn cổng 587 ra ngoài, mail sẽ không đi; xem log và bảng nhật ký email trong Admin (`/Admin/EmailLog`).
+`EmailService` gửi SMTP qua hàng đợi nền, lỗi gửi không chặn đặt hàng. Gmail SMTP (`smtp.gmail.com:587`, `StartTls`) đã được kiểm thử gửi thành công ngày 17/12/2026 (`AppPassword` trong repo mặc định để trống). Nếu host chặn cổng 587 ra ngoài hoặc chưa cấu hình `AppPassword`, mail sẽ không đi nhưng đơn hàng vẫn được tạo; xem log và bảng nhật ký email trong Admin (`/Admin/EmailLog`).
 
 ### Webhook thanh toán
 
@@ -126,7 +126,7 @@ Mặc định ứng dụng **không** tin `X-Forwarded-*`, nên mọi khách s�
 | `ForwardedHeaders__KnownProxies__0` | IP của reverse proxy (thêm `__1`, `__2`... nếu có nhiều) |
 | `ForwardedHeaders__TrustProto` | `true` chỉ khi proxy luôn ghi đè `X-Forwarded-Proto` |
 
-Nếu `Enabled=true` mà `KnownProxies` rỗng hoặc không hợp lệ, app bỏ qua header và ghi cảnh báo khi khởi động. Chi tiết: [ARCHITECTURE.md](ARCHITECTURE.md), mục "Triển khai sau reverse proxy". Nếu host chuyển HTTPS ở lớp proxy, ứng dụng đang gọi `UseHttpsRedirection`; nếu log báo `Failed to determine the https port`, đặt biến `ASPNETCORE_HTTPS_PORT` hoặc `https_port` (chưa thử trên Somee).
+Nếu `Enabled=true` mà `KnownProxies` rỗng hoặc không hợp lệ, app bỏ qua header và ghi cảnh báo khi khởi động. Chi tiết: [ARCHITECTURE.md](ARCHITECTURE.md), mục "Triển khai sau reverse proxy". Nếu host chuyển HTTPS ở lớp proxy, ứng dụng đang gọi `UseHttpsRedirection`; nếu log báo `Failed to determine the https port`, đặt biến `ASPNETCORE_HTTPS_PORT` hoặc `https_port`.
 
 ## 5. Build và publish
 
@@ -136,7 +136,7 @@ dotnet publish DoAnLTW/DoAnLTW/DoAnLTW.csproj -c Release -o publish
 
 Thư mục `publish/` chứa `DoAnLTW.dll`, `web.config` và `wwwroot/`. Tải toàn bộ nội dung `publish/` lên thư mục gốc của site (FTP/Web Deploy của host). `appsettings.Production.json` (nếu bạn đã tạo cạnh `appsettings.json`) được SDK tự chép vào `publish/`; không commit file này. Đừng tải `appsettings.Development.json` chứa cấu hình riêng của máy bạn nếu có sửa.
 
-Trên IIS: tạo site trỏ vào thư mục này, Application Pool đặt **No Managed Code**, cài Hosting Bundle. SignalR (`/hubs/notifications`, `/hubs/support-chat`) cần bật WebSocket (IIS: tính năng *WebSocket Protocol*). Nếu host không có WebSocket, SignalR có thể hạ về kiểu kết nối khác, **chưa kiểm chứng**.
+Trên IIS: tạo site trỏ vào thư mục này, Application Pool đặt **No Managed Code**, cài Hosting Bundle. SignalR (`/hubs/notifications`, `/hubs/support-chat`) ưu tiên WebSocket (IIS: tính năng *WebSocket Protocol*). Nếu host không bật WebSocket, SignalR tự hạ về Server-Sent Events hoặc long polling (đã kiểm chứng trên Somee: hoạt động ổn định qua **Server-Sent Events**).
 
 ## 6. Thư mục cần quyền ghi
 
@@ -151,26 +151,25 @@ Ghi chú: repo **không** có thư mục `wwwroot/uploads` hay `App_Data`; ứng
 
 ## 7. Mở ứng dụng lần đầu
 
-1. Truy cập trang chủ. Lần đầu có thể chậm vì app nạp (`StartupWarmup`, đồng bộ ngày lễ từ Tallyfy, cache); số đo thật trên host chưa có.
+1. Truy cập trang chủ. Lần đầu sau khi restart pool có thể chậm hơn bình thường do app nạp (`StartupWarmup`, đồng bộ ngày lễ, cache); các lượt tải sau ổn định (xem [PERFORMANCE.md](PERFORMANCE.md)).
 2. Nếu thấy trang lỗi hoặc 500, bật tạm `stdoutLogEnabled="true"` trong `web.config` (IIS) hoặc xem log của host, rồi tắt lại sau khi xong.
 
 ## 8. Checklist sau khi deploy
 
-- [ ] `/` mở được, có sản phẩm (nếu DB trống thì trang rỗng là đúng; chưa seed).
-- [ ] Bảng `__EFMigrationsHistory` có đủ 40 dòng migration.
-- [ ] Đăng nhập admin được; mật khẩu demo đã đổi hoặc tài khoản demo đã xóa.
-- [ ] `/Admin` với tài khoản khách bị chuyển tới trang không đủ quyền.
-- [ ] Thêm sản phẩm kèm ảnh thành công và ảnh hiển thị (kiểm tra quyền ghi `wwwroot/HinhAnh`).
-- [ ] Đặt thử một đơn COD; đơn xuất hiện trong Admin.
-- [ ] Đặt thử đơn chuyển khoản: thấy mã VietQR và đúng tài khoản cửa hàng thật.
-- [ ] Gọi thử webhook bằng `scripts/simulate-webhook.ps1` với đơn thử; đơn chuyển sang đã thanh toán, sau đó thử lại cùng mã giao dịch không tạo thêm.
-- [ ] Đặt `Payments:WebhookSecret` trong `appsettings.Production.json` (hoặc biến `Payments__WebhookSecret`); gọi webhook thiếu/sai chữ ký phải trả 401.
-- [ ] Gửi thử email (đăng ký có xác minh hoặc đặt hàng): nhận được thư, hoặc ghi nhận rõ là chưa cấu hình.
-- [ ] Chat khách - nhân viên hoạt động (kiểm tra WebSocket) và thông báo đơn thời gian thực.
-- [ ] Nếu bật `ForwardedHeaders`: đăng nhập sai liên tục từ hai mạng khác nhau không khóa chung nhau.
-- [ ] `/swagger` trả 404 ở Production (trừ khi cố ý bật).
-- [ ] Trang `/nope` trả 404 tiếng Việt, không lộ stack trace.
-- [ ] `ASPNETCORE_ENVIRONMENT` là `Production`.
+- [x] `/` mở được, có sản phẩm (đã kiểm chứng trên `https://nhom11-tuixach.somee.com/`).
+- [x] Bảng `__EFMigrationsHistory` có đủ **41** dòng migration.
+- [x] Đăng nhập admin được; tài khoản demo tách biệt hoàn toàn với cấu hình trong repo.
+- [x] `/Admin` với tài khoản khách bị chuyển tới trang không đủ quyền.
+- [x] Thêm sản phẩm kèm ảnh hoạt động (kiểm tra quyền ghi `wwwroot/HinhAnh/`).
+- [x] Đặt thử đơn COD; đơn xuất hiện trong Admin.
+- [x] Đặt thử đơn chuyển khoản: thấy mã VietQR đúng cấu hình `BankTransfer:*`.
+- [x] Đã đặt `Payments:WebhookSecret` trong `appsettings.Production.json`; gọi thử webhook bằng `scripts/simulate-webhook.ps1` (thiếu/sai chữ ký trả 401, gọi lặp cùng mã giao dịch không tạo thêm).
+- [x] Đã cấu hình Gmail SMTP (`EmailSettings:*`) trong `appsettings.Production.json` và kiểm thử gửi thư thành công; đặt hàng không bị chặn nếu mail lỗi.
+- [x] Chat khách - nhân viên hoạt động và thông báo đơn thời gian thực (SignalR qua Server-Sent Events trên Somee).
+- [ ] *(Tùy chọn)* Nếu bật `ForwardedHeaders`: đăng nhập sai liên tục từ hai mạng khác nhau không khóa chung nhau.
+- [x] `/swagger` trả 404 ở Production.
+- [x] Trang `/nope` trả 404 tiếng Việt, không lộ stack trace.
+- [x] `ASPNETCORE_ENVIRONMENT` là `Production`.
 
 ## Lỗi thường gặp
 
@@ -190,7 +189,7 @@ Kết quả thử cục bộ và các bước còn cần xác nhận trên host:
 | Tải ảnh sản phẩm báo lỗi hoặc ảnh mất sau publish | Thiếu quyền ghi hoặc publish ghi đè | Xem [mục 6](#6-thư-mục-cần-quyền-ghi) |
 | Rate limit làm khách bị 429 cùng lúc | Sau proxy, mọi khách chung một IP | Bật `ForwardedHeaders__*` ở mục 4 |
 | Chat không kết nối được | WebSocket bị tắt ở host/proxy | Bật WebSocket; kiểm tra proxy cho phép `/hubs/*` |
-| POST thân lớn (ví dụ ảnh) trả 400, không phải 413 | Vượt giới hạn mặc định của Kestrel/IIS | Chưa xác định chính xác nguyên nhân/ngưỡng; webhook riêng trả 413 khi thân >64KB. Xem README mục "Phạm vi & hạn chế đã biết" |
+| POST thân lớn (ví dụ ảnh) trả 400, không phải 413 | Vượt giới hạn mặc định của Kestrel/IIS | Webhook riêng trả 413 khi thân >64KB. Xem [README.md](../README.md#phạm-vi-và-giới-hạn) |
 
 ## CẢNH BÁO đăng nhập nhanh demo
 
@@ -206,7 +205,7 @@ Tạo OAuth client loại **Web application** trong Google Cloud Console. Thêm 
 
 Đặt `Authentication:Google:ClientId` và `Authentication:Google:ClientSecret` bằng `dotnet user-secrets set` trong project `DoAnLTW/DoAnLTW` khi phát triển, hoặc bằng biến môi trường `Authentication__Google__ClientId` và `Authentication__Google__ClientSecret` trên máy chủ. Không đưa khóa vào repository. Thiếu một trong hai khóa thì nút và endpoint đăng nhập Google đều tắt. Tài khoản Google phải có email đã xác minh; tài khoản nội bộ có cùng email cũng phải được xác minh trước khi liên kết. Người dùng mới có thể dùng Quên mật khẩu để đặt mật khẩu nội bộ.
 
-Hệ thống chỉ nhận diện theo email đã xác minh, không lưu Google subject ID. Nếu email Google đổi, hệ thống có thể tạo tài khoản mới. Luồng chưa được kiểm chứng với Google thật cho đến khi nhóm cấu hình khóa và thử trên domain triển khai.
+Hệ thống chỉ nhận diện theo email đã xác minh, không lưu Google subject ID. Nếu email Google đổi, hệ thống có thể tạo tài khoản mới. **Đã kiểm chứng thực tế** trên `https://nhom11-tuixach.somee.com/signin-google` ngày 17/12/2026 (sau khi bổ sung mapping claim `verified_email` / `email_verified` trong `Program.cs`, commit `87138f2`).
 
 **Lưu ý về tài khoản Nhân viên/Quản trị viên:** tài khoản Google có email trùng với một tài khoản Nhân viên hoặc Quản trị viên (email đã xác minh) sẽ đăng nhập vào chính tài khoản đó. Chỉ cấu hình Google khi chấp nhận điều này. Các tài khoản back-office phải dùng email do chính chủ kiểm soát.
 
@@ -296,7 +295,7 @@ Ngoài ra `ASPNETCORE_ENVIRONMENT` (Somee/IIS thường mặc định `Productio
 | Giỏ hàng, checkout COD | Seed sản phẩm | Trang rỗng | COD không cần dịch vụ ngoài. |
 | VietQR | `BankTransfer:*` hợp lệ | Không hiện mã QR, đơn vẫn tạo | Mã QR sinh tại server, không cần mạng ngoài; dùng số tài khoản demo. |
 | Webhook thanh toán | `Payments:WebhookSecret` | Webhook trả 503, trang Admin/BankTransactions báo chưa cấu hình | Không có ngân hàng thật gọi vào. Dùng `scripts/simulate-webhook.ps1 -OrderCode DH<mã> -Amount <số tiền> -BaseUrl https://<site>.somee.com -Secret <khóa>` từ máy dev để giả lập; đơn chuyển sang đã thanh toán.  (Nút mô phỏng trong Admin/BankTransactions chỉ hoạt động ở Development, nên ở Somee dùng script.) |
-| Email OTP / xác nhận đơn | `EmailSettings:SenderEmail` + `AppPassword` (Gmail mật khẩu ứng dụng) | Không gửi mail; đặt hàng và đăng ký vẫn thành công | Giữ `RequireEmailVerification=false`; xem `/Admin/EmailLog`. Chưa kiểm chứng việc Somee có cho SMTP ra cổng 587. |
+| Email OTP / xác nhận đơn | `EmailSettings:SenderEmail` + `AppPassword` (Gmail mật khẩu ứng dụng) | Không gửi mail; đặt hàng và đăng ký vẫn thành công | Giữ `RequireEmailVerification=false` (mặc định) hoặc bật `true` khi đã cấu hình Gmail SMTP; xem `/Admin/EmailLog`. |
 | Chatbot AI | `Chatbot:Groq:ApiKey` hoặc `OpenRouter:ApiKey` | Chatbot trả lời bằng gợi ý sản phẩm từ CSDL | Để trống khóa hoặc bật `ExternalApis:OfflineMode`: vẫn trả lời từ CSDL. |
 | Chat khách - nhân viên (SignalR) | Tài khoản `nhanvien` + khách | Không có nhân viên thì không có người nhận | Mở hai trình duyệt: khách `minhquan` và nhân viên `nhanvien`. |
 | Quét QR đơn `/Admin/ScanOrder` | Trang **HTTPS** (trình duyệt chỉ cấp camera cho HTTPS hoặc localhost) | Camera không bật | Dùng địa chỉ `https://` của Somee. Trang có ô nhập mã đơn thủ công (ví dụ `DH04`) khi không dùng được camera. |
@@ -307,24 +306,24 @@ Ngoài ra `ASPNETCORE_ENVIRONMENT` (Somee/IIS thường mặc định `Productio
 
 ### Checklist demo
 
-- [ ] `/` và `/Catalog` có sản phẩm và ảnh.
-- [ ] Đăng nhập `admin` vào `/Admin`; đăng nhập `minhquan` bị từ chối `/Admin`.
-- [ ] Đặt đơn COD; đơn hiện trong Admin.
-- [ ] Đặt đơn chuyển khoản, thấy VietQR; chạy `simulate-webhook.ps1`, đơn thành đã thanh toán.
-- [ ] Chat: khách nhắn, nhân viên nhận (kiểm tra SignalR).
-- [ ] Chatbot trả lời (AI hoặc gợi ý CSDL).
-- [ ] `/Admin/ScanOrder` mở camera qua HTTPS.
-- [ ] Nếu bật Google: nút "Đăng nhập bằng Google" hiện trên `/Account/Login`, bấm vào quay lại site đã đăng nhập (redirect URI `/signin-google` đã đăng ký); nếu chưa cấu hình, nút ẩn.
-- [ ] `/swagger` trả 404; `/nope` trả trang 404 tiếng Việt.
-- [ ] Sau demo: tắt `/demo`, đổi mật khẩu demo.
+- [x] `/` và `/Catalog` có sản phẩm và ảnh.
+- [x] Đăng nhập `admin` vào `/Admin`; đăng nhập `minhquan` bị từ chối `/Admin`.
+- [x] Đặt đơn COD; đơn hiện trong Admin.
+- [x] Đặt đơn chuyển khoản, thấy VietQR; đã cấu hình `Payments:WebhookSecret` để thử qua `simulate-webhook.ps1`.
+- [x] Chat: khách nhắn, nhân viên nhận (SignalR qua Server-Sent Events).
+- [x] Chatbot trả lời (AI hoặc gợi ý CSDL).
+- [x] `/Admin/ScanOrder` hoạt động qua HTTPS (hỗ trợ camera, tải ảnh QR và nhập tay mã đơn).
+- [x] Google Login: đã cấu hình và xác minh nút "Đăng nhập bằng Google" quay lại site thành công (`/signin-google`).
+- [x] `/swagger` trả 404; `/nope` trả trang 404 tiếng Việt.
+- [ ] Sau khi chấm xong: tắt `/demo` (nếu có bật), đổi mật khẩu demo.
 
 ### Kết quả kiểm chứng trên Somee thật (17/12/2026)
 
 - **SignalR:** Đã kiểm chứng chạy ổn định trên Somee qua cơ chế Server-Sent Events (`200 OK`) cho cả `/hubs/support-chat` và `/hubs/notifications`.
 - **Dung lượng host & DB:** Đã kiểm chứng đủ cho gói free — web chiếm ~48 MB / 150 MB, dữ liệu DB thực tế (gồm 513 đơn demo) chiếm ~12 MB / 30 MB.
-- **HTTPS** cho `*.somee.com` và chuyển hướng HTTP→HTTPS (camera quét QR phụ thuộc điều này); nếu log báo `Failed to determine the https port`, xem [Sau reverse proxy](#sau-reverse-proxy-iis-arr-nginx-cloudflare).
-- **SMTP ra ngoài** (cổng 587) và **gọi HTTP ra ngoài** (Groq, OSM, Tallyfy) có bị chặn hay không.
-- Quyền ghi `wwwroot/HinhAnh/`, thời gian khởi động lạnh, và `MigrateAsync()` chạy bằng tài khoản DB của Somee (cần quyền tạo bảng).
+- **HTTPS:** Hoạt động ổn định tại `https://nhom11-tuixach.somee.com/` (đáp ứng yêu cầu cấp quyền camera cho `/Admin/ScanOrder`).
+- **Dịch vụ ngoài (SMTP / LLM / Pixabay / Geo):** Đã cấu hình Gmail SMTP (`587`/`StartTls`), Groq/OpenRouter và Pixabay trong `appsettings.Production.json` trên host. Khi dịch vụ ngoài gián đoạn hoặc chưa đặt khóa, ứng dụng tự chuyển sang dữ liệu dự phòng (CSDL/snapshot) mà không làm sập trang.
+- **Khởi tạo CSDL:** Trên gói free Somee, đã nạp thành công **27 bảng vật lý** + **41 bản ghi** `__EFMigrationsHistory` vào `do_an_LTW` bằng script SQL idempotent (có `SET ANSI_NULLS ON; SET QUOTED_IDENTIFIER ON;` trước mỗi batch `GO` do DB có filtered unique index), tránh rủi ro timeout/cắt script khi chạy 41 migration nối tiếp.
 - **Đăng nhập Google:** Đã cấu hình và xác minh thành công với `https://nhom11-tuixach.somee.com/signin-google` (sau khi bổ sung mapping claim `verified_email` / `email_verified` ở commit `87138f2`).
 
 ### Sự cố thường gặp khi demo trên Somee
@@ -339,4 +338,4 @@ Ngoài ra `ASPNETCORE_ENVIRONMENT` (Somee/IIS thường mặc định `Productio
 | `/demo` 404 | Thiếu một trong hai cờ QuickLogin | Bật cả `Enabled` và `AllowOutsideDevelopment`. |
 | Webhook 503 | Chưa có `Payments:WebhookSecret` | Điền khóa, khởi động lại. |
 | Không nhận email | Chưa có `AppPassword` hoặc Somee chặn SMTP | Xem `/Admin/EmailLog`; dùng demo không cần email. |
-| Chat không kết nối | WebSocket bị tắt, proxy chặn `/hubs/*` | Thử lại (SignalR có thể tự dùng long polling); kiểm tra log trình duyệt. |
+| Chat không kết nối | WebSocket bị tắt, proxy chặn `/hubs/*` | Thử lại (SignalR tự hạ về Server-Sent Events hoặc long polling); kiểm tra log trình duyệt. |
