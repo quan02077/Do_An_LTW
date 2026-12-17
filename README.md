@@ -49,7 +49,7 @@ Khi mất Internet, giao diện chính vẫn dùng thư viện và font cục b�
 - **Trạng thái triển khai sống (17/12/2026):** Đã triển khai live tại https://nhom11-tuixach.somee.com/ (Somee/IIS, MS SQL `do_an_LTW`, HTTP 200 OK, 27/27 ảnh tải thành công, SignalR hoạt động qua Server-Sent Events). Trang đăng nhập `/Account/Login` đo DevTools trên Somee đạt `Finish: 382 ms` (`DOMContentLoaded: 364 ms`). Gmail SMTP đã cấu hình và gửi thử thành công ngày 17/12/2026; đăng nhập Google đã cấu hình và xác minh hoạt động trên domain Somee.
 - **Quét QR bằng camera tại `/Admin/ScanOrder`:** chưa thử trên thiết bị có camera thật (E2E mới kiểm tra nhập tay mã `DHxx`). Header `Permissions-Policy` cho phép `camera=(self)` tại route này; các trang khác đặt `camera=()`. Quy trình quét camera và tải ảnh QR vẫn cần kiểm chứng trên thiết bị thật.
 - Tác giả gốc và giấy phép của mô hình túi 3D còn cần xác nhận. [Nguồn và công cụ hỗ trợ](Docs/CREDITS.md)
-- Nhóm thử webhook bằng dữ liệu mô phỏng. Khi không có khóa AI, chatbot gợi ý từ dữ liệu sản phẩm của cửa hàng. Các giới hạn đã gặp khi thử biểu mẫu được ghi trong [biên bản demo](Docs/DEMO_RUN.md).
+- Nhóm thử webhook bằng dữ liệu mô phỏng. Khi không có khóa AI, chatbot gợi ý từ dữ liệu sản phẩm của cửa hàng. Các kết quả kiểm thử biểu mẫu và luồng nghiệp vụ được ghi trong [kế hoạch kiểm thử](Docs/TESTPLAN.md).
 
 ## Kiểm thử và Swagger
 
@@ -84,7 +84,7 @@ Nhóm có dùng AI để hỗ trợ viết mã, viết unit test và soạn tài
 | Phân công và cách phối hợp | [Phân công](Docs/TASKS.md) · [Trao đổi nhóm](Docs/MEETING_NOTES.md) · [Đánh giá đồng đội](Docs/PEER_REVIEW.md) · [Quy trình Git](CONTRIBUTING.md) |
 | Quyết định và nguồn | [Phần mở rộng và hạn chế](Docs/EXTENSION.md) · [Bài học kinh nghiệm](Docs/DECISIONS.md#bài-học-có-chứng-cứ) · [Nguồn mã và tài nguyên](Docs/CREDITS.md) |
 
-Hướng dẫn khác của nhóm gồm [chạy E2E](Docs/TESTPLAN.md#5-e2e-trình-duyệt), [kiểm chứng dịch vụ ngoài](Docs/KIEM_CHUNG_DICH_VU.md), [triển khai Somee](Docs/DEPLOY.md#demo-nhanh-trên-somee) và [checklist nộp bài](Docs/CHECKLIST_NOP_BAI.md). [Biên bản chạy thử](Docs/DEMO_RUN.md) · [Lịch sử migration](Docs/MIGRATIONS_CHANGELOG.md)
+Hướng dẫn khác của nhóm gồm [chạy E2E](Docs/TESTPLAN.md#5-e2e-trình-duyệt), [kiểm chứng dịch vụ ngoài](Docs/KIEM_CHUNG_DICH_VU.md), [triển khai Somee](Docs/DEPLOY.md#demo-nhanh-trên-somee) và [checklist nộp bài](Docs/CHECKLIST_NOP_BAI.md). [Lịch sử migration](Docs/MIGRATIONS_CHANGELOG.md)
 
 ## Cấu trúc thư mục
 

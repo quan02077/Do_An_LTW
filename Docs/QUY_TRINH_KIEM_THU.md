@@ -18,11 +18,11 @@ Bảng dưới đối chiếu 9 mục đích kiểm thử chuẩn với những 
 | :-: | :--- | :--- | :--- |
 | 1 | **Evaluate** (đánh giá yêu cầu, user story, thiết kế, mã nguồn) | Rà soát 14 use case trong `README.md`, kiến trúc/ERD trong `Docs/ARCHITECTURE.md`, đặc tả CSDL `Docs/Dac_Ta_Co_So_Du_Lieu_QL_TuiXach.md`, ma trận quyền `Docs/ROLE_MATRIX.md`, ma trận validate `Docs/VALIDATION_MATRIX.md` và review PR theo `CONTRIBUTING.md`. | Đã làm |
 | 2 | **Verify** (xác minh yêu cầu được cài đặt đầy đủ) | Kiểm tra logic dịch vụ, controller, validation, phân quyền qua **1.523 ca** xUnit (`DoAnLTW/DoAnLTW.Tests/`) và **21 ca** E2E (`DoAnLTW/DoAnLTW.E2E/BrowserFlows.cs`). | Đã làm |
-| 3 | **Validate** (thẩm định sản phẩm hoạt động đúng nhu cầu thực tế) | Chạy thử ứng dụng thật trên Local và bản live Somee (`https://nhom11-tuixach.somee.com/`), ghi nhận ở `Docs/TESTPLAN.md`, `Docs/DEMO_RUN.md` và `Docs/KIEM_CHUNG_DICH_VU.md`. | Đã làm |
+| 3 | **Validate** (thẩm định sản phẩm hoạt động đúng nhu cầu thực tế) | Chạy thử ứng dụng thật trên Local và bản live Somee (`https://nhom11-tuixach.somee.com/`), ghi nhận ở `Docs/TESTPLAN.md` và `Docs/KIEM_CHUNG_DICH_VU.md`. | Đã làm |
 | 4 | **Tăng độ tin cậy về chất lượng sản phẩm** | Thiết lập CI tự động `.github/workflows/ci.yml` chạy build, toàn bộ xUnit trên LocalDB thật và E2E Playwright trên mọi PR và push thay đổi mã nguồn. | Đã làm |
 | 5 | **Ngăn ngừa defects (bugs)** | Áp dụng kiểm tra tĩnh và kiểm tra phản chiếu: `PostAntiforgeryAuditTests.cs` (mọi `[HttpPost]` MVC đều có CSRF), `StaticAssetsNoCdnTests.cs`, `ConcurrencyGuard` + `RowVersion`, kiểm tra biên đầu vào ngay từ model/service. | Đã làm |
 | 6 | **Tìm kiếm defects, failures** | Rà soát 3 đợt kiểm tra validate/IDOR/XSS trong `Docs/TESTPLAN.md`, các ca kiểm thử đua dữ liệu/toàn vẹn trên SQL Server thật và các ca kiểm thử biên (`AdminOverflowBoundaryTests.cs`, `P32ValidationAuditFixTests.cs`, `ChatAbuseBoundaryTests.cs`). | Đã làm |
-| 7 | **Cung cấp thông tin chất lượng cho các bên liên quan** | Lưu kết quả test (`TestResults/*.trx` trên CI), biên bản `Docs/TESTPLAN.md`, `Docs/DEMO_RUN.md`, `Docs/PERFORMANCE.md`, `Docs/KIEM_CHUNG_DICH_VU.md`, ảnh minh chứng `Docs/minh-chung/` và mục *Phạm vi và giới hạn* trong `README.md`. | Đã làm |
+| 7 | **Cung cấp thông tin chất lượng cho các bên liên quan** | Lưu kết quả test (`TestResults/*.trx` trên CI), biên bản `Docs/TESTPLAN.md`, `Docs/PERFORMANCE.md`, `Docs/KIEM_CHUNG_DICH_VU.md`, ảnh minh chứng `Docs/minh-chung/` và mục *Phạm vi và giới hạn* trong `README.md`. | Đã làm |
 | 8 | **Hạn chế rủi ro do thiếu sót chất lượng phần mềm** | Khóa giao dịch `Serializable` chống bán quá tồn kho, khóa chống đặt trùng (`KhoaDatHang`), thu hồi phiên quyền tức thì (`TaiKhoan.PhienQuyen`), tự hủy đơn chuyển khoản quá hạn, chế độ dự phòng ngoại tuyến (`ExternalApis__OfflineMode`). | Đã làm (kiểm thử tải nằm ngoài phạm vi đồ án) |
 | 9 | **Đảm bảo tuân thủ quy định, tiêu chuẩn cơ bản** | Gắn đầy đủ 4 header bảo mật (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`), không commit mật khẩu/khóa API vào repo, và ghi rõ nguồn/giấy phép thư viện tại `Docs/CREDITS.md`. | Đáp ứng ở mức đồ án học tập |
 
@@ -37,7 +37,7 @@ flowchart TD
     A["1. Lập kế hoạch (TESTPLAN, VALIDATION_MATRIX)"] --> B["2. Thiết kế ca kiểm thử (xUnit, E2E, kịch bản tay)"]
     B --> C["3. Thực hiện kiểm thử (Local, CI, chạy tay trên web)"]
     C --> D{"Phát hiện lỗi?"}
-    D -- "Có" --> E["4. Báo cáo lỗi và phân mức (Issue, PR, DEMO_RUN)"]
+    D -- "Có" --> E["4. Báo cáo lỗi và phân mức (Issue, PR, TESTPLAN)"]
     E --> F["5. Sửa trên nhánh riêng + thêm test hồi quy"]
     F --> C
     D -- "Không" --> G["Duyệt PR, cập nhật minh chứng và merge vào main"]
@@ -49,8 +49,8 @@ flowchart TD
 | :--- | :--- | :--- |
 | **1. Lập kế hoạch** | Xác định phạm vi theo 14 use case, mức ưu tiên rủi ro (đồng thời, phân quyền, validate, thanh toán, ngoại tuyến) và môi trường chạy. | `Docs/TESTPLAN.md`, `Docs/VALIDATION_MATRIX.md`, `Docs/ROLE_MATRIX.md` |
 | **2. Thiết kế ca kiểm thử** | Kết hợp **hộp trắng** (nhánh logic, điều kiện biên, race condition), **hộp đen** (luồng người dùng, form, status code) và **hộp xám** (HTTP kèm kiểm tra trạng thái SQL). | `DoAnLTW/DoAnLTW.Tests/` (105 tệp `.cs`), `DoAnLTW/DoAnLTW.E2E/BrowserFlows.cs`, bảng ca `WEB-01`..`WEB-13` và `DB-01` trong `Docs/TESTPLAN.md` |
-| **3. Thực hiện kiểm thử** | Chạy tự động trên máy phát triển và GitHub Actions; chạy thử tay trên Chrome/LAN với ứng dụng thật và đối chiếu log/CSDL. | `dotnet test`, `.github/workflows/ci.yml`, `Docs/DEMO_RUN.md`, `Docs/KIEM_CHUNG_DICH_VU.md`, `Docs/PERFORMANCE.md` |
-| **4. Báo cáo lỗi** | Ghi rõ bước tái hiện, môi trường, mã trạng thái/log và ảnh chụp minh chứng; phân mức Nghiêm trọng / Trung bình / Nhẹ. | GitHub Issues / bình luận PR, mục lỗi trong `Docs/TESTPLAN.md`, `Docs/DEMO_RUN.md`, `Docs/KIEM_CHUNG_DICH_VU.md` |
+| **3. Thực hiện kiểm thử** | Chạy tự động trên máy phát triển và GitHub Actions; chạy thử tay trên Chrome/LAN với ứng dụng thật và đối chiếu log/CSDL. | `dotnet test`, `.github/workflows/ci.yml`, `Docs/TESTPLAN.md`, `Docs/KIEM_CHUNG_DICH_VU.md`, `Docs/PERFORMANCE.md` |
+| **4. Báo cáo lỗi** | Ghi rõ bước tái hiện, môi trường, mã trạng thái/log và ảnh chụp minh chứng; phân mức Nghiêm trọng / Trung bình / Nhẹ. | GitHub Issues / bình luận PR, mục lỗi trong `Docs/TESTPLAN.md`, `Docs/KIEM_CHUNG_DICH_VU.md` |
 | **5. Kiểm thử hồi quy** | Mỗi lỗi sửa trên nhánh riêng phải đi kèm test hồi quy và chạy lại toàn bộ bộ test tự động qua CI trước khi merge vào `main`. | `CONTRIBUTING.md`, `.github/workflows/ci.yml`, lịch sử commit `fix(...)` kèm tệp trong `DoAnLTW.Tests/` |
 
 ---

@@ -12,7 +12,7 @@
 | Ít nhất 4 biên bản họp thật | [Docs/MEETING_NOTES.md](../Docs/MEETING_NOTES.md) | Đã hoàn thành | Nhóm 11 |
 | Giải quyết xung đột/quyết định | [Docs/DECISIONS.md](../Docs/DECISIONS.md) | Đã có |  |
 | Đánh giá chéo cụ thể | [Docs/PEER_REVIEW.md](../Docs/PEER_REVIEW.md) | Đã hoàn thành | Nhóm 11 |
-| README khớp demo, Extension/Known issues | [README.md](../README.md); [Docs/DEMO_RUN.md](../Docs/DEMO_RUN.md) | Đã hoàn thành *(đã cập nhật 17/12/2026 khớp bản live trên Somee)* | Nhóm 11 |
+| README khớp demo, Extension/Known issues | [README.md](../README.md); [Docs/EXTENSION.md](../Docs/EXTENSION.md); [Docs/TESTPLAN.md](../Docs/TESTPLAN.md) | Đã hoàn thành *(đã cập nhật 17/12/2026 khớp bản live trên Somee)* | Nhóm 11 |
 | Test fail được giữ lại, kết quả thủ công | [Docs/TESTPLAN.md](../Docs/TESTPLAN.md) | Đã hoàn thành | Nhóm 11 |
 | Nguồn code và AI | [Docs/CREDITS.md](../Docs/CREDITS.md#nhóm-dùng-ai-vào-việc-gì) | Đã hoàn thành | Nhóm 11 |
 | Bài học được nhóm xác nhận và áp dụng | [Docs/BAI_HOC_KINH_NGHIEM.md](../Docs/BAI_HOC_KINH_NGHIEM.md) | Đã hoàn thành | Nhóm 11 |
