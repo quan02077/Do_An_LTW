@@ -242,7 +242,7 @@ Khi phát hiện lỗi trong kiểm thử tự động, kiểm thử thủ công
 
 ## 9. Hạn chế đã biết
 
-Tổng hợp ngắn gọn các điểm chưa kiểm chứng trên hệ thống sống và giới hạn hiện tại (đồng bộ với `README.md` mục *Phạm vi và giới hạn*, `Docs/KIEM_CHUNG_DICH_VU.md`, `Docs/DEMO_RUN.md` và `Docs/TESTPLAN.md`):
+Tổng hợp ngắn gọn các giới hạn hiện tại và hướng mở rộng của hệ thống (đồng bộ với `README.md` mục *Phạm vi và giới hạn*, `Docs/EXTENSION.md`, `Docs/KIEM_CHUNG_DICH_VU.md` và `Docs/TESTPLAN.md`):
 
 - **Trạng thái triển khai và đo trên host thật:** đã deploy live lên https://nhom11-tuixach.somee.com/ ngày 17/12/2026 (trang đăng nhập đo DevTools trên Somee đạt `Finish: 382 ms`); bảng đo chi tiết trong `Docs/PERFORMANCE.md` đo trên localhost bản Release.
 - **Thanh toán và vận chuyển là mô phỏng:** không tích hợp cổng thanh toán hay API ngân hàng thật (VietQR sinh ở server, đối soát thủ công hoặc bằng webhook mô phỏng); không tích hợp API đơn vị vận chuyển bên thứ ba.
