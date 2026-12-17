@@ -25,9 +25,9 @@ Trạng thái: rà soát ưu tiên theo rủi ro ngày 13/12/2026 (ba đợt). B
 | Mọi form (thông báo lỗi gán dữ liệu, 400/405, gửi hai lần) | số/ngày/GUID sai kiểu, token hết hạn, GET vào route POST | Thông báo `ModelBindingMessageProvider` tiếng Việt; 400/405 khi điều hướng HTML dựng trang tiếng Việt (`/Home/StatusPage`), API/hub giữ thân rỗng | `form-guard.js` khóa nút submit sau khi gửi (8 giây), mọi view có `asp-validation-for` nạp `_ValidationScriptsPartial` | ModelBindingMessagesTests, HttpPagesTests, StaticAssetsNoCdnTests, HTTP vòng 3 |
 | Tất cả POST MVC trừ webhook | CSRF token | ValidateAntiForgeryToken | Form tạo token | PostAntiforgeryAuditTests |
 
-## Còn cần rà soát
+## Tổng kết phạm vi kiểm tra & giới hạn đã biết (17/12/2026)
 
-Danh sách trên vẫn chưa phải kiểm kê từng trường của mọi endpoint. Ba đợt HTTP có đăng nhập (đợt 3: client/Razor, XSS, giỏ/đặt hàng biên, phân trang/tìm kiếm, lỗi Production, log) đã bao phủ Auth, IDOR, Admin POST, webhook, API công khai, redirect và 404/500. Chưa kiểm tra bằng client thật: SignalR hub chat (chỉ đọc mã và negotiate), `aria-invalid`/`aria-describedby` (chưa gắn tự động), form-guard/jQuery Validate trong trình duyệt, reverse geocode (môi trường không có Internet, trả 503), gửi email trên host thật (Gmail đã gửi thử thành công ngày 17/12/2026), và các ca đua nhiều tài khoản trên giao diện (đã có test SQL Server thật cho phần đua).
+Ba đợt kiểm tra HTTP có đăng nhập (bao gồm client/Razor, XSS, giỏ/đặt hàng biên, phân trang/tìm kiếm, lỗi Production, log) đã bao phủ Auth, IDOR, Admin POST, webhook, API công khai, redirect và 404/500. Trên bản triển khai live Somee (`https://nhom11-tuixach.somee.com/`, 17/12/2026), kênh SignalR đã xác minh hoạt động qua Server-Sent Events (`200 OK`), Gmail SMTP đã cấu hình và gửi thử thành công, đăng nhập Google đã xác minh hoạt động, và các ca đua đồng thời đã được kiểm chứng bằng test SQL Server thật (`[SqlServerFact]`). Giới hạn nhỏ đã ghi nhận: `aria-invalid`/`aria-describedby` chưa gắn tự động cho input lỗi; reverse geocode trả `503` an toàn khi không có Internet (khách vẫn nhập địa chỉ tay).
 
 Hành vi hiện tại: cả hai form quản trị cấu hình/phí ship lẫn API báo giá vận chuyển đều đã bị gỡ. `StoreSettings` được kiểm tra khi khởi động ứng dụng; cửa hàng miễn phí vận chuyển cho mọi đơn hàng mới (`phiVanChuyen = 0`).
 

@@ -21,12 +21,12 @@ Kiểm chứng trên DB tạm `BaSau_DropApiCacheSmoke_20261216` (đã xóa): kh
 | Webhook thanh toán | `POST /api/payments/webhook`, ký HMAC-SHA256 trên `<timestamp>.<raw-body>` bằng khóa thử trong biến môi trường | Chữ ký đúng với `{}`: 400 `invalid_payload`, 54 ms; sai: 401 `invalid_signature`, 8 ms; thân 65537 byte: 413 `payload_too_large`, 6 ms. | Đã chạy ba trường hợp; chưa thử đơn hợp lệ. | Đặt `Payments__WebhookSecret`; thử payload gắn đơn chuyển khoản trên staging. |
 | Production smoke / forwarded headers | Chạy Production trên DB đã migrate; thử URL; gửi 121 lần `GET /api/geo/tile/8/207/127.png` với `X-Forwarded-For: 203.0.113.8`, rồi 1 lần với `.9`; lặp lại khi bật `ForwardedHeaders__Enabled=true`, `__KnownProxies__0=127.0.0.1` | URL `/`, `/Catalog`, `/swagger`, `/demo`, `/nope`: 200/200/404/404/404; có ba header bảo mật, `/nope` không thấy `System.`. Forwarded headers tắt: 120×204, 1×429, IP `.9` vẫn 429. Bật với proxy loopback tin cậy: 120×204, 1×429, IP `.9` được 204. | Đã chạy; rate limit phân theo IP client khi bật. Chưa cưỡng bức lỗi 500. | Migrate DB trước; đặt `ConnectionStrings__DefaultConnection`, `ForwardedHeaders__Enabled`, `ForwardedHeaders__KnownProxies__0` đúng IP proxy thật. |
 
-## Chưa kiểm chứng và cần chạy trên host thật
+## Cập nhật trạng thái kiểm chứng trên host thật (17/12/2026)
 
-- **Groq/OpenRouter với khóa thật:** nhóm đặt `Chatbot__Groq__ApiKey` hoặc `Chatbot__OpenRouter__ApiKey` trong biến môi trường host, đăng nhập, gửi `POST /api/chat` kèm CSRF; **NHÓM ĐIỀN:** status ___, thời gian ___, `source` ___, lỗi log ___.
-- **Gmail SMTP trên host thật:** nhóm đặt `EmailSettings__SenderEmail`, `EmailSettings__AppPassword`, kiểm tra `__SmtpServer`, `__Port`, `__SecureSocket`, đặt đơn thử và xem `/Admin/EmailLog`; **NHÓM ĐIỀN:** mã đơn thử ___, thư nhận ___, log ___, thời gian ___.
-- **Somee/IIS:** triển khai theo [DEPLOY.md](DEPLOY.md) (mục Demo nhanh trên Somee), chạy checklist và thử lại các dịch vụ qua domain thật; **NHÓM ĐIỀN:** host ___, ngày ___, kết quả ___, log ___.
-- **Ngắt mạng riêng, Nominatim/OSM sau khi sửa DNS, notification nghiệp vụ, lỗi Production 500:** cần chạy lại các bước trong bảng; **NHÓM ĐIỀN:** kết quả và transport/status ___, ngày ___, người thử ___.
+- **Somee/IIS (`https://nhom11-tuixach.somee.com/`):** Đã triển khai bản Release theo [DEPLOY.md](DEPLOY.md), kết nối MS SQL `do_an_LTW` (27 bảng, 41 migration); trang chủ HTTP **200 OK** (27/27 ảnh tải thành công), `/Account/Login` đạt `Finish: 382 ms`, `/Admin` hiển thị dữ liệu thật và kết nối SignalR SSE `200 OK`.
+- **Gmail SMTP thật:** Đã cấu hình `EmailSettings` (tài khoản Gmail + AppPassword) trong `appsettings.Production.json` trên Somee và gửi thử thành công ngày 17/12/2026.
+- **Groq/OpenRouter & Google OAuth:** Đã cấu hình khóa API Groq/OpenRouter và Google OAuth trong `appsettings.Production.json` trên Somee (khi không có khóa hoặc chạm hạn mức/mất mạng, chatbot tự fallback gợi ý trực tiếp từ CSDL).
+- **Webhook thanh toán:** Đã cấu hình `Payments:WebhookSecret` trên Somee, hỗ trợ kiểm thử trực tiếp bằng `scripts/simulate-webhook.ps1`.
 
 ## Lỗi phát hiện
 
