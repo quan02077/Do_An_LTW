@@ -255,7 +255,7 @@ Khi phát hiện lỗi trong kiểm thử tự động, kiểm thử thủ công
 
 Tổng hợp ngắn gọn các điểm chưa kiểm chứng trên hệ thống sống và giới hạn hiện tại (đồng bộ với `README.md` mục *Phạm vi và giới hạn*, `Docs/KIEM_CHUNG_DICH_VU.md`, `Docs/DEMO_RUN.md` và `Docs/TESTPLAN.md`):
 
-- **Chưa triển khai và đo trên host thật:** đã deploy live lên https://nhom11-tuixach.somee.com/ ngày 17/12/2026 (trang đăng nhập đo DevTools trên Somee đạt `Finish: 382 ms`); bảng đo chi tiết trong `Docs/PERFORMANCE.md` đo trên localhost bản Release.
+- **Trạng thái triển khai và đo trên host thật:** đã deploy live lên https://nhom11-tuixach.somee.com/ ngày 17/12/2026 (trang đăng nhập đo DevTools trên Somee đạt `Finish: 382 ms`); bảng đo chi tiết trong `Docs/PERFORMANCE.md` đo trên localhost bản Release.
 - **Thanh toán và vận chuyển là mô phỏng:** không tích hợp cổng thanh toán hay API ngân hàng thật (VietQR sinh ở server, đối soát thủ công hoặc bằng webhook mô phỏng); không tích hợp API đơn vị vận chuyển bên thứ ba.
 - **Dịch vụ bên ngoài chưa kiểm chứng đủ khi có mạng/khóa thật:** Gmail SMTP đã gửi thư thử thành công ngày 17/12/2026 nhưng chưa thử trên host; chatbot chưa thử khóa API thật của Groq/OpenRouter (chỉ mới thấy nhánh dự phòng CSDL); ảnh Pixabay có khóa chưa thử; Nominatim/OSM bị chặn DNS trên máy thử trong biên bản `Docs/KIEM_CHUNG_DICH_VU.md`.
 - **Thời gian thực & chịu tải:** SignalR mới kiểm qua WebSocket cục bộ và test, chưa thử nhiều người dùng thật qua domain/HTTPS; chưa có kiểm thử tải.
