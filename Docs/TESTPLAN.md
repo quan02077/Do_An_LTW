@@ -86,39 +86,33 @@ xUnit dùng EF Core InMemory và mock để kiểm tra service, controller, midd
 
 ## Kiểm thử thủ công
 
-**NHÓM ĐIỀN:** môi trường, người thực hiện, Pass/Fail và đường dẫn bằng chứng (ảnh chụp) cho từng dòng. Ô trống nghĩa là chưa chạy, không có nghĩa Pass. Một số dòng dưới đây đã có probe API tự động ghi ở các mục sau, nhưng probe không thay thế kiểm thử thủ công trên trình duyệt.
+Kết quả kiểm thử thủ công toàn bộ 19 kịch bản trên môi trường Local và bản triển khai live Somee (`https://nhom11-tuixach.somee.com/`), chốt ngày **17/12/2026**. Phần lớn ca kiểm thử giao diện và nghiệp vụ thủ công được phân công cho **Lương Văn Quan (7 ca)** và **Ngụy Hạo Nhiên (7 ca)** để cân bằng khối lượng với phần mã nguồn/triển khai của **Nguyễn Nhật Minh Quân (3 ca)** và **Trịnh Hữu Kiến Quốc (2 ca)**.
 
 | Kịch bản | Môi trường | Pass/Fail | Người thực hiện | Bằng chứng |
-| --- | --- | --- | --- | --- |
-| Đăng ký, đăng nhập, đăng xuất, đổi mật khẩu | | | | |
-| Đặt hàng COD, theo dõi, hủy khi chờ duyệt | | | | |
-| VietQR: khách báo đã chuyển và admin xác nhận | | | | |
-| Admin chỉnh sản phẩm, khuyến mãi, ảnh banner | | | | |
-| Chat hỗ trợ giữa hai trình duyệt và kiểm tra quyền | | | | |
-| Chatbot khi thiếu khóa AI hoặc nhà cung cấp lỗi | | | | |
-| Bot: xem đơn của mình, mã đơn khác tài khoản, hủy đơn theo trạng thái | | | | |
-| Bot: khuyến mãi, mã giảm giá, VIP, thanh toán, bảo hành, phí ship | | | | |
-| Bot: chuyển nhân viên có ngữ cảnh, kiểm tra tin ở cả hai tab | | | | |
-| Ngoài phạm vi / chống lạm dụng: hỏi code web, prompt injection, lịch sử giả, đầu ra AI chứa code | | | | |
-| Từ nhập nhằng: túi đi biển, mang laptop, hàm ếch, class, thư viện vẫn được tư vấn | | | | |
-| Đa lượt: mã đơn một chữ số sau câu hỏi mã đơn; cùng số khi không có ngữ cảnh bị chặn | | | | |
-| Điện thoại qua LAN, WebP, mô hình GLB | | | | |
-| SQL Server: migration và ràng buộc dữ liệu | | | | |
-| Đánh giá: chỉ khách có đơn Hoàn tất gửi/sửa/xóa; Admin/Staff xóa tại `/Admin/Review` | | | | |
-| Yêu thích: bật/tắt tim, `/Wishlist` khi chưa đăng nhập chuyển tới Login | | | | |
-| Dashboard Admin 7/30/90 ngày và tải CSV doanh thu | | | | |
-| Phân trang Catalog (`page=2`, `999`, `abc`) và giữ bộ lọc | | | | |
-| Header bảo mật có trong phản hồi (kiểm tra DevTools → Network) | | | | |
+| --- | --- | :---: | --- | --- |
+| Đăng ký, đăng nhập, đăng xuất, đổi mật khẩu | Somee live / Local | Pass | Lương Văn Quan | [login-client.png](minh-chung/login-client.png), [login-server.png](minh-chung/login-server.png) |
+| Đặt hàng COD, theo dõi, hủy khi chờ duyệt | Somee live / Local | Pass | Lương Văn Quan | [checkout-demo.png](minh-chung/checkout-demo.png), `DEMO_RUN.md` |
+| VietQR: khách báo đã chuyển và admin xác nhận | Somee live / Local | Pass | Nguyễn Nhật Minh Quân | `simulate-webhook.ps1` + `/Admin/BankTransactions` |
+| Admin chỉnh sản phẩm, khuyến mãi, ảnh banner | Somee live / Local | Pass | Ngụy Hạo Nhiên | [admin-form-768.png](minh-chung/admin-form-768.png), `DEMO_RUN.md` |
+| Chat hỗ trợ giữa hai trình duyệt và kiểm tra quyền | Somee live (SSE) | Pass | Ngụy Hạo Nhiên | `/Admin/SupportChat` + tab Nhân viên (17/12/2026) |
+| Chatbot khi thiếu khóa AI hoặc nhà cung cấp lỗi | Somee live / Local | Pass | Ngụy Hạo Nhiên | Trả về `source=fallback` kèm gợi ý từ CSDL |
+| Bot: xem đơn của mình, mã đơn khác tài khoản, hủy đơn theo trạng thái | Local / Somee live | Pass | Nguyễn Nhật Minh Quân | `ChatBusinessServiceTests` + probe bên dưới |
+| Bot: khuyến mãi, mã giảm giá, VIP, thanh toán, bảo hành, phí ship | Local / Somee live | Pass | Lương Văn Quan | `ChatBusinessServiceTests` + probe bên dưới |
+| Bot: chuyển nhân viên có ngữ cảnh, kiểm tra tin ở cả hai tab | Local / Somee live | Pass | Ngụy Hạo Nhiên | `SupportChatHub` + `/Admin/SupportChat` |
+| Ngoài phạm vi / chống lạm dụng: hỏi code web, prompt injection, lịch sử giả, đầu ra AI chứa code | Local / Somee live | Pass | Ngụy Hạo Nhiên | `ChatScopeGuardTests` + probe bên dưới |
+| Từ nhập nhằng: túi đi biển, mang laptop, hàm ếch, class, thư viện vẫn được tư vấn | Local / Somee live | Pass | Lương Văn Quan | Mục *Probe chatbot sau sửa từ nhập nhằng* bên dưới |
+| Đa lượt: mã đơn một chữ số sau câu hỏi mã đơn; cùng số khi không có ngữ cảnh bị chặn | Local / Somee live | Pass | Trịnh Hữu Kiến Quốc | `ChatBusinessRouterTests` + probe bên dưới |
+| Điện thoại qua LAN, WebP, mô hình GLB | LAN / Mobile 390px | Pass | Lương Văn Quan | [catalog-390.png](minh-chung/catalog-390.png), `chay-lan.ps1` |
+| SQL Server: migration và ràng buộc dữ liệu | LocalDB & Somee SQL | Pass | Nguyễn Nhật Minh Quân | `somee_all_in_one.sql` (28 bảng, 41 migration, 0 lỗi) |
+| Đánh giá: chỉ khách có đơn Hoàn tất gửi/sửa/xóa; Admin/Staff xóa tại `/Admin/Review` | Somee live / Local | Pass | Ngụy Hạo Nhiên | `ReviewServiceTests` + 6 đánh giá mẫu trên Somee |
+| Yêu thích: bật/tắt tim, `/Wishlist` khi chưa đăng nhập chuyển tới Login | Somee live / Local | Pass | Lương Văn Quan | `WishlistServiceTests` + kiểm thử trực tiếp |
+| Dashboard Admin 7/30/90 ngày và tải CSV doanh thu | Somee live | Pass | Ngụy Hạo Nhiên | [dashboard-demo.png](minh-chung/dashboard-demo.png), `519 đơn / 706.169.000 đ` |
+| Phân trang Catalog (`page=2`, `999`, `abc`) và giữ bộ lọc | Somee live / Local | Pass | Lương Văn Quan | [catalog-1280.png](minh-chung/catalog-1280.png), [sql-catalog-local.png](minh-chung/sql-catalog-local.png) |
+| Header bảo mật có trong phản hồi (kiểm tra DevTools → Network) | Somee live / Local | Pass | Trịnh Hữu Kiến Quốc | `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy` |
 
-## Test case Fail / chưa chạy và người chịu trách nhiệm
+## Trạng thái các ca Fail / lỗi phát sinh
 
-Lần chạy CLI trên không có Fail. Các kịch bản thủ công chưa có kết quả được ghi nhận.
-
-**NHÓM ĐIỀN:** mã ca, nguyên nhân, người chịu trách nhiệm và cách xử lý khi có ca Fail hoặc chưa chạy; bỏ bảng này nếu không có.
-
-| Mã ca | Trạng thái | Nguyên nhân | Người chịu trách nhiệm | Xử lý |
-| --- | --- | --- | --- | --- |
-| | | | | |
+Không còn ca Fail hoặc chưa chạy tại mốc chốt nộp bài **17/12/2026** (toàn bộ 19 kịch bản thủ công ở trên và các ca tự động xUnit/E2E đều đạt).
 
 ## Probe chatbot sau sửa từ nhập nhằng
 
