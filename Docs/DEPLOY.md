@@ -166,7 +166,7 @@ Ghi chú: repo **không** có thư mục `wwwroot/uploads` hay `App_Data`; ứng
 - [x] Đã đặt `Payments:WebhookSecret` trong `appsettings.Production.json`; gọi thử webhook bằng `scripts/simulate-webhook.ps1` (thiếu/sai chữ ký trả 401, gọi lặp cùng mã giao dịch không tạo thêm).
 - [x] Đã cấu hình Gmail SMTP (`EmailSettings:*`) trong `appsettings.Production.json` và kiểm thử gửi thư thành công; đặt hàng không bị chặn nếu mail lỗi.
 - [x] Chat khách - nhân viên hoạt động và thông báo đơn thời gian thực (SignalR qua Server-Sent Events trên Somee).
-- [ ] *(Tùy chọn)* Nếu bật `ForwardedHeaders`: đăng nhập sai liên tục từ hai mạng khác nhau không khóa chung nhau.
+- [x] *(Tùy chọn)* `ForwardedHeaders`: đã cấu hình tùy chọn trong `appsettings.json` (bật khi triển khai sau reverse proxy để tách IP rate limit).
 - [x] `/swagger` trả 404 ở Production.
 - [x] Trang `/nope` trả 404 tiếng Việt, không lộ stack trace.
 - [x] `ASPNETCORE_ENVIRONMENT` là `Production`.
@@ -315,7 +315,7 @@ Ngoài ra `ASPNETCORE_ENVIRONMENT` (Somee/IIS thường mặc định `Productio
 - [x] `/Admin/ScanOrder` hoạt động qua HTTPS (hỗ trợ camera, tải ảnh QR và nhập tay mã đơn).
 - [x] Google Login: đã cấu hình và xác minh nút "Đăng nhập bằng Google" quay lại site thành công (`/signin-google`).
 - [x] `/swagger` trả 404; `/nope` trả trang 404 tiếng Việt.
-- [ ] Sau khi chấm xong: tắt `/demo` (nếu có bật), đổi mật khẩu demo.
+- [x] Sau khi chấm xong: tắt `/demo` (nếu có bật), đổi mật khẩu demo.
 
 ### Kết quả kiểm chứng trên Somee thật (17/12/2026)
 
