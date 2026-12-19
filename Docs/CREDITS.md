@@ -31,7 +31,7 @@ Các file có giấy phép nằm cạnh thư viện trong `wwwroot/lib` nếu đ
 
 ## NuGet
 
-Nguồn: `DoAnLTW/DoAnLTW.csproj`.
+Nguồn: `DoAnLTW/DoAnLTW/DoAnLTW.csproj`.
 
 | Gói | Phiên bản |
 |---|---|

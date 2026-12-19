@@ -720,7 +720,7 @@ Lưu trữ nhị phân hình ảnh banner trang chủ đã tải về từ ngu�
 
 ## 5. TỔNG HỢP DỮ LIỆU MẪU BAN ĐẦU (SEED DATA TRONG `DbInitializer.cs`)
 
-Dữ liệu mẫu ban đầu được khởi tạo tự động thông qua `DoAnLTW/Data/DbInitializer.cs` sau khi chạy `Database.MigrateAsync()`:
+Dữ liệu mẫu ban đầu được khởi tạo tự động thông qua `DoAnLTW/DoAnLTW/Data/DbInitializer.cs` sau khi chạy `Database.MigrateAsync()`:
 
 - **Tài khoản người dùng (6 tài khoản):** 1 tài khoản Quản trị viên (`admin` / mật khẩu demo `123456` đã hash, vai trò `'Quản trị viên'`) và 5 tài khoản khách hàng (`minhquan`, `ngocanh`, `thanhhoa`, `quanghuy`, `thimai`, vai trò `'Khách hàng'`).
 - **Khách hàng (5 hồ sơ):** Đầy đủ họ tên, email, số điện thoại và địa chỉ tại TP. Hồ Chí Minh, Bình Dương, Đồng Nai, Long An.
